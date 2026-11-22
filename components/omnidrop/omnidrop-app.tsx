@@ -1,0 +1,40 @@
+"use client";
+
+import { OmnidropProvider, useOmnidrop } from "@/lib/omnidrop/store";
+import { AppHeader } from "@/components/omnidrop/app-header";
+import { BottomNav } from "@/components/omnidrop/bottom-nav";
+import { CustomerView } from "@/components/omnidrop/customer-view";
+import { MerchantView } from "@/components/omnidrop/merchant-view";
+import { RiderView } from "@/components/omnidrop/rider-view";
+
+function Shell() {
+  const { role, ready } = useOmnidrop();
+
+  return (
+    <div className="min-h-dvh bg-background">
+      <AppHeader />
+      <main className="mx-auto max-w-md px-4 pb-44 pt-5">
+        {!ready ? (
+          <p role="status" className="py-16 text-center text-muted-foreground">
+            Loading your orders...
+          </p>
+        ) : role === "customer" ? (
+          <CustomerView />
+        ) : role === "merchant" ? (
+          <MerchantView />
+        ) : (
+          <RiderView />
+        )}
+      </main>
+      <BottomNav />
+    </div>
+  );
+}
+
+export function OmnidropApp() {
+  return (
+    <OmnidropProvider>
+      <Shell />
+    </OmnidropProvider>
+  );
+}

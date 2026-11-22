@@ -1,0 +1,229 @@
+export type OrderStatus = "new" | "ready" | "delivered";
+
+export type StoreIcon = "grocery" | "pharmacy" | "bakery" | "pet" | "gadget";
+
+export interface Store {
+  id: string;
+  name: string;
+  category: string;
+  tagline: string;
+  eta: string;
+  icon: StoreIcon;
+}
+
+export interface Product {
+  id: string;
+  storeId: string;
+  name: string;
+  unit: string;
+  price: number;
+}
+
+export interface Order {
+  id: string;
+  storeId: string;
+  customer: string;
+  address: string;
+  // Compact "productId:qty:price;productId:qty:price" so saved data stays shallow.
+  items: string;
+  total: number;
+  status: OrderStatus;
+  claimed: boolean;
+  mine: boolean;
+  createdAt: number;
+}
+
+export interface OrderLine {
+  productId: string;
+  name: string;
+  unit: string;
+  qty: number;
+  price: number;
+}
+
+export const DELIVERY_FEE = 0.5;
+export const STARTING_BALANCE = 40;
+export const TOP_UP_AMOUNT = 25;
+
+export const STORES: Store[] = [
+  {
+    id: "greenleaf",
+    name: "Greenleaf Grocers",
+    category: "Groceries",
+    tagline: "Fresh produce and pantry staples",
+    eta: "15-25 min",
+    icon: "grocery",
+  },
+  {
+    id: "cornerrx",
+    name: "Corner Pharmacy",
+    category: "Pharmacy",
+    tagline: "Health, wellness and first aid",
+    eta: "20-30 min",
+    icon: "pharmacy",
+  },
+  {
+    id: "risebake",
+    name: "Rise & Roast Bakery",
+    category: "Bakery and cafe",
+    tagline: "Warm bread, pastries and coffee",
+    eta: "10-20 min",
+    icon: "bakery",
+  },
+  {
+    id: "pawsome",
+    name: "Pawsome Pet Supply",
+    category: "Pet care",
+    tagline: "Food, treats and toys for pets",
+    eta: "25-35 min",
+    icon: "pet",
+  },
+  {
+    id: "sparkgear",
+    name: "Spark Gear",
+    category: "Electronics",
+    tagline: "Chargers, cables and small gadgets",
+    eta: "20-30 min",
+    icon: "gadget",
+  },
+];
+
+export const PRODUCTS: Product[] = [
+  { id: "gl-1", storeId: "greenleaf", name: "Organic bananas", unit: "1 kg", price: 1.2 },
+  { id: "gl-2", storeId: "greenleaf", name: "Whole milk", unit: "1 L", price: 1.1 },
+  { id: "gl-3", storeId: "greenleaf", name: "Free-range eggs", unit: "12 pack", price: 3.4 },
+  { id: "gl-4", storeId: "greenleaf", name: "Sourdough loaf", unit: "500 g", price: 2.8 },
+  { id: "gl-5", storeId: "greenleaf", name: "Baby spinach", unit: "250 g", price: 1.9 },
+
+  { id: "rx-1", storeId: "cornerrx", name: "Pain relief tablets", unit: "16 pack", price: 2.5 },
+  { id: "rx-2", storeId: "cornerrx", name: "Vitamin C", unit: "30 tablets", price: 4.2 },
+  { id: "rx-3", storeId: "cornerrx", name: "Adhesive bandages", unit: "40 pack", price: 1.6 },
+  { id: "rx-4", storeId: "cornerrx", name: "Hand sanitizer", unit: "250 ml", price: 2.1 },
+  { id: "rx-5", storeId: "cornerrx", name: "Cough syrup", unit: "150 ml", price: 3.9 },
+
+  { id: "rb-1", storeId: "risebake", name: "Butter croissant", unit: "each", price: 1.5 },
+  { id: "rb-2", storeId: "risebake", name: "Flat white", unit: "regular", price: 2.2 },
+  { id: "rb-3", storeId: "risebake", name: "Cinnamon roll", unit: "each", price: 2.4 },
+  { id: "rb-4", storeId: "risebake", name: "Blueberry muffin", unit: "each", price: 1.9 },
+  { id: "rb-5", storeId: "risebake", name: "Cold brew", unit: "350 ml", price: 2.8 },
+
+  { id: "pp-1", storeId: "pawsome", name: "Dry dog food", unit: "2 kg", price: 9.5 },
+  { id: "pp-2", storeId: "pawsome", name: "Cat treats", unit: "100 g", price: 2.3 },
+  { id: "pp-3", storeId: "pawsome", name: "Rope chew toy", unit: "each", price: 3.1 },
+  { id: "pp-4", storeId: "pawsome", name: "Clumping cat litter", unit: "5 L", price: 6.4 },
+
+  { id: "sg-1", storeId: "sparkgear", name: "USB-C cable", unit: "1 m", price: 4.5 },
+  { id: "sg-2", storeId: "sparkgear", name: "Wall charger", unit: "20 W", price: 8.9 },
+  { id: "sg-3", storeId: "sparkgear", name: "Earbuds", unit: "wired", price: 6.8 },
+  { id: "sg-4", storeId: "sparkgear", name: "AA batteries", unit: "8 pack", price: 3.6 },
+];
+
+const PRODUCT_INDEX = new Map(PRODUCTS.map((p) => [p.id, p]));
+const STORE_INDEX = new Map(STORES.map((s) => [s.id, s]));
+
+export function getProduct(id: string): Product | undefined {
+  return PRODUCT_INDEX.get(id);
+}
+
+export function getStore(id: string): Store | undefined {
+  return STORE_INDEX.get(id);
+}
+
+export function encodeItems(
+  lines: { productId: string; qty: number; price: number }[],
+): string {
+  return lines.map((l) => `${l.productId}:${l.qty}:${l.price}`).join(";");
+}
+
+export function decodeItems(encoded: string): OrderLine[] {
+  if (!encoded) return [];
+  return encoded.split(";").flatMap((chunk) => {
+    const [productId, qty, price] = chunk.split(":");
+    const product = getProduct(productId);
+    const qtyNum = Number(qty);
+    const priceNum = Number(price);
+    if (!product || !Number.isFinite(qtyNum) || !Number.isFinite(priceNum)) return [];
+    return [
+      {
+        productId,
+        name: product.name,
+        unit: product.unit,
+        qty: qtyNum,
+        price: priceNum,
+      },
+    ];
+  });
+}
+
+export function formatPi(amount: number): string {
+  return amount.toFixed(2);
+}
+
+const MINUTE = 60_000;
+
+function seedOrder(
+  n: number,
+  storeId: string,
+  customer: string,
+  address: string,
+  lines: { productId: string; qty: number }[],
+  status: OrderStatus,
+  claimed: boolean,
+  minutesAgo: number,
+): Order {
+  const priced = lines.map((l) => ({
+    ...l,
+    price: getProduct(l.productId)?.price ?? 0,
+  }));
+  const subtotal = priced.reduce((sum, l) => sum + l.price * l.qty, 0);
+  return {
+    id: `OD-${1000 + n}`,
+    storeId,
+    customer,
+    address,
+    items: encodeItems(priced),
+    total: Math.round((subtotal + DELIVERY_FEE) * 100) / 100,
+    status,
+    claimed,
+    mine: false,
+    createdAt: Date.now() - minutesAgo * MINUTE,
+  };
+}
+
+export function buildSeedOrders(): Order[] {
+  return [
+    seedOrder(1, "greenleaf", "Amara O.", "14 Linden Street, Apt 3", [
+      { productId: "gl-1", qty: 2 },
+      { productId: "gl-2", qty: 1 },
+      { productId: "gl-3", qty: 1 },
+    ], "new", false, 3),
+    seedOrder(2, "risebake", "Jonas K.", "82 Harbor Road", [
+      { productId: "rb-1", qty: 2 },
+      { productId: "rb-2", qty: 2 },
+    ], "new", false, 6),
+    seedOrder(3, "cornerrx", "Priya S.", "7 Orchard Lane", [
+      { productId: "rx-2", qty: 1 },
+      { productId: "rx-4", qty: 2 },
+    ], "new", false, 9),
+    seedOrder(4, "pawsome", "Diego M.", "221 Maple Court", [
+      { productId: "pp-1", qty: 1 },
+      { productId: "pp-3", qty: 1 },
+    ], "ready", false, 14),
+    seedOrder(5, "sparkgear", "Lena H.", "9 Quay Street, Unit 12", [
+      { productId: "sg-2", qty: 1 },
+      { productId: "sg-1", qty: 2 },
+    ], "ready", false, 18),
+    seedOrder(6, "greenleaf", "Tomas R.", "56 Birch Avenue", [
+      { productId: "gl-4", qty: 1 },
+      { productId: "gl-5", qty: 2 },
+    ], "ready", true, 22),
+    seedOrder(7, "risebake", "Sofia L.", "3 Willow Close", [
+      { productId: "rb-3", qty: 3 },
+      { productId: "rb-5", qty: 1 },
+    ], "delivered", true, 55),
+    seedOrder(8, "cornerrx", "Kwame A.", "118 Station Road", [
+      { productId: "rx-1", qty: 1 },
+      { productId: "rx-3", qty: 1 },
+    ], "delivered", true, 80),
+  ];
+}
