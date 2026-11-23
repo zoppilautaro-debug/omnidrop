@@ -1,9 +1,12 @@
 "use client";
 
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { useTranslation } from "@/lib/i18n";
 
 export function AuthLoadingScreen() {
-  const { authMessage, hasError, reinitialize } = usePiAuth();
+  const { authMessage, hasError, reinitialize, isPiBrowser, enterPreviewMode } =
+    usePiAuth();
+  const { t } = useTranslation();
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
@@ -28,14 +31,16 @@ export function AuthLoadingScreen() {
           ) : (
             <div className="relative">
               <div className="w-20 h-20 rounded-full border-4 border-primary/20" />
-              <div className="absolute inset-0 w-20 h-20 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+              <div
+                className="absolute inset-0 w-20 h-20 rounded-full border-4 border-primary border-t-transparent animate-spin"
+              />
             </div>
           )}
         </div>
 
         <div className="space-y-2">
           <h2 className="text-2xl font-semibold">
-            {hasError ? "Authentication Failed" : "Pi Network Authentication"}
+            {hasError ? t("auth.failed") : t("auth.title")}
           </h2>
           <p
             className={`text-sm ${
@@ -49,12 +54,27 @@ export function AuthLoadingScreen() {
         {hasError && (
           <button
             onClick={reinitialize}
-            className="px-6 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors font-medium"
+            className="w-full px-6 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors font-medium"
           >
-            Retry Authentication
+            {t("auth.retry")}
           </button>
+        )}
+
+        {(!isPiBrowser || hasError) && (
+          <div className="space-y-3 pt-2">
+            <button
+              onClick={enterPreviewMode}
+              className="w-full px-6 py-3 bg-secondary text-secondary-foreground rounded-lg hover:bg-secondary/80 transition-colors font-medium border border-border shadow-xs"
+            >
+              {t("auth.previewButton")}
+            </button>
+            <p className="text-xs text-muted-foreground">
+              {t("auth.previewHint")}
+            </p>
+          </div>
         )}
       </div>
     </div>
   );
 }
+

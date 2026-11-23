@@ -12,11 +12,13 @@ import { OrderCard } from "@/components/omnidrop/order-card";
 import { Price } from "@/components/omnidrop/price";
 import { StoreIcon } from "@/components/omnidrop/store-icon";
 import { StoreMenu } from "@/components/omnidrop/store-menu";
+import { useTranslation } from "@/lib/i18n";
 
 type Tab = "shop" | "orders";
 
 export function CustomerView() {
   const { cart, cartCount, orders } = useOmnidrop();
+  const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>("shop");
   const [activeStore, setActiveStore] = useState<Store | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -32,25 +34,25 @@ export function CustomerView() {
     <div className="flex flex-col gap-5">
       <div
         role="tablist"
-        aria-label="Customer sections"
+        aria-label={t("customer.tabShop")}
         className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1"
       >
-        {(["shop", "orders"] as const).map((t) => (
+        {(["shop", "orders"] as const).map((tabValue) => (
           <button
-            key={t}
+            key={tabValue}
             type="button"
             role="tab"
-            aria-selected={tab === t}
+            aria-selected={tab === tabValue}
             onClick={() => {
-              setTab(t);
-              if (t === "orders") setJustPlaced(false);
+              setTab(tabValue);
+              if (tabValue === "orders") setJustPlaced(false);
             }}
             className={cn(
               "rounded-lg py-2 text-sm font-semibold transition-colors",
-              tab === t ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
+              tab === tabValue ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
             )}
           >
-            {t === "shop" ? "Shop" : `My orders${myOrders.length ? ` (${myOrders.length})` : ""}`}
+            {tabValue === "shop" ? t("customer.tabShop") : `${t("customer.tabOrders")}${myOrders.length ? ` (${myOrders.length})` : ""}`}
           </button>
         ))}
       </div>

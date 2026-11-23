@@ -180,7 +180,7 @@ interface OmnidropContextValue {
 const OmnidropContext = createContext<OmnidropContextValue | undefined>(undefined);
 
 export function OmnidropProvider({ children }: { children: ReactNode }) {
-  const { user } = usePiAuth();
+  const { user, previewMode } = usePiAuth();
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const [role, setRole] = useState<Role>("customer");
   const [ready, setReady] = useState(false);
@@ -209,12 +209,16 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         if (!cancelled) setReady(true);
       }
     }
-    load();
+    if (previewMode) {
+      setReady(true);
+    } else {
+      load();
+    }
     return () => {
       cancelled = true;
       if (timer.current) clearTimeout(timer.current);
     };
-  }, []);
+  }, [previewMode]);
 
   function schedule(minDelay = SAVE_DELAY_MS) {
     if (timer.current) clearTimeout(timer.current);

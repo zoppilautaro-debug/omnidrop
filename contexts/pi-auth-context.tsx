@@ -18,6 +18,9 @@ import type {
 const COMMUNICATION_REQUEST_TYPE = '@pi:app:sdk:communication_information_request';
 
 function isInIframe(): boolean {
+  if (typeof window === "undefined") {
+    return false;
+  }
   try {
     return window.self !== window.top;
   } catch (error) {
@@ -127,6 +130,12 @@ interface PiAuthContextType {
   products: Product[] | null;
   restoredPurchases: UserPurchaseBalance[] | null;
   reinitialize: () => Promise<void>;
+  /** True when running inside Pi Browser (window.Pi is injected). */
+  isPiBrowser: boolean;
+  /** True when the app is running in browser demo / preview mode. */
+  previewMode: boolean;
+  /** Enters preview mode without calling Pi SDK (for Chrome/local browser). */
+  enterPreviewMode: () => void;
 }
 
 const PiAuthContext = createContext<PiAuthContextType | undefined>(undefined);
@@ -199,6 +208,22 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     UserPurchaseBalance[] | null
   >(null);
   const [user, setUser] = useState<PiUser | null>(null);
+
+  /** Capture the browser-provided Pi SDK before this app loads the SDK script itself. */
+  const [isPiBrowser] = useState(
+    () => typeof window !== "undefined" && typeof (window as any).Pi !== "undefined",
+  );
+  const [previewMode, setPreviewMode] = useState(false);
+
+  const enterPreviewMode = () => {
+    // Browser demo mode: authenticate as a demo user without touching Pi SDK
+    // (Pi.init, Pi.authenticate and Pi.createPayment are never called here).
+    setUser({ uid: "demo-001", username: "demo" });
+    setIsAuthenticated(true);
+    setHasError(false);
+    setAuthMessage("Modo demostración activado");
+    setPreviewMode(true);
+  };
 
   const fetchProducts = async (sdkInstance: SDKLiteInstance): Promise<void> => {
     try {
@@ -286,6 +311,9 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     products,
     restoredPurchases,
     reinitialize: initialize,
+    isPiBrowser,
+    previewMode,
+    enterPreviewMode,
   };
 
   return (
