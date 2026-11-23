@@ -1,0 +1,5 @@
+REGLAS CRÍTICAS DE OMNIDROP (NO NEGOCIABLES):
+1. Nunca modificar, sobrescribir ni borrar Pi.init, Pi.authenticate ni Pi.createPayment sin autorización explícita.
+2. Ejecutar una sola etapa por vez siguiendo siempre el ciclo: 1. Diagnóstico sin editar -> 2. Ejecución acotada -> 3. Control de calidad -> 4. Commit en Git.
+3. Diseño estrictamente Mobile-First optimizado para el visor vertical de Pi Browser.
+4. Mantener compatibilidad con precios en moneda local, Rate Lock y liquidación a tres bandas.

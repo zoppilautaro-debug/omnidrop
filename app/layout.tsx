@@ -6,7 +6,7 @@ import { AppWrapper } from "@/components/app-wrapper";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Made with App Studio",
+  title: "OmniDrop",
   description: "Hyperlocal delivery from local stores, with Test-Pi checkout",
     generator: 'v0.app'
 };
