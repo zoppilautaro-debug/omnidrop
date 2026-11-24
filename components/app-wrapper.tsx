@@ -8,6 +8,7 @@ import { CurrencyProvider } from "@/lib/currency-context";
 import { PlatformConfigProvider } from "@/contexts/platform-config-context";
 import { MerchantOperationsProvider } from "@/contexts/merchant-operations-context";
 import { RiderOperationsProvider } from "@/contexts/rider-operations-context";
+import { SubAccountProvider } from "@/contexts/subaccount-context";
 
 function AppContent({ children }: { children: ReactNode }) {
   const { isAuthenticated, previewMode } = usePiAuth();
@@ -21,11 +22,13 @@ export function AppWrapper({ children }: { children: ReactNode }) {
       <I18nProvider>
         <CurrencyProvider>
           <PlatformConfigProvider>
-            <MerchantOperationsProvider>
-              <RiderOperationsProvider>
-                <AppContent>{children}</AppContent>
-              </RiderOperationsProvider>
-            </MerchantOperationsProvider>
+            <SubAccountProvider>
+              <MerchantOperationsProvider>
+                <RiderOperationsProvider>
+                  <AppContent>{children}</AppContent>
+                </RiderOperationsProvider>
+              </MerchantOperationsProvider>
+            </SubAccountProvider>
           </PlatformConfigProvider>
         </CurrencyProvider>
       </I18nProvider>

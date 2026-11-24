@@ -6,6 +6,7 @@ import { useOmnidrop } from "@/lib/omnidrop/store";
 import { Price } from "@/components/omnidrop/price";
 import { useTranslation } from "@/lib/i18n";
 import { useCurrency, currencyCodes, type CurrencyCode } from "@/lib/currency-context";
+import { useSubAccounts } from "@/contexts/subaccount-context";
 import { cn } from "@/lib/utils";
 
 const SYNC_LABEL: Record<string, { es: string; en: string }> = {
@@ -17,10 +18,16 @@ const SYNC_LABEL: Record<string, { es: string; en: string }> = {
 export function AppHeader() {
   const { user } = usePiAuth();
   const { balance, sync, role } = useOmnidrop();
+  const { adminPreviewMode, previewAccess } = useSubAccounts();
   const { language, setLanguage, t } = useTranslation();
   const { currency, rate, setCurrency, setRate, formatLocal } = useCurrency();
   const connected = user !== null;
   const customerAccent = role === "customer";
+  const hideFinancialData =
+    (adminPreviewMode === "support" &&
+      (role === "admin" || previewAccess?.module === "admin")) ||
+    (previewAccess?.module === "admin" &&
+      previewAccess.accessLevel === "support");
 
   const syncText = SYNC_LABEL[sync][language];
 
@@ -67,10 +74,12 @@ export function AppHeader() {
               <span className="max-w-24 truncate text-xs font-semibold">
                 {connected ? `@${user?.username}` : t("header.preview")}
               </span>
-              <span className="text-xs text-muted-foreground">
-                <Price amount={balance} /> {t("common.testPi")}{" "}
-                <span className="text-[11px] font-medium">({formatLocal(balance)})</span>
-              </span>
+              {!hideFinancialData && (
+                <span className="text-xs text-muted-foreground">
+                  <Price amount={balance} /> {t("common.testPi")}{" "}
+                  <span className="text-[11px] font-medium">({formatLocal(balance)})</span>
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -117,36 +126,38 @@ export function AppHeader() {
           </div>
 
           {/* Currency selector (USD, ARS, EUR, BRL, MXN) & editable rate */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-medium text-muted-foreground">
-              {t("header.currency")}:
-            </span>
-            <select
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-              className="rounded-md border border-border bg-background px-1.5 py-0.5 text-xs font-semibold font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-              aria-label={t("header.currency")}
-            >
-              {currencyCodes.map((code) => (
-                <option key={code} value={code}>
-                  {code}
-                </option>
-              ))}
-            </select>
-            <span className="text-[11px] text-muted-foreground font-mono">1 Pi =</span>
-            <input
-              type="number"
-              min="0"
-              step="any"
-              value={rate}
-              onChange={(e) => {
-                const val = parseFloat(e.target.value);
-                setRate(isNaN(val) ? 0 : val);
-              }}
-              className="w-16 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs font-mono font-semibold text-foreground text-center focus:outline-none focus:ring-1 focus:ring-primary"
-              aria-label="Tasa de cambio"
-            />
-          </div>
+          {!hideFinancialData && (
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-medium text-muted-foreground">
+                {t("header.currency")}:
+              </span>
+              <select
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                className="rounded-md border border-border bg-background px-1.5 py-0.5 text-xs font-semibold font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                aria-label={t("header.currency")}
+              >
+                {currencyCodes.map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+              <span className="text-[11px] text-muted-foreground font-mono">1 Pi =</span>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={rate}
+                onChange={(e) => {
+                  const val = parseFloat(e.target.value);
+                  setRate(isNaN(val) ? 0 : val);
+                }}
+                className="w-16 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs font-mono font-semibold text-foreground text-center focus:outline-none focus:ring-1 focus:ring-primary"
+                aria-label="Tasa de cambio"
+              />
+            </div>
+          )}
         </div>
       </div>
     </header>

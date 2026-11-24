@@ -9,6 +9,7 @@ import {
   CircleDollarSign,
   CircleHelp,
   Clock3,
+  LayoutDashboard,
   MapPin,
   Megaphone,
   PackageCheck,
@@ -20,6 +21,7 @@ import {
   Store,
   Truck,
   Trophy,
+  Users,
   Wallet,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -31,6 +33,7 @@ import { StatusBadge } from "@/components/omnidrop/status-badge";
 import { useMerchantOperations, type MerchantPromotionKind } from "@/contexts/merchant-operations-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useRiderOperations } from "@/contexts/rider-operations-context";
+import { useSubAccounts } from "@/contexts/subaccount-context";
 import { useTranslation } from "@/lib/i18n";
 import {
   STORES,
@@ -42,7 +45,7 @@ import {
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 
-type MerchantTab = "orders" | "menu" | "promos" | "sales";
+type MerchantTab = "orders" | "menu" | "promos" | "dashboard" | "store";
 
 const MERCHANT_TABS: {
   id: MerchantTab;
@@ -52,7 +55,8 @@ const MERCHANT_TABS: {
   { id: "orders", labelKey: "merchant.tabs.orders", Icon: Bell },
   { id: "menu", labelKey: "merchant.tabs.menu", Icon: ChefHat },
   { id: "promos", labelKey: "merchant.tabs.promos", Icon: Megaphone },
-  { id: "sales", labelKey: "merchant.tabs.sales", Icon: Wallet },
+  { id: "dashboard", labelKey: "merchant.tabs.dashboard", Icon: LayoutDashboard },
+  { id: "store", labelKey: "merchant.tabs.store", Icon: Store },
 ];
 
 const INTERMEDIATE_DELIVERIES = 10;
@@ -85,6 +89,7 @@ function MerchantOrderCard({
   store,
   onAccept,
   onMarkReady,
+  counterMode,
   t,
 }: {
   order: Order;
@@ -92,6 +97,7 @@ function MerchantOrderCard({
   store: StoreModel;
   onAccept: () => void;
   onMarkReady: () => void;
+  counterMode: boolean;
   t: (key: string) => string;
 }) {
   const lines = decodeItems(order.items, products);
@@ -122,7 +128,7 @@ function MerchantOrderCard({
                 ? line.name
                 : t(`customer.catalog.products.${line.productId}.name`)}
             </span>
-            <Price amount={line.price * line.qty} className="text-sm" />
+            {!counterMode && <Price amount={line.price * line.qty} className="text-sm" />}
           </li>
         ))}
       </ul>
@@ -160,7 +166,7 @@ function MerchantOrderCard({
         </div>
       )}
 
-      <OrderSettlement order={order} role="merchant" />
+      {!counterMode && <OrderSettlement order={order} role="merchant" />}
 
       {order.status === "new" && (
         <Button type="button" onClick={onAccept} className="w-full">
@@ -220,9 +226,18 @@ export function MerchantView() {
     storageError: configStorageError,
   } = usePlatformConfig();
   const { incidents, reportMerchantIncident } = useRiderOperations();
+  const {
+    merchantEmployeeUsername,
+    ready: subAccountsReady,
+    error: subAccountError,
+    saveMerchantEmployee,
+    merchantPreviewMode: merchantView,
+    setMerchantPreviewMode,
+    previewAccess,
+  } = useSubAccounts();
   const { t } = useTranslation();
   const [storeId, setStoreId] = useState(STORES[0].id);
-  const [tab, setTab] = useState<MerchantTab>("orders");
+  const [tab, setTab] = useState<MerchantTab>("dashboard");
   const [productName, setProductName] = useState("");
   const [productUnit, setProductUnit] = useState("");
   const [productPrice, setProductPrice] = useState("");
@@ -241,6 +256,10 @@ export function MerchantView() {
   const [storeSaved, setStoreSaved] = useState(false);
   const [helpResult, setHelpResult] = useState<"sent" | "failed" | null>(null);
   const [clockNow, setClockNow] = useState(() => Date.now());
+  const [employeeUsername, setEmployeeUsername] = useState("");
+  const [employeeSaveResult, setEmployeeSaveResult] = useState<
+    "saved" | "failed" | null
+  >(null);
 
   const stores = STORES.flatMap((baseStore) => {
     const store = getStoreDetails(baseStore.id);
@@ -307,6 +326,13 @@ export function MerchantView() {
   const totalNet = calculateNet(inStoreOrders);
   const menuProducts = products.filter((product) => product.storeId === storeId);
   const storePromotions = promotions.filter((promotion) => promotion.storeId === storeId);
+  const visibleTabs =
+    merchantView === "counter"
+      ? MERCHANT_TABS.filter(({ id }) => id === "orders")
+      : MERCHANT_TABS;
+  const isEmployeeAccount =
+    previewAccess?.module === "merchant" &&
+    previewAccess.accessLevel === "employee";
 
   useEffect(() => {
     if (!activeStore) return;
@@ -324,6 +350,16 @@ export function MerchantView() {
     const intervalId = window.setInterval(() => setClockNow(Date.now()), 60_000);
     return () => window.clearInterval(intervalId);
   }, []);
+
+  useEffect(() => {
+    setTab(merchantView === "counter" ? "orders" : "dashboard");
+  }, [merchantView]);
+
+  useEffect(() => {
+    if (subAccountsReady) {
+      setEmployeeUsername(merchantEmployeeUsername ?? "");
+    }
+  }, [merchantEmployeeUsername, subAccountsReady]);
 
   function submitProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -392,6 +428,21 @@ export function MerchantView() {
     setHelpResult(reportMerchantIncident(storeId) ? "sent" : "failed");
   }
 
+  function saveMerchantEmployeeAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const saved = saveMerchantEmployee(employeeUsername);
+    setEmployeeSaveResult(saved ? "saved" : "failed");
+    if (saved && !employeeUsername.trim().startsWith("@")) {
+      setEmployeeUsername(`@${employeeUsername.trim()}`);
+    }
+  }
+
+  function switchMerchantView(view: "owner" | "counter") {
+    if (isEmployeeAccount && view === "owner") return;
+    setMerchantPreviewMode(view);
+    setTab(view === "counter" ? "orders" : "dashboard");
+  }
+
   function renderOrderSection(
     titleKey: string,
     sectionOrders: Order[],
@@ -416,6 +467,7 @@ export function MerchantView() {
               store={activeStore}
               onAccept={() => acceptOrder(order.id)}
               onMarkReady={() => markReady(order.id)}
+              counterMode={merchantView === "counter"}
               t={t}
             />
           ))
@@ -463,17 +515,47 @@ export function MerchantView() {
               <option key={store.id} value={store.id}>{store.name}</option>
             ))}
           </select>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={requestMerchantHelp}
-            className="shrink-0 gap-1.5 px-2.5"
-          >
-            <CircleHelp className="size-4" aria-hidden="true" />
-            {t("merchant.help")}
-          </Button>
+          {merchantView === "owner" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={requestMerchantHelp}
+              className="shrink-0 gap-1.5 px-2.5"
+            >
+              <CircleHelp className="size-4" aria-hidden="true" />
+              {t("merchant.help")}
+            </Button>
+          )}
         </div>
+        {!isEmployeeAccount && (
+          <div
+            role="group"
+            aria-label={t("merchant.previewView")}
+            className="grid grid-cols-2 gap-2"
+          >
+            <Button
+              type="button"
+              size="sm"
+              variant={merchantView === "owner" ? "default" : "outline"}
+              onClick={() => switchMerchantView("owner")}
+            >
+              <Store className="size-4" aria-hidden="true" />
+              {t("merchant.ownerView")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={merchantView === "counter" ? "default" : "outline"}
+              onClick={() => switchMerchantView("counter")}
+            >
+              <Users className="size-4" aria-hidden="true" />
+              {merchantEmployeeUsername
+                ? `${t("merchant.counterView")} (${merchantEmployeeUsername})`
+                : t("merchant.counterView")}
+            </Button>
+          </div>
+        )}
         <button
           type="button"
           role="switch"
@@ -498,16 +580,18 @@ export function MerchantView() {
             />
           </span>
         </button>
-        <div className="grid grid-cols-3 gap-2">
+        <div className={`grid gap-2 ${merchantView === "counter" ? "grid-cols-2" : "grid-cols-3"}`}>
           <Metric label={t("merchant.metrics.newOrders")} value={newOrders.length} Icon={Bell} />
           <Metric label={t("merchant.metrics.preparing")} value={preparingOrders.length} Icon={Clock3} />
-          <Metric
-            label={t("merchant.metrics.todayNet")}
-            value={<Price amount={todayNet} className="text-base" />}
-            Icon={CircleDollarSign}
-          />
+          {merchantView === "owner" && (
+            <Metric
+              label={t("merchant.metrics.todayNet")}
+              value={<Price amount={todayNet} className="text-base" />}
+              Icon={CircleDollarSign}
+            />
+          )}
         </div>
-        {helpResult && (
+        {merchantView === "owner" && helpResult && (
           <p
             role={helpResult === "sent" ? "status" : "alert"}
             className={`text-sm ${
@@ -683,7 +767,7 @@ export function MerchantView() {
                     </p>
                   </div>
                   <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium">
-                    {t("merchant.proposalStatus")}
+                    {t(`admin.promoStatus.${promotion.approval}`)}
                   </span>
                 </li>
               ))}
@@ -692,7 +776,7 @@ export function MerchantView() {
         </section>
       )}
 
-      {tab === "sales" && (
+      {tab === "dashboard" && (
         <section className="flex flex-col gap-4">
           <div>
             <h2 className="text-xl font-bold">{t("merchant.salesTitle")}</h2>
@@ -764,6 +848,15 @@ export function MerchantView() {
               {t("merchant.levelThresholds")}
             </p>
           </section>
+        </section>
+      )}
+
+      {tab === "store" && (
+        <section className="flex flex-col gap-4">
+          <div>
+            <h2 className="text-xl font-bold">{t("merchant.storeTabTitle")}</h2>
+            <p className="text-sm text-muted-foreground">{t("merchant.storeTabDescription")}</p>
+          </div>
           <form onSubmit={saveStoreDetails} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
             <h3 className="font-bold">{t("merchant.storeDetails")}</h3>
             <label className="flex flex-col gap-1 text-sm font-medium">
@@ -819,6 +912,61 @@ export function MerchantView() {
               {t("merchant.saveStoreDetails")}
             </Button>
           </form>
+          <section aria-labelledby="merchant-team" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div>
+              <h3 id="merchant-team" className="flex items-center gap-2 font-bold">
+                <Users className="size-4 text-primary" aria-hidden="true" />
+                {t("merchant.teamTitle")}
+              </h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t("merchant.teamDescription")}
+              </p>
+            </div>
+            <form onSubmit={saveMerchantEmployeeAccount} className="flex flex-col gap-3">
+              <label className="flex flex-col gap-1 text-sm font-medium">
+                {t("merchant.piUsername")}
+                <input
+                  required
+                  type="text"
+                  autoComplete="off"
+                  maxLength={31}
+                  pattern="@?[A-Za-z0-9_]{3,30}"
+                  value={employeeUsername}
+                  onChange={(event) => {
+                    setEmployeeUsername(event.target.value);
+                    setEmployeeSaveResult(null);
+                  }}
+                  placeholder="@mostrador"
+                  className="rounded-lg border border-border bg-background px-3 py-2"
+                />
+              </label>
+              <p className="rounded-lg bg-secondary px-3 py-2 text-sm">
+                {t("merchant.counterRole")}
+              </p>
+              {employeeSaveResult === "failed" && (
+                <p role="alert" className="text-sm text-destructive">
+                  {t("merchant.accountSaveError")}
+                </p>
+              )}
+              {employeeSaveResult === "saved" && merchantEmployeeUsername && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  {t("merchant.accountSaved").replace(
+                    "{username}",
+                    merchantEmployeeUsername,
+                  )}
+                </p>
+              )}
+              {subAccountError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {t("merchant.accountSaveError")}
+                </p>
+              )}
+              <Button type="submit" disabled={!subAccountsReady}>
+                <Users className="size-4" aria-hidden="true" />
+                {t("merchant.saveTeamAccount")}
+              </Button>
+            </form>
+          </section>
         </section>
       )}
 
@@ -826,8 +974,10 @@ export function MerchantView() {
         aria-label={t("merchant.navigation")}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
       >
-        <ul className="mx-auto grid max-w-md grid-cols-4 gap-1 px-2 py-1.5">
-          {MERCHANT_TABS.map(({ id, labelKey, Icon }) => (
+        <ul className={`mx-auto grid max-w-md gap-1 px-2 py-1.5 ${
+          visibleTabs.length === 1 ? "grid-cols-1" : "grid-cols-5"
+        }`}>
+          {visibleTabs.map(({ id, labelKey, Icon }) => (
             <li key={id}>
               <button
                 type="button"

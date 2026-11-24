@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { useOmnidrop, type Role } from "@/lib/omnidrop/store";
 import { useTranslation } from "@/lib/i18n";
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { useSubAccounts } from "@/contexts/subaccount-context";
 
 const TABS: {
   role: Role;
@@ -20,6 +21,7 @@ export function BottomNav() {
   const { role, setRole } = useOmnidrop();
   const { t } = useTranslation();
   const { previewMode } = usePiAuth();
+  const { setPreviewAccess } = useSubAccounts();
   const visibleTabs = previewMode
     ? TABS
     : TABS.filter((tab) => tab.role !== "admin");
@@ -45,7 +47,10 @@ export function BottomNav() {
               <li key={tabRole}>
                 <button
                   type="button"
-                  onClick={() => setRole(tabRole)}
+                  onClick={() => {
+                    setPreviewAccess(null);
+                    if (tabRole !== role) setRole(tabRole);
+                  }}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "min-h-8 w-full rounded-lg px-1 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring",

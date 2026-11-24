@@ -5,6 +5,7 @@ import { AppHeader } from "@/components/omnidrop/app-header";
 import { ControlTowerView } from "@/components/omnidrop/control-tower-view";
 import { OmnidropProvider } from "@/lib/omnidrop/store";
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { PreviewAccessGate } from "@/components/omnidrop/preview-access-screen";
 
 function AdminDashboard() {
   return (
@@ -48,5 +49,9 @@ export default function AdminPage() {
     );
   }
 
-  return <AdminDashboard />;
+  return (
+    <PreviewAccessGate module="admin">
+      <AdminDashboard />
+    </PreviewAccessGate>
+  );
 }

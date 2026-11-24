@@ -21,6 +21,7 @@ const STORAGE_KEY = "merchant_operations";
 const STORE_FIELDS = ["name", "tagline", "eta", "address"] as const;
 
 export type MerchantPromotionKind = "discount" | "free_delivery";
+export type MerchantPromotionApproval = "pending" | "approved" | "rejected";
 
 export interface MerchantPromotion {
   id: string;
@@ -29,6 +30,7 @@ export interface MerchantPromotion {
   kind: MerchantPromotionKind;
   discountPercent?: number;
   createdAt: number;
+  approval: MerchantPromotionApproval;
 }
 
 type StoreDetails = Partial<Pick<Store, (typeof STORE_FIELDS)[number]>>;
@@ -50,8 +52,12 @@ interface MerchantOperationsContextValue {
   addProduct: (input: Omit<Product, "id">) => Product;
   setProductInStock: (productId: string, inStock: boolean) => void;
   addPromotion: (
-    input: Omit<MerchantPromotion, "id" | "createdAt">,
+    input: Omit<MerchantPromotion, "id" | "createdAt" | "approval">,
   ) => MerchantPromotion;
+  setPromotionApproval: (
+    promotionId: string,
+    approval: MerchantPromotionApproval,
+  ) => void;
   updateStoreDetails: (storeId: string, patch: StoreDetails) => void;
 }
 
@@ -127,7 +133,15 @@ function parseState(serialized: string): MerchantOperationsState {
     if (!Array.isArray(parsed.promotions)) throw new Error("Promotions are not a list.");
     for (const rawPromotion of parsed.promotions) {
       if (!isRecord(rawPromotion)) throw new Error("A saved promotion is invalid.");
-      const { id, storeId, title, kind, discountPercent, createdAt } = rawPromotion;
+      const {
+        id,
+        storeId,
+        title,
+        kind,
+        discountPercent,
+        createdAt,
+        approval,
+      } = rawPromotion;
       if (
         typeof id !== "string" ||
         typeof storeId !== "string" ||
@@ -136,6 +150,10 @@ function parseState(serialized: string): MerchantOperationsState {
         (kind !== "discount" && kind !== "free_delivery") ||
         typeof createdAt !== "number" ||
         !Number.isFinite(createdAt) ||
+        (approval !== undefined &&
+          approval !== "pending" &&
+          approval !== "approved" &&
+          approval !== "rejected") ||
         (kind === "discount" &&
           (typeof discountPercent !== "number" ||
             !Number.isFinite(discountPercent) ||
@@ -151,6 +169,10 @@ function parseState(serialized: string): MerchantOperationsState {
         kind,
         ...(kind === "discount" ? { discountPercent: discountPercent as number } : {}),
         createdAt,
+        approval:
+          approval === "approved" || approval === "rejected"
+            ? approval
+            : "pending",
       });
     }
   }
@@ -292,7 +314,7 @@ export function MerchantOperationsProvider({
   );
 
   const addPromotion = useCallback(
-    (input: Omit<MerchantPromotion, "id" | "createdAt">) => {
+    (input: Omit<MerchantPromotion, "id" | "createdAt" | "approval">) => {
       const title = input.title.trim();
       if (!ready) throw new Error("Merchant data is still loading.");
       if (!STORES.some((store) => store.id === input.storeId) || !validText(title, 80)) {
@@ -313,6 +335,7 @@ export function MerchantOperationsProvider({
         id: `promo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         title,
         createdAt: Date.now(),
+        approval: "pending",
       };
       setState((current) => ({
         ...current,
@@ -321,6 +344,22 @@ export function MerchantOperationsProvider({
       return promotion;
     },
     [ready],
+  );
+
+  const setPromotionApproval = useCallback(
+    (promotionId: string, approval: MerchantPromotionApproval) => {
+      if (!ready) throw new Error("Merchant data is still loading.");
+      if (!state.promotions.some((promotion) => promotion.id === promotionId)) {
+        throw new Error("The selected promotion does not exist.");
+      }
+      setState((current) => ({
+        ...current,
+        promotions: current.promotions.map((promotion) =>
+          promotion.id === promotionId ? { ...promotion, approval } : promotion,
+        ),
+      }));
+    },
+    [ready, state.promotions],
   );
 
   const updateStoreDetails = useCallback(
@@ -359,6 +398,7 @@ export function MerchantOperationsProvider({
       addProduct,
       setProductInStock,
       addPromotion,
+      setPromotionApproval,
       updateStoreDetails,
     }),
     [
@@ -368,6 +408,7 @@ export function MerchantOperationsProvider({
       isProductInStock,
       products,
       ready,
+      setPromotionApproval,
       setProductInStock,
       state.promotions,
       storageError,

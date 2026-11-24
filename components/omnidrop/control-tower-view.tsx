@@ -1,16 +1,23 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Activity,
+  ArrowLeft,
   BadgePercent,
   Bike,
   Building2,
+  Check,
   CircleDollarSign,
+  LifeBuoy,
+  MessageSquare,
   Pause,
   Play,
   Search,
   ShieldCheck,
+  Tag,
+  UserPlus,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OrderCard } from "@/components/omnidrop/order-card";
@@ -21,7 +28,276 @@ import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useRiderOperations } from "@/contexts/rider-operations-context";
 import { useTranslation } from "@/lib/i18n";
-import { useMerchantOperations } from "@/contexts/merchant-operations-context";
+import {
+  useMerchantOperations,
+  type MerchantPromotionApproval,
+} from "@/contexts/merchant-operations-context";
+import {
+  type AdminPreviewMode,
+  useSubAccounts,
+} from "@/contexts/subaccount-context";
+
+type SupportActor = {
+  id: string;
+  name: string;
+  type: "Comercio" | "Repartidor";
+  Icon: typeof Activity;
+};
+
+type AdminSection = "dashboard" | "finance" | "actors" | "audit" | "team";
+
+function PromotionReview({
+  promotions,
+  getStoreDetails,
+  setPromotionApproval,
+  ready,
+  t,
+}: {
+  promotions: ReturnType<typeof useMerchantOperations>["promotions"];
+  getStoreDetails: ReturnType<typeof useMerchantOperations>["getStoreDetails"];
+  setPromotionApproval: ReturnType<typeof useMerchantOperations>["setPromotionApproval"];
+  ready: boolean;
+  t: (key: string) => string;
+}) {
+  const [hasError, setHasError] = useState(false);
+
+  function review(promotionId: string, approval: MerchantPromotionApproval) {
+    try {
+      setPromotionApproval(promotionId, approval);
+      setHasError(false);
+    } catch (error) {
+      console.error("Could not review merchant promotion:", error);
+      setHasError(true);
+    }
+  }
+
+  return (
+    <section aria-labelledby="admin-promotions" className="flex flex-col gap-3">
+      <h3 id="admin-promotions" className="flex items-center gap-2 font-bold">
+        <Tag className="size-4 text-primary" aria-hidden="true" />
+        {t("admin.supportPromos")}
+      </h3>
+      {hasError && (
+        <p role="alert" className="text-sm text-destructive">
+          {t("admin.promoReviewError")}
+        </p>
+      )}
+      {promotions.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+          {t("admin.noSupportPromos")}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {promotions.map((promotion) => (
+            <li
+              key={promotion.id}
+              className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3"
+            >
+              <div>
+                <p className="font-semibold">{promotion.title}</p>
+                <p className="text-xs text-muted-foreground">
+                  {getStoreDetails(promotion.storeId)?.name ?? promotion.storeId}
+                  {" · "}
+                  {promotion.kind === "discount"
+                    ? t("admin.promoDiscount").replace(
+                        "{percent}",
+                        String(promotion.discountPercent),
+                      )
+                    : t("merchant.freeDeliveryOffer")}
+                </p>
+                <p className="mt-1 text-xs font-medium text-primary">
+                  {t(`admin.promoStatus.${promotion.approval}`)}
+                </p>
+              </div>
+              {promotion.approval === "pending" && (
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={!ready}
+                    onClick={() => review(promotion.id, "approved")}
+                  >
+                    <Check className="size-4" aria-hidden="true" />
+                    {t("admin.approvePromo")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!ready}
+                    onClick={() => review(promotion.id, "rejected")}
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                    {t("admin.rejectPromo")}
+                  </Button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function AdminViewSwitcher({
+  mode,
+  supportUsername,
+  onChange,
+  t,
+}: {
+  mode: AdminPreviewMode;
+  supportUsername: string | null;
+  onChange: (mode: AdminPreviewMode) => void;
+  t: (key: string) => string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={t("admin.previewView")}
+      className="grid grid-cols-2 gap-2"
+    >
+      <Button
+        type="button"
+        size="sm"
+        variant={mode === "owner" ? "default" : "outline"}
+        onClick={() => onChange("owner")}
+      >
+        <ShieldCheck className="size-4" aria-hidden="true" />
+        {t("admin.ownerView")}
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant={mode === "support" ? "default" : "outline"}
+        onClick={() => onChange("support")}
+      >
+        <LifeBuoy className="size-4" aria-hidden="true" />
+        {supportUsername
+          ? `${t("admin.supportView")} (${supportUsername})`
+          : t("admin.supportView")}
+      </Button>
+    </div>
+  );
+}
+
+function SupportPreview({
+  incidents,
+  promotions,
+  getStoreDetails,
+  language,
+  t,
+  supportUsername,
+  orders,
+  setPromotionApproval,
+  promotionsReady,
+}: {
+  incidents: ReturnType<typeof useRiderOperations>["incidents"];
+  promotions: ReturnType<typeof useMerchantOperations>["promotions"];
+  getStoreDetails: ReturnType<typeof useMerchantOperations>["getStoreDetails"];
+  language: "es" | "en";
+  t: (key: string) => string;
+  supportUsername: string | null;
+  orders: ReturnType<typeof useOmnidrop>["orders"];
+  setPromotionApproval: ReturnType<typeof useMerchantOperations>["setPromotionApproval"];
+  promotionsReady: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-5">
+      <header className="rounded-2xl border border-border bg-card p-4">
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-primary">
+          <LifeBuoy className="size-4" aria-hidden="true" />
+          {t("admin.supportView")}
+        </p>
+        <h2 className="mt-1 text-xl font-bold">{t("admin.supportTitle")}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t("admin.supportDescription")}
+        </p>
+        {supportUsername && (
+          <p className="mt-2 text-xs text-muted-foreground">{supportUsername}</p>
+        )}
+      </header>
+
+      <section aria-labelledby="admin-support-disputes" className="flex flex-col gap-3">
+        <h3 id="admin-support-disputes" className="flex items-center gap-2 font-bold">
+          <MessageSquare className="size-4 text-primary" aria-hidden="true" />
+          {t("admin.supportDisputes")}
+        </h3>
+        {incidents.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+            {t("admin.noRiderIncidents")}
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {incidents.map((incident) => (
+              <li key={incident.id} className="rounded-xl border border-border bg-card p-3 text-sm">
+                <p className="font-semibold">
+                  {incident.type === "merchant_help"
+                    ? t("admin.merchantHelp")
+                    : t(`rider.incident${incident.type === "store_problem" ? "StoreProblem" : incident.type === "safety" ? "Safety" : "Cancellation"}`)}
+                </p>
+                {(incident.orderId || incident.storeId) && (
+                  <p className="text-xs text-muted-foreground">
+                    {incident.storeId &&
+                      t("admin.incidentStore").replace(
+                        "{store}",
+                        getStoreDetails(incident.storeId)?.name ?? incident.storeId,
+                      )}
+                    {incident.storeId && incident.orderId ? " · " : ""}
+                    {incident.orderId &&
+                      t("admin.incidentOrder").replace("{id}", incident.orderId)}
+                  </p>
+                )}
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {new Date(incident.createdAt).toLocaleString(
+                    language === "es" ? "es-AR" : "en-US",
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <PromotionReview
+        promotions={promotions}
+        getStoreDetails={getStoreDetails}
+        setPromotionApproval={setPromotionApproval}
+        ready={promotionsReady}
+        t={t}
+      />
+
+      <section aria-labelledby="admin-support-order-audit" className="flex flex-col gap-3">
+        <h3 id="admin-support-order-audit" className="font-bold">
+          {t("admin.supportOrderAudit")}
+        </h3>
+        {orders.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+            {t("admin.noOrders")}
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {orders.map((order) => (
+              <li key={order.id} className="rounded-xl border border-border bg-card p-3">
+                <p className="font-semibold">{order.id}</p>
+                <p className="text-xs text-muted-foreground">
+                  {getStoreDetails(order.storeId)?.name ?? order.storeId}
+                  {" · "}
+                  {t(`status.${order.status}`)}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {new Date(order.createdAt).toLocaleString(
+                    language === "es" ? "es-AR" : "en-US",
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
 
 function MetricCard({
   label,
@@ -50,9 +326,25 @@ function MetricCard({
 
 export function ControlTowerView() {
   const { orders } = useOmnidrop();
-  const { products, getStoreDetails } = useMerchantOperations();
+  const {
+    products,
+    promotions,
+    getStoreDetails,
+    ready: merchantOperationsReady,
+    setPromotionApproval,
+  } = useMerchantOperations();
   const { incidents, riderProfiles } = useRiderOperations();
   const { language, t } = useTranslation();
+  const {
+    adminSupportUsername,
+    ready: subAccountsReady,
+    error: subAccountError,
+    saveAdminSupport,
+    adminPreviewMode,
+    setAdminPreviewMode,
+    previewAccess,
+    setPreviewAccess,
+  } = useSubAccounts();
   const {
     config,
     ready,
@@ -62,6 +354,21 @@ export function ControlTowerView() {
     setActorActive,
   } = usePlatformConfig();
   const [query, setQuery] = useState("");
+  const [activeSection, setActiveSection] = useState<AdminSection>("dashboard");
+  const [supportUsernameInput, setSupportUsernameInput] = useState("");
+  const [supportAccountSaved, setSupportAccountSaved] = useState<
+    "saved" | "failed" | null
+  >(null);
+
+  useEffect(() => {
+    if (subAccountsReady) {
+      setSupportUsernameInput(adminSupportUsername ?? "");
+    }
+  }, [adminSupportUsername, subAccountsReady]);
+
+  useEffect(() => {
+    setActiveSection("dashboard");
+  }, [adminPreviewMode]);
 
   const totals = useMemo(
     () =>
@@ -80,6 +387,65 @@ export function ControlTowerView() {
       ),
     [orders, config, products],
   );
+  const todayTotals = useMemo(() => {
+    const now = new Date();
+    const todayStart = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+    ).getTime();
+    const tomorrowStart = todayStart + 24 * 60 * 60 * 1000;
+    return orders.reduce(
+      (sum, order) => {
+        if (order.createdAt < todayStart || order.createdAt >= tomorrowStart) {
+          return sum;
+        }
+        const row = calculateOrderFinancials(order, config, products);
+        sum.gmv += row.productSubtotal;
+        sum.commission += row.platformCommissionPi;
+        return sum;
+      },
+      { gmv: 0, commission: 0 },
+    );
+  }, [orders, config, products]);
+  const isSupport = adminPreviewMode === "support";
+  const canSwitchAdminView =
+    previewAccess?.module !== "admin" ||
+    previewAccess.accessLevel !== "support";
+  const sectionCards: {
+    id: Exclude<AdminSection, "dashboard">;
+    titleKey: string;
+    descriptionKey: string;
+    Icon: typeof Activity;
+  }[] = [
+    {
+      id: "finance",
+      titleKey: "admin.sectionFinance",
+      descriptionKey: "admin.sectionFinanceDescription",
+      Icon: CircleDollarSign,
+    },
+    {
+      id: "actors",
+      titleKey: "admin.sectionActors",
+      descriptionKey: "admin.sectionActorsDescription",
+      Icon: Building2,
+    },
+    {
+      id: "audit",
+      titleKey: "admin.sectionAudit",
+      descriptionKey: "admin.sectionAuditDescription",
+      Icon: Search,
+    },
+    {
+      id: "team",
+      titleKey: "admin.sectionTeam",
+      descriptionKey: "admin.sectionTeamDescription",
+      Icon: UserPlus,
+    },
+  ];
+  const sectionTitleKey =
+    sectionCards.find(({ id }) => id === activeSection)?.titleKey ??
+    "admin.dashboardTitle";
 
   const filteredOrders = orders.filter((order) => {
     const storeName = getStoreDetails(order.storeId)?.name ?? "";
@@ -100,14 +466,14 @@ export function ControlTowerView() {
     if (Number.isFinite(value)) updateConfig({ [field]: value });
   }
 
-  const actors = [
+  const actors: SupportActor[] = [
     ...STORES.flatMap((baseStore) => {
       const store = getStoreDetails(baseStore.id);
       return store ? [{
-      id: store.id,
-      name: store.name,
-      type: "Comercio" as const,
-      Icon: Building2,
+        id: store.id,
+        name: store.name,
+        type: "Comercio" as const,
+        Icon: Building2,
       }] : [];
     }),
     ...DEMO_RIDERS.map((rider) => ({
@@ -118,25 +484,175 @@ export function ControlTowerView() {
     })),
   ];
 
+  function saveSupportAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const saved = saveAdminSupport(supportUsernameInput);
+    setSupportAccountSaved(saved ? "saved" : "failed");
+    if (saved && !supportUsernameInput.trim().startsWith("@")) {
+      setSupportUsernameInput(`@${supportUsernameInput.trim()}`);
+    }
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-5">
-      <header className="flex items-start justify-between gap-3">
+      {activeSection === "dashboard" ? (
+        <>
+          <header className="flex items-start justify-between gap-3">
+            <div>
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+                <ShieldCheck className="size-4" aria-hidden="true" />
+                Torre de Control
+              </p>
+              <h2 className="mt-1 text-2xl font-bold">{t("admin.dashboardTitle")}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t("admin.dashboardDescription")}
+              </p>
+              {previewAccess?.module === "admin" && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {previewAccess.username}
+                </p>
+              )}
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium">
+              <Activity className="size-3.5 text-primary" aria-hidden="true" />
+              Vista previa
+            </span>
+          </header>
+
+          {canSwitchAdminView && (
+            <AdminViewSwitcher
+              mode={adminPreviewMode}
+              supportUsername={adminSupportUsername}
+              onChange={setAdminPreviewMode}
+              t={t}
+            />
+          )}
+
+          {previewAccess?.module === "admin" && (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-fit"
+              onClick={() => setPreviewAccess(null)}
+            >
+              {t("previewAccess.changeAccount")}
+            </Button>
+          )}
+
+          {!isSupport && (
+            <div className="grid grid-cols-2 gap-3">
+              <MetricCard
+                label={t("admin.gmvToday")}
+                value={todayTotals.gmv}
+                referenceValue={todayTotals.gmv * config.piExchangeRate}
+                Icon={CircleDollarSign}
+              />
+              <MetricCard
+                label={t("admin.netCommissionToday")}
+                value={todayTotals.commission}
+                referenceValue={todayTotals.commission * config.piExchangeRate}
+                Icon={BadgePercent}
+              />
+            </div>
+          )}
+
+          <nav aria-label={t("admin.dashboardTitle")} className="grid grid-cols-2 gap-3">
+            {sectionCards
+              .filter(({ id }) => !isSupport || id !== "finance")
+              .map(({ id, titleKey, descriptionKey, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActiveSection(id)}
+                  className="flex min-h-36 flex-col items-start rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <Icon className="size-5 text-primary" aria-hidden="true" />
+                  <span className="mt-3 font-bold">{t(titleKey)}</span>
+                  <span className="mt-1 text-xs text-muted-foreground">
+                    {t(descriptionKey)}
+                  </span>
+                </button>
+              ))}
+          </nav>
+        </>
+      ) : (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            className="w-fit"
+            onClick={() => setActiveSection("dashboard")}
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            {t("admin.backToDashboard")}
+          </Button>
+          <header>
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+              Torre de Control
+            </p>
+            <h2 className="mt-1 text-xl font-bold">{t(sectionTitleKey)}</h2>
+          </header>
+
+      {activeSection === "team" && (
+      <section
+        aria-labelledby="admin-team"
+        className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm"
+      >
         <div>
-          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
-            <ShieldCheck className="size-4" aria-hidden="true" />
-            Torre de Control
-          </p>
-          <h2 className="mt-1 text-2xl font-bold">Super Admin</h2>
+          <h3 id="admin-team" className="flex items-center gap-2 font-bold">
+            <UserPlus className="size-4 text-primary" aria-hidden="true" />
+            {t("admin.teamTitle")}
+          </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Finanzas, actores y auditoría de pedidos.
+            {t("admin.teamDescription")}
           </p>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium">
-          <Activity className="size-3.5 text-primary" aria-hidden="true" />
-          Vista previa
-        </span>
-      </header>
+        <form onSubmit={saveSupportAccount} className="flex flex-col gap-3">
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            {t("admin.piUsername")}
+            <input
+              required
+              type="text"
+              autoComplete="off"
+              maxLength={31}
+              pattern="@?[A-Za-z0-9_]{3,30}"
+              value={supportUsernameInput}
+              onChange={(event) => {
+                setSupportUsernameInput(event.target.value);
+                setSupportAccountSaved(null);
+              }}
+              placeholder="@soporte"
+              className="rounded-lg border border-border bg-background px-3 py-2"
+            />
+          </label>
+          <p className="rounded-lg bg-secondary px-3 py-2 text-sm">
+            {t("admin.supportRole")}
+          </p>
+          {supportAccountSaved === "failed" && (
+            <p role="alert" className="text-sm text-destructive">
+              {t("admin.accountSaveError")}
+            </p>
+          )}
+          {supportAccountSaved === "saved" && adminSupportUsername && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {t("admin.accountSaved").replace("{username}", adminSupportUsername)}
+            </p>
+          )}
+          {subAccountError && (
+            <p role="alert" className="text-sm text-destructive">
+              {t("admin.accountSaveError")}
+            </p>
+          )}
+          <Button type="submit" disabled={!subAccountsReady}>
+            <UserPlus className="size-4" aria-hidden="true" />
+            {t("admin.saveTeamAccount")}
+          </Button>
+        </form>
+      </section>
+      )}
 
+      {activeSection === "finance" && !isSupport && (
+        <>
       {storageError && (
         <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {storageError}
@@ -259,7 +775,16 @@ export function ControlTowerView() {
           </label>
         </div>
       </section>
+        </>
+      )}
 
+      {activeSection === "actors" && (
+        <>
+      {storageError && (
+        <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          {storageError}
+        </p>
+      )}
       <section aria-labelledby="admin-actors" className="flex flex-col gap-3">
         <div>
           <h3 id="admin-actors" className="text-base font-bold">
@@ -327,7 +852,24 @@ export function ControlTowerView() {
           })}
         </ul>
       </section>
+        </>
+      )}
 
+      {activeSection === "audit" && (
+        isSupport ? (
+          <SupportPreview
+            incidents={incidents}
+            promotions={promotions}
+            getStoreDetails={getStoreDetails}
+            language={language}
+            t={t}
+            supportUsername={previewAccess?.username ?? adminSupportUsername}
+            orders={orders}
+            setPromotionApproval={setPromotionApproval}
+            promotionsReady={merchantOperationsReady}
+          />
+        ) : (
+          <>
       <section aria-labelledby="admin-rider-audit" className="flex flex-col gap-3">
         <div>
           <h3 id="admin-rider-audit" className="text-base font-bold">
@@ -415,6 +957,18 @@ export function ControlTowerView() {
           </ul>
         )}
       </section>
+          <PromotionReview
+            promotions={promotions}
+            getStoreDetails={getStoreDetails}
+            setPromotionApproval={setPromotionApproval}
+            ready={merchantOperationsReady}
+            t={t}
+          />
+          </>
+        )
+      )}
+        </>
+      )}
     </div>
   );
 }

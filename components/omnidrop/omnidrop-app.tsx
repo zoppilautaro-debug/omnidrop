@@ -7,6 +7,7 @@ import { CustomerView } from "@/components/omnidrop/customer-view";
 import { MerchantView } from "@/components/omnidrop/merchant-view";
 import { RiderView } from "@/components/omnidrop/rider-view";
 import { ControlTowerView } from "@/components/omnidrop/control-tower-view";
+import { PreviewAccessGate } from "@/components/omnidrop/preview-access-screen";
 
 function Shell() {
   const { role, ready } = useOmnidrop();
@@ -26,14 +27,20 @@ function Shell() {
           <p role="status" className="py-16 text-center text-muted-foreground">
             Loading your orders...
           </p>
-        ) : role === "customer" ? (
-          <CustomerView />
-        ) : role === "merchant" ? (
-          <MerchantView />
-        ) : role === "rider" ? (
-          <RiderView />
         ) : (
-          <ControlTowerView />
+          role === "customer" ? (
+            <CustomerView />
+          ) : (
+            <PreviewAccessGate module={role}>
+              {role === "merchant" ? (
+                <MerchantView />
+              ) : role === "rider" ? (
+                <RiderView />
+              ) : (
+                <ControlTowerView />
+              )}
+            </PreviewAccessGate>
+          )
         )}
       </main>
     </div>
