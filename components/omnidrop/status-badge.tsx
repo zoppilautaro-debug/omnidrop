@@ -1,27 +1,44 @@
-import { Check, CircleDot, PackageCheck } from "lucide-react";
+import { Check, CircleDot, Clock3, PackageCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { OrderStatus } from "@/lib/omnidrop/data";
+import { useTranslation } from "@/lib/i18n";
 
-const STATUS_STYLES: Record<OrderStatus, { label: string; className: string; Icon: typeof Check }> = {
+const STATUS_STYLES: Record<OrderStatus, { className: string; Icon: typeof Check }> = {
   new: {
-    label: "New",
     className: "bg-warning text-warning-foreground",
     Icon: CircleDot,
   },
+  preparing: {
+    className: "bg-secondary text-muted-foreground",
+    Icon: Clock3,
+  },
   ready: {
-    label: "Ready",
     className: "bg-primary text-primary-foreground",
     Icon: PackageCheck,
   },
   delivered: {
-    label: "Delivered",
     className: "bg-secondary text-muted-foreground",
     Icon: Check,
   },
 };
 
-export function StatusBadge({ status }: { status: OrderStatus }) {
-  const { label, className, Icon } = STATUS_STYLES[status];
+export function StatusBadge({
+  status,
+  accent,
+}: {
+  status: OrderStatus;
+  accent?: "pi";
+}) {
+  const { className: defaultClassName, Icon } = STATUS_STYLES[status];
+  const { t } = useTranslation();
+  const className =
+    accent === "pi"
+      ? status === "new"
+        ? "bg-[#FBB44A] text-[#30200A]"
+        : status === "ready"
+          ? "bg-[#593B8B] text-white"
+          : "bg-[#F3EFF8] text-[#593B8B]"
+      : defaultClassName;
   return (
     <span
       className={cn(
@@ -30,7 +47,7 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
       )}
     >
       <Icon className="size-3.5" aria-hidden="true" />
-      {label}
+      {t(`status.${status}`)}
     </span>
   );
 }

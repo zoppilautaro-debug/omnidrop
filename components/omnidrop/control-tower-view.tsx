@@ -15,10 +15,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { OrderCard } from "@/components/omnidrop/order-card";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
-import { DEMO_RIDERS, formatPi, getStore, STORES } from "@/lib/omnidrop/data";
+import { DEMO_RIDERS, formatPi, STORES } from "@/lib/omnidrop/data";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
+import { useRiderOperations } from "@/contexts/rider-operations-context";
+import { useTranslation } from "@/lib/i18n";
+import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 
 function MetricCard({
   label,
@@ -47,6 +50,9 @@ function MetricCard({
 
 export function ControlTowerView() {
   const { orders } = useOmnidrop();
+  const { products, getStoreDetails } = useMerchantOperations();
+  const { incidents, riderProfiles } = useRiderOperations();
+  const { language, t } = useTranslation();
   const {
     config,
     ready,
@@ -61,20 +67,22 @@ export function ControlTowerView() {
     () =>
       orders.reduce(
         (sum, order) => {
-          const row = calculateOrderFinancials(order, config);
+          const row = calculateOrderFinancials(order, config, products);
           sum.gmv += row.productSubtotal;
           sum.commission += row.platformCommissionPi;
           sum.merchants += row.merchantNetPi;
-          sum.riders += row.riderFeePi;
+          const performanceBonus = order.riderPerformanceBonusPi ?? 0;
+          sum.riders += row.riderFeePi + performanceBonus;
+          sum.riderBonuses += performanceBonus;
           return sum;
         },
-        { gmv: 0, commission: 0, merchants: 0, riders: 0 },
+        { gmv: 0, commission: 0, merchants: 0, riders: 0, riderBonuses: 0 },
       ),
-    [orders, config],
+    [orders, config, products],
   );
 
   const filteredOrders = orders.filter((order) => {
-    const storeName = getStore(order.storeId)?.name ?? "";
+    const storeName = getStoreDetails(order.storeId)?.name ?? "";
     const haystack = `${order.id} ${order.customer} ${storeName} ${order.status}`;
     return haystack.toLowerCase().includes(query.trim().toLowerCase());
   });
@@ -93,12 +101,15 @@ export function ControlTowerView() {
   }
 
   const actors = [
-    ...STORES.map((store) => ({
+    ...STORES.flatMap((baseStore) => {
+      const store = getStoreDetails(baseStore.id);
+      return store ? [{
       id: store.id,
       name: store.name,
       type: "Comercio" as const,
       Icon: Building2,
-    })),
+      }] : [];
+    }),
     ...DEMO_RIDERS.map((rider) => ({
       id: rider.id,
       name: rider.name,
@@ -161,10 +172,16 @@ export function ControlTowerView() {
             Icon={Building2}
           />
           <MetricCard
-            label="Total a repartidores"
+            label="Total a repartidores (incluye bonos)"
             value={totals.riders}
             referenceValue={totals.riders * config.piExchangeRate}
             Icon={Bike}
+          />
+          <MetricCard
+            label={t("admin.riderPerformanceBonuses")}
+            value={totals.riderBonuses}
+            referenceValue={totals.riderBonuses * config.piExchangeRate}
+            Icon={Activity}
           />
         </div>
         <p className="text-right text-xs text-muted-foreground">
@@ -255,6 +272,12 @@ export function ControlTowerView() {
         <ul className="flex flex-col gap-2">
           {actors.map(({ id, name, type, Icon }) => {
             const active = isActorActive(id);
+            const riderProfile = riderProfiles[id];
+            const riderVerified = Boolean(
+              riderProfile &&
+                riderProfile.agreementAcceptedAt !== null &&
+                riderProfile.insurancePolicyNumber.trim(),
+            );
             return (
               <li
                 key={id}
@@ -264,6 +287,22 @@ export function ControlTowerView() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{name}</span>
                   <span className="text-xs text-muted-foreground">{type}</span>
+                  {type === "Repartidor" && (
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      {riderProfile && (
+                        <>
+                          {t("admin.riderVehicle")}:{" "}
+                          {t(`rider.vehicles.${riderProfile.vehicle}`)}
+                          {" · "}
+                        </>
+                      )}
+                      {t(
+                        riderVerified
+                          ? "admin.riderAgreementVerified"
+                          : "admin.riderAgreementPending",
+                      )}
+                    </span>
+                  )}
                 </span>
                 <span className={active ? "text-xs text-primary" : "text-xs text-muted-foreground"}>
                   {active ? "Activo" : "Pausado"}
@@ -287,6 +326,54 @@ export function ControlTowerView() {
             );
           })}
         </ul>
+      </section>
+
+      <section aria-labelledby="admin-rider-audit" className="flex flex-col gap-3">
+        <div>
+          <h3 id="admin-rider-audit" className="text-base font-bold">
+            {t("admin.riderAuditTitle")}
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            {t("admin.riderAuditDescription")}
+          </p>
+        </div>
+        {incidents.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+            {t("admin.noRiderIncidents")}
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {incidents.map((incident) => (
+              <li
+                key={incident.id}
+                className="rounded-xl border border-border bg-card p-3 text-sm"
+              >
+                <p className="font-semibold">
+                  {incident.type === "merchant_help"
+                    ? t("admin.merchantHelp")
+                    : t(`rider.incident${incident.type === "store_problem" ? "StoreProblem" : incident.type === "safety" ? "Safety" : "Cancellation"}`)}
+                </p>
+                {incident.storeId && (
+                  <p className="text-xs text-muted-foreground">
+                    {t("admin.incidentStore").replace(
+                      "{store}",
+                      getStoreDetails(incident.storeId)?.name ?? incident.storeId,
+                    )}
+                  </p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {incident.orderId
+                    ? t("admin.incidentOrder").replace("{id}", incident.orderId)
+                    : t("rider.noIncidentOrder")}
+                  {" · "}
+                  {new Date(incident.createdAt).toLocaleString(
+                    language === "es" ? "es-AR" : "en-US",
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section aria-labelledby="admin-audit" className="flex flex-col gap-3">

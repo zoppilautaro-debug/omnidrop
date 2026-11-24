@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import 'leaflet/dist/leaflet.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -74,6 +75,27 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(0.269 0 0);
   --sidebar-ring: oklch(0.439 0 0);
+}
+
+.rider-map-div-icon {
+  border: 0;
+  background: transparent;
+}
+
+.rider-map-div-icon > span {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 9999px;
+  background: white;
+  box-shadow: 0 2px 8px rgb(15 23 42 / 25%);
+  font-size: 21px;
+}
+
+.rider-leaflet-map .leaflet-top.leaflet-left {
+  top: 3.5rem;
+  left: 0.25rem;
 }
 
 @theme inline {

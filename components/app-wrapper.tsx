@@ -6,6 +6,8 @@ import { AuthLoadingScreen } from "./auth-loading-screen";
 import { I18nProvider } from "@/lib/i18n";
 import { CurrencyProvider } from "@/lib/currency-context";
 import { PlatformConfigProvider } from "@/contexts/platform-config-context";
+import { MerchantOperationsProvider } from "@/contexts/merchant-operations-context";
+import { RiderOperationsProvider } from "@/contexts/rider-operations-context";
 
 function AppContent({ children }: { children: ReactNode }) {
   const { isAuthenticated, previewMode } = usePiAuth();
@@ -19,7 +21,11 @@ export function AppWrapper({ children }: { children: ReactNode }) {
       <I18nProvider>
         <CurrencyProvider>
           <PlatformConfigProvider>
-            <AppContent>{children}</AppContent>
+            <MerchantOperationsProvider>
+              <RiderOperationsProvider>
+                <AppContent>{children}</AppContent>
+              </RiderOperationsProvider>
+            </MerchantOperationsProvider>
           </PlatformConfigProvider>
         </CurrencyProvider>
       </I18nProvider>

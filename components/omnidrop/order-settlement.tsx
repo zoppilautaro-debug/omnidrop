@@ -4,51 +4,79 @@ import type { Order } from "@/lib/omnidrop/data";
 import { Price } from "@/components/omnidrop/price";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
+import { formatPi } from "@/lib/omnidrop/data";
+import { useTranslation } from "@/lib/i18n";
+import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 
 export function OrderSettlement({
   order,
   role,
 }: {
   order: Order;
-  role: "merchant" | "rider" | "admin";
+  role: "customer" | "merchant" | "rider" | "admin";
 }) {
   const { config } = usePlatformConfig();
-  const financials = calculateOrderFinancials(order, config);
+  const { products } = useMerchantOperations();
+  const { t } = useTranslation();
+  const financials = calculateOrderFinancials(order, config, products);
+  const showFullSplit = role === "customer" || role === "admin";
 
   return (
     <dl className="grid gap-1 rounded-xl bg-secondary/60 p-3 text-sm">
-      {role !== "rider" && (
+      {showFullSplit && (
         <>
+          <div className="pb-1 font-semibold">{t("orders.splitTitle")}</div>
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-muted-foreground">
-              Platform commission ({financials.commissionPercent}%)
-            </dt>
-            <dd><Price amount={financials.platformCommissionPi} /></dd>
+            <dt>{t("orders.splitMerchant")}</dt>
+            <dd><Price amount={financials.splitMerchantPi} /></dd>
           </div>
-          <div className="flex items-center justify-between gap-3 font-semibold">
-            <dt>Merchant net</dt>
-            <dd><Price amount={financials.merchantNetPi} /></dd>
+          <div className="flex items-center justify-between gap-3">
+            <dt>{t("orders.splitRider")}</dt>
+            <dd><Price amount={financials.splitRiderPi} /></dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt>{t("orders.splitAdmin")}</dt>
+            <dd><Price amount={financials.splitAdminPi} /></dd>
           </div>
         </>
       )}
-      {role !== "merchant" && (
+      {role === "merchant" && (
         <>
           <div className="flex items-center justify-between gap-3">
             <dt className="text-muted-foreground">
-              Delivery ({financials.distanceKm} km)
+              {t("orders.splitAdmin")} ({financials.commissionPercent}%)
             </dt>
-            <dd><Price amount={financials.riderFeePi} /></dd>
+            <dd><Price amount={financials.splitAdminPi} /></dd>
           </div>
           <div className="flex items-center justify-between gap-3 font-semibold">
-            <dt>Rider payout</dt>
-            <dd><Price amount={financials.riderFeePi} /></dd>
+            <dt>{t("orders.splitMerchant")}</dt>
+            <dd><Price amount={financials.splitMerchantPi} /></dd>
           </div>
         </>
       )}
+      {role === "rider" && (
+        <div className="flex items-center justify-between gap-3 font-semibold">
+          <dt>{t("orders.splitRider")} ({financials.distanceKm} km)</dt>
+          <dd><Price amount={financials.splitRiderPi} /></dd>
+        </div>
+      )}
+      {(role === "rider" || role === "admin") &&
+        (order.riderPerformanceBonusPi ?? 0) > 0 && (
+          <div className="flex items-center justify-between gap-3 font-semibold text-primary">
+            <dt>{t("orders.riderPerformanceBonus")}</dt>
+            <dd><Price amount={order.riderPerformanceBonusPi ?? 0} /></dd>
+          </div>
+        )}
       {role === "admin" && (
         <div className="flex items-center justify-between gap-3 border-t border-border pt-1">
           <dt className="text-muted-foreground">GMV (products)</dt>
           <dd><Price amount={financials.productSubtotal} /></dd>
+        </div>
+      )}
+      {showFullSplit && (order.pi_rate_locked ?? order.piExchangeRate) !== undefined && (
+        <div className="flex items-center justify-between gap-3 border-t border-border pt-1 text-xs text-muted-foreground">
+          <dt>{t("orders.rateLocked")}</dt>
+          <dd>1 π = {formatPi(order.pi_rate_locked ?? order.piExchangeRate ?? 0)}</dd>
         </div>
       )}
     </dl>

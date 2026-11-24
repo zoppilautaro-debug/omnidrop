@@ -13,8 +13,15 @@ function Shell() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <AppHeader />
-      <main className="mx-auto max-w-md px-4 pb-44 pt-5">
+      <div className="sticky top-0 z-40">
+        <AppHeader />
+        <BottomNav />
+      </div>
+      <main
+        className={`mx-auto max-w-md px-4 pt-5 ${
+          role === "customer" ? "pb-32" : role === "merchant" ? "pb-24" : "pb-6"
+        }`}
+      >
         {!ready ? (
           <p role="status" className="py-16 text-center text-muted-foreground">
             Loading your orders...
@@ -29,7 +36,6 @@ function Shell() {
           <ControlTowerView />
         )}
       </main>
-      <BottomNav />
     </div>
   );
 }

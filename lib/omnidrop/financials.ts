@@ -1,5 +1,11 @@
 import type { PlatformConfig } from "@/contexts/platform-config-context";
-import { decodeItems, DEMO_DISTANCE_KM, type Order } from "@/lib/omnidrop/data";
+import {
+  decodeItems,
+  DEMO_DISTANCE_KM,
+  PRODUCTS,
+  type Order,
+  type Product,
+} from "@/lib/omnidrop/data";
 
 function roundPi(value: number): number {
   return Math.round(value * 100) / 100;
@@ -21,29 +27,40 @@ export function calculateOrderFinancials(
     | "riderBonusPerKmPi"
     | "piExchangeRate"
   >,
+  products: readonly Product[] = PRODUCTS,
 ) {
   const productSubtotal = roundPi(
-    decodeItems(order.items).reduce((sum, line) => sum + line.price * line.qty, 0),
+    decodeItems(order.items, products).reduce(
+      (sum, line) => sum + line.price * line.qty,
+      0,
+    ),
   );
   const distanceKm = order.distanceKm ?? DEMO_DISTANCE_KM;
   const commissionPercent =
     order.platformCommissionPercent ?? config.platformCommissionPercent;
-  const platformCommissionPi =
+  const splitAdminPi =
+    order.split_admin_pi ??
     order.platformCommissionPi ??
     roundPi((productSubtotal * commissionPercent) / 100);
-  const riderFeePi =
+  const splitRiderPi =
+    order.split_rider_pi ??
     order.riderFeePi ?? calculateRiderFee(distanceKm, config);
-  const merchantNetPi = roundPi(productSubtotal - platformCommissionPi);
-  const totalPi = roundPi(productSubtotal + riderFeePi);
-  const piExchangeRate = order.piExchangeRate ?? config.piExchangeRate;
+  const splitMerchantPi =
+    order.split_merchant_pi ?? roundPi(productSubtotal - splitAdminPi);
+  const totalPi = roundPi(productSubtotal + splitRiderPi);
+  const piExchangeRate =
+    order.pi_rate_locked ?? order.piExchangeRate ?? config.piExchangeRate;
 
   return {
     productSubtotal,
     distanceKm,
     commissionPercent,
-    platformCommissionPi,
-    merchantNetPi,
-    riderFeePi,
+    splitMerchantPi,
+    splitRiderPi,
+    splitAdminPi,
+    platformCommissionPi: splitAdminPi,
+    merchantNetPi: splitMerchantPi,
+    riderFeePi: splitRiderPi,
     totalPi,
     piExchangeRate,
     referenceTotal: roundPi(totalPi * piExchangeRate),

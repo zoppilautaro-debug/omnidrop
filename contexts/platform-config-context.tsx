@@ -127,12 +127,40 @@ export function PlatformConfigProvider({ children }: { children: ReactNode }) {
       const serialized = window.localStorage.getItem(STORAGE_KEY);
       if (serialized !== null) {
         setConfig(parseStoredConfig(serialized));
+      } else {
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify(DEFAULT_PLATFORM_CONFIG),
+        );
       }
     } catch (error) {
       setStorageError(`No se pudo leer ${STORAGE_KEY}: ${errorMessage(error)}`);
     } finally {
       setReady(true);
     }
+  }, []);
+
+  useEffect(() => {
+    function syncStoredConfig(event: StorageEvent) {
+      if (event.key !== STORAGE_KEY && event.key !== null) return;
+
+      try {
+        if (event.newValue === null) {
+          setConfig({
+            ...DEFAULT_PLATFORM_CONFIG,
+            actorStatuses: {},
+          });
+        } else {
+          setConfig(parseStoredConfig(event.newValue));
+        }
+        setStorageError(null);
+      } catch (error) {
+        setStorageError(`No se pudo leer ${STORAGE_KEY}: ${errorMessage(error)}`);
+      }
+    }
+
+    window.addEventListener("storage", syncStoredConfig);
+    return () => window.removeEventListener("storage", syncStoredConfig);
   }, []);
 
   const updateConfig = useCallback(

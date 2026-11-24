@@ -1,6 +1,11 @@
-export type OrderStatus = "new" | "ready" | "delivered";
+export type OrderStatus = "new" | "preparing" | "ready" | "delivered";
 
 export type StoreIcon = "grocery" | "pharmacy" | "bakery" | "pet" | "gadget";
+
+export interface Coordinates {
+  latitude: number;
+  longitude: number;
+}
 
 export interface Store {
   id: string;
@@ -9,6 +14,8 @@ export interface Store {
   tagline: string;
   eta: string;
   icon: StoreIcon;
+  address: string;
+  coordinates: Coordinates;
 }
 
 export interface DemoRider {
@@ -34,13 +41,24 @@ export interface Order {
   total: number;
   status: OrderStatus;
   claimed: boolean;
+  pickedUp?: boolean;
+  claimedAt?: number;
+  deliveredAt?: number;
+  riderPerformanceBonusPi?: number;
   mine: boolean;
   createdAt: number;
+  pickupCoordinates?: Coordinates;
+  deliveryCoordinates?: Coordinates;
   distanceKm?: number;
   platformCommissionPercent?: number;
   platformCommissionPi?: number;
   riderFeePi?: number;
   piExchangeRate?: number;
+  pi_rate_locked?: number;
+  pickupPin?: string;
+  split_merchant_pi?: number;
+  split_rider_pi?: number;
+  split_admin_pi?: number;
 }
 
 export interface OrderLine {
@@ -64,6 +82,8 @@ export const STORES: Store[] = [
     tagline: "Fresh produce and pantry staples",
     eta: "15-25 min",
     icon: "grocery",
+    address: "Park Ave & E 42nd St, New York",
+    coordinates: { latitude: 40.7527, longitude: -73.9772 },
   },
   {
     id: "cornerrx",
@@ -72,6 +92,8 @@ export const STORES: Store[] = [
     tagline: "Health, wellness and first aid",
     eta: "20-30 min",
     icon: "pharmacy",
+    address: "Broadway & W 48th St, New York",
+    coordinates: { latitude: 40.7587, longitude: -73.9851 },
   },
   {
     id: "risebake",
@@ -80,6 +102,8 @@ export const STORES: Store[] = [
     tagline: "Warm bread, pastries and coffee",
     eta: "10-20 min",
     icon: "bakery",
+    address: "Park Ave & E 33rd St, New York",
+    coordinates: { latitude: 40.7496, longitude: -73.9775 },
   },
   {
     id: "pawsome",
@@ -88,6 +112,8 @@ export const STORES: Store[] = [
     tagline: "Food, treats and toys for pets",
     eta: "25-35 min",
     icon: "pet",
+    address: "7th Ave & W 23rd St, New York",
+    coordinates: { latitude: 40.7418, longitude: -73.9895 },
   },
   {
     id: "sparkgear",
@@ -96,6 +122,8 @@ export const STORES: Store[] = [
     tagline: "Chargers, cables and small gadgets",
     eta: "20-30 min",
     icon: "gadget",
+    address: "3rd Ave & E 48th St, New York",
+    coordinates: { latitude: 40.7559, longitude: -73.9731 },
   },
 ];
 
@@ -134,11 +162,32 @@ export const PRODUCTS: Product[] = [
   { id: "sg-4", storeId: "sparkgear", name: "AA batteries", unit: "8 pack", price: 3.6 },
 ];
 
+const DEMO_DELIVERY_POINTS: Coordinates[] = [
+  { latitude: 40.7575, longitude: -73.979 },
+  { latitude: 40.7495, longitude: -73.9655 },
+  { latitude: 40.7554, longitude: -73.9908 },
+  { latitude: 40.7387, longitude: -73.9861 },
+  { latitude: 40.762, longitude: -73.9892 },
+  { latitude: 40.765, longitude: -73.9784 },
+  { latitude: 40.7459, longitude: -73.9799 },
+  { latitude: 40.76, longitude: -73.994 },
+];
+
+export function getDemoDeliveryCoordinates(seed: number): Coordinates {
+  const index = Math.abs(Math.trunc(seed)) % DEMO_DELIVERY_POINTS.length;
+  return DEMO_DELIVERY_POINTS[index];
+}
+
 const PRODUCT_INDEX = new Map(PRODUCTS.map((p) => [p.id, p]));
 const STORE_INDEX = new Map(STORES.map((s) => [s.id, s]));
 
-export function getProduct(id: string): Product | undefined {
-  return PRODUCT_INDEX.get(id);
+export function getProduct(
+  id: string,
+  products: readonly Product[] = PRODUCTS,
+): Product | undefined {
+  return products === PRODUCTS
+    ? PRODUCT_INDEX.get(id)
+    : products.find((product) => product.id === id);
 }
 
 export function getStore(id: string): Store | undefined {
@@ -151,11 +200,14 @@ export function encodeItems(
   return lines.map((l) => `${l.productId}:${l.qty}:${l.price}`).join(";");
 }
 
-export function decodeItems(encoded: string): OrderLine[] {
+export function decodeItems(
+  encoded: string,
+  products: readonly Product[] = PRODUCTS,
+): OrderLine[] {
   if (!encoded) return [];
   return encoded.split(";").flatMap((chunk) => {
     const [productId, qty, price] = chunk.split(":");
-    const product = getProduct(productId);
+    const product = getProduct(productId, products);
     const qtyNum = Number(qty);
     const priceNum = Number(price);
     if (!product || !Number.isFinite(qtyNum) || !Number.isFinite(priceNum)) return [];
@@ -201,8 +253,12 @@ function seedOrder(
     total: Math.round((subtotal + DELIVERY_FEE) * 100) / 100,
     status,
     claimed,
+    pickedUp: status === "delivered",
+    pickupPin: String((n * 7919) % 10_000).padStart(4, "0"),
     mine: false,
     createdAt: Date.now() - minutesAgo * MINUTE,
+    pickupCoordinates: getStore(storeId)?.coordinates,
+    deliveryCoordinates: getDemoDeliveryCoordinates(n - 1),
     distanceKm: DEMO_DISTANCE_KM,
   };
 }

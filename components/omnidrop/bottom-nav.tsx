@@ -1,6 +1,5 @@
 "use client";
 
-import { Bike, ShieldCheck, ShoppingBag, Store } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useOmnidrop, type Role } from "@/lib/omnidrop/store";
 import { useTranslation } from "@/lib/i18n";
@@ -10,70 +9,58 @@ const TABS: {
   role: Role;
   labelKey?: string;
   label?: string;
-  Icon: typeof Store;
 }[] = [
-  { role: "customer", labelKey: "nav.customer", Icon: ShoppingBag },
-  { role: "merchant", labelKey: "nav.merchant", Icon: Store },
-  { role: "rider", labelKey: "nav.rider", Icon: Bike },
-  { role: "admin", label: "Admin", Icon: ShieldCheck },
+  { role: "customer", labelKey: "nav.customer" },
+  { role: "merchant", labelKey: "nav.merchant" },
+  { role: "rider", labelKey: "nav.rider" },
+  { role: "admin", labelKey: "nav.admin" },
 ];
 
 export function BottomNav() {
-  const { role, setRole, orders } = useOmnidrop();
+  const { role, setRole } = useOmnidrop();
   const { t } = useTranslation();
   const { previewMode } = usePiAuth();
   const visibleTabs = previewMode
     ? TABS
     : TABS.filter((tab) => tab.role !== "admin");
-  const badges: Record<Role, number> = {
-    customer: 0,
-    merchant: orders.filter((o) => o.status === "new").length,
-    rider: orders.filter((o) => o.status === "ready" && !o.claimed).length,
-    admin: 0,
-  };
 
   return (
     <nav
-      aria-label="Switch role"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
+      aria-label={t("nav.evaluatorLabel")}
+      className="border-b border-border bg-card"
     >
-      <ul
-        className={cn(
-          "mx-auto grid max-w-md gap-1 p-1.5",
-          previewMode ? "grid-cols-4" : "grid-cols-3",
-        )}
-      >
-        {visibleTabs.map(({ role: tabRole, labelKey, label, Icon }) => {
-          const active = role === tabRole;
-          const count = badges[tabRole];
-          return (
-            <li key={tabRole}>
-              <button
-                type="button"
-                onClick={() => setRole(tabRole)}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "relative flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-                  active
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-secondary",
-                )}
-              >
-                <Icon className="size-5" aria-hidden="true" />
-                <span className="leading-none">
+      <div className="mx-auto max-w-md px-3 pb-1.5 pt-1">
+        <p className="mb-1 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {t("nav.evaluatorLabel")}
+        </p>
+        <ul
+          className={cn(
+            "grid gap-1",
+            previewMode ? "grid-cols-4" : "grid-cols-3",
+          )}
+        >
+          {visibleTabs.map(({ role: tabRole, labelKey, label }) => {
+            const active = role === tabRole;
+            return (
+              <li key={tabRole}>
+                <button
+                  type="button"
+                  onClick={() => setRole(tabRole)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "min-h-8 w-full rounded-lg px-1 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                    active
+                      ? "bg-[#593B8B] text-white shadow-sm"
+                      : "text-muted-foreground hover:bg-secondary",
+                  )}
+                >
                   {labelKey ? t(labelKey) : label}
-                </span>
-                {count > 0 && (
-                  <span className="absolute right-3 top-1.5 flex min-w-5 items-center justify-center rounded-full bg-warning px-1 text-xs font-bold text-warning-foreground">
-                    {count}
-                    <span className="sr-only"> waiting</span>
-                  </span>
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </nav>
   );
 }

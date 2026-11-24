@@ -1,99 +1,849 @@
 "use client";
 
-import { useState } from "react";
-import { PackageCheck } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import {
+  AlarmClock,
+  Bell,
+  Check,
+  ChefHat,
+  CircleDollarSign,
+  CircleHelp,
+  Clock3,
+  MapPin,
+  Megaphone,
+  PackageCheck,
+  PackageX,
+  Plus,
+  QrCode,
+  Save,
+  Star,
+  Store,
+  Truck,
+  Trophy,
+  Wallet,
+} from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { STORES } from "@/lib/omnidrop/data";
-import { cn } from "@/lib/utils";
-import { useOmnidrop } from "@/lib/omnidrop/store";
-import { OrderCard } from "@/components/omnidrop/order-card";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
+import { Price } from "@/components/omnidrop/price";
+import { StatusBadge } from "@/components/omnidrop/status-badge";
+import { useMerchantOperations, type MerchantPromotionKind } from "@/contexts/merchant-operations-context";
+import { usePlatformConfig } from "@/contexts/platform-config-context";
+import { useRiderOperations } from "@/contexts/rider-operations-context";
+import { useTranslation } from "@/lib/i18n";
+import {
+  STORES,
+  decodeItems,
+  type Order,
+  type Product,
+  type Store as StoreModel,
+} from "@/lib/omnidrop/data";
+import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
+import { useOmnidrop } from "@/lib/omnidrop/store";
 
-export function MerchantView() {
-  const { orders, markReady } = useOmnidrop();
-  const [storeId, setStoreId] = useState<string>("all");
+type MerchantTab = "orders" | "menu" | "promos" | "sales";
 
-  const inStore = orders.filter((o) => storeId === "all" || o.storeId === storeId);
-  const incoming = inStore.filter((o) => o.status === "new");
-  const handedOff = inStore.filter((o) => o.status !== "new").slice(0, 6);
+const MERCHANT_TABS: {
+  id: MerchantTab;
+  labelKey: string;
+  Icon: typeof Bell;
+}[] = [
+  { id: "orders", labelKey: "merchant.tabs.orders", Icon: Bell },
+  { id: "menu", labelKey: "merchant.tabs.menu", Icon: ChefHat },
+  { id: "promos", labelKey: "merchant.tabs.promos", Icon: Megaphone },
+  { id: "sales", labelKey: "merchant.tabs.sales", Icon: Wallet },
+];
+
+const INTERMEDIATE_DELIVERIES = 10;
+const ADVANCED_DELIVERIES = 50;
+
+function getEtaLimitMinutes(eta: string): number | undefined {
+  const values = eta.match(/\d+/g);
+  const limit = values ? Number(values[values.length - 1]) : NaN;
+  return Number.isFinite(limit) && limit > 0 ? limit : undefined;
+}
+
+function getPickupPin(order: Order): string {
+  if (order.pickupPin && /^\d{4}$/.test(order.pickupPin)) return order.pickupPin;
+  const orderNumber = Number(order.id.replace(/\D/g, "")) || 0;
+  return String((orderNumber * 7919) % 10_000).padStart(4, "0");
+}
+
+function orderProductName(
+  product: Product,
+  t: (key: string) => string,
+): string {
+  return product.id.startsWith("custom-")
+    ? product.name
+    : t(`customer.catalog.products.${product.id}.name`);
+}
+
+function MerchantOrderCard({
+  order,
+  products,
+  store,
+  onAccept,
+  onMarkReady,
+  t,
+}: {
+  order: Order;
+  products: Product[];
+  store: StoreModel;
+  onAccept: () => void;
+  onMarkReady: () => void;
+  t: (key: string) => string;
+}) {
+  const lines = decodeItems(order.items, products);
+  const isReady = order.status === "ready";
+  const pickupPin = getPickupPin(order);
 
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <h2 className="text-xl font-bold">Incoming orders</h2>
-        <p className="text-sm text-muted-foreground">
-          Pack each order, then mark it Ready so a rider can pick it up.
-        </p>
-      </div>
+    <article className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {t("merchant.orderNumber")}
+          </p>
+          <h4 className="mt-1 break-all font-mono text-2xl font-black tracking-tight">
+            #{order.id}
+          </h4>
+          <p className="mt-1 truncate text-sm text-muted-foreground">{store.name}</p>
+        </div>
+        <StatusBadge status={order.status} />
+      </header>
 
-      <div
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
-        role="group"
-        aria-label="Filter by store"
-      >
-        {[{ id: "all", name: "All stores" }, ...STORES].map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => setStoreId(s.id)}
-            aria-pressed={storeId === s.id}
-            className={cn(
-              "shrink-0 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors",
-              storeId === s.id
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-foreground hover:bg-secondary",
-            )}
-          >
-            {s.name}
-          </button>
+      <ul className="flex flex-col gap-1 border-t border-border pt-3 text-sm">
+        {lines.map((line) => (
+          <li key={line.productId} className="flex items-center justify-between gap-3">
+            <span className="min-w-0 truncate">
+              <span className="font-semibold tabular-nums">{line.qty}x</span>{" "}
+              {line.productId.startsWith("custom-")
+                ? line.name
+                : t(`customer.catalog.products.${line.productId}.name`)}
+            </span>
+            <Price amount={line.price * line.qty} className="text-sm" />
+          </li>
         ))}
-      </div>
+      </ul>
 
-      <section aria-labelledby="merchant-new" className="flex flex-col gap-3">
-        <h3 id="merchant-new" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          Waiting to be packed ({incoming.length})
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <MapPin className="size-4 shrink-0" aria-hidden="true" />
+        <span className="truncate">{order.address}</span>
+      </p>
+
+      {isReady && (
+        <div className="grid grid-cols-[auto_1fr] items-center gap-4 rounded-xl border border-border bg-secondary/50 p-3">
+          <div className="rounded-lg bg-white p-2">
+            <QRCodeSVG
+              value={JSON.stringify({
+                type: "omnidrop-pickup",
+                orderId: order.id,
+                storeId: order.storeId,
+                pin: pickupPin,
+              })}
+              size={112}
+              level="M"
+              marginSize={1}
+              title={t("merchant.pickupQr")}
+            />
+          </div>
+          <div>
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+              <QrCode className="size-4" aria-hidden="true" />
+              {t("merchant.pickupQr")}
+            </p>
+            <p className="mt-2 text-xs text-muted-foreground">{t("merchant.pickupPin")}</p>
+            <p className="font-mono text-3xl font-black tracking-[0.2em]">{pickupPin}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t("merchant.giveCodeToRider")}</p>
+          </div>
+        </div>
+      )}
+
+      <OrderSettlement order={order} role="merchant" />
+
+      {order.status === "new" && (
+        <Button type="button" onClick={onAccept} className="w-full">
+          <Check className="size-4" aria-hidden="true" />
+          {t("merchant.accept")}
+        </Button>
+      )}
+      {order.status === "preparing" && (
+        <Button type="button" onClick={onMarkReady} className="w-full">
+          <PackageCheck className="size-4" aria-hidden="true" />
+          {t("merchant.markReady")}
+        </Button>
+      )}
+    </article>
+  );
+}
+
+function Metric({
+  label,
+  value,
+  Icon,
+}: {
+  label: string;
+  value: ReactNode;
+  Icon: typeof Bell;
+}) {
+  return (
+    <article className="rounded-xl border border-border bg-card p-3">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-xs font-medium text-muted-foreground">{label}</p>
+        <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+      </div>
+      <p className="mt-2 text-xl font-bold tabular-nums">{value}</p>
+    </article>
+  );
+}
+
+export function MerchantView() {
+  const { orders, acceptOrder, markReady } = useOmnidrop();
+  const {
+    products,
+    promotions,
+    ready: operationsReady,
+    storageError: operationsStorageError,
+    addProduct,
+    setProductInStock,
+    addPromotion,
+    updateStoreDetails,
+    getStoreDetails,
+    isProductInStock,
+  } = useMerchantOperations();
+  const {
+    config,
+    ready: configReady,
+    isActorActive,
+    setActorActive,
+    storageError: configStorageError,
+  } = usePlatformConfig();
+  const { incidents, reportMerchantIncident } = useRiderOperations();
+  const { t } = useTranslation();
+  const [storeId, setStoreId] = useState(STORES[0].id);
+  const [tab, setTab] = useState<MerchantTab>("orders");
+  const [productName, setProductName] = useState("");
+  const [productUnit, setProductUnit] = useState("");
+  const [productPrice, setProductPrice] = useState("");
+  const [productFormError, setProductFormError] = useState(false);
+  const [promotionTitle, setPromotionTitle] = useState("");
+  const [promotionKind, setPromotionKind] = useState<MerchantPromotionKind>("discount");
+  const [promotionDiscount, setPromotionDiscount] = useState("10");
+  const [promotionFormError, setPromotionFormError] = useState(false);
+  const [storeForm, setStoreForm] = useState({
+    name: "",
+    tagline: "",
+    eta: "",
+    address: "",
+  });
+  const [storeFormError, setStoreFormError] = useState(false);
+  const [storeSaved, setStoreSaved] = useState(false);
+  const [helpResult, setHelpResult] = useState<"sent" | "failed" | null>(null);
+  const [clockNow, setClockNow] = useState(() => Date.now());
+
+  const stores = STORES.flatMap((baseStore) => {
+    const store = getStoreDetails(baseStore.id);
+    return store ? [store] : [];
+  });
+  const activeStore = getStoreDetails(storeId) ?? stores[0];
+  const inStoreOrders = useMemo(
+    () => orders
+      .filter((order) => order.storeId === storeId)
+      .sort((a, b) => b.createdAt - a.createdAt),
+    [orders, storeId],
+  );
+  const newOrders = inStoreOrders.filter((order) => order.status === "new");
+  const preparingOrders = inStoreOrders.filter((order) => order.status === "preparing");
+  const readyOrders = inStoreOrders.filter((order) => order.status === "ready");
+  const deliveredOrders = inStoreOrders.filter((order) => order.status === "delivered");
+  const cancellationCount = incidents.filter(
+    (incident) =>
+      incident.type === "cancellation" &&
+      incident.orderId &&
+      inStoreOrders.some((order) => order.id === incident.orderId),
+  ).length;
+  const etaLimitMinutes = getEtaLimitMinutes(activeStore?.eta ?? "");
+  const delayedOrderCount =
+    etaLimitMinutes === undefined
+      ? 0
+      : inStoreOrders.filter(
+          (order) =>
+            order.status !== "delivered" &&
+            clockNow - order.createdAt > etaLimitMinutes * 60_000,
+        ).length;
+  const deliveredCount = deliveredOrders.length;
+  const partnerLevel =
+    deliveredCount >= ADVANCED_DELIVERIES
+      ? "advanced"
+      : deliveredCount >= INTERMEDIATE_DELIVERIES
+        ? "intermediate"
+        : "beginner";
+  const nextLevelTarget =
+    partnerLevel === "beginner"
+      ? INTERMEDIATE_DELIVERIES
+      : partnerLevel === "intermediate"
+        ? ADVANCED_DELIVERIES
+        : null;
+  const levelProgress =
+    partnerLevel === "advanced"
+      ? 100
+      : partnerLevel === "intermediate"
+        ? ((deliveredCount - INTERMEDIATE_DELIVERIES) /
+            (ADVANCED_DELIVERIES - INTERMEDIATE_DELIVERIES)) *
+          100
+        : (deliveredCount / INTERMEDIATE_DELIVERIES) * 100;
+  const today = new Date().toDateString();
+  const todayOrders = inStoreOrders.filter(
+    (order) => new Date(order.createdAt).toDateString() === today,
+  );
+  const calculateNet = (ordersForStore: Order[]) =>
+    ordersForStore.reduce(
+      (sum, order) =>
+        sum + calculateOrderFinancials(order, config, products).merchantNetPi,
+      0,
+    );
+  const todayNet = calculateNet(todayOrders);
+  const totalNet = calculateNet(inStoreOrders);
+  const menuProducts = products.filter((product) => product.storeId === storeId);
+  const storePromotions = promotions.filter((promotion) => promotion.storeId === storeId);
+
+  useEffect(() => {
+    if (!activeStore) return;
+    setStoreForm({
+      name: activeStore.name,
+      tagline: activeStore.tagline,
+      eta: activeStore.eta,
+      address: activeStore.address,
+    });
+    setStoreFormError(false);
+    setStoreSaved(false);
+  }, [activeStore?.address, activeStore?.eta, activeStore?.name, activeStore?.tagline, storeId]);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setClockNow(Date.now()), 60_000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  function submitProduct(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const parsedPrice = Number(productPrice);
+    if (!productName.trim() || !productUnit.trim() || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+      setProductFormError(true);
+      return;
+    }
+    try {
+      addProduct({
+        storeId,
+        name: productName,
+        unit: productUnit,
+        price: parsedPrice,
+      });
+      setProductName("");
+      setProductUnit("");
+      setProductPrice("");
+      setProductFormError(false);
+    } catch (error) {
+      console.error("Could not add merchant product:", error);
+      setProductFormError(true);
+    }
+  }
+
+  function submitPromotion(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const discountPercent = Number(promotionDiscount);
+    if (
+      !promotionTitle.trim() ||
+      (promotionKind === "discount" &&
+        (!Number.isFinite(discountPercent) || discountPercent < 1 || discountPercent > 90))
+    ) {
+      setPromotionFormError(true);
+      return;
+    }
+    try {
+      addPromotion({
+        storeId,
+        title: promotionTitle,
+        kind: promotionKind,
+        ...(promotionKind === "discount" ? { discountPercent } : {}),
+      });
+      setPromotionTitle("");
+      setPromotionFormError(false);
+    } catch (error) {
+      console.error("Could not save merchant promotion:", error);
+      setPromotionFormError(true);
+    }
+  }
+
+  function saveStoreDetails(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      updateStoreDetails(storeId, storeForm);
+      setStoreSaved(true);
+      setStoreFormError(false);
+    } catch (error) {
+      console.error("Could not update merchant store details:", error);
+      setStoreFormError(true);
+      setStoreSaved(false);
+    }
+  }
+
+  function requestMerchantHelp() {
+    setHelpResult(reportMerchantIncident(storeId) ? "sent" : "failed");
+  }
+
+  function renderOrderSection(
+    titleKey: string,
+    sectionOrders: Order[],
+    emptyKey: string,
+  ) {
+    if (!activeStore) return null;
+    return (
+      <section className="flex flex-col gap-3">
+        <h3 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
+          {t(titleKey)} <span className="tabular-nums">({sectionOrders.length})</span>
         </h3>
-        {incoming.length === 0 ? (
-          <Empty className="rounded-2xl border border-dashed border-border">
-            <EmptyHeader>
-              <EmptyTitle>No new orders</EmptyTitle>
-              <EmptyDescription>New customer orders will appear here right away.</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+        {sectionOrders.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground">
+            {t(emptyKey)}
+          </p>
         ) : (
-          incoming.map((order) => (
-            <OrderCard
+          sectionOrders.map((order) => (
+            <MerchantOrderCard
               key={order.id}
               order={order}
-              footer={
-                <div className="flex flex-col gap-3">
-                  <OrderSettlement order={order} role="merchant" />
-                  <Button onClick={() => markReady(order.id)} className="w-full">
-                    <PackageCheck className="size-4" aria-hidden="true" />
-                    Mark as Ready
-                  </Button>
-                </div>
-              }
+              products={products}
+              store={activeStore}
+              onAccept={() => acceptOrder(order.id)}
+              onMarkReady={() => markReady(order.id)}
+              t={t}
             />
           ))
         )}
       </section>
+    );
+  }
 
-      {handedOff.length > 0 && (
-        <section aria-labelledby="merchant-done" className="flex flex-col gap-3">
-          <h3 id="merchant-done" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Handed off
-          </h3>
-          {handedOff.map((order) => (
-            <OrderCard
-              key={order.id}
-              order={order}
-              footer={<OrderSettlement order={order} role="merchant" />}
+  if (!activeStore) {
+    return <p role="status" className="py-12 text-center text-muted-foreground">{t("merchant.noStores")}</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      {(operationsStorageError || configStorageError) && (
+        <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          {operationsStorageError ? t("merchant.storageError") : t("merchant.configError")}
+        </p>
+      )}
+
+      {!isActorActive(storeId) && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          <Store className="size-4 shrink-0" aria-hidden="true" />
+          <p>{t("merchant.closedNotice")}</p>
+        </div>
+      )}
+
+      <header className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <Store className="size-5 text-primary" aria-hidden="true" />
+          <label className="sr-only" htmlFor="merchant-store-select">{t("merchant.activeStore")}</label>
+          <select
+            id="merchant-store-select"
+            value={storeId}
+            onChange={(event) => {
+              setStoreId(event.target.value);
+              setHelpResult(null);
+            }}
+            className="min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2.5 text-base font-semibold"
+          >
+            {stores.map((store) => (
+              <option key={store.id} value={store.id}>{store.name}</option>
+            ))}
+          </select>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={requestMerchantHelp}
+            className="shrink-0 gap-1.5 px-2.5"
+          >
+            <CircleHelp className="size-4" aria-hidden="true" />
+            {t("merchant.help")}
+          </Button>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isActorActive(storeId)}
+          disabled={!configReady}
+          onClick={() => setActorActive(storeId, !isActorActive(storeId))}
+          className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-left disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <span className="font-semibold">
+            {isActorActive(storeId) ? t("merchant.storeOpen") : t("merchant.storePaused")}
+          </span>
+          <span
+            aria-hidden="true"
+            className={`relative h-6 w-11 rounded-full transition-colors ${
+              isActorActive(storeId) ? "bg-primary" : "bg-muted"
+            }`}
+          >
+            <span
+              className={`absolute top-1 size-4 rounded-full bg-white transition-transform ${
+                isActorActive(storeId) ? "translate-x-6" : "translate-x-1"
+              }`}
             />
-          ))}
+          </span>
+        </button>
+        <div className="grid grid-cols-3 gap-2">
+          <Metric label={t("merchant.metrics.newOrders")} value={newOrders.length} Icon={Bell} />
+          <Metric label={t("merchant.metrics.preparing")} value={preparingOrders.length} Icon={Clock3} />
+          <Metric
+            label={t("merchant.metrics.todayNet")}
+            value={<Price amount={todayNet} className="text-base" />}
+            Icon={CircleDollarSign}
+          />
+        </div>
+        {helpResult && (
+          <p
+            role={helpResult === "sent" ? "status" : "alert"}
+            className={`text-sm ${
+              helpResult === "sent" ? "text-muted-foreground" : "text-destructive"
+            }`}
+          >
+            {t(helpResult === "sent" ? "merchant.helpSent" : "merchant.helpFailed")}
+          </p>
+        )}
+      </header>
+
+      {tab === "orders" && (
+        <div className="flex flex-col gap-5">
+          {renderOrderSection("merchant.sections.new", newOrders, "merchant.sections.emptyNew")}
+          {renderOrderSection("merchant.sections.preparing", preparingOrders, "merchant.sections.emptyPreparing")}
+          {renderOrderSection("merchant.sections.ready", readyOrders, "merchant.sections.emptyReady")}
+          {deliveredOrders.length > 0 &&
+            renderOrderSection("merchant.sections.delivered", deliveredOrders, "merchant.sections.emptyDelivered")}
+        </div>
+      )}
+
+      {tab === "menu" && (
+        <section className="flex flex-col gap-4">
+          <div>
+            <h2 className="text-xl font-bold">{t("merchant.menuTitle")}</h2>
+            <p className="text-sm text-muted-foreground">{t("merchant.menuDescription")}</p>
+          </div>
+          {menuProducts.length === 0 ? (
+            <Empty className="rounded-2xl border border-dashed border-border">
+              <EmptyHeader>
+                <EmptyTitle>{t("merchant.menuEmpty")}</EmptyTitle>
+                <EmptyDescription>{t("merchant.menuEmptyDescription")}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {menuProducts.map((product) => {
+                const inStock = isProductInStock(product.id);
+                const name = orderProductName(product, t);
+                return (
+                  <li key={product.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{name}</p>
+                      <p className="text-sm text-muted-foreground">{product.unit}</p>
+                      <Price amount={product.price} className="text-sm" />
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={inStock ? "default" : "outline"}
+                      aria-pressed={inStock}
+                      disabled={!operationsReady}
+                      onClick={() => setProductInStock(product.id, !inStock)}
+                    >
+                      {inStock ? t("merchant.inStock") : t("merchant.paused")}
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <form onSubmit={submitProduct} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+            <h3 className="font-bold">{t("merchant.addProduct")}</h3>
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              {t("merchant.productName")}
+              <input
+                required
+                maxLength={80}
+                value={productName}
+                onChange={(event) => setProductName(event.target.value)}
+                className="rounded-lg border border-border bg-background px-3 py-2"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1 text-sm font-medium">
+                {t("merchant.productUnit")}
+                <input
+                  required
+                  maxLength={30}
+                  value={productUnit}
+                  onChange={(event) => setProductUnit(event.target.value)}
+                  className="rounded-lg border border-border bg-background px-3 py-2"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm font-medium">
+                {t("merchant.productPrice")}
+                <input
+                  required
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={productPrice}
+                  onChange={(event) => setProductPrice(event.target.value)}
+                  className="rounded-lg border border-border bg-background px-3 py-2"
+                />
+              </label>
+            </div>
+            {productFormError && <p role="alert" className="text-sm text-destructive">{t("merchant.invalidProduct")}</p>}
+            <Button type="submit" disabled={!operationsReady}>
+              <Plus className="size-4" aria-hidden="true" />
+              {t("merchant.addProduct")}
+            </Button>
+          </form>
         </section>
       )}
+
+      {tab === "promos" && (
+        <section className="flex flex-col gap-4">
+          <div>
+            <h2 className="text-xl font-bold">{t("merchant.promosTitle")}</h2>
+            <p className="text-sm text-muted-foreground">{t("merchant.promosDescription")}</p>
+          </div>
+          <form onSubmit={submitPromotion} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              {t("merchant.promoTitle")}
+              <input
+                required
+                maxLength={80}
+                value={promotionTitle}
+                onChange={(event) => setPromotionTitle(event.target.value)}
+                className="rounded-lg border border-border bg-background px-3 py-2"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              {t("merchant.promoType")}
+              <select
+                value={promotionKind}
+                onChange={(event) => setPromotionKind(event.target.value as MerchantPromotionKind)}
+                className="rounded-lg border border-border bg-background px-3 py-2"
+              >
+                <option value="discount">{t("merchant.discountOffer")}</option>
+                <option value="free_delivery">{t("merchant.freeDeliveryOffer")}</option>
+              </select>
+            </label>
+            {promotionKind === "discount" && (
+              <label className="flex flex-col gap-1 text-sm font-medium">
+                {t("merchant.discountPercent")}
+                <input
+                  required
+                  type="number"
+                  min="1"
+                  max="90"
+                  step="1"
+                  value={promotionDiscount}
+                  onChange={(event) => setPromotionDiscount(event.target.value)}
+                  className="rounded-lg border border-border bg-background px-3 py-2"
+                />
+              </label>
+            )}
+            {promotionFormError && <p role="alert" className="text-sm text-destructive">{t("merchant.invalidPromotion")}</p>}
+            <Button type="submit" disabled={!operationsReady}>
+              <Megaphone className="size-4" aria-hidden="true" />
+              {t("merchant.createProposal")}
+            </Button>
+          </form>
+          <h3 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
+            {t("merchant.savedProposals")} ({storePromotions.length})
+          </h3>
+          {storePromotions.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+              {t("merchant.noPromotions")}
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {storePromotions.map((promotion) => (
+                <li key={promotion.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{promotion.title}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {promotion.kind === "discount"
+                        ? t("merchant.discountLabel").replace("{percent}", String(promotion.discountPercent))
+                        : t("merchant.freeDeliveryOffer")}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium">
+                    {t("merchant.proposalStatus")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {tab === "sales" && (
+        <section className="flex flex-col gap-4">
+          <div>
+            <h2 className="text-xl font-bold">{t("merchant.salesTitle")}</h2>
+            <p className="text-sm text-muted-foreground">{t("merchant.salesDescription")}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Metric label={t("merchant.todayNet")} value={<Price amount={todayNet} className="text-base" />} Icon={CircleDollarSign} />
+            <Metric label={t("merchant.totalNet")} value={<Price amount={totalNet} className="text-base" />} Icon={Wallet} />
+            <Metric label={t("merchant.totalOrders")} value={inStoreOrders.length} Icon={Truck} />
+            <Metric label={t("merchant.completedOrders")} value={deliveredOrders.length} Icon={Check} />
+          </div>
+          <section aria-labelledby="merchant-current-status" className="flex flex-col gap-3">
+            <h3 id="merchant-current-status" className="text-base font-bold">
+              {t("merchant.currentStatus")}
+            </h3>
+            <div className="grid grid-cols-3 gap-2">
+              <Metric
+                label={t("merchant.cancelledCount")}
+                value={cancellationCount}
+                Icon={PackageX}
+              />
+              <Metric
+                label={t("merchant.delayedCount")}
+                value={delayedOrderCount}
+                Icon={AlarmClock}
+              />
+              <Metric label={t("merchant.rating")} value="—" Icon={Star} />
+            </div>
+            <p className="text-xs text-muted-foreground">{t("merchant.noRatings")}</p>
+          </section>
+          <section
+            aria-labelledby="merchant-partner-level"
+            className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <h3 id="merchant-partner-level" className="flex items-center gap-2 font-bold">
+                <Trophy className="size-4 text-primary" aria-hidden="true" />
+                {t("merchant.partnerLevel")}
+              </h3>
+              <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold">
+                {t(`merchant.level.${partnerLevel}`)}
+              </span>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {t("merchant.levelProgress").replace("{count}", String(deliveredCount))}
+            </p>
+            <div
+              role="progressbar"
+              aria-label={t("merchant.partnerLevel")}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(levelProgress)}
+              className="h-2 overflow-hidden rounded-full bg-secondary"
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-[width]"
+                style={{ width: `${levelProgress}%` }}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {nextLevelTarget === null
+                ? t("merchant.maxLevel")
+                : t("merchant.levelRemaining").replace(
+                    "{count}",
+                    String(nextLevelTarget - deliveredCount),
+                  )}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              {t("merchant.levelThresholds")}
+            </p>
+          </section>
+          <form onSubmit={saveStoreDetails} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+            <h3 className="font-bold">{t("merchant.storeDetails")}</h3>
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              {t("merchant.storeName")}
+              <input
+                required
+                maxLength={80}
+                value={storeForm.name}
+                onChange={(event) => setStoreForm((current) => ({ ...current, name: event.target.value }))}
+                className="rounded-lg border border-border bg-background px-3 py-2"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              {t("merchant.storeDescription")}
+              <input
+                required
+                maxLength={80}
+                value={storeForm.tagline}
+                onChange={(event) => setStoreForm((current) => ({ ...current, tagline: event.target.value }))}
+                className="rounded-lg border border-border bg-background px-3 py-2"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              {t("merchant.estimatedTime")}
+              <input
+                required
+                maxLength={80}
+                value={storeForm.eta}
+                onChange={(event) => setStoreForm((current) => ({ ...current, eta: event.target.value }))}
+                className="rounded-lg border border-border bg-background px-3 py-2"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              {t("merchant.address")}
+              <textarea
+                required
+                maxLength={160}
+                rows={2}
+                value={storeForm.address}
+                onChange={(event) => setStoreForm((current) => ({ ...current, address: event.target.value }))}
+                className="resize-y rounded-lg border border-border bg-background px-3 py-2"
+              />
+            </label>
+            {storeFormError && <p role="alert" className="text-sm text-destructive">{t("merchant.invalidStoreDetails")}</p>}
+            {storeSaved && !operationsStorageError && (
+              <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Check className="size-4" aria-hidden="true" />
+                {t("merchant.storeSaved")}
+              </p>
+            )}
+            <Button type="submit" disabled={!operationsReady}>
+              <Save className="size-4" aria-hidden="true" />
+              {t("merchant.saveStoreDetails")}
+            </Button>
+          </form>
+        </section>
+      )}
+
+      <nav
+        aria-label={t("merchant.navigation")}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
+      >
+        <ul className="mx-auto grid max-w-md grid-cols-4 gap-1 px-2 py-1.5">
+          {MERCHANT_TABS.map(({ id, labelKey, Icon }) => (
+            <li key={id}>
+              <button
+                type="button"
+                onClick={() => setTab(id)}
+                aria-current={tab === id ? "page" : undefined}
+                className={`flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${
+                  tab === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary"
+                }`}
+              >
+                <Icon className="size-5" aria-hidden="true" />
+                <span className="leading-none">{t(labelKey)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
   );
 }

@@ -16,10 +16,11 @@ const SYNC_LABEL: Record<string, { es: string; en: string }> = {
 
 export function AppHeader() {
   const { user } = usePiAuth();
-  const { balance, sync } = useOmnidrop();
+  const { balance, sync, role } = useOmnidrop();
   const { language, setLanguage, t } = useTranslation();
   const { currency, rate, setCurrency, setRate, formatLocal } = useCurrency();
   const connected = user !== null;
+  const customerAccent = role === "customer";
 
   const syncText = SYNC_LABEL[sync][language];
 
@@ -49,14 +50,14 @@ export function AppHeader() {
               <span
                 className={
                   connected
-                    ? "absolute inline-flex size-full rounded-full bg-primary opacity-60 motion-safe:animate-ping"
+                    ? `absolute inline-flex size-full rounded-full ${customerAccent ? "bg-[#593B8B]" : "bg-primary"} opacity-60 motion-safe:animate-ping`
                     : "hidden"
                 }
               />
               <span
                 className={
                   connected
-                    ? "relative inline-flex size-2.5 rounded-full bg-primary"
+                    ? `relative inline-flex size-2.5 rounded-full ${customerAccent ? "bg-[#593B8B]" : "bg-primary"}`
                     : "relative inline-flex size-2.5 rounded-full bg-warning"
                 }
               />
@@ -89,7 +90,9 @@ export function AppHeader() {
                 className={cn(
                   "px-2 py-0.5 text-xs font-semibold rounded transition-colors",
                   language === "es"
-                    ? "bg-primary text-primary-foreground shadow-xs"
+                    ? customerAccent
+                      ? "bg-[#593B8B] text-white shadow-xs"
+                      : "bg-primary text-primary-foreground shadow-xs"
                     : "text-muted-foreground hover:bg-card"
                 )}
               >
@@ -102,7 +105,9 @@ export function AppHeader() {
                 className={cn(
                   "px-2 py-0.5 text-xs font-semibold rounded transition-colors",
                   language === "en"
-                    ? "bg-primary text-primary-foreground shadow-xs"
+                    ? customerAccent
+                      ? "bg-[#593B8B] text-white shadow-xs"
+                      : "bg-primary text-primary-foreground shadow-xs"
                     : "text-muted-foreground hover:bg-card"
                 )}
               >

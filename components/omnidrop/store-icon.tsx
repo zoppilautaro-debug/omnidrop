@@ -10,12 +10,23 @@ const ICONS = {
   gadget: Plug,
 } as const;
 
-export function StoreIcon({ icon, className }: { icon: StoreIconName; className?: string }) {
+export function StoreIcon({
+  icon,
+  className,
+  accent,
+}: {
+  icon: StoreIconName;
+  className?: string;
+  accent?: "pi";
+}) {
   const Icon = ICONS[icon];
   return (
     <span
       className={cn(
-        "flex size-12 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary",
+        "flex size-12 shrink-0 items-center justify-center rounded-xl",
+        accent === "pi"
+          ? "bg-[#F3EFF8] text-[#593B8B]"
+          : "bg-secondary text-primary",
         className,
       )}
     >
