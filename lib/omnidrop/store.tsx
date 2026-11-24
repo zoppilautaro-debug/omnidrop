@@ -12,8 +12,9 @@ import {
 } from "react";
 import { pi } from "@/lib/pi";
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { usePlatformConfig } from "@/contexts/platform-config-context";
 import {
-  DELIVERY_FEE,
+  DEMO_DISTANCE_KM,
   STARTING_BALANCE,
   TOP_UP_AMOUNT,
   buildSeedOrders,
@@ -22,13 +23,14 @@ import {
   type Order,
   type OrderStatus,
 } from "@/lib/omnidrop/data";
+import { calculateRiderFee } from "@/lib/omnidrop/financials";
 
 const STATE_KEY = "omnidrop";
 const MIN_WRITE_GAP_MS = 5500;
 const SAVE_DELAY_MS = 1500;
 const MAX_SAVED_DELIVERED = 25;
 
-export type Role = "customer" | "merchant" | "rider";
+export type Role = "customer" | "merchant" | "rider" | "admin";
 export type SyncState = "saved" | "saving" | "offline";
 
 interface DomainState {
@@ -136,6 +138,23 @@ function parseSaved(blob: unknown): DomainState | null {
       claimed: o.claimed === true,
       mine: o.mine === true,
       createdAt: typeof o.createdAt === "number" ? o.createdAt : Date.now(),
+      ...(typeof o.distanceKm === "number" && Number.isFinite(o.distanceKm)
+        ? { distanceKm: o.distanceKm }
+        : {}),
+      ...(typeof o.platformCommissionPercent === "number" &&
+      Number.isFinite(o.platformCommissionPercent)
+        ? { platformCommissionPercent: o.platformCommissionPercent }
+        : {}),
+      ...(typeof o.platformCommissionPi === "number" &&
+      Number.isFinite(o.platformCommissionPi)
+        ? { platformCommissionPi: o.platformCommissionPi }
+        : {}),
+      ...(typeof o.riderFeePi === "number" && Number.isFinite(o.riderFeePi)
+        ? { riderFeePi: o.riderFeePi }
+        : {}),
+      ...(typeof o.piExchangeRate === "number" && Number.isFinite(o.piExchangeRate)
+        ? { piExchangeRate: o.piExchangeRate }
+        : {}),
     });
   }
 
@@ -181,6 +200,11 @@ const OmnidropContext = createContext<OmnidropContextValue | undefined>(undefine
 
 export function OmnidropProvider({ children }: { children: ReactNode }) {
   const { user, previewMode } = usePiAuth();
+  const {
+    config: platformConfig,
+    ready: platformConfigReady,
+    isActorActive,
+  } = usePlatformConfig();
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const [role, setRole] = useState<Role>("customer");
   const [ready, setReady] = useState(false);
@@ -268,6 +292,10 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       clearCart: () => act({ type: "clearCart" }),
       topUp: () => act({ type: "topUp" }),
       checkout: () => {
+        if (!platformConfigReady) {
+          return { ok: false, message: "Platform configuration is still loading." };
+        }
+
         const current = latest.current;
         const byStore = new Map<string, { productId: string; qty: number; price: number }[]>();
         for (const [productId, qty] of Object.entries(current.cart)) {
@@ -278,6 +306,11 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           byStore.set(product.storeId, lines);
         }
         if (byStore.size === 0) return { ok: false, message: "Your cart is empty." };
+        for (const storeId of byStore.keys()) {
+          if (!isActorActive(storeId)) {
+            return { ok: false, message: "A store in your cart is currently paused." };
+          }
+        }
 
         const orders: Order[] = [];
         let spent = 0;
@@ -289,7 +322,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
 
         for (const [storeId, lines] of byStore) {
           const subtotal = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
-          const total = round2(subtotal + DELIVERY_FEE);
+          const riderFeePi = calculateRiderFee(DEMO_DISTANCE_KM, platformConfig);
+          const total = round2(subtotal + riderFeePi);
           spent += total;
           orders.push({
             id: `OD-${nextNumber++}`,
@@ -302,6 +336,13 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             claimed: false,
             mine: true,
             createdAt: Date.now(),
+            distanceKm: DEMO_DISTANCE_KM,
+            platformCommissionPercent: platformConfig.platformCommissionPercent,
+            platformCommissionPi: round2(
+              (subtotal * platformConfig.platformCommissionPercent) / 100,
+            ),
+            riderFeePi,
+            piExchangeRate: platformConfig.piExchangeRate,
           });
         }
 
@@ -322,7 +363,15 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
     };
     // act/schedule/flush only touch refs and stable setters, so they are safe to omit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, role, ready, sync]);
+  }, [
+    state,
+    role,
+    ready,
+    sync,
+    platformConfig,
+    platformConfigReady,
+    isActorActive,
+  ]);
 
   return <OmnidropContext.Provider value={value}>{children}</OmnidropContext.Provider>;
 }

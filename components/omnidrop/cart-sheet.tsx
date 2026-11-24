@@ -10,9 +10,17 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { DELIVERY_FEE, TOP_UP_AMOUNT, getProduct, getStore } from "@/lib/omnidrop/data";
+import {
+  DEMO_DISTANCE_KM,
+  TOP_UP_AMOUNT,
+  formatPi,
+  getProduct,
+  getStore,
+} from "@/lib/omnidrop/data";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import { Price } from "@/components/omnidrop/price";
+import { usePlatformConfig } from "@/contexts/platform-config-context";
+import { calculateRiderFee } from "@/lib/omnidrop/financials";
 
 export function CartSheet({
   open,
@@ -24,6 +32,7 @@ export function CartSheet({
   onPlaced: () => void;
 }) {
   const { cart, setQty, clearCart, checkout, balance, topUp } = useOmnidrop();
+  const { config, ready: configReady } = usePlatformConfig();
   const [error, setError] = useState<string | null>(null);
 
   const lines = Object.entries(cart).flatMap(([productId, qty]) => {
@@ -33,7 +42,8 @@ export function CartSheet({
 
   const storeIds = Array.from(new Set(lines.map((l) => l.product.storeId)));
   const subtotal = lines.reduce((sum, l) => sum + l.product.price * l.qty, 0);
-  const deliveryFee = storeIds.length * DELIVERY_FEE;
+  const deliveryFee =
+    storeIds.length * calculateRiderFee(DEMO_DISTANCE_KM, config);
   const total = subtotal + deliveryFee;
   const shortfall = total > balance;
 
@@ -124,7 +134,7 @@ export function CartSheet({
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">
-                  Delivery ({storeIds.length} {storeIds.length === 1 ? "store" : "stores"})
+                  Delivery ({storeIds.length} {storeIds.length === 1 ? "store" : "stores"}, 1 km est. each)
                 </dt>
                 <dd>
                   <Price amount={deliveryFee} />
@@ -137,6 +147,9 @@ export function CartSheet({
                 </dd>
               </div>
             </dl>
+            <p className="text-right text-xs text-muted-foreground">
+              Reference value: {formatPi(total * config.piExchangeRate)}
+            </p>
 
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Wallet className="size-4" aria-hidden="true" />
@@ -158,7 +171,11 @@ export function CartSheet({
                   Add {TOP_UP_AMOUNT} Test-Pi
                 </Button>
               ) : (
-                <Button onClick={handleCheckout} className="flex-[2]">
+                <Button
+                  onClick={handleCheckout}
+                  disabled={!configReady}
+                  className="flex-[2]"
+                >
                   Pay <Price amount={total} /> Test-Pi
                 </Button>
               )}

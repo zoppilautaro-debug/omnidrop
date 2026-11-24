@@ -1,0 +1,189 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+
+const STORAGE_KEY = "platform_config";
+
+export interface PlatformConfig {
+  platformCommissionPercent: number;
+  riderBaseFeePi: number;
+  riderBonusPerKmPi: number;
+  piExchangeRate: number;
+  actorStatuses: Record<string, boolean>;
+}
+
+export const DEFAULT_PLATFORM_CONFIG: PlatformConfig = {
+  platformCommissionPercent: 5,
+  riderBaseFeePi: 0.5,
+  riderBonusPerKmPi: 0,
+  piExchangeRate: 1,
+  actorStatuses: {},
+};
+
+interface PlatformConfigContextValue {
+  config: PlatformConfig;
+  ready: boolean;
+  storageError: string | null;
+  updateConfig: (patch: Partial<PlatformConfig>) => void;
+  isActorActive: (actorId: string) => boolean;
+  setActorActive: (actorId: string, active: boolean) => void;
+}
+
+const PlatformConfigContext = createContext<PlatformConfigContextValue | undefined>(
+  undefined,
+);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseStoredConfig(serialized: string): PlatformConfig {
+  const parsed: unknown = JSON.parse(serialized);
+  if (!isRecord(parsed)) {
+    throw new Error("La configuración guardada no tiene un formato válido.");
+  }
+
+  const numericFields = [
+    "platformCommissionPercent",
+    "riderBaseFeePi",
+    "riderBonusPerKmPi",
+    "piExchangeRate",
+  ] as const;
+  const config: PlatformConfig = {
+    ...DEFAULT_PLATFORM_CONFIG,
+    actorStatuses: {},
+  };
+
+  for (const field of numericFields) {
+    const storedValue = parsed[field];
+    if (storedValue !== undefined) {
+      if (typeof storedValue !== "number" || !Number.isFinite(storedValue)) {
+        throw new Error(`El valor guardado para ${field} no es válido.`);
+      }
+      config[field] = storedValue;
+    }
+  }
+
+  const statuses = parsed.actorStatuses;
+  if (statuses !== undefined) {
+    if (!isRecord(statuses)) {
+      throw new Error("Los estados de actores guardados no tienen un formato válido.");
+    }
+    for (const [actorId, active] of Object.entries(statuses)) {
+      if (typeof active !== "boolean") {
+        throw new Error(`El estado guardado para ${actorId} no es válido.`);
+      }
+      config.actorStatuses[actorId] = active;
+    }
+  }
+
+  const validationError = validateConfig(config);
+  if (validationError) {
+    throw new Error(validationError);
+  }
+
+  return config;
+}
+
+function validateConfig(config: PlatformConfig): string | null {
+  if (
+    !Number.isFinite(config.platformCommissionPercent) ||
+    !Number.isFinite(config.riderBaseFeePi) ||
+    !Number.isFinite(config.riderBonusPerKmPi) ||
+    !Number.isFinite(config.piExchangeRate)
+  ) {
+    return "Todos los valores de plataforma deben ser números válidos.";
+  }
+  if (config.platformCommissionPercent < 0 || config.platformCommissionPercent > 100) {
+    return "La comisión de plataforma debe estar entre 0% y 100%.";
+  }
+  if (config.riderBaseFeePi < 0 || config.riderBonusPerKmPi < 0) {
+    return "Las tarifas del repartidor no pueden ser negativas.";
+  }
+  if (config.piExchangeRate <= 0) {
+    return "La tasa de cambio Pi debe ser mayor que cero.";
+  }
+  return null;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Error desconocido de almacenamiento.";
+}
+
+export function PlatformConfigProvider({ children }: { children: ReactNode }) {
+  const [config, setConfig] = useState(DEFAULT_PLATFORM_CONFIG);
+  const [ready, setReady] = useState(false);
+  const [storageError, setStorageError] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const serialized = window.localStorage.getItem(STORAGE_KEY);
+      if (serialized !== null) {
+        setConfig(parseStoredConfig(serialized));
+      }
+    } catch (error) {
+      setStorageError(`No se pudo leer ${STORAGE_KEY}: ${errorMessage(error)}`);
+    } finally {
+      setReady(true);
+    }
+  }, []);
+
+  const updateConfig = useCallback(
+    (patch: Partial<PlatformConfig>) => {
+      if (!ready) return;
+
+      const next = { ...config, ...patch };
+      const validationError = validateConfig(next);
+      if (validationError) {
+        setStorageError(validationError);
+        return;
+      }
+
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        setConfig(next);
+        setStorageError(null);
+      } catch (error) {
+        setStorageError(`No se pudo guardar ${STORAGE_KEY}: ${errorMessage(error)}`);
+      }
+    },
+    [config, ready],
+  );
+
+  const isActorActive = useCallback(
+    (actorId: string) => config.actorStatuses[actorId] ?? true,
+    [config.actorStatuses],
+  );
+
+  const setActorActive = useCallback(
+    (actorId: string, active: boolean) => {
+      updateConfig({
+        actorStatuses: { ...config.actorStatuses, [actorId]: active },
+      });
+    },
+    [config.actorStatuses, updateConfig],
+  );
+
+  return (
+    <PlatformConfigContext.Provider
+      value={{ config, ready, storageError, updateConfig, isActorActive, setActorActive }}
+    >
+      {children}
+    </PlatformConfigContext.Provider>
+  );
+}
+
+export function usePlatformConfig() {
+  const context = useContext(PlatformConfigContext);
+  if (context === undefined) {
+    throw new Error("usePlatformConfig must be used within a PlatformConfigProvider");
+  }
+  return context;
+}

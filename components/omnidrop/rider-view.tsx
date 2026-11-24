@@ -5,9 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import { OrderCard } from "@/components/omnidrop/order-card";
+import { OrderSettlement } from "@/components/omnidrop/order-settlement";
+import { DEMO_RIDERS } from "@/lib/omnidrop/data";
+import { usePlatformConfig } from "@/contexts/platform-config-context";
 
 export function RiderView() {
   const { orders, claimOrder, markDelivered } = useOmnidrop();
+  const { isActorActive } = usePlatformConfig();
+  const activeRiders = DEMO_RIDERS.filter((rider) => isActorActive(rider.id));
 
   const myDeliveries = orders.filter((o) => o.status === "ready" && o.claimed);
   const available = orders.filter((o) => o.status === "ready" && !o.claimed);
@@ -46,6 +51,11 @@ export function RiderView() {
         <h3 id="rider-ready" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
           Ready for pickup ({available.length})
         </h3>
+        {activeRiders.length === 0 && (
+          <p role="status" className="rounded-xl bg-secondary px-4 py-3 text-sm">
+            All demo riders are paused. New deliveries cannot be claimed.
+          </p>
+        )}
         {available.length === 0 ? (
           <Empty className="rounded-2xl border border-dashed border-border">
             <EmptyHeader>
@@ -61,10 +71,18 @@ export function RiderView() {
               key={order.id}
               order={order}
               footer={
-                <Button variant="outline" onClick={() => claimOrder(order.id)} className="w-full">
-                  <Bike className="size-4" aria-hidden="true" />
-                  Claim this order
-                </Button>
+                <div className="flex flex-col gap-3">
+                  <OrderSettlement order={order} role="rider" />
+                  <Button
+                    variant="outline"
+                    onClick={() => claimOrder(order.id)}
+                    disabled={activeRiders.length === 0}
+                    className="w-full"
+                  >
+                    <Bike className="size-4" aria-hidden="true" />
+                    Claim this order
+                  </Button>
+                </div>
               }
             />
           ))

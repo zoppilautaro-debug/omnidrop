@@ -6,6 +6,7 @@ import { BottomNav } from "@/components/omnidrop/bottom-nav";
 import { CustomerView } from "@/components/omnidrop/customer-view";
 import { MerchantView } from "@/components/omnidrop/merchant-view";
 import { RiderView } from "@/components/omnidrop/rider-view";
+import { ControlTowerView } from "@/components/omnidrop/control-tower-view";
 
 function Shell() {
   const { role, ready } = useOmnidrop();
@@ -22,8 +23,10 @@ function Shell() {
           <CustomerView />
         ) : role === "merchant" ? (
           <MerchantView />
-        ) : (
+        ) : role === "rider" ? (
           <RiderView />
+        ) : (
+          <ControlTowerView />
         )}
       </main>
       <BottomNav />

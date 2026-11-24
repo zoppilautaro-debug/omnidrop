@@ -6,9 +6,12 @@ import { PRODUCTS, type Store } from "@/lib/omnidrop/data";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import { Price } from "@/components/omnidrop/price";
 import { StoreIcon } from "@/components/omnidrop/store-icon";
+import { usePlatformConfig } from "@/contexts/platform-config-context";
 
 export function StoreMenu({ store, onBack }: { store: Store; onBack: () => void }) {
   const { cart, setQty } = useOmnidrop();
+  const { isActorActive } = usePlatformConfig();
+  const merchantActive = isActorActive(store.id);
   const products = PRODUCTS.filter((p) => p.storeId === store.id);
 
   return (
@@ -31,6 +34,12 @@ export function StoreMenu({ store, onBack }: { store: Store; onBack: () => void 
         </div>
       </div>
 
+      {!merchantActive && (
+        <p role="status" className="rounded-xl bg-secondary px-4 py-3 text-sm">
+          This store is paused and cannot receive new orders.
+        </p>
+      )}
+
       <ul className="flex flex-col gap-3">
         {products.map((product) => {
           const qty = cart[product.id] ?? 0;
@@ -49,6 +58,7 @@ export function StoreMenu({ store, onBack }: { store: Store; onBack: () => void 
                 <Button
                   size="sm"
                   onClick={() => setQty(product.id, 1)}
+                  disabled={!merchantActive}
                   aria-label={`Add ${product.name} to cart`}
                 >
                   <Plus className="size-4" aria-hidden="true" />
@@ -73,6 +83,7 @@ export function StoreMenu({ store, onBack }: { store: Store; onBack: () => void 
                     size="icon"
                     className="size-9 rounded-full"
                     onClick={() => setQty(product.id, qty + 1)}
+                    disabled={!merchantActive}
                     aria-label={`Add one more ${product.name}`}
                   >
                     <Plus className="size-4" aria-hidden="true" />

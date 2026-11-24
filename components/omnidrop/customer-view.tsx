@@ -13,18 +13,21 @@ import { Price } from "@/components/omnidrop/price";
 import { StoreIcon } from "@/components/omnidrop/store-icon";
 import { StoreMenu } from "@/components/omnidrop/store-menu";
 import { useTranslation } from "@/lib/i18n";
+import { usePlatformConfig } from "@/contexts/platform-config-context";
 
 type Tab = "shop" | "orders";
 
 export function CustomerView() {
   const { cart, cartCount, orders } = useOmnidrop();
   const { t } = useTranslation();
+  const { isActorActive } = usePlatformConfig();
   const [tab, setTab] = useState<Tab>("shop");
   const [activeStore, setActiveStore] = useState<Store | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [justPlaced, setJustPlaced] = useState(false);
 
   const myOrders = orders.filter((o) => o.mine);
+  const activeStores = STORES.filter((store) => isActorActive(store.id));
   const cartSubtotal = Object.entries(cart).reduce(
     (sum, [id, qty]) => sum + (getProduct(id)?.price ?? 0) * qty,
     0,
@@ -74,8 +77,16 @@ export function CustomerView() {
               </h2>
               <p className="text-sm text-muted-foreground">Delivered in minutes. Pay with Test-Pi.</p>
             </div>
-            <ul className="flex flex-col gap-3">
-              {STORES.map((store) => {
+            {activeStores.length === 0 ? (
+              <Empty className="rounded-2xl border border-dashed border-border">
+                <EmptyHeader>
+                  <EmptyTitle>No stores are available</EmptyTitle>
+                  <EmptyDescription>All stores are currently paused.</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <ul className="flex flex-col gap-3">
+              {activeStores.map((store) => {
                 const count = PRODUCTS.filter((p) => p.storeId === store.id).length;
                 return (
                   <li key={store.id}>
@@ -98,7 +109,8 @@ export function CustomerView() {
                   </li>
                 );
               })}
-            </ul>
+              </ul>
+            )}
           </section>
         ))}
 

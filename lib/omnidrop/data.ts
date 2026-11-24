@@ -11,6 +11,11 @@ export interface Store {
   icon: StoreIcon;
 }
 
+export interface DemoRider {
+  id: string;
+  name: string;
+}
+
 export interface Product {
   id: string;
   storeId: string;
@@ -31,6 +36,11 @@ export interface Order {
   claimed: boolean;
   mine: boolean;
   createdAt: number;
+  distanceKm?: number;
+  platformCommissionPercent?: number;
+  platformCommissionPi?: number;
+  riderFeePi?: number;
+  piExchangeRate?: number;
 }
 
 export interface OrderLine {
@@ -42,6 +52,7 @@ export interface OrderLine {
 }
 
 export const DELIVERY_FEE = 0.5;
+export const DEMO_DISTANCE_KM = 1;
 export const STARTING_BALANCE = 40;
 export const TOP_UP_AMOUNT = 25;
 
@@ -86,6 +97,11 @@ export const STORES: Store[] = [
     eta: "20-30 min",
     icon: "gadget",
   },
+];
+
+export const DEMO_RIDERS: DemoRider[] = [
+  { id: "rider-demo-001", name: "Rider Demo 01" },
+  { id: "rider-demo-002", name: "Rider Demo 02" },
 ];
 
 export const PRODUCTS: Product[] = [
@@ -187,6 +203,7 @@ function seedOrder(
     claimed,
     mine: false,
     createdAt: Date.now() - minutesAgo * MINUTE,
+    distanceKm: DEMO_DISTANCE_KM,
   };
 }
 

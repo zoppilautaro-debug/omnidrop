@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import { Clock, MapPin, User } from "lucide-react";
-import { decodeItems, getStore, type Order } from "@/lib/omnidrop/data";
+import { decodeItems, formatPi, getStore, type Order } from "@/lib/omnidrop/data";
 import { Price } from "@/components/omnidrop/price";
 import { StatusBadge } from "@/components/omnidrop/status-badge";
+import { usePlatformConfig } from "@/contexts/platform-config-context";
+import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 
 function timeAgo(timestamp: number): string {
   const minutes = Math.max(0, Math.round((Date.now() - timestamp) / 60_000));
@@ -21,8 +23,10 @@ export function OrderCard({
   showCustomer?: boolean;
   footer?: ReactNode;
 }) {
+  const { config } = usePlatformConfig();
   const store = getStore(order.storeId);
   const lines = decodeItems(order.items);
+  const financials = calculateOrderFinancials(order, config);
 
   return (
     <article className="rounded-2xl border border-border bg-card p-4 shadow-sm">
@@ -68,8 +72,11 @@ export function OrderCard({
 
       <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
         <span className="text-sm text-muted-foreground">Total incl. delivery</span>
-        <Price amount={order.total} className="text-base" />
+        <Price amount={financials.totalPi} className="text-base" />
       </div>
+      <p className="mt-1 text-right text-xs text-muted-foreground">
+        Reference value: {formatPi(financials.referenceTotal)}
+      </p>
 
       {footer && <div className="mt-3">{footer}</div>}
     </article>

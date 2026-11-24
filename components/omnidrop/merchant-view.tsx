@@ -8,6 +8,7 @@ import { STORES } from "@/lib/omnidrop/data";
 import { cn } from "@/lib/utils";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import { OrderCard } from "@/components/omnidrop/order-card";
+import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 
 export function MerchantView() {
   const { orders, markReady } = useOmnidrop();
@@ -66,10 +67,13 @@ export function MerchantView() {
               key={order.id}
               order={order}
               footer={
-                <Button onClick={() => markReady(order.id)} className="w-full">
-                  <PackageCheck className="size-4" aria-hidden="true" />
-                  Mark as Ready
-                </Button>
+                <div className="flex flex-col gap-3">
+                  <OrderSettlement order={order} role="merchant" />
+                  <Button onClick={() => markReady(order.id)} className="w-full">
+                    <PackageCheck className="size-4" aria-hidden="true" />
+                    Mark as Ready
+                  </Button>
+                </div>
               }
             />
           ))
@@ -82,7 +86,11 @@ export function MerchantView() {
             Handed off
           </h3>
           {handedOff.map((order) => (
-            <OrderCard key={order.id} order={order} />
+            <OrderCard
+              key={order.id}
+              order={order}
+              footer={<OrderSettlement order={order} role="merchant" />}
+            />
           ))}
         </section>
       )}
