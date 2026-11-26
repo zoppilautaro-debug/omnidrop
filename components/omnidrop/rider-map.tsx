@@ -1,12 +1,30 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import L, { type LatLngTuple } from "leaflet";
-import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
-import { getDemoDeliveryCoordinates, getStore, type Order } from "@/lib/omnidrop/data";
+import {
+  CircleMarker,
+  MapContainer,
+  Marker,
+  Polyline,
+  Popup,
+  TileLayer,
+  useMap,
+} from "react-leaflet";
+import {
+  getDemoDeliveryCoordinates,
+  getStore,
+  type Coordinates,
+  type Order,
+} from "@/lib/omnidrop/data";
 import { useTranslation } from "@/lib/i18n";
+import { Button } from "@/components/ui/button";
 
-const DEFAULT_CENTER: LatLngTuple = [40.75, -73.98];
+const DEFAULT_CENTER: LatLngTuple = [-38.0055, -57.5426];
+const DEFAULT_COORDINATES: Coordinates = {
+  latitude: DEFAULT_CENTER[0],
+  longitude: DEFAULT_CENTER[1],
+};
 
 const storeIcon = L.divIcon({
   className: "rider-map-div-icon",
@@ -18,6 +36,13 @@ const storeIcon = L.divIcon({
 const customerIcon = L.divIcon({
   className: "rider-map-div-icon",
   html: '<span aria-hidden="true">🏠</span>',
+  iconSize: [38, 38],
+  iconAnchor: [19, 19],
+});
+
+const riderIcon = L.divIcon({
+  className: "rider-map-div-icon",
+  html: '<span aria-hidden="true">🚴</span>',
   iconSize: [38, 38],
   iconAnchor: [19, 19],
 });
@@ -38,10 +63,15 @@ function FocusRoute({ points }: { points: LatLngTuple[] }) {
 
 export function RiderMap({
   order,
+  onLocationChange,
 }: {
   order: Order | null;
+  onLocationChange?: (coordinates: Coordinates, isLive: boolean) => void;
 }) {
-  const { t } = useTranslation();
+  const { language, t } = useTranslation();
+  const [gpsEnabled, setGpsEnabled] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState<"idle" | "active" | "fallback">("idle");
+  const [riderLocation, setRiderLocation] = useState<Coordinates>(DEFAULT_COORDINATES);
   const store = order ? getStore(order.storeId) : undefined;
   const pickup = order?.pickupCoordinates ?? store?.coordinates ?? {
     latitude: DEFAULT_CENTER[0],
@@ -50,28 +80,34 @@ export function RiderMap({
   const delivery =
     order?.deliveryCoordinates ??
     getDemoDeliveryCoordinates(Number(order?.id.replace("OD-", "")) || 0);
+  const pickupAddress = order?.pickupAddress ?? store?.address ??
+    (language === "es" ? "Punto de retiro" : "Pickup point");
+  const storeName = order?.isCourier
+    ? language === "es"
+      ? "Mandado Express"
+      : "Express Errand"
+    : store?.name ?? (language === "es" ? "Comercio" : "Store");
   const pickupPoint: LatLngTuple = [pickup.latitude, pickup.longitude];
   const deliveryPoint: LatLngTuple = [delivery.latitude, delivery.longitude];
+  const riderPoint: LatLngTuple = [
+    riderLocation.latitude,
+    riderLocation.longitude,
+  ];
   const routePoints = useMemo<LatLngTuple[]>(
-    () =>
-      order
-        ? order.pickedUp
-          ? [pickupPoint, deliveryPoint]
-          : [pickupPoint]
-        : [],
+    () => [pickupPoint, deliveryPoint],
     [
       order?.id,
-      order?.pickedUp,
       pickupPoint[0],
       pickupPoint[1],
       deliveryPoint[0],
       deliveryPoint[1],
     ],
   );
+  const focusPoints = order ? routePoints : [riderPoint];
   const directions = order
     ? new URLSearchParams({
         api: "1",
-        ...(order.pickedUp ? { origin: pickupPoint.join(",") } : {}),
+        origin: (order.pickedUp ? riderPoint : pickupPoint).join(","),
         destination: (order.pickedUp ? deliveryPoint : pickupPoint).join(","),
         travelmode: "bicycling",
       })
@@ -79,6 +115,51 @@ export function RiderMap({
   const routeUrl = directions
     ? `https://www.google.com/maps/dir/?${directions.toString()}`
     : undefined;
+
+  useEffect(() => {
+    if (!gpsEnabled) {
+      setGpsStatus("idle");
+      setRiderLocation(DEFAULT_COORDINATES);
+      onLocationChange?.(DEFAULT_COORDINATES, false);
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      setGpsStatus("fallback");
+      setRiderLocation(DEFAULT_COORDINATES);
+      onLocationChange?.(DEFAULT_COORDINATES, false);
+      return;
+    }
+
+    let watchId: number;
+    try {
+      watchId = navigator.geolocation.watchPosition(
+        (position) => {
+          const coordinates = {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          };
+          setRiderLocation(coordinates);
+          setGpsStatus("active");
+          onLocationChange?.(coordinates, true);
+        },
+        () => {
+          setRiderLocation(DEFAULT_COORDINATES);
+          setGpsStatus("fallback");
+          onLocationChange?.(DEFAULT_COORDINATES, false);
+        },
+        { enableHighAccuracy: true, maximumAge: 5_000, timeout: 12_000 },
+      );
+    } catch (error) {
+      console.warn("Could not activate device geolocation; using Mar del Plata demo location.", error);
+      setRiderLocation(DEFAULT_COORDINATES);
+      setGpsStatus("fallback");
+      onLocationChange?.(DEFAULT_COORDINATES, false);
+      return;
+    }
+
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [gpsEnabled, onLocationChange]);
 
   return (
     <div className="absolute inset-0 bg-secondary/30">
@@ -92,23 +173,27 @@ export function RiderMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <FocusRoute points={routePoints} />
+        <FocusRoute points={focusPoints} />
         {order && (
-          <Marker position={pickupPoint} icon={storeIcon} title={store?.name}>
+          <Marker position={pickupPoint} icon={storeIcon} title={storeName}>
             <Popup>
-              <strong>{store?.name}</strong>
+              <strong>{storeName}</strong>
               <br />
-              {store?.address}
+              {pickupAddress}
             </Popup>
           </Marker>
         )}
-        {order?.pickedUp && (
+        {order && (
           <>
             <Polyline
               positions={routePoints}
-              pathOptions={{ color: "#0f766e", dashArray: "8 8", weight: 4 }}
+              pathOptions={{ color: "#593B8B", dashArray: "8 8", weight: 4 }}
             />
-            <Marker position={deliveryPoint} icon={customerIcon} title={order.address}>
+            <Marker
+              position={deliveryPoint}
+              icon={customerIcon}
+              title={order.address}
+            >
               <Popup>
                 <strong>{t("rider.deliveryAddress")}</strong>
                 <br />
@@ -117,10 +202,25 @@ export function RiderMap({
             </Marker>
           </>
         )}
+        <CircleMarker
+          center={riderPoint}
+          radius={7}
+          pathOptions={{
+            color: "#ffffff",
+            fillColor: gpsStatus === "active" ? "#16a34a" : "#593B8B",
+            fillOpacity: 1,
+            weight: 3,
+          }}
+        />
+        <Marker
+          position={riderPoint}
+          icon={riderIcon}
+          title={language === "es" ? "Tu ubicación" : "Your location"}
+        />
       </MapContainer>
 
       <div className="pointer-events-none absolute left-14 right-3 top-[4.75rem] z-[1100] mx-auto max-w-md rounded-xl border border-border/70 bg-card/95 p-3 shadow-lg backdrop-blur">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col gap-2">
           <div className="min-w-0">
             <p className="text-xs font-semibold">
               {order
@@ -133,9 +233,45 @@ export function RiderMap({
             </p>
             {order && (
               <p className="truncate text-xs text-muted-foreground">
-                {order.pickedUp ? order.address : store?.address}
+                {order.isCourier && `${language === "es" ? "Origen" : "From"}: `}
+                {order.pickedUp ? order.address : pickupAddress}
               </p>
             )}
+            {order?.isCourier && (
+              <p className="truncate text-xs text-muted-foreground">
+                {language === "es" ? "Destino" : "To"}: {order.address}
+              </p>
+            )}
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="pointer-events-auto h-8 px-2 text-[11px]"
+              onClick={() => setGpsEnabled((enabled) => !enabled)}
+            >
+              {gpsEnabled
+                ? language === "es"
+                  ? "Desactivar GPS"
+                  : "Disable GPS"
+                : language === "es"
+                  ? "Activar GPS"
+                  : "Enable GPS"}
+            </Button>
+            <span className="text-[10px] text-muted-foreground">
+              {gpsStatus === "active"
+                ? language === "es"
+                  ? "GPS activo"
+                  : "GPS active"
+                : gpsStatus === "fallback"
+                  ? language === "es"
+                    ? "Ubicación demo · Mar del Plata"
+                    : "Demo location · Mar del Plata"
+                  : language === "es"
+                    ? "GPS desactivado"
+                    : "GPS off"}
+            </span>
           </div>
           {routeUrl && (
             <a

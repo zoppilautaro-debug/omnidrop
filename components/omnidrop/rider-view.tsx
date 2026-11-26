@@ -1,8 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
+  BadgeCheck,
   Bike,
   Bell,
   CalendarDays,
@@ -12,12 +13,11 @@ import {
   CreditCard,
   ArrowLeft,
   Headphones,
+  MapPinned,
   MapPin,
   Menu,
   MessageSquare,
   Settings,
-  ShieldAlert,
-  Store,
   TrendingUp,
   UserRound,
   Wallet,
@@ -38,7 +38,6 @@ import { DEMO_RIDERS, formatPi, getStore, type Order } from "@/lib/omnidrop/data
 import {
   useRiderOperations,
   DEFAULT_RIDER_PROFILE,
-  type IncidentType,
   type RiderVehicle,
   type ScheduledShift,
 } from "@/contexts/rider-operations-context";
@@ -48,6 +47,8 @@ import {
 } from "@/contexts/platform-config-context";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { useTranslation } from "@/lib/i18n";
+import { usePiAuth } from "@/contexts/pi-auth-context";
+import type { Coordinates } from "@/lib/omnidrop/data";
 
 const RiderMap = dynamic(
   () => import("@/components/omnidrop/rider-map").then((module) => module.RiderMap),
@@ -80,6 +81,10 @@ const PERFORMANCE_LEVELS = [
   { key: "gold", minPoints: 150, bonusPi: 0.1 },
   { key: "platinum", minPoints: 300, bonusPi: 0.2 },
 ] as const;
+const RIDER_OPERATIONS_STORAGE_KEY = "rider_operations";
+const RIDER_ISSUE_POINT_PENALTY = 20;
+const RIDER_ISSUE_OMNI_PENALTY = 5;
+const STORE_WAIT_MS = 4 * 60 * 1000;
 
 type RiderMenuPage =
   | "home"
@@ -90,6 +95,113 @@ type RiderMenuPage =
   | "profile"
   | "performance"
   | "settings";
+
+type RiderMetricEvent = {
+  id: string;
+  orderId: string;
+  kind: "accepted" | "rejected" | "penalty" | "ticket";
+  createdAt: number;
+  reason?: string;
+};
+
+interface RiderLocalMetric {
+  accepted: number;
+  rejected: number;
+  penaltyPoints: number;
+  events: RiderMetricEvent[];
+}
+
+type RiderLocalMetrics = Record<string, RiderLocalMetric>;
+
+function parseRiderMetrics(value: unknown): RiderLocalMetrics {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const parsed = value as Record<string, unknown>;
+  const result: RiderLocalMetrics = {};
+  for (const [riderId, raw] of Object.entries(parsed)) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const metric = raw as Record<string, unknown>;
+    result[riderId] = {
+      accepted:
+        typeof metric.accepted === "number" &&
+        Number.isInteger(metric.accepted) &&
+        metric.accepted >= 0
+          ? metric.accepted
+          : 0,
+      rejected:
+        typeof metric.rejected === "number" &&
+        Number.isInteger(metric.rejected) &&
+        metric.rejected >= 0
+          ? metric.rejected
+          : 0,
+      penaltyPoints:
+        typeof metric.penaltyPoints === "number" &&
+        Number.isFinite(metric.penaltyPoints) &&
+        metric.penaltyPoints >= 0
+          ? metric.penaltyPoints
+          : 0,
+      events: Array.isArray(metric.events)
+        ? metric.events.flatMap((entry): RiderMetricEvent[] => {
+            if (
+              !entry ||
+              typeof entry !== "object" ||
+              typeof (entry as Record<string, unknown>).id !== "string" ||
+              typeof (entry as Record<string, unknown>).orderId !== "string" ||
+              typeof (entry as Record<string, unknown>).createdAt !== "number" ||
+              !["accepted", "rejected", "penalty", "ticket"].includes(
+                String((entry as Record<string, unknown>).kind),
+              )
+            ) {
+              return [];
+            }
+            const event = entry as Record<string, unknown>;
+            return [{
+              id: event.id as string,
+              orderId: event.orderId as string,
+              kind: event.kind as RiderMetricEvent["kind"],
+              createdAt: event.createdAt as number,
+              ...(typeof event.reason === "string"
+                ? { reason: event.reason }
+                : {}),
+            }];
+          })
+        : [],
+    };
+  }
+  return result;
+}
+
+function readRiderMetrics(): RiderLocalMetrics {
+  if (typeof window === "undefined") return {};
+  try {
+    const serialized = window.localStorage.getItem(RIDER_OPERATIONS_STORAGE_KEY);
+    if (!serialized) return {};
+    const data: unknown = JSON.parse(serialized);
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      throw new Error("Rider operations data has an invalid format.");
+    }
+    return parseRiderMetrics(
+      (data as Record<string, unknown>).riderMetrics,
+    );
+  } catch (error) {
+    console.error("Could not read Rider acceptance metrics:", error);
+    return {};
+  }
+}
+
+function saveRiderMetrics(metrics: RiderLocalMetrics) {
+  const serialized = window.localStorage.getItem(RIDER_OPERATIONS_STORAGE_KEY);
+  const data: unknown = serialized ? JSON.parse(serialized) : {};
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("Rider operations data has an invalid format.");
+  }
+  window.localStorage.setItem(
+    RIDER_OPERATIONS_STORAGE_KEY,
+    JSON.stringify({
+      ...(data as Record<string, unknown>),
+      riderMetrics: metrics,
+    }),
+  );
+}
 
 const RIDER_MENU_CARDS = [
   { page: "messages", icon: MessageSquare, label: "messages" },
@@ -104,19 +216,100 @@ const RIDER_MENU_LINKS = [
   { page: "settings", icon: Settings, label: "settings" },
 ] as const;
 
-const INCIDENT_OPTIONS: {
-  type: IncidentType;
-  labelKey: string;
-  Icon: LucideIcon;
+type RiderHelpIssue =
+  | "store_closed"
+  | "store_not_ready"
+  | "missing_product"
+  | "customer_no_response"
+  | "customer_unsafe"
+  | "customer_problem"
+  | "vehicle_mechanical"
+  | "accident"
+  | "payout"
+  | "shift";
+
+const RIDER_HELP_OPTIONS: {
+  id: RiderHelpIssue;
+  categoryKey: string;
+  issueKey: string;
+  protocolKey: string;
+  special?: "store_delay" | "own_problem";
 }[] = [
-  { type: "cancellation", labelKey: "rider.incidentCancellation", Icon: X },
-  { type: "store_problem", labelKey: "rider.incidentStoreProblem", Icon: Store },
-  { type: "safety", labelKey: "rider.incidentSafety", Icon: ShieldAlert },
+  {
+    id: "store_closed",
+    categoryKey: "rider.help.categories.store",
+    issueKey: "rider.help.issues.storeClosed",
+    protocolKey: "rider.help.protocols.storeClosed",
+  },
+  {
+    id: "store_not_ready",
+    categoryKey: "rider.help.categories.store",
+    issueKey: "rider.help.issues.storeNotReady",
+    protocolKey: "rider.help.protocols.storeNotReady",
+    special: "store_delay",
+  },
+  {
+    id: "missing_product",
+    categoryKey: "rider.help.categories.store",
+    issueKey: "rider.help.issues.missingProduct",
+    protocolKey: "rider.help.protocols.missingProduct",
+  },
+  {
+    id: "customer_no_response",
+    categoryKey: "rider.help.categories.customer",
+    issueKey: "rider.help.issues.customerNoResponse",
+    protocolKey: "rider.help.protocols.customerNoResponse",
+  },
+  {
+    id: "customer_unsafe",
+    categoryKey: "rider.help.categories.customer",
+    issueKey: "rider.help.issues.customerUnsafe",
+    protocolKey: "rider.help.protocols.customerUnsafe",
+  },
+  {
+    id: "customer_problem",
+    categoryKey: "rider.help.categories.customer",
+    issueKey: "rider.help.issues.customerProblem",
+    protocolKey: "rider.help.protocols.customerProblem",
+  },
+  {
+    id: "vehicle_mechanical",
+    categoryKey: "rider.help.categories.vehicle",
+    issueKey: "rider.help.issues.vehicleMechanical",
+    protocolKey: "rider.help.protocols.vehicleMechanical",
+    special: "own_problem",
+  },
+  {
+    id: "accident",
+    categoryKey: "rider.help.categories.vehicle",
+    issueKey: "rider.help.issues.accident",
+    protocolKey: "rider.help.protocols.accident",
+  },
+  {
+    id: "payout",
+    categoryKey: "rider.help.categories.operations",
+    issueKey: "rider.help.issues.payout",
+    protocolKey: "rider.help.protocols.payout",
+  },
+  {
+    id: "shift",
+    categoryKey: "rider.help.categories.operations",
+    issueKey: "rider.help.issues.shift",
+    protocolKey: "rider.help.protocols.shift",
+  },
 ];
 
-function getPerformance(orders: Order[]) {
+function getPerformance(
+  orders: Order[],
+  riderId: string,
+  penaltyPoints: number,
+) {
   const completedDeliveries = orders.filter(
-    (order) => order.status === "delivered" && order.claimed,
+    (order) =>
+      order.status === "delivered" &&
+      order.claimed &&
+      (order.riderId === riderId ||
+        (!order.riderId && riderId === DEMO_RIDERS[0].id)),
   );
   const punctualDeliveries = completedDeliveries.filter(
     (order) =>
@@ -125,7 +318,12 @@ function getPerformance(orders: Order[]) {
       order.deliveredAt >= order.claimedAt &&
       order.deliveredAt - order.claimedAt <= 45 * 60 * 1000,
   ).length;
-  const points = completedDeliveries.length * 5 + punctualDeliveries * 10;
+  const points = Math.max(
+    0,
+    completedDeliveries.length * 5 +
+      punctualDeliveries * 10 -
+      penaltyPoints,
+  );
   const level =
     [...PERFORMANCE_LEVELS].reverse().find((item) => points >= item.minPoints) ??
     PERFORMANCE_LEVELS[0];
@@ -185,18 +383,41 @@ function formatRiderDate(timestamp: number, language: string) {
   );
 }
 
+function getPickupPin(order: Order): string {
+  if (order.pickupPin && /^\d{4}$/.test(order.pickupPin)) return order.pickupPin;
+  const orderNumber = Number(order.id.replace(/\D/g, "")) || 0;
+  return String((orderNumber * 7919) % 10_000).padStart(4, "0");
+}
+
+function getDistanceMeters(first: Coordinates, second: Coordinates): number {
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
+  const earthRadiusMeters = 6_371_000;
+  const latitudeDelta = radians(second.latitude - first.latitude);
+  const longitudeDelta = radians(second.longitude - first.longitude);
+  const haversine =
+    Math.sin(latitudeDelta / 2) ** 2 +
+    Math.cos(radians(first.latitude)) *
+      Math.cos(radians(second.latitude)) *
+      Math.sin(longitudeDelta / 2) ** 2;
+  return earthRadiusMeters * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
+}
+
 function RiderTaskCard({
   order,
   config,
   bonusPi,
   t,
+  language,
   statusLabel,
   action,
+  secondaryAction,
+  extra,
 }: {
   order: Order;
   config: PlatformConfig;
   bonusPi: number;
   t: (key: string) => string;
+  language: "es" | "en";
   statusLabel: string;
   action?: {
     label: string;
@@ -205,6 +426,13 @@ function RiderTaskCard({
     disabled?: boolean;
     variant?: "default" | "outline";
   };
+  secondaryAction?: {
+    label: string;
+    Icon: LucideIcon;
+    onClick: () => void;
+    disabled?: boolean;
+  };
+  extra?: ReactNode;
 }) {
   const store = getStore(order.storeId);
   const financials = calculateOrderFinancials(order, config);
@@ -216,20 +444,47 @@ function RiderTaskCard({
     <article className="rounded-2xl border border-border/80 bg-background/95 p-3 shadow-sm">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h4 className="truncate text-sm font-bold">{store?.name ?? t("orders.storeFallback")}</h4>
+          <h4 className="truncate text-sm font-bold">
+            {order.isCourier
+              ? language === "es"
+                ? "Mandado Express"
+                : "Express Errand"
+              : store?.name ?? t("orders.storeFallback")}
+          </h4>
           <p className="text-xs text-muted-foreground">
             {t("orders.orderLabel").replace("{id}", order.id)}
           </p>
+          {order.isCourier && (
+            <span className="mt-1 inline-flex rounded-full bg-[#FBB44A]/25 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+              {language === "es" ? "MANDADO EXPRESS" : "EXPRESS ERRAND"}
+            </span>
+          )}
         </div>
         <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-[11px] font-semibold">
           {statusLabel}
         </span>
       </header>
 
-      <p className="mt-2 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-        <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-        {order.pickedUp ? order.address : store?.address}
-      </p>
+      {order.isCourier ? (
+        <div className="mt-2 flex flex-col gap-1 text-xs text-muted-foreground">
+          <p className="flex items-start gap-1.5">
+            <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <span>{order.pickupAddress}</span>
+          </p>
+          <p className="flex items-start gap-1.5">
+            <MapPinned className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <span>{order.address}</span>
+          </p>
+          {order.description && (
+            <p className="pl-5">{order.description}</p>
+          )}
+        </div>
+      ) : (
+        <p className="mt-2 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+          <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+          {order.pickedUp ? order.address : store?.address}
+        </p>
+      )}
 
       <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-secondary/70 px-3 py-2">
         <div className="min-w-0">
@@ -244,7 +499,32 @@ function RiderTaskCard({
         </p>
       </div>
 
-      {action && (
+      {extra}
+
+      {action && secondaryAction ? (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Button
+            type="button"
+            variant={action.variant ?? "default"}
+            onClick={action.onClick}
+            disabled={action.disabled}
+            className="w-full"
+          >
+            <action.Icon className="size-4" aria-hidden="true" />
+            {action.label}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={secondaryAction.onClick}
+            disabled={secondaryAction.disabled}
+            className="w-full"
+          >
+            <secondaryAction.Icon className="size-4" aria-hidden="true" />
+            {secondaryAction.label}
+          </Button>
+        </div>
+      ) : action ? (
         <Button
           type="button"
           variant={action.variant ?? "default"}
@@ -255,13 +535,24 @@ function RiderTaskCard({
           <action.Icon className="size-4" aria-hidden="true" />
           {action.label}
         </Button>
-      )}
+      ) : null}
     </article>
   );
 }
 
 export function RiderView() {
-  const { orders, claimOrder, confirmPickup, markDelivered } = useOmnidrop();
+  const {
+    orders,
+    claimOrder,
+    confirmPickup,
+    markDelivered,
+    releaseOrder,
+    penalizeRider,
+    redeemOmniTokens,
+    getOmniBalance,
+    createSupportTicket,
+  } = useOmnidrop();
+  const { previewMode } = usePiAuth();
   const { config, isActorActive } = usePlatformConfig();
   const {
     isOnline,
@@ -290,6 +581,33 @@ export function RiderView() {
   const [incidentReported, setIncidentReported] = useState(false);
   const [scheduleDraft, setScheduleDraft] = useState<ScheduledShift[]>([]);
   const [clockNow, setClockNow] = useState(() => Date.now());
+  const [riderMetrics, setRiderMetrics] = useState<RiderLocalMetrics>({});
+  const [riderMetricsReady, setRiderMetricsReady] = useState(false);
+  const [riderMetricsError, setRiderMetricsError] = useState(false);
+  const [pickupPinInputs, setPickupPinInputs] = useState<Record<string, string>>({});
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [omniRedeemMessage, setOmniRedeemMessage] = useState<string | null>(null);
+  const [helpReason, setHelpReason] = useState<
+    "store_delay" | "own_problem" | null
+  >(null);
+  const [helpSelection, setHelpSelection] = useState<RiderHelpIssue | null>(null);
+  const [storeWait, setStoreWait] = useState<{
+    orderId: string | null;
+    arrivedAt: number | null;
+    waitStartedAt: number | null;
+  }>({ orderId: null, arrivedAt: null, waitStartedAt: null });
+  const [riderLocation, setRiderLocation] = useState<Coordinates>({
+    latitude: -38.0055,
+    longitude: -57.5426,
+  });
+  const [riderHasLiveGps, setRiderHasLiveGps] = useState(false);
+  const handleLocationChange = useCallback(
+    (coordinates: Coordinates, isLive: boolean) => {
+      setRiderLocation(coordinates);
+      setRiderHasLiveGps(isLive);
+    },
+    [],
+  );
   const [selectedRiderId, setSelectedRiderId] = useState(DEMO_RIDERS[0].id);
   const activeRiders = DEMO_RIDERS.filter((rider) => isActorActive(rider.id));
   const riderProfile =
@@ -297,17 +615,66 @@ export function RiderView() {
   const selectedRider =
     DEMO_RIDERS.find((rider) => rider.id === selectedRiderId) ?? DEMO_RIDERS[0];
 
-  const myDeliveries = orders.filter((order) => order.status === "ready" && order.claimed);
+  const belongsToSelectedRider = (order: Order) =>
+    order.riderId === selectedRiderId ||
+    (!order.riderId && selectedRiderId === DEMO_RIDERS[0].id);
+  const myDeliveries = orders.filter(
+    (order) =>
+      order.status === "ready" &&
+      order.claimed &&
+      belongsToSelectedRider(order),
+  );
   const available = orders.filter((order) => order.status === "ready" && !order.claimed);
   const completedOrders = orders.filter(
-    (order) => order.status === "delivered" && order.claimed,
+    (order) =>
+      order.status === "delivered" &&
+      order.claimed &&
+      belongsToSelectedRider(order),
   );
   const completed = completedOrders.slice(0, 6);
   const selectedRouteOrder =
     myDeliveries.find((order) => order.id === selectedRouteOrderId) ??
     myDeliveries[0] ??
     null;
-  const performance = useMemo(() => getPerformance(orders), [orders]);
+  const pickupCoordinates = selectedRouteOrder
+    ? selectedRouteOrder.pickupCoordinates ??
+      getStore(selectedRouteOrder.storeId)?.coordinates
+    : undefined;
+  const storeWaitForSelectedOrder =
+    selectedRouteOrder &&
+    storeWait.orderId === selectedRouteOrder.id &&
+    storeWait.waitStartedAt !== null;
+  const storeWaitRemainingMs = storeWaitForSelectedOrder
+    ? Math.max(0, STORE_WAIT_MS - (clockNow - (storeWait.waitStartedAt ?? clockNow)))
+    : STORE_WAIT_MS;
+  const canReassignForStoreDelay =
+    Boolean(storeWaitForSelectedOrder && storeWait.arrivedAt !== null) &&
+    storeWaitRemainingMs === 0 &&
+    !selectedRouteOrder?.pickedUp;
+  const selectedRiderMetrics =
+    riderMetrics[selectedRiderId] ?? {
+      accepted: 0,
+      rejected: 0,
+      penaltyPoints: 0,
+      events: [],
+    };
+  const performance = useMemo(
+    () =>
+      getPerformance(
+        orders,
+        selectedRiderId,
+        selectedRiderMetrics.penaltyPoints,
+      ),
+    [orders, selectedRiderId, selectedRiderMetrics.penaltyPoints],
+  );
+  const acceptanceCount =
+    selectedRiderMetrics.accepted + selectedRiderMetrics.rejected;
+  const acceptancePercent =
+    acceptanceCount > 0
+      ? Math.round((selectedRiderMetrics.accepted / acceptanceCount) * 100)
+      : 100;
+  const riderOmniRoleKey = `rider_${selectedRiderId}`;
+  const riderOmniBalance = getOmniBalance(riderOmniRoleKey);
   const activeBonusPercent =
     config.riderBaseFeePi > 0
       ? (performance.level.bonusPi / config.riderBaseFeePi) * 100
@@ -324,7 +691,9 @@ export function RiderView() {
       }, 0),
     [completedOrders, config],
   );
-  const claimedOrderCount = orders.filter((order) => order.claimed).length;
+  const claimedOrderCount = orders.filter(
+    (order) => order.claimed && belongsToSelectedRider(order),
+  ).length;
   const completionPercent =
     claimedOrderCount > 0
       ? Math.round((completedOrders.length / claimedOrderCount) * 100)
@@ -352,7 +721,7 @@ export function RiderView() {
           ).replace("{id}", order.id),
           detail: order.pickedUp
             ? order.address
-            : getStore(order.storeId)?.address ?? "",
+            : order.pickupAddress ?? getStore(order.storeId)?.address ?? "",
         });
       }
       if (isOnline && activeRiders.length > 0) {
@@ -360,7 +729,9 @@ export function RiderView() {
           items.push({
             id: `ready-${order.id}`,
             title: t("rider.noticeReadyOrder").replace("{id}", order.id),
-            detail: getStore(order.storeId)?.name ?? "",
+            detail: order.isCourier
+              ? order.pickupAddress ?? ""
+              : getStore(order.storeId)?.name ?? "",
           });
         }
       }
@@ -380,7 +751,7 @@ export function RiderView() {
       });
     }
 
-    if (storageError) {
+    if (storageError || riderMetricsError) {
       items.push({
         id: "storage-error",
         title: t("rider.noticeStorageError"),
@@ -397,14 +768,77 @@ export function RiderView() {
     nextShift,
     preferences.inAppOrderUpdates,
     preferences.shiftReminders,
+    riderMetricsError,
     storageError,
     t,
   ]);
 
   useEffect(() => {
-    const intervalId = window.setInterval(() => setClockNow(Date.now()), 30_000);
+    const intervalId = window.setInterval(() => setClockNow(Date.now()), 1000);
     return () => window.clearInterval(intervalId);
   }, []);
+
+  useEffect(() => {
+    setRiderMetrics(readRiderMetrics());
+    setRiderMetricsReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!riderMetricsReady) return;
+    try {
+      saveRiderMetrics(riderMetrics);
+      setRiderMetricsError(false);
+    } catch (error) {
+      console.error("Could not save Rider acceptance metrics:", error);
+      setRiderMetricsError(true);
+    }
+  }, [
+    connectedSince,
+    incidents,
+    isOnline,
+    preferences,
+    riderMetrics,
+    riderMetricsReady,
+    riderProfiles,
+    totalConnectedMs,
+    weeklySchedule,
+  ]);
+
+  useEffect(() => {
+    setStoreWait({
+      orderId: selectedRouteOrder?.id ?? null,
+      arrivedAt: null,
+      waitStartedAt: null,
+    });
+    setHelpReason(null);
+    setHelpSelection(null);
+  }, [selectedRouteOrder?.id]);
+
+  useEffect(() => {
+    if (
+      !selectedRouteOrder ||
+      selectedRouteOrder.pickedUp ||
+      !riderHasLiveGps ||
+      !pickupCoordinates ||
+      getDistanceMeters(riderLocation, pickupCoordinates) > 150
+    ) {
+      return;
+    }
+    setStoreWait((current) =>
+      current.orderId === selectedRouteOrder.id && current.arrivedAt !== null
+        ? current
+        : {
+            orderId: selectedRouteOrder.id,
+            arrivedAt: Date.now(),
+            waitStartedAt: Date.now(),
+          },
+    );
+  }, [
+    pickupCoordinates,
+    riderHasLiveGps,
+    riderLocation,
+    selectedRouteOrder,
+  ]);
 
   useEffect(() => {
     if (scheduleOpen) setScheduleDraft(weeklySchedule);
@@ -444,6 +878,251 @@ export function RiderView() {
   function finishDelivery(order: Order) {
     markDelivered(order.id, performance.level.bonusPi);
     setClockNow(Date.now());
+  }
+
+  function recordRiderMetric(
+    riderId: string,
+    kind: RiderMetricEvent["kind"],
+    orderId: string,
+    reason?: string,
+  ) {
+    setRiderMetrics((current) => {
+      const previous = current[riderId] ?? {
+        accepted: 0,
+        rejected: 0,
+        penaltyPoints: 0,
+        events: [],
+      };
+      return {
+        ...current,
+        [riderId]: {
+          accepted: previous.accepted + (kind === "accepted" ? 1 : 0),
+          rejected: previous.rejected + (kind === "rejected" ? 1 : 0),
+          penaltyPoints:
+            previous.penaltyPoints +
+            (kind === "penalty" ? RIDER_ISSUE_POINT_PENALTY : 0),
+          events: [
+            {
+              id: `RO-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              orderId,
+              kind,
+              createdAt: Date.now(),
+              ...(reason ? { reason } : {}),
+            },
+            ...previous.events,
+          ].slice(0, 100),
+        },
+      };
+    });
+  }
+
+  function acceptAvailableOrder(order: Order) {
+    if (!isActorActive(selectedRiderId)) {
+      setActionNotice(
+        language === "es"
+          ? "Este Rider está pausado y no puede aceptar pedidos."
+          : "This rider is paused and cannot accept orders.",
+      );
+      return;
+    }
+    if (!claimOrder(order.id, selectedRiderId)) {
+      setActionNotice(
+        language === "es"
+          ? "El pedido ya no está disponible."
+          : "This order is no longer available.",
+      );
+      return;
+    }
+    recordRiderMetric(selectedRiderId, "accepted", order.id);
+    setSelectedRouteOrderId(order.id);
+    setActionNotice(null);
+  }
+
+  function rejectAvailableOrder(order: Order) {
+    recordRiderMetric(
+      selectedRiderId,
+      "rejected",
+      order.id,
+      language === "es" ? "Pedido rechazado" : "Order rejected",
+    );
+    setActionNotice(
+      language === "es"
+        ? `Rechazo registrado para ${order.id}.`
+        : `Rejection recorded for ${order.id}.`,
+    );
+  }
+
+  function handlePickupConfirmation(order: Order) {
+    const enteredPin = pickupPinInputs[order.id] ?? "";
+    if (enteredPin !== getPickupPin(order)) {
+      setActionNotice(
+        language === "es" ? "El PIN de retiro no coincide." : "Pickup PIN does not match.",
+      );
+      return;
+    }
+    confirmPickup(order.id);
+    setPickupPinInputs((current) => ({ ...current, [order.id]: "" }));
+    setStoreWait({ orderId: order.id, arrivedAt: null, waitStartedAt: null });
+    setActionNotice(null);
+  }
+
+  function confirmArrivalAtStore() {
+    if (!selectedRouteOrder) return;
+    const now = Date.now();
+    setStoreWait({
+      orderId: selectedRouteOrder.id,
+      arrivedAt: now,
+      waitStartedAt: now,
+    });
+  }
+
+  function simulateFourMinuteWait() {
+    if (!selectedRouteOrder || storeWait.arrivedAt === null) return;
+    const now = Date.now();
+    setStoreWait((current) => ({
+      orderId: selectedRouteOrder.id,
+      arrivedAt: current.arrivedAt,
+      waitStartedAt: now - STORE_WAIT_MS,
+    }));
+    setClockNow(now);
+  }
+
+  function createRiderSupportTicket(issueId: RiderHelpIssue) {
+    const option = RIDER_HELP_OPTIONS.find((item) => item.id === issueId);
+    if (!option) {
+      return {
+        ok: false,
+        message:
+          language === "es"
+            ? "Seleccioná un motivo de ayuda válido."
+            : "Select a valid support issue.",
+      };
+    }
+    const orderId = selectedRouteOrder?.id;
+    const result = createSupportTicket({
+      source: "rider",
+      category: option.categoryKey,
+      issue: option.issueKey,
+      details: t(option.protocolKey),
+      ...(orderId ? { orderId } : {}),
+      ...(selectedRouteOrder && !selectedRouteOrder.isCourier
+        ? { storeId: selectedRouteOrder.storeId }
+        : {}),
+    });
+    if (!result.ok) return result;
+    if (issueId === "store_closed" || issueId === "missing_product") {
+      reportIncident("store_problem", orderId);
+    } else if (
+      issueId === "customer_unsafe" ||
+      issueId === "accident" ||
+      issueId === "customer_problem"
+    ) {
+      reportIncident("safety", orderId);
+    }
+    setIncidentReported(true);
+    setActionNotice(
+      language === "es"
+        ? `Ticket categorizado ${result.ticketId} enviado a Admin.`
+        : `Categorized ticket ${result.ticketId} sent to Admin.`,
+    );
+    return result;
+  }
+
+  function completeReassignment(reason: "store_delay" | "own_problem") {
+    if (!selectedRouteOrder) return;
+    if (reason === "store_delay" && !canReassignForStoreDelay) {
+      setActionNotice(
+        language === "es"
+          ? "Confirmá la llegada al local y completá 4 minutos de espera."
+          : "Confirm arrival at the store and complete the 4-minute wait.",
+      );
+      return;
+    }
+    const ownProblem = reason === "own_problem";
+    const note =
+      reason === "store_delay"
+        ? language === "es"
+          ? "Demora del comercio: pedido no listo tras 4 minutos."
+          : "Store delay: order not ready after 4 minutes."
+        : language === "es"
+          ? "Reasignado por problema propio del Rider."
+          : "Reassigned due to rider vehicle/personal issue.";
+    const released = releaseOrder(
+      selectedRouteOrder.id,
+      selectedRiderId,
+      note,
+      reason === "store_delay",
+    );
+    if (!released.ok) {
+      setActionNotice(
+        language === "es"
+          ? "No se pudo reasignar el pedido."
+          : released.message ?? "Could not reassign the order.",
+      );
+      return;
+    }
+
+    if (reason === "store_delay") {
+      reportIncident("store_problem", selectedRouteOrder.id);
+      recordRiderMetric(selectedRiderId, "ticket", selectedRouteOrder.id, note);
+      const ticket = createRiderSupportTicket("store_not_ready");
+      setActionNotice(
+        ticket.ok
+          ? language === "es"
+          ? "Pedido liberado sin penalidad. La demora quedó registrada para el comercio."
+          : "Order released without penalty. The store delay was recorded."
+          : language === "es"
+            ? "Pedido liberado sin penalidad, pero no se pudo guardar el ticket de soporte."
+            : "Order released without penalty, but the support ticket could not be saved.",
+      );
+    } else {
+      reportIncident("safety", selectedRouteOrder.id);
+      recordRiderMetric(selectedRiderId, "penalty", selectedRouteOrder.id, note);
+      const penalty = penalizeRider(
+        selectedRiderId,
+        RIDER_ISSUE_OMNI_PENALTY,
+        note,
+      );
+      const ticket = createRiderSupportTicket(
+        helpSelection === "vehicle_mechanical"
+          ? "vehicle_mechanical"
+          : "customer_problem",
+      );
+      setActionNotice(
+        ticket.ok
+          ? language === "es"
+          ? `Pedido reasignado: -${RIDER_ISSUE_POINT_PENALTY} puntos y -${penalty.amountDeducted ?? 0} $OMNI.`
+          : `Order reassigned: -${RIDER_ISSUE_POINT_PENALTY} points and -${penalty.amountDeducted ?? 0} $OMNI.`
+          : language === "es"
+            ? "Pedido reasignado y penalidad aplicada, pero no se pudo guardar el ticket."
+            : "Order reassigned and penalty applied, but the ticket could not be saved.",
+      );
+    }
+    setHelpOpen(false);
+    setHelpReason(null);
+    setHelpSelection(null);
+    setIncidentReported(true);
+  }
+
+  function redeemRiderPriorityPass() {
+    const result = redeemOmniTokens({
+      roleKey: riderOmniRoleKey,
+      amount: 25,
+      rewardType: "priority_pass",
+      label:
+        language === "es"
+          ? "Pase de Prioridad en Pedidos"
+          : "Order Priority Pass",
+    });
+    setOmniRedeemMessage(
+      result.ok
+        ? language === "es"
+          ? "Pase de prioridad activado."
+          : "Priority pass activated."
+        : language === "es"
+          ? "No se pudo canjear el pase."
+          : result.message ?? "Could not redeem the pass.",
+    );
   }
 
   const upcomingShiftMessage = nextShift
@@ -517,6 +1196,54 @@ export function RiderView() {
           );
         })}
       </div>
+    );
+  }
+
+  function renderOmniWallet() {
+    return (
+      <section className="flex flex-col gap-3 rounded-2xl border border-[#FBB44A]/60 bg-card p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="font-bold">$OMNI · {language === "es" ? "Billetera Rider" : "Rider wallet"}</h3>
+            <p className="mt-1 whitespace-nowrap text-xl font-black tabular-nums sm:text-2xl">
+              {riderOmniBalance} $OMNI
+            </p>
+          </div>
+          {selectedRider.kycVerified && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-[10px] font-semibold text-primary">
+              <BadgeCheck className="size-3.5" aria-hidden="true" />
+              {language === "es" ? "Rider Verificado KYC" : "KYC-Verified Rider"}
+            </span>
+          )}
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={riderOmniBalance < 25}
+          onClick={redeemRiderPriorityPass}
+        >
+          <Zap className="size-4" aria-hidden="true" />
+          {language === "es"
+            ? "25 $OMNI · Pase de Prioridad en Pedidos"
+            : "25 $OMNI · Order Priority Pass"}
+        </Button>
+        {omniRedeemMessage && (
+          <p role="status" className="text-xs text-muted-foreground">
+            {omniRedeemMessage}
+          </p>
+        )}
+        <article className="rounded-xl bg-secondary/70 p-3">
+          <p className="flex items-center gap-2 text-sm font-bold">
+            <MapPinned className="size-4 text-primary" aria-hidden="true" />
+            Pi DEX / AMM
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {language === "es"
+              ? "Proyección informativa: Q1 2027. No representa una integración ni una cotización activa."
+              : "Informational outlook: Q1 2027. This is not an active integration or quote."}
+          </p>
+        </article>
+      </section>
     );
   }
 
@@ -597,6 +1324,7 @@ export function RiderView() {
       case "balance":
         return (
           <div className="flex flex-col gap-3">
+            {renderOmniWallet()}
             <article className="rounded-2xl bg-[#593B8B] p-4 text-white">
               <p className="text-sm text-white/80">{t("rider.balance")}</p>
               <p className="mt-1 text-3xl font-bold tabular-nums">
@@ -794,6 +1522,7 @@ export function RiderView() {
       case "performance":
         return (
           <div className="flex flex-col gap-4">
+            {renderOmniWallet()}
             <article className="rounded-2xl border border-border bg-card p-4">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-semibold">{t("rider.performance")}</h3>
@@ -813,6 +1542,10 @@ export function RiderView() {
               <p className="mt-1 text-xs text-muted-foreground">
                 {t("rider.punctualityPoints")}
               </p>
+              <div className="mt-4 flex items-center justify-between text-xs">
+                <span>{language === "es" ? "Aceptación" : "Acceptance rate"}</span>
+                <span className="font-semibold">{acceptancePercent}%</span>
+              </div>
               <div className="mt-4 flex items-center justify-between text-xs">
                 <span>{t("rider.completionRate")}</span>
                 <span className="font-semibold">{completionPercent}%</span>
@@ -934,7 +1667,10 @@ export function RiderView() {
   return (
     <div className="-mx-4 -mt-5">
       <section className="relative isolate h-[calc(100dvh-250px)] min-h-[420px] overflow-hidden bg-secondary/30">
-        <RiderMap order={selectedRouteOrder} />
+        <RiderMap
+          order={selectedRouteOrder}
+          onLocationChange={handleLocationChange}
+        />
 
         <header className="absolute inset-x-3 top-3 z-[1200] flex items-center justify-between gap-3">
           <Button
@@ -963,9 +1699,12 @@ export function RiderView() {
             type="button"
             variant="outline"
             size="icon"
-            aria-label={t("rider.help")}
+            aria-label={t("rider.helpLabel")}
             onClick={() => {
               setIncidentReported(false);
+              setHelpReason(null);
+              setHelpSelection(null);
+              setActionNotice(null);
               setHelpOpen(true);
             }}
             className="size-11 rounded-full border-border/70 bg-card/95 shadow-lg backdrop-blur"
@@ -976,6 +1715,11 @@ export function RiderView() {
 
         <div className="absolute inset-x-2 bottom-2 z-[1200] max-h-[58%] overflow-y-auto rounded-3xl border border-border/70 bg-card/95 shadow-2xl backdrop-blur-md">
           <div className="flex flex-col gap-3 p-3">
+            {actionNotice && (
+              <p role="status" className="rounded-xl bg-primary/10 p-3 text-xs text-primary">
+                {actionNotice}
+              </p>
+            )}
             {!isOnline && (
               <section className="rounded-2xl bg-secondary/80 p-4">
                 <h2 className="text-sm font-bold">{t("rider.nextShiftTitle")}</h2>
@@ -1020,7 +1764,11 @@ export function RiderView() {
                       >
                         {myDeliveries.map((order) => (
                           <option key={order.id} value={order.id}>
-                            {order.id} · {getStore(order.storeId)?.name}
+                            {order.id} · {order.isCourier
+                              ? language === "es"
+                                ? "Mandado Express"
+                                : "Express Errand"
+                              : getStore(order.storeId)?.name}
                           </option>
                         ))}
                       </select>
@@ -1034,6 +1782,7 @@ export function RiderView() {
                     config={config}
                     bonusPi={performance.level.bonusPi}
                     t={t}
+                    language={language}
                     statusLabel={t(
                       order.pickedUp
                         ? "rider.mapDeliveryStage"
@@ -1049,8 +1798,52 @@ export function RiderView() {
                         : {
                             label: t("rider.confirmPickup"),
                             Icon: CheckCircle2,
-                            onClick: () => confirmPickup(order.id),
+                            onClick: () => handlePickupConfirmation(order),
+                            disabled:
+                              pickupPinInputs[order.id] !== getPickupPin(order),
                           }
+                    }
+                    extra={
+                      !order.pickedUp ? (
+                        <div className="mt-3 flex flex-col gap-2 rounded-xl bg-secondary/60 p-3">
+                          <label className="flex flex-col gap-1 text-xs font-semibold">
+                            {language === "es" ? "PIN de retiro (4 dígitos)" : "Pickup PIN (4 digits)"}
+                            <input
+                              inputMode="numeric"
+                              autoComplete="off"
+                              maxLength={4}
+                              pattern="[0-9]{4}"
+                              value={pickupPinInputs[order.id] ?? ""}
+                              onChange={(event) => {
+                                const value = event.target.value.replace(/\D/g, "").slice(0, 4);
+                                setPickupPinInputs((current) => ({
+                                  ...current,
+                                  [order.id]: value,
+                                }));
+                                setActionNotice(null);
+                              }}
+                              className="rounded-lg border border-input bg-background px-3 py-2 font-mono text-lg tracking-[0.3em]"
+                            />
+                          </label>
+                          {previewMode && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                setPickupPinInputs((current) => ({
+                                  ...current,
+                                  [order.id]: getPickupPin(order),
+                                }))
+                              }
+                            >
+                              {language === "es"
+                                ? "Autocompletar PIN (Demo)"
+                                : "Autofill PIN (Demo)"}
+                            </Button>
+                          )}
+                        </div>
+                      ) : null
                     }
                   />
                 ))}
@@ -1082,13 +1875,19 @@ export function RiderView() {
                       config={config}
                       bonusPi={performance.level.bonusPi}
                       t={t}
+                      language={language}
                       statusLabel={t("rider.readySection")}
                       action={{
-                        label: t("rider.claim"),
+                        label: language === "es" ? "Aceptar" : "Accept",
                         Icon: Bike,
-                        onClick: () => claimOrder(order.id),
-                        disabled: activeRiders.length === 0,
-                        variant: "outline",
+                        onClick: () => acceptAvailableOrder(order),
+                        disabled: !isActorActive(selectedRiderId),
+                      }}
+                      secondaryAction={{
+                        label: language === "es" ? "Rechazar" : "Reject",
+                        Icon: X,
+                        onClick: () => rejectAvailableOrder(order),
+                        disabled: !isActorActive(selectedRiderId),
                       }}
                     />
                   ))
@@ -1109,6 +1908,7 @@ export function RiderView() {
                       config={config}
                       bonusPi={0}
                       t={t}
+                      language={language}
                       statusLabel={t("status.delivered")}
                     />
                   ))}
@@ -1116,7 +1916,7 @@ export function RiderView() {
               </details>
             )}
 
-            {storageError && (
+            {(storageError || riderMetricsError) && (
               <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-xs text-destructive">
                 {t("rider.errorStorage")}
               </p>
@@ -1149,7 +1949,7 @@ export function RiderView() {
                 </SheetDescription>
               </SheetHeader>
               <div className="flex flex-col gap-4 p-4">
-                {storageError && (
+                {(storageError || riderMetricsError) && (
                   <p
                     role="alert"
                     className="rounded-xl bg-destructive/10 p-3 text-xs text-destructive"
@@ -1245,7 +2045,7 @@ export function RiderView() {
                 </SheetTitle>
               </SheetHeader>
               <div className="flex flex-col gap-3 p-4">
-                {storageError && (
+                {(storageError || riderMetricsError) && (
                   <p
                     role="alert"
                     className="rounded-xl bg-destructive/10 p-3 text-xs text-destructive"
@@ -1309,24 +2109,185 @@ export function RiderView() {
             <SheetDescription>{t("rider.incidentDescription")}</SheetDescription>
           </SheetHeader>
           <div className="flex flex-col gap-2">
-            {INCIDENT_OPTIONS.map(({ type, labelKey, Icon }) => (
+            {selectedRouteOrder ? (
+              <p className="text-sm font-semibold">
+                {t("orders.orderLabel").replace("{id}", selectedRouteOrder.id)}
+              </p>
+            ) : null}
+            {helpSelection && (
               <Button
-                key={type}
                 type="button"
-                variant="outline"
-                className="h-12 justify-start"
+                variant="ghost"
+                className="w-fit justify-start px-0"
                 onClick={() => {
-                  reportIncident(
-                    type,
-                    selectedRouteOrder?.id ?? available[0]?.id,
-                  );
-                  setIncidentReported(true);
+                  setHelpSelection(null);
+                  setHelpReason(null);
                 }}
               >
-                <Icon className="size-4" aria-hidden="true" />
-                {t(labelKey)}
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                {t("rider.back")}
               </Button>
-            ))}
+            )}
+            {!helpSelection ? (
+              <div className="max-h-[55dvh] overflow-y-auto">
+                {(
+                  ["store", "customer", "vehicle", "operations"] as const
+                ).map((category, categoryIndex) => (
+                  <details
+                    key={category}
+                    open={categoryIndex === 0}
+                    className="border-b border-border py-2"
+                  >
+                    <summary className="cursor-pointer py-2 text-sm font-bold text-[#593B8B]">
+                      {t(`rider.help.categories.${category}`)}
+                    </summary>
+                    <div className="mt-2 flex flex-col gap-2">
+                      {RIDER_HELP_OPTIONS.filter(
+                        (option) =>
+                          option.categoryKey ===
+                          `rider.help.categories.${category}`,
+                      ).map((option) => (
+                        <Button
+                          key={option.id}
+                          type="button"
+                          variant="outline"
+                          disabled={option.special !== undefined && !selectedRouteOrder}
+                          className="h-auto min-h-11 justify-start whitespace-normal py-2 text-left"
+                          onClick={() => {
+                            setHelpSelection(option.id);
+                            setHelpReason(
+                              option.special && selectedRouteOrder
+                                ? option.special
+                                : null,
+                            );
+                            setIncidentReported(false);
+                            setActionNotice(null);
+                          }}
+                        >
+                          {t(option.issueKey)}
+                        </Button>
+                      ))}
+                    </div>
+                  </details>
+                ))}
+                {!selectedRouteOrder && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {t("rider.help.activeOrderRequired")}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <>
+                {helpReason === "store_delay" && selectedRouteOrder && (
+                  <div className="flex flex-col gap-3 rounded-xl border border-border p-3">
+                    <p className="text-sm">
+                      {t("rider.help.protocols.storeNotReady")}
+                    </p>
+                    <p className="text-sm">
+                      {storeWait.arrivedAt !== null &&
+                      storeWait.orderId === selectedRouteOrder.id
+                        ? language === "es"
+                          ? "Llegada registrada. Espera mínima: 4 minutos."
+                          : "Arrival recorded. Minimum wait: 4 minutes."
+                        : riderHasLiveGps
+                          ? language === "es"
+                            ? "Acercate a menos de 150 m del local para registrar la llegada."
+                            : "Get within 150 m of the store to record arrival."
+                          : language === "es"
+                            ? "Activá GPS y llegá al local."
+                            : "Enable GPS and arrive at the store."}
+                    </p>
+                    {previewMode &&
+                      !riderHasLiveGps &&
+                      storeWait.arrivedAt === null && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={confirmArrivalAtStore}
+                        >
+                          {language === "es"
+                            ? "Confirmar llegada al local (Demo)"
+                            : "Confirm arrival at store (Demo)"}
+                        </Button>
+                      )}
+                    {storeWait.arrivedAt !== null &&
+                      storeWait.orderId === selectedRouteOrder.id && (
+                        <>
+                          <p role="timer" aria-live="polite" className="font-mono text-lg font-bold">
+                            {String(Math.floor(storeWaitRemainingMs / 60_000)).padStart(2, "0")}:
+                            {String(Math.floor((storeWaitRemainingMs % 60_000) / 1000)).padStart(2, "0")}
+                          </p>
+                          {previewMode && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={simulateFourMinuteWait}
+                            >
+                              {language === "es"
+                                ? "Simular 4 min de espera (Demo)"
+                                : "Simulate 4-minute wait (Demo)"}
+                            </Button>
+                          )}
+                        </>
+                      )}
+                    <Button
+                      type="button"
+                      disabled={!canReassignForStoreDelay}
+                      onClick={() => completeReassignment("store_delay")}
+                    >
+                      {t("rider.help.releaseWithoutPenalty")}
+                    </Button>
+                  </div>
+                )}
+                {helpReason === "own_problem" && selectedRouteOrder && (
+                  <div className="flex flex-col gap-3 rounded-xl border border-border p-3">
+                    <p className="text-sm">
+                      {t(
+                        RIDER_HELP_OPTIONS.find(
+                          (option) => option.id === helpSelection,
+                        )?.protocolKey ?? "rider.help.protocols.vehicleMechanical",
+                      )}
+                    </p>
+                        <p className="text-sm text-muted-foreground">
+                          {language === "es"
+                            ? `Se liberará el pedido y se descontarán hasta ${RIDER_ISSUE_OMNI_PENALTY} $OMNI y ${RIDER_ISSUE_POINT_PENALTY} puntos.`
+                            : `The order will be released and up to ${RIDER_ISSUE_OMNI_PENALTY} $OMNI and ${RIDER_ISSUE_POINT_PENALTY} points will be deducted.`}
+                        </p>
+                        <Button
+                          type="button"
+                          onClick={() => completeReassignment("own_problem")}
+                        >
+                          {t("rider.help.confirmPenalty")}
+                        </Button>
+                  </div>
+                )}
+                {helpSelection &&
+                  !helpReason &&
+                  (() => {
+                    const option = RIDER_HELP_OPTIONS.find(
+                      (item) => item.id === helpSelection,
+                    );
+                    if (!option) return null;
+                    return (
+                      <div className="flex flex-col gap-3 rounded-xl border border-border p-3">
+                        <p className="font-semibold">{t(option.issueKey)}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {t(option.protocolKey)}
+                        </p>
+                        <Button
+                          type="button"
+                          disabled={incidentReported}
+                          onClick={() => createRiderSupportTicket(option.id)}
+                        >
+                          {incidentReported
+                            ? t("rider.incidentReported")
+                            : t("rider.help.createTicket")}
+                        </Button>
+                      </div>
+                    );
+                  })()}
+              </>
+            )}
             {incidentReported && (
               <p role="status" className="rounded-xl bg-primary/10 p-3 text-sm text-primary">
                 {t("rider.incidentReported")}

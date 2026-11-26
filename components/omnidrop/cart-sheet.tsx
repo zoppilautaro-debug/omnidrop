@@ -1,8 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Minus, Plus, Trash2, Wallet } from "lucide-react";
+import { Copy, Minus, Plus, Trash2, Users, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Sheet,
   SheetContent,
@@ -21,9 +28,33 @@ import { Price } from "@/components/omnidrop/price";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { calculateRiderFee } from "@/lib/omnidrop/financials";
 import { useTranslation } from "@/lib/i18n";
-import { useMerchantOperations } from "@/contexts/merchant-operations-context";
+import {
+  useMerchantOperations,
+  type MerchantPromotion,
+} from "@/contexts/merchant-operations-context";
+import { QRCodeSVG } from "qrcode.react";
 
 const RATE_LOCK_DURATION_MS = 15 * 60 * 1000;
+const SPLIT_BILL_STORAGE_KEY = "omnidrop_split_bill_v1";
+
+interface SplitBillPlan {
+  id: string;
+  total: number;
+  participants: number;
+  paidParticipants: number[];
+  createdAt: number;
+  confirmedAt?: number;
+}
+
+function splitAmounts(total: number, participants: number): number[] {
+  const totalCents = Math.round(total * 100);
+  const baseCents = Math.floor(totalCents / participants);
+  const extraCents = totalCents % participants;
+  return Array.from(
+    { length: participants },
+    (_, index) => (baseCents + (index < extraCents ? 1 : 0)) / 100,
+  );
+}
 
 interface RateLock {
   rate: number;
@@ -40,18 +71,40 @@ export function CartSheet({
   open,
   onOpenChange,
   onPlaced,
+  deliveryAddress,
+  onDeliveryAddressChange,
+  selectedPromotion,
+  onRemovePromotion,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onPlaced: () => void;
+  deliveryAddress: string;
+  onDeliveryAddressChange: (address: string) => void;
+  selectedPromotion: MerchantPromotion | null;
+  onRemovePromotion: () => void;
 }) {
-  const { cart, setQty, clearCart, checkout, balance, topUp } = useOmnidrop();
+  const {
+    cart,
+    setQty,
+    clearCart,
+    checkout,
+    balance,
+    omni,
+    topUp,
+  } = useOmnidrop();
   const { config, ready: configReady } = usePlatformConfig();
   const { products, getStoreDetails, isProductInStock } = useMerchantOperations();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [error, setError] = useState<string | null>(null);
   const [rateLock, setRateLock] = useState<RateLock | null>(null);
   const [clockNow, setClockNow] = useState(() => Date.now());
+  const [splitOpen, setSplitOpen] = useState(false);
+  const [splitParticipantCount, setSplitParticipantCount] = useState(2);
+  const [splitPlan, setSplitPlan] = useState<SplitBillPlan | null>(null);
+  const [splitMessage, setSplitMessage] = useState<string | null>(null);
+  const [splitStorageError, setSplitStorageError] = useState(false);
+  const [shareLink, setShareLink] = useState("");
   const configRef = useRef(config);
   configRef.current = config;
 
@@ -97,17 +150,142 @@ export function CartSheet({
 
   const storeIds = Array.from(new Set(lines.map((l) => l.product.storeId)));
   const subtotal = lines.reduce((sum, l) => sum + l.product.price * l.qty, 0);
-  const deliveryFee =
-    storeIds.length * calculateRiderFee(DEMO_DISTANCE_KM, config);
-  const total = subtotal + deliveryFee;
+  const feePerStore = calculateRiderFee(DEMO_DISTANCE_KM, config);
+  const deliveryFee = storeIds.length * feePerStore;
+  const promotionStoreSubtotal = selectedPromotion
+    ? lines
+        .filter((line) => line.product.storeId === selectedPromotion.storeId)
+        .reduce((sum, line) => sum + line.product.price * line.qty, 0)
+    : 0;
+  const promoDiscount =
+    selectedPromotion?.kind === "discount"
+      ? Math.round(
+          (promotionStoreSubtotal * (selectedPromotion.discountPercent ?? 0)) /
+            100 *
+            100,
+        ) / 100
+      : 0;
+  let couponsAvailable = omni.benefits.customer?.freeDeliveryCoupons ?? 0;
+  const deliveryDue = storeIds.reduce((due, storeId) => {
+    const promotionCoversDelivery =
+      selectedPromotion?.kind === "free_delivery" &&
+      selectedPromotion.storeId === storeId;
+    if (promotionCoversDelivery) return due;
+    if (couponsAvailable > 0) {
+      couponsAvailable -= 1;
+      return due;
+    }
+    return due + feePerStore;
+  }, 0);
+  const total = Math.max(0, subtotal - promoDiscount + deliveryDue);
   const shortfall = total > balance;
   const displayRate = rateLock?.rate ?? config.piExchangeRate;
   const secondsRemaining = rateLock
     ? Math.max(0, Math.ceil((rateLock.expiresAt - clockNow) / 1000))
     : RATE_LOCK_DURATION_MS / 1000;
   const rateLockMessage = t("cart.rateLock").split("{time}");
+  const splitAmountsByParticipant = splitPlan
+    ? splitAmounts(splitPlan.total, splitPlan.participants)
+    : [];
+  const allSplitParticipantsPaid =
+    splitPlan !== null &&
+    splitPlan.paidParticipants.length === splitPlan.participants;
+
+  useEffect(() => {
+    if (!splitPlan) return;
+    try {
+      window.localStorage.setItem(
+        SPLIT_BILL_STORAGE_KEY,
+        JSON.stringify(splitPlan),
+      );
+      setSplitStorageError(false);
+    } catch (storageError) {
+      console.error("Could not save split-bill demo:", storageError);
+      setSplitStorageError(true);
+    }
+  }, [splitPlan]);
+
+  function beginSplitBill() {
+    const id = `SPLIT-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    setSplitPlan({
+      id,
+      total: Math.round(total * 100) / 100,
+      participants: splitParticipantCount,
+      paidParticipants: [],
+      createdAt: Date.now(),
+    });
+    const url = new URL(window.location.href);
+    url.searchParams.set("split", id);
+    setShareLink(url.toString());
+    setSplitMessage(null);
+    setSplitOpen(true);
+  }
+
+  function markSplitParticipantPaid(index: number) {
+    setSplitPlan((current) => {
+      if (!current || current.confirmedAt !== undefined) return current;
+      const paidParticipants = current.paidParticipants.includes(index)
+        ? current.paidParticipants.filter((participant) => participant !== index)
+        : [...current.paidParticipants, index].sort((a, b) => a - b);
+      return { ...current, paidParticipants };
+    });
+  }
+
+  async function copySplitLink() {
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard access is unavailable.");
+      }
+      await navigator.clipboard.writeText(shareLink);
+      setSplitMessage(t("cart.splitLinkCopied"));
+    } catch (storageError) {
+      console.error("Could not copy split-bill link:", storageError);
+      setSplitMessage(t("cart.splitLinkCopyFailed"));
+    }
+  }
+
+  function confirmSplitCheckout() {
+    if (!splitPlan || !allSplitParticipantsPaid) {
+      setSplitMessage(t("cart.splitAwaitingPayments"));
+      return;
+    }
+    if (shortfall) {
+      setSplitMessage(t("cart.splitOrganizerBalanceLow"));
+      return;
+    }
+    if (!deliveryAddress.trim()) {
+      setSplitMessage(t("cart.addressRequired"));
+      return;
+    }
+    if (!configReady || !rateLock) {
+      setSplitMessage(t("cart.rateLoading"));
+      return;
+    }
+    const result = checkout(rateLock.rate, {
+      address: deliveryAddress,
+      ...(selectedPromotion ? { promotionId: selectedPromotion.id } : {}),
+    });
+    if (!result.ok) {
+      setSplitMessage(
+        language === "es"
+          ? t("cart.splitCheckoutFailed")
+          : result.message ?? t("cart.splitCheckoutFailed"),
+      );
+      return;
+    }
+    setSplitPlan((current) =>
+      current ? { ...current, confirmedAt: Date.now() } : current,
+    );
+    setSplitOpen(false);
+    onOpenChange(false);
+    onPlaced();
+  }
 
   function handleCheckout() {
+    if (!deliveryAddress.trim()) {
+      setError(t("cart.addressRequired"));
+      return;
+    }
     if (!configReady) {
       setError(t("cart.rateLoading"));
       return;
@@ -127,9 +305,16 @@ export function CartSheet({
       setClockNow(currentTime);
     }
 
-    const result = checkout(activeRateLock.rate);
+    const result = checkout(activeRateLock.rate, {
+      address: deliveryAddress,
+      ...(selectedPromotion ? { promotionId: selectedPromotion.id } : {}),
+    });
     if (!result.ok) {
-      setError(result.message ?? "Checkout failed.");
+      setError(
+        language === "es"
+          ? t("cart.splitCheckoutFailed")
+          : result.message ?? t("cart.splitCheckoutFailed"),
+      );
       return;
     }
     setError(null);
@@ -138,6 +323,7 @@ export function CartSheet({
   }
 
   return (
+    <>
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
@@ -174,6 +360,49 @@ export function CartSheet({
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 py-3">
+          {lines.length > 0 && (
+            <div className="mb-3 flex flex-col gap-3">
+              <label className="text-sm font-semibold">
+                {t("customer.profile.deliveryAddress")}
+                <input
+                  value={deliveryAddress}
+                  onChange={(event) => onDeliveryAddressChange(event.target.value)}
+                  maxLength={160}
+                  placeholder={t("customer.profile.addressPlaceholder")}
+                  className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm font-normal"
+                />
+              </label>
+              {selectedPromotion && (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#FBB44A]/60 bg-[#FFF9ED] p-3 text-sm">
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-[#593B8B]">
+                      {selectedPromotion.title}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {selectedPromotion.kind === "discount"
+                        ? `${selectedPromotion.discountPercent}% OFF · `
+                        : `${t("customer.promotions.freeDelivery")} · `}
+                      {getStoreDetails(selectedPromotion.storeId)?.name}
+                    </span>
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={onRemovePromotion}
+                    className="shrink-0"
+                  >
+                    {t("cart.removePromotion")}
+                  </Button>
+                </div>
+              )}
+              {selectedPromotion && !storeIds.includes(selectedPromotion.storeId) && (
+                <p role="alert" className="rounded-lg bg-warning px-3 py-2 text-xs text-warning-foreground">
+                  {t("cart.promotionStoreRequired")}
+                </p>
+              )}
+            </div>
+          )}
           {lines.length === 0 ? (
             <p className="py-8 text-center text-muted-foreground">{t("cart.empty")}</p>
           ) : (
@@ -235,25 +464,46 @@ export function CartSheet({
         {lines.length > 0 && (
           <div className="flex flex-col gap-3 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <dl className="flex flex-col gap-1 text-sm">
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">{t("cart.subtotal")}</dt>
-                <dd>
+              <div className="flex justify-between gap-3">
+                <dt className="min-w-0 text-muted-foreground">{t("cart.subtotal")}</dt>
+                <dd className="shrink-0 text-right">
                   <Price amount={subtotal} />
                 </dd>
               </div>
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">
+              <div className="flex justify-between gap-3">
+                <dt className="min-w-0 text-muted-foreground">
                   {t("cart.delivery")} ({storeIds.length}{" "}
                   {t(storeIds.length === 1 ? "cart.store" : "cart.stores")},{" "}
                   {DEMO_DISTANCE_KM} km {t("cart.estimatedEach")})
                 </dt>
-                <dd>
-                  <Price amount={deliveryFee} />
+                <dd className="shrink-0 text-right">
+                  {deliveryDue < deliveryFee && (
+                    <Price
+                      amount={deliveryFee}
+                      className="mr-2 text-xs text-muted-foreground line-through"
+                    />
+                  )}
+                  <Price amount={deliveryDue} />
                 </dd>
               </div>
-              <div className="flex justify-between border-t border-border pt-2 text-base">
+              {promoDiscount > 0 && (
+                <div className="flex justify-between gap-3 text-[#593B8B]">
+                  <dt>{t("cart.promotionDiscount")}</dt>
+                  <dd className="shrink-0 text-right">-<Price amount={promoDiscount} /></dd>
+                </div>
+              )}
+              {(omni.benefits.customer?.freeDeliveryCoupons ?? 0) > 0 && (
+                <p className="text-xs text-[#593B8B]">
+                  {t("cart.freeDeliveryRewards")
+                    .replace(
+                      "{count}",
+                      String(omni.benefits.customer?.freeDeliveryCoupons ?? 0),
+                    )}
+                </p>
+              )}
+              <div className="flex justify-between gap-3 border-t border-border pt-2 text-base">
                 <dt className="font-semibold">{t("cart.total")}</dt>
-                <dd>
+                <dd className="shrink-0 text-right">
                   <Price amount={total} className="text-base" />
                 </dd>
               </div>
@@ -273,8 +523,50 @@ export function CartSheet({
               </p>
             )}
 
+            <div className="rounded-xl border border-border p-3">
+              <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
+                <Users className="size-4 text-[#593B8B]" aria-hidden="true" />
+                {t("cart.splitTitle")}
+              </p>
+              <div className="flex gap-2">
+                <label className="flex flex-1 items-center gap-2 text-sm">
+                  <span className="sr-only">{t("cart.splitPeople")}</span>
+                  <select
+                    value={splitParticipantCount}
+                    onChange={(event) =>
+                      setSplitParticipantCount(Number(event.target.value))
+                    }
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2"
+                  >
+                    {Array.from({ length: 7 }, (_, index) => index + 2).map(
+                      (count) => (
+                        <option key={count} value={count}>
+                          {count} {t("cart.splitPeople")}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={beginSplitBill}
+                  className="flex-1 border-[#593B8B] text-[#593B8B]"
+                >
+                  {t("cart.splitStart")}
+                </Button>
+              </div>
+            </div>
+
             <div className="flex gap-2">
-              <Button variant="outline" onClick={clearCart} className="flex-1">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  clearCart();
+                  onRemovePromotion();
+                }}
+                className="flex-1"
+              >
                 {t("customer.clear")}
               </Button>
               {shortfall ? (
@@ -295,5 +587,88 @@ export function CartSheet({
         )}
       </SheetContent>
     </Sheet>
+    <Dialog open={splitOpen} onOpenChange={setSplitOpen}>
+      <DialogContent className="max-h-[90dvh] max-w-sm overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Users className="size-5 text-[#593B8B]" aria-hidden="true" />
+            {t("cart.splitTitle")}
+          </DialogTitle>
+          <DialogDescription>{t("cart.splitDescription")}</DialogDescription>
+        </DialogHeader>
+        {splitPlan && (
+          <div className="flex flex-col gap-3">
+            <div className="rounded-xl bg-[#F3EFF8] p-3 text-center">
+              <p className="text-sm text-muted-foreground">{t("cart.total")}</p>
+              <Price amount={splitPlan.total} className="text-2xl font-bold text-[#593B8B]" />
+            </div>
+            <div className="flex flex-col items-center gap-2 rounded-xl border border-border p-3">
+              <QRCodeSVG value={shareLink} size={144} level="M" />
+              <p className="break-all text-center text-xs text-muted-foreground">{shareLink}</p>
+              <Button type="button" variant="outline" size="sm" onClick={copySplitLink}>
+                <Copy className="size-4" aria-hidden="true" />
+                {t("cart.splitCopyLink")}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("cart.splitDemoNotice")}
+            </p>
+            <ul className="flex flex-col gap-2">
+              {splitAmountsByParticipant.map((amount, index) => {
+                const paid = splitPlan.paidParticipants.includes(index);
+                return (
+                  <li
+                    key={index}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-border p-2"
+                  >
+                    <span className="text-sm">
+                      {t("cart.splitParticipant").replace(
+                        "{number}",
+                        String(index + 1),
+                      )}
+                      {" · "}
+                      <Price amount={amount} />
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={paid ? "default" : "outline"}
+                      disabled={splitPlan.confirmedAt !== undefined}
+                      onClick={() => markSplitParticipantPaid(index)}
+                    >
+                      {paid ? t("cart.splitPaid") : t("cart.splitSimulatePay")}
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+            {splitStorageError && (
+              <p role="alert" className="text-sm text-destructive">
+                {t("cart.splitStorageError")}
+              </p>
+            )}
+            {shortfall && (
+              <p role="alert" className="text-sm text-destructive">
+                {t("cart.splitOrganizerBalanceLow")}
+              </p>
+            )}
+            {splitMessage && (
+              <p role="status" className="rounded-lg bg-[#F3EFF8] p-2 text-sm text-[#593B8B]">
+                {splitMessage}
+              </p>
+            )}
+            <Button
+              type="button"
+              disabled={!allSplitParticipantsPaid || shortfall || !configReady || !rateLock}
+              onClick={confirmSplitCheckout}
+              className="bg-[#593B8B] text-white hover:bg-[#4b3075]"
+            >
+              {t("cart.splitConfirm")}
+            </Button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }

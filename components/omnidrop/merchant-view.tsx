@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   AlarmClock,
+  BadgeCheck,
   Bell,
   Check,
   ChefHat,
@@ -89,7 +90,9 @@ function MerchantOrderCard({
   store,
   onAccept,
   onMarkReady,
+  onCancel,
   counterMode,
+  language,
   t,
 }: {
   order: Order;
@@ -97,9 +100,13 @@ function MerchantOrderCard({
   store: StoreModel;
   onAccept: () => void;
   onMarkReady: () => void;
+  onCancel: (reason: string) => string | null;
   counterMode: boolean;
+  language: "es" | "en";
   t: (key: string) => string;
 }) {
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const lines = decodeItems(order.items, products);
   const isReady = order.status === "ready";
   const pickupPin = getPickupPin(order);
@@ -180,6 +187,56 @@ function MerchantOrderCard({
           {t("merchant.markReady")}
         </Button>
       )}
+      {(order.status === "new" || order.status === "preparing") && (
+        <div className="flex flex-col gap-2">
+          <label className="sr-only" htmlFor={`cancel-reason-${order.id}`}>
+            {language === "es" ? "Motivo de cancelación" : "Cancellation reason"}
+          </label>
+          <select
+            id={`cancel-reason-${order.id}`}
+            value={cancelReason}
+            onChange={(event) => {
+              setCancelReason(event.target.value);
+              setCancelError(null);
+            }}
+            className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          >
+            <option value="">
+              {language === "es" ? "Seleccioná el motivo" : "Select a reason"}
+            </option>
+            <option value={language === "es" ? "Sin stock" : "Out of stock"}>
+              {language === "es" ? "Sin stock" : "Out of stock"}
+            </option>
+            <option value={language === "es" ? "Local cerrado" : "Store closed"}>
+              {language === "es" ? "Local cerrado" : "Store closed"}
+            </option>
+            <option value={language === "es" ? "Demora excesiva" : "Excessive delay"}>
+              {language === "es" ? "Demora excesiva" : "Excessive delay"}
+            </option>
+          </select>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!cancelReason}
+            onClick={() => {
+              const error = onCancel(cancelReason);
+              setCancelError(error);
+            }}
+            className="w-full"
+          >
+            <PackageX className="size-4" aria-hidden="true" />
+            {language === "es" ? "Cancelar pedido" : "Cancel order"}
+          </Button>
+          {cancelError && (
+            <p
+              role="alert"
+              className="text-xs text-destructive"
+            >
+              {cancelError}
+            </p>
+          )}
+        </div>
+      )}
     </article>
   );
 }
@@ -205,7 +262,16 @@ function Metric({
 }
 
 export function MerchantView() {
-  const { orders, acceptOrder, markReady } = useOmnidrop();
+  const {
+    orders,
+    acceptOrder,
+    markReady,
+    cancelOrder,
+    omni,
+    getOmniBalance,
+    redeemOmniTokens,
+    createSupportTicket,
+  } = useOmnidrop();
   const {
     products,
     promotions,
@@ -225,7 +291,7 @@ export function MerchantView() {
     setActorActive,
     storageError: configStorageError,
   } = usePlatformConfig();
-  const { incidents, reportMerchantIncident } = useRiderOperations();
+  const { incidents } = useRiderOperations();
   const {
     merchantEmployeeUsername,
     ready: subAccountsReady,
@@ -235,7 +301,7 @@ export function MerchantView() {
     setMerchantPreviewMode,
     previewAccess,
   } = useSubAccounts();
-  const { t } = useTranslation();
+  const { language, t } = useTranslation();
   const [storeId, setStoreId] = useState(STORES[0].id);
   const [tab, setTab] = useState<MerchantTab>("dashboard");
   const [productName, setProductName] = useState("");
@@ -260,6 +326,7 @@ export function MerchantView() {
   const [employeeSaveResult, setEmployeeSaveResult] = useState<
     "saved" | "failed" | null
   >(null);
+  const [omniRewardMessage, setOmniRewardMessage] = useState<string | null>(null);
 
   const stores = STORES.flatMap((baseStore) => {
     const store = getStoreDetails(baseStore.id);
@@ -283,14 +350,13 @@ export function MerchantView() {
       inStoreOrders.some((order) => order.id === incident.orderId),
   ).length;
   const etaLimitMinutes = getEtaLimitMinutes(activeStore?.eta ?? "");
-  const delayedOrderCount =
-    etaLimitMinutes === undefined
-      ? 0
-      : inStoreOrders.filter(
-          (order) =>
-            order.status !== "delivered" &&
-            clockNow - order.createdAt > etaLimitMinutes * 60_000,
-        ).length;
+  const delayedOrderCount = inStoreOrders.filter(
+    (order) =>
+      order.delayed === true ||
+      (etaLimitMinutes !== undefined &&
+        order.status !== "delivered" &&
+        clockNow - order.createdAt > etaLimitMinutes * 60_000),
+  ).length;
   const deliveredCount = deliveredOrders.length;
   const partnerLevel =
     deliveredCount >= ADVANCED_DELIVERIES
@@ -324,6 +390,10 @@ export function MerchantView() {
     );
   const todayNet = calculateNet(todayOrders);
   const totalNet = calculateNet(inStoreOrders);
+  const merchantRoleKey = `merchant_${storeId}`;
+  const merchantOmniBalance = getOmniBalance(merchantRoleKey);
+  const storeFeaturedUntil =
+    omni.benefits[merchantRoleKey]?.storeFeaturedUntil ?? null;
   const menuProducts = products.filter((product) => product.storeId === storeId);
   const storePromotions = promotions.filter((promotion) => promotion.storeId === storeId);
   const visibleTabs =
@@ -425,7 +495,43 @@ export function MerchantView() {
   }
 
   function requestMerchantHelp() {
-    setHelpResult(reportMerchantIncident(storeId) ? "sent" : "failed");
+    const result = createSupportTicket({
+      source: "merchant",
+      category: "merchant.helpTicketCategory",
+      issue: "merchant.helpTicketIssue",
+      details: t("merchant.helpTicketDetails"),
+      storeId,
+    });
+    setHelpResult(result.ok ? "sent" : "failed");
+  }
+
+  function redeemMerchantReward(
+    amount: number,
+    rewardType: "commission_discount" | "store_feature",
+  ) {
+    const label =
+      rewardType === "commission_discount"
+        ? language === "es"
+          ? "Bonificación de comisión"
+          : "Commission bonus"
+        : language === "es"
+          ? "Destacar local en portada"
+          : "Feature store on home";
+    const result = redeemOmniTokens({
+      roleKey: merchantRoleKey,
+      amount,
+      rewardType,
+      label,
+    });
+    setOmniRewardMessage(
+      result.ok
+        ? language === "es"
+          ? "Canje aplicado."
+          : "Reward redeemed."
+        : language === "es"
+          ? "No se pudo canjear."
+          : result.message ?? "Could not redeem reward.",
+    );
   }
 
   function saveMerchantEmployeeAccount(event: FormEvent<HTMLFormElement>) {
@@ -467,7 +573,20 @@ export function MerchantView() {
               store={activeStore}
               onAccept={() => acceptOrder(order.id)}
               onMarkReady={() => markReady(order.id)}
+              onCancel={(reason) => {
+                const result = cancelOrder(
+                  order.id,
+                  reason,
+                  `merchant_${storeId}`,
+                );
+                return result.ok
+                  ? null
+                  : language === "es"
+                    ? "No se pudo cancelar el pedido."
+                    : result.message ?? "Could not cancel order.";
+              }}
               counterMode={merchantView === "counter"}
+              language={language}
               t={t}
             />
           ))
@@ -515,6 +634,12 @@ export function MerchantView() {
               <option key={store.id} value={store.id}>{store.name}</option>
             ))}
           </select>
+          {activeStore.kycVerified && (
+            <span className="flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-[10px] font-semibold text-primary">
+              <BadgeCheck className="size-3.5" aria-hidden="true" />
+              {language === "es" ? "Comercio Verificado KYC" : "KYC-Verified Store"}
+            </span>
+          )}
           {merchantView === "owner" && (
             <Button
               type="button"
@@ -782,6 +907,58 @@ export function MerchantView() {
             <h2 className="text-xl font-bold">{t("merchant.salesTitle")}</h2>
             <p className="text-sm text-muted-foreground">{t("merchant.salesDescription")}</p>
           </div>
+          {merchantView === "owner" && (
+            <section className="flex flex-col gap-3 rounded-2xl border border-[#FBB44A]/60 bg-card p-4 shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-bold">$OMNI · {language === "es" ? "Billetera del local" : "Store wallet"}</h3>
+                  <p className="mt-1 whitespace-nowrap text-xl font-black tabular-nums sm:text-2xl">
+                    {merchantOmniBalance} $OMNI
+                  </p>
+                </div>
+                <Wallet className="size-5 text-[#593B8B]" aria-hidden="true" />
+              </div>
+              {storeFeaturedUntil && storeFeaturedUntil > Date.now() && (
+                <p className="rounded-lg bg-primary/10 px-3 py-2 text-xs font-medium text-primary">
+                  {language === "es"
+                    ? `Local destacado hasta ${new Date(storeFeaturedUntil).toISOString().slice(0, 10)}`
+                    : `Store featured until ${new Date(storeFeaturedUntil).toISOString().slice(0, 10)}`}
+                </p>
+              )}
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={merchantOmniBalance < 20}
+                  onClick={() => redeemMerchantReward(20, "commission_discount")}
+                >
+                  {language === "es"
+                    ? "20 $OMNI · Bonificación de comisión"
+                    : "20 $OMNI · Commission bonus"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={merchantOmniBalance < 15}
+                  onClick={() => redeemMerchantReward(15, "store_feature")}
+                >
+                  {language === "es"
+                    ? "15 $OMNI · Destacar local en portada"
+                    : "15 $OMNI · Feature store on home"}
+                </Button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                {language === "es"
+                  ? "La bonificación reduce 1 punto porcentual en la próxima comisión; destacar dura 7 días."
+                  : "The bonus reduces the next commission by 1 percentage point; featuring lasts 7 days."}
+              </p>
+              {omniRewardMessage && (
+                <p role="status" className="text-xs text-muted-foreground">
+                  {omniRewardMessage}
+                </p>
+              )}
+            </section>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <Metric label={t("merchant.todayNet")} value={<Price amount={todayNet} className="text-base" />} Icon={CircleDollarSign} />
             <Metric label={t("merchant.totalNet")} value={<Price amount={totalNet} className="text-base" />} Icon={Wallet} />

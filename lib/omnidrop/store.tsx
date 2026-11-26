@@ -15,56 +15,271 @@ import { usePiAuth } from "@/contexts/pi-auth-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 import {
+  DEMO_RIDERS,
   DEMO_DISTANCE_KM,
+  STORES,
   STARTING_BALANCE,
   TOP_UP_AMOUNT,
   buildSeedOrders,
   encodeItems,
-  getDemoDeliveryCoordinates,
+  getDemoCoordinatesForAddress,
   getProduct,
   type Coordinates,
   type Order,
+  type OrderEvent,
   type OrderStatus,
 } from "@/lib/omnidrop/data";
-import { calculateRiderFee } from "@/lib/omnidrop/financials";
+import {
+  calculateOmniTokenRewards,
+  calculateRiderFee,
+} from "@/lib/omnidrop/financials";
 
 const STATE_KEY = "omnidrop";
+const PREVIEW_STORAGE_KEY = "omnidrop_preview_state_v1";
+const CUSTOMER_ADDRESS_STORAGE_KEY = "omnidrop_delivery_address";
 const MIN_WRITE_GAP_MS = 5500;
 const SAVE_DELAY_MS = 1500;
-const MAX_SAVED_DELIVERED = 25;
+const MERCHANT_COMMISSION_DISCOUNT_PERCENT = 1;
+const STORE_FEATURE_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type Role = "customer" | "merchant" | "rider" | "admin";
 export type SyncState = "saved" | "saving" | "offline";
+export type OmniRewardType =
+  | "free_delivery"
+  | "commission_discount"
+  | "priority_pass"
+  | "store_feature";
+
+export interface CheckoutOptions {
+  address?: string;
+  promoDiscountPi?: number;
+  promoLabel?: string;
+  promotionId?: string;
+  freeDelivery?: boolean;
+  useFreeDeliveryReward?: boolean;
+}
+
+export type SupportTicketSource = "customer" | "merchant" | "rider";
+
+export interface SupportTicket {
+  id: string;
+  source: SupportTicketSource;
+  category: string;
+  issue: string;
+  details: string;
+  createdAt: number;
+  orderId?: string;
+  storeId?: string;
+  resolvedAt?: number;
+}
+
+export interface CreateSupportTicketInput {
+  source: SupportTicketSource;
+  category: string;
+  issue: string;
+  details: string;
+  orderId?: string;
+  storeId?: string;
+}
+
+export interface CreateCourierOrderInput {
+  pickupAddress: string;
+  dropoffAddress: string;
+  description: string;
+  distanceKm: number;
+  feePi: number;
+}
+
+export interface RedeemOmniTokensInput {
+  roleKey: string;
+  amount: number;
+  rewardType: OmniRewardType;
+  label: string;
+}
+
+export interface OmniActionResult {
+  ok: boolean;
+  message?: string;
+  amountDeducted?: number;
+}
+
+interface OmniBenefits {
+  freeDeliveryCoupons: number;
+  merchantCommissionDiscountOrders: number;
+  riderPriorityPasses: number;
+  storeFeaturedUntil: number | null;
+}
+
+interface OmniTokenEvent {
+  id: string;
+  roleKey: string;
+  kind: "earned" | "redeemed" | "penalty";
+  amount: number;
+  reason: string;
+  timestamp: string;
+  balanceAfter: number;
+  orderId?: string;
+}
+
+interface OmniRedemption {
+  id: string;
+  roleKey: string;
+  amount: number;
+  rewardType: OmniRewardType;
+  label: string;
+  timestamp: string;
+}
+
+interface OmniTokenCredit {
+  id: string;
+  roleKey: string;
+  amount: number;
+  reason: string;
+  timestamp: string;
+  orderId: string;
+}
 
 interface DomainState {
   cart: Record<string, number>;
   orders: Order[];
+  supportTickets: SupportTicket[];
   balance: number;
+  omniBalances: Record<string, number>;
+  omniEvents: OmniTokenEvent[];
+  omniRedemptions: OmniRedemption[];
+  omniBenefits: Record<string, OmniBenefits>;
 }
 
 type Action =
   | { type: "hydrate"; state: DomainState }
   | { type: "setQty"; productId: string; qty: number }
   | { type: "clearCart" }
-  | { type: "placeOrders"; orders: Order[]; spent: number }
-  | { type: "accept"; orderId: string }
-  | { type: "setStatus"; orderId: string; status: OrderStatus }
-  | { type: "claim"; orderId: string; at: number }
-  | { type: "pickup"; orderId: string }
+  | {
+      type: "placeOrders";
+      orders: Order[];
+      spent: number;
+      freeDeliveryCouponsUsed: number;
+      merchantDiscountsUsed: string[];
+    }
+  | { type: "accept"; orderId: string; actor: string; at: number }
+  | { type: "setStatus"; orderId: string; status: OrderStatus; actor: string; at: number }
+  | { type: "claim"; orderId: string; riderId: string; at: number }
+  | { type: "pickup"; orderId: string; actor: string; at: number }
   | {
       type: "deliver";
       orderId: string;
       at: number;
       performanceBonusPi: number;
+      credits: OmniTokenCredit[];
+    }
+  | {
+      type: "cancel";
+      orderId: string;
+      reason: string;
+      actor: string;
+      at: number;
+      onlyIfNew: boolean;
+    }
+  | { type: "createSupportTicket"; ticket: SupportTicket }
+  | { type: "resolveSupportTicket"; ticketId: string; resolvedAt: number }
+  | {
+      type: "createCourier";
+      order: Order;
+      spent: number;
+      freeDeliveryCouponUsed: boolean;
+    }
+  | {
+      type: "redeem";
+      redemption: OmniRedemption;
+      benefit: keyof OmniBenefits;
+    }
+  | {
+      type: "release";
+      orderId: string;
+      riderId: string;
+      actor: string;
+      note: string;
+      merchantDelayed: boolean;
+      at: number;
+    }
+  | {
+      type: "riderPenalty";
+      roleKey: string;
+      amount: number;
+      reason: string;
+      timestamp: string;
     }
   | { type: "topUp" };
 
 function initialState(): DomainState {
-  return { cart: {}, orders: buildSeedOrders(), balance: STARTING_BALANCE };
+  return {
+    cart: {},
+    orders: buildSeedOrders(),
+    supportTickets: [],
+    balance: STARTING_BALANCE,
+    omniBalances: {},
+    omniEvents: [],
+    omniRedemptions: [],
+    omniBenefits: {},
+  };
 }
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
+}
+
+function emptyOmniBenefits(): OmniBenefits {
+  return {
+    freeDeliveryCoupons: 0,
+    merchantCommissionDiscountOrders: 0,
+    riderPriorityPasses: 0,
+    storeFeaturedUntil: null,
+  };
+}
+
+function createId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function appendOrderEvent(
+  order: Order,
+  status: string,
+  actor: string,
+  at: number,
+  note?: string,
+): OrderEvent[] {
+  return [
+    ...(order.events ?? []),
+    {
+      status,
+      actor,
+      timestamp: new Date(at).toISOString(),
+      ...(note ? { note } : {}),
+    },
+  ];
+}
+
+function addTokenCredits(
+  state: DomainState,
+  credits: OmniTokenCredit[],
+): Pick<DomainState, "omniBalances" | "omniEvents"> {
+  const omniBalances = { ...state.omniBalances };
+  const omniEvents = [...state.omniEvents];
+
+  for (const credit of credits) {
+    if (!Number.isFinite(credit.amount) || credit.amount <= 0) continue;
+    const balanceAfter = round2(
+      (omniBalances[credit.roleKey] ?? 0) + credit.amount,
+    );
+    omniBalances[credit.roleKey] = balanceAfter;
+    omniEvents.push({
+      ...credit,
+      kind: "earned",
+      balanceAfter,
+    });
+  }
+
+  return { omniBalances, omniEvents };
 }
 
 function createPickupPin(): string {
@@ -85,19 +300,51 @@ function reducer(state: DomainState, action: Action): DomainState {
     }
     case "clearCart":
       return { ...state, cart: {} };
-    case "placeOrders":
+    case "placeOrders": {
+      const omniBenefits = { ...state.omniBenefits };
+      if (action.freeDeliveryCouponsUsed > 0) {
+        const customerBenefits = {
+          ...emptyOmniBenefits(),
+          ...omniBenefits.customer,
+        };
+        customerBenefits.freeDeliveryCoupons = Math.max(
+          0,
+          customerBenefits.freeDeliveryCoupons - action.freeDeliveryCouponsUsed,
+        );
+        omniBenefits.customer = customerBenefits;
+      }
+      for (const storeId of action.merchantDiscountsUsed) {
+        const roleKey = `merchant_${storeId}`;
+        const benefits = { ...emptyOmniBenefits(), ...omniBenefits[roleKey] };
+        benefits.merchantCommissionDiscountOrders = Math.max(
+          0,
+          benefits.merchantCommissionDiscountOrders - 1,
+        );
+        omniBenefits[roleKey] = benefits;
+      }
       return {
         ...state,
         cart: {},
         orders: [...action.orders, ...state.orders],
         balance: round2(state.balance - action.spent),
+        omniBenefits,
       };
+    }
     case "accept":
       return {
         ...state,
         orders: state.orders.map((o) =>
           o.id === action.orderId && o.status === "new"
-            ? { ...o, status: "preparing" }
+            ? {
+                ...o,
+                status: "preparing",
+                events: appendOrderEvent(
+                  o,
+                  "preparing",
+                  action.actor,
+                  action.at,
+                ),
+              }
             : o,
         ),
       };
@@ -108,29 +355,91 @@ function reducer(state: DomainState, action: Action): DomainState {
           o.id === action.orderId &&
           o.status === "preparing" &&
           action.status === "ready"
-            ? { ...o, status: action.status }
+            ? {
+                ...o,
+                status: action.status,
+                events: appendOrderEvent(
+                  o,
+                  action.status,
+                  action.actor,
+                  action.at,
+                ),
+              }
             : o,
         ),
       };
-    case "claim":
+    case "claim": {
+      const canClaim = state.orders.some(
+        (order) =>
+          order.id === action.orderId &&
+          order.status === "ready" &&
+          !order.claimed,
+      );
+      if (!canClaim) return state;
+      const benefits = {
+        ...emptyOmniBenefits(),
+        ...state.omniBenefits[`rider_${action.riderId}`],
+      };
+      const priorityPassApplied = benefits.riderPriorityPasses > 0;
+      if (priorityPassApplied) benefits.riderPriorityPasses -= 1;
+      const omniBenefits = {
+        ...state.omniBenefits,
+        [`rider_${action.riderId}`]: benefits,
+      };
       return {
         ...state,
         orders: state.orders.map((o) =>
           o.id === action.orderId && o.status === "ready" && !o.claimed
-            ? { ...o, claimed: true, claimedAt: action.at }
+            ? {
+                ...o,
+                claimed: true,
+                claimedAt: action.at,
+                riderId: action.riderId,
+                riderPriorityPassApplied: priorityPassApplied,
+                events: appendOrderEvent(
+                  o,
+                  "claimed",
+                  `rider_${action.riderId}`,
+                  action.at,
+                  priorityPassApplied ? "Priority pass applied." : undefined,
+                ),
+              }
             : o,
         ),
+        omniBenefits,
       };
+    }
     case "pickup":
       return {
         ...state,
         orders: state.orders.map((o) =>
-          o.id === action.orderId && o.status === "ready" && o.claimed
-            ? { ...o, pickedUp: true }
+          o.id === action.orderId &&
+          o.status === "ready" &&
+          o.claimed &&
+          !o.pickedUp
+            ? {
+                ...o,
+                pickedUp: true,
+                events: appendOrderEvent(
+                  o,
+                  "picked_up",
+                  action.actor,
+                  action.at,
+                  "Pickup PIN verified.",
+                ),
+              }
             : o,
         ),
       };
-    case "deliver":
+    case "deliver": {
+      const canDeliver = state.orders.some(
+        (order) =>
+          order.id === action.orderId &&
+          order.status === "ready" &&
+          order.claimed &&
+          order.pickedUp,
+      );
+      if (!canDeliver) return state;
       return {
         ...state,
         orders: state.orders.map((o) =>
@@ -146,29 +455,217 @@ function reducer(state: DomainState, action: Action): DomainState {
                   0,
                   round2(action.performanceBonusPi),
                 ),
+                events: appendOrderEvent(
+                  o,
+                  "delivered",
+                  o.riderId ? `rider_${o.riderId}` : "rider",
+                  action.at,
+                ),
               }
             : o,
         ),
+        ...addTokenCredits(state, action.credits),
       };
+    }
+    case "cancel": {
+      const cancellable = state.orders.some(
+        (order) =>
+          order.id === action.orderId &&
+          order.status !== "delivered" &&
+          order.status !== "cancelled" &&
+          (!action.onlyIfNew || order.status === "new"),
+      );
+      if (!cancellable) return state;
+      let refunded = 0;
+      const orders = state.orders.map((o) => {
+        if (
+          o.id !== action.orderId ||
+          o.status === "delivered" ||
+          o.status === "cancelled" ||
+          (action.onlyIfNew && o.status !== "new")
+        ) {
+          return o;
+        }
+        if (o.mine) refunded = o.total;
+        return {
+          ...o,
+          status: "cancelled" as const,
+          events: appendOrderEvent(
+            o,
+            "cancelled",
+            action.actor,
+            action.at,
+            action.reason,
+          ),
+        };
+      });
+      return {
+        ...state,
+        orders,
+        balance: round2(state.balance + refunded),
+      };
+    }
+    case "createSupportTicket":
+      return {
+        ...state,
+        supportTickets: [action.ticket, ...state.supportTickets].slice(0, 200),
+      };
+    case "resolveSupportTicket":
+      return {
+        ...state,
+        supportTickets: state.supportTickets.map((ticket) =>
+          ticket.id === action.ticketId && ticket.resolvedAt === undefined
+            ? { ...ticket, resolvedAt: action.resolvedAt }
+            : ticket,
+        ),
+      };
+    case "createCourier": {
+      if (
+        state.orders.some((order) => order.id === action.order.id) ||
+        action.spent > state.balance ||
+        (action.freeDeliveryCouponUsed &&
+          (state.omniBenefits.customer?.freeDeliveryCoupons ?? 0) < 1)
+      ) {
+        return state;
+      }
+      const omniBenefits = { ...state.omniBenefits };
+      if (action.freeDeliveryCouponUsed) {
+        const benefits = {
+          ...emptyOmniBenefits(),
+          ...omniBenefits.customer,
+        };
+        benefits.freeDeliveryCoupons = Math.max(
+          0,
+          benefits.freeDeliveryCoupons - 1,
+        );
+        omniBenefits.customer = benefits;
+      }
+      return {
+        ...state,
+        orders: [action.order, ...state.orders],
+        balance: round2(state.balance - action.spent),
+        omniBenefits,
+      };
+    }
+    case "redeem": {
+      const balance = state.omniBalances[action.redemption.roleKey] ?? 0;
+      if (balance < action.redemption.amount) return state;
+      const balanceAfter = round2(balance - action.redemption.amount);
+      const benefits = {
+        ...emptyOmniBenefits(),
+        ...state.omniBenefits[action.redemption.roleKey],
+      };
+      if (action.benefit === "storeFeaturedUntil") {
+        const now = Date.parse(action.redemption.timestamp);
+        const previousUntil = benefits.storeFeaturedUntil ?? 0;
+        benefits.storeFeaturedUntil =
+          Math.max(now, previousUntil) + STORE_FEATURE_DURATION_MS;
+      } else {
+        benefits[action.benefit] += 1;
+      }
+      return {
+        ...state,
+        omniBalances: {
+          ...state.omniBalances,
+          [action.redemption.roleKey]: balanceAfter,
+        },
+        omniEvents: [
+          ...state.omniEvents,
+          {
+            id: action.redemption.id,
+            roleKey: action.redemption.roleKey,
+            kind: "redeemed",
+            amount: -action.redemption.amount,
+            reason: action.redemption.label,
+            timestamp: action.redemption.timestamp,
+            balanceAfter,
+          },
+        ],
+        omniRedemptions: [...state.omniRedemptions, action.redemption],
+        omniBenefits: {
+          ...state.omniBenefits,
+          [action.redemption.roleKey]: benefits,
+        },
+      };
+    }
+    case "release": {
+      const order = state.orders.find(
+        (item) =>
+          item.id === action.orderId &&
+          item.status === "ready" &&
+          item.claimed &&
+          (item.riderId === action.riderId ||
+            (!item.riderId && action.riderId === DEMO_RIDERS[0].id)),
+      );
+      if (!order) return state;
+      return {
+        ...state,
+        orders: state.orders.map((item) =>
+          item.id === action.orderId
+            ? {
+                ...item,
+                claimed: false,
+                riderId: undefined,
+                claimedAt: undefined,
+                pickedUp: false,
+                riderPriorityPassApplied: false,
+                ...(action.merchantDelayed ? { delayed: true } : {}),
+                events: appendOrderEvent(
+                  item,
+                  "reassigned",
+                  action.actor,
+                  action.at,
+                  action.note,
+                ),
+              }
+            : item,
+        ),
+      };
+    }
+    case "riderPenalty": {
+      const balance = state.omniBalances[action.roleKey] ?? 0;
+      const amountDeducted = Math.min(balance, action.amount);
+      if (amountDeducted <= 0) return state;
+      const balanceAfter = round2(balance - amountDeducted);
+      return {
+        ...state,
+        omniBalances: {
+          ...state.omniBalances,
+          [action.roleKey]: balanceAfter,
+        },
+        omniEvents: [
+          ...state.omniEvents,
+          {
+            id: createId("OMNI-PENALTY"),
+            roleKey: action.roleKey,
+            kind: "penalty",
+            amount: -amountDeducted,
+            reason: action.reason,
+            timestamp: action.timestamp,
+            balanceAfter,
+          },
+        ],
+      };
+    }
     case "topUp":
       return { ...state, balance: round2(state.balance + TOP_UP_AMOUNT) };
   }
 }
 
 function serialize(state: DomainState): Record<string, unknown> {
-  const active = state.orders.filter((o) => o.status !== "delivered");
-  const delivered = state.orders
-    .filter((o) => o.status === "delivered")
-    .slice(0, MAX_SAVED_DELIVERED);
   return {
-    v: 1,
-    balance: state.balance,
-    cart: state.cart,
-    orders: [...active, ...delivered].map((o) => ({ ...o })),
+    v: 2,
+    ...state,
   };
 }
 
-const STATUSES: OrderStatus[] = ["new", "preparing", "ready", "delivered"];
+const STATUSES: OrderStatus[] = [
+  "new",
+  "preparing",
+  "ready",
+  "delivered",
+  "cancelled",
+];
 
 function parseCoordinates(value: unknown): Coordinates | undefined {
   if (!value || typeof value !== "object") return undefined;
@@ -189,29 +686,205 @@ function parseCoordinates(value: unknown): Coordinates | undefined {
   return { latitude, longitude };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseOrderEvents(value: unknown): OrderEvent[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const events: OrderEvent[] = [];
+  for (const entry of value) {
+    if (
+      !isRecord(entry) ||
+      typeof entry.status !== "string" ||
+      typeof entry.actor !== "string" ||
+      typeof entry.timestamp !== "string" ||
+      !Number.isFinite(Date.parse(entry.timestamp))
+    ) {
+      continue;
+    }
+    events.push({
+      status: entry.status,
+      actor: entry.actor,
+      timestamp: entry.timestamp,
+      ...(typeof entry.note === "string" ? { note: entry.note } : {}),
+    });
+  }
+  return events;
+}
+
+function parseSupportTickets(value: unknown): SupportTicket[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry): SupportTicket[] => {
+    if (
+      !isRecord(entry) ||
+      typeof entry.id !== "string" ||
+      (entry.source !== "customer" &&
+        entry.source !== "merchant" &&
+        entry.source !== "rider") ||
+      typeof entry.category !== "string" ||
+      typeof entry.issue !== "string" ||
+      typeof entry.details !== "string" ||
+      typeof entry.createdAt !== "number" ||
+      !Number.isFinite(entry.createdAt) ||
+      (entry.orderId !== undefined && typeof entry.orderId !== "string") ||
+      (entry.storeId !== undefined && typeof entry.storeId !== "string") ||
+      (entry.resolvedAt !== undefined &&
+        (typeof entry.resolvedAt !== "number" ||
+          !Number.isFinite(entry.resolvedAt)))
+    ) {
+      return [];
+    }
+    return [{
+      id: entry.id,
+      source: entry.source,
+      category: entry.category,
+      issue: entry.issue,
+      details: entry.details,
+      createdAt: entry.createdAt,
+      ...(typeof entry.orderId === "string" ? { orderId: entry.orderId } : {}),
+      ...(typeof entry.storeId === "string" ? { storeId: entry.storeId } : {}),
+      ...(typeof entry.resolvedAt === "number"
+        ? { resolvedAt: entry.resolvedAt }
+        : {}),
+    }];
+  });
+}
+
+function parseOmniBalances(value: unknown): Record<string, number> {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, number] =>
+        typeof entry[1] === "number" &&
+        Number.isFinite(entry[1]) &&
+        entry[1] >= 0,
+    ),
+  );
+}
+
+function parseOmniEvents(value: unknown): OmniTokenEvent[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry): OmniTokenEvent[] => {
+    if (
+      !isRecord(entry) ||
+      typeof entry.id !== "string" ||
+      typeof entry.roleKey !== "string" ||
+      (entry.kind !== "earned" &&
+        entry.kind !== "redeemed" &&
+        entry.kind !== "penalty") ||
+      typeof entry.amount !== "number" ||
+      !Number.isFinite(entry.amount) ||
+      typeof entry.reason !== "string" ||
+      typeof entry.timestamp !== "string" ||
+      !Number.isFinite(Date.parse(entry.timestamp)) ||
+      typeof entry.balanceAfter !== "number" ||
+      !Number.isFinite(entry.balanceAfter) ||
+      entry.balanceAfter < 0
+    ) {
+      return [];
+    }
+    return [{
+      id: entry.id,
+      roleKey: entry.roleKey,
+      kind: entry.kind,
+      amount: entry.amount,
+      reason: entry.reason,
+      timestamp: entry.timestamp,
+      balanceAfter: entry.balanceAfter,
+      ...(typeof entry.orderId === "string" ? { orderId: entry.orderId } : {}),
+    }];
+  });
+}
+
+function parseOmniRedemptions(value: unknown): OmniRedemption[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry): OmniRedemption[] => {
+    if (
+      !isRecord(entry) ||
+      typeof entry.id !== "string" ||
+      typeof entry.roleKey !== "string" ||
+      typeof entry.amount !== "number" ||
+      !Number.isFinite(entry.amount) ||
+      entry.amount <= 0 ||
+      (entry.rewardType !== "free_delivery" &&
+        entry.rewardType !== "commission_discount" &&
+        entry.rewardType !== "priority_pass" &&
+        entry.rewardType !== "store_feature") ||
+      typeof entry.label !== "string" ||
+      typeof entry.timestamp !== "string" ||
+      !Number.isFinite(Date.parse(entry.timestamp))
+    ) {
+      return [];
+    }
+    return [{
+      id: entry.id,
+      roleKey: entry.roleKey,
+      amount: entry.amount,
+      rewardType: entry.rewardType,
+      label: entry.label,
+      timestamp: entry.timestamp,
+    }];
+  });
+}
+
+function parseOmniBenefits(
+  value: unknown,
+): Record<string, OmniBenefits> {
+  if (!isRecord(value)) return {};
+  const result: Record<string, OmniBenefits> = {};
+  for (const [roleKey, rawBenefits] of Object.entries(value)) {
+    if (!isRecord(rawBenefits)) continue;
+    const benefit = (key: keyof OmniBenefits) => {
+      const count = rawBenefits[key];
+      return typeof count === "number" &&
+        Number.isInteger(count) &&
+        count >= 0
+        ? count
+        : 0;
+    };
+    result[roleKey] = {
+      freeDeliveryCoupons: benefit("freeDeliveryCoupons"),
+      merchantCommissionDiscountOrders: benefit(
+        "merchantCommissionDiscountOrders",
+      ),
+      riderPriorityPasses: benefit("riderPriorityPasses"),
+      storeFeaturedUntil:
+        typeof rawBenefits.storeFeaturedUntil === "number" &&
+        Number.isFinite(rawBenefits.storeFeaturedUntil) &&
+        rawBenefits.storeFeaturedUntil > 0
+          ? rawBenefits.storeFeaturedUntil
+          : null,
+    };
+  }
+  return result;
+}
+
 function parseSaved(
   blob: unknown,
   products: readonly { id: string }[],
 ): DomainState | null {
-  if (!blob || typeof blob !== "object") return null;
-  const raw = blob as Record<string, unknown>;
+  if (!isRecord(blob)) return null;
+  const raw = blob;
   if (!Array.isArray(raw.orders)) return null;
 
   const orders: Order[] = [];
   for (const entry of raw.orders) {
-    if (!entry || typeof entry !== "object") continue;
-    const o = entry as Record<string, unknown>;
+    if (!isRecord(entry)) continue;
+    const o = entry;
     if (
       typeof o.id !== "string" ||
       typeof o.storeId !== "string" ||
       typeof o.items !== "string" ||
       typeof o.total !== "number" ||
+      !Number.isFinite(o.total) ||
       !STATUSES.includes(o.status as OrderStatus)
     ) {
       continue;
     }
     const pickupCoordinates = parseCoordinates(o.pickupCoordinates);
     const deliveryCoordinates = parseCoordinates(o.deliveryCoordinates);
+    const events = parseOrderEvents(o.events);
     orders.push({
       id: o.id,
       storeId: o.storeId,
@@ -221,6 +894,7 @@ function parseSaved(
       total: o.total,
       status: o.status as OrderStatus,
       claimed: o.claimed === true,
+      ...(typeof o.riderId === "string" ? { riderId: o.riderId } : {}),
       pickedUp: o.pickedUp === true,
       ...(typeof o.claimedAt === "number" && Number.isFinite(o.claimedAt)
         ? { claimedAt: o.claimedAt }
@@ -235,6 +909,25 @@ function parseSaved(
         : {}),
       mine: o.mine === true,
       createdAt: typeof o.createdAt === "number" ? o.createdAt : Date.now(),
+      ...(o.isCourier === true ? { isCourier: true } : {}),
+      ...(typeof o.pickupAddress === "string"
+        ? { pickupAddress: o.pickupAddress }
+        : {}),
+      ...(typeof o.description === "string"
+        ? { description: o.description }
+        : {}),
+      ...(typeof o.promoDiscountPi === "number" &&
+      Number.isFinite(o.promoDiscountPi) &&
+      o.promoDiscountPi >= 0
+        ? { promoDiscountPi: o.promoDiscountPi }
+        : {}),
+      ...(typeof o.promoLabel === "string" ? { promoLabel: o.promoLabel } : {}),
+      ...(o.freeDelivery === true ? { freeDelivery: true } : {}),
+      ...(typeof o.delayed === "boolean" ? { delayed: o.delayed } : {}),
+      ...(o.riderPriorityPassApplied === true
+        ? { riderPriorityPassApplied: true }
+        : {}),
+      ...(events ? { events } : {}),
       ...(pickupCoordinates ? { pickupCoordinates } : {}),
       ...(deliveryCoordinates ? { deliveryCoordinates } : {}),
       ...(typeof o.distanceKm === "number" && Number.isFinite(o.distanceKm)
@@ -270,26 +963,18 @@ function parseSaved(
       ...(typeof o.split_admin_pi === "number" && Number.isFinite(o.split_admin_pi)
         ? { split_admin_pi: o.split_admin_pi }
         : {}),
-      ...(typeof o.pi_rate_locked === "number" && Number.isFinite(o.pi_rate_locked)
-        ? { pi_rate_locked: o.pi_rate_locked }
-        : {}),
-      ...(typeof o.split_merchant_pi === "number" &&
-      Number.isFinite(o.split_merchant_pi)
-        ? { split_merchant_pi: o.split_merchant_pi }
-        : {}),
-      ...(typeof o.split_rider_pi === "number" && Number.isFinite(o.split_rider_pi)
-        ? { split_rider_pi: o.split_rider_pi }
-        : {}),
-      ...(typeof o.split_admin_pi === "number" && Number.isFinite(o.split_admin_pi)
-        ? { split_admin_pi: o.split_admin_pi }
-        : {}),
     });
   }
 
   const cart: Record<string, number> = {};
-  if (raw.cart && typeof raw.cart === "object") {
-    for (const [id, qty] of Object.entries(raw.cart as Record<string, unknown>)) {
-      if (products.some((product) => product.id === id) && typeof qty === "number" && qty > 0) {
+  if (isRecord(raw.cart)) {
+    for (const [id, qty] of Object.entries(raw.cart)) {
+      if (
+        products.some((product) => product.id === id) &&
+        typeof qty === "number" &&
+        Number.isFinite(qty) &&
+        qty > 0
+      ) {
         cart[id] = Math.min(qty, 20);
       }
     }
@@ -300,12 +985,29 @@ function parseSaved(
       ? raw.balance
       : STARTING_BALANCE;
 
-  return { cart, orders, balance };
+  return {
+    cart,
+    orders,
+    supportTickets: parseSupportTickets(raw.supportTickets),
+    balance,
+    omniBalances: parseOmniBalances(raw.omniBalances),
+    omniEvents: parseOmniEvents(raw.omniEvents),
+    omniRedemptions: parseOmniRedemptions(raw.omniRedemptions),
+    omniBenefits: parseOmniBenefits(raw.omniBenefits),
+  };
 }
 
 export interface CheckoutResult {
   ok: boolean;
   message?: string;
+  orderId?: string;
+}
+
+export interface OmniBalanceView {
+  balances: Record<string, number>;
+  events: OmniTokenEvent[];
+  redemptions: OmniRedemption[];
+  benefits: Record<string, OmniBenefits>;
 }
 
 interface OmnidropContextValue {
@@ -316,15 +1018,49 @@ interface OmnidropContextValue {
   cart: Record<string, number>;
   cartCount: number;
   orders: Order[];
+  supportTickets: SupportTicket[];
   balance: number;
+  omni: OmniBalanceView;
+  getOmniBalance: (roleKey: string) => number;
   setQty: (productId: string, qty: number) => void;
   clearCart: () => void;
-  checkout: (piRateLocked: number) => CheckoutResult;
+  checkout: (
+    piRateLocked: number,
+    options?: CheckoutOptions,
+  ) => CheckoutResult;
   markReady: (orderId: string) => void;
   acceptOrder: (orderId: string) => void;
-  claimOrder: (orderId: string) => void;
+  claimOrder: (orderId: string, riderId?: string) => boolean;
   confirmPickup: (orderId: string) => void;
   markDelivered: (orderId: string, performanceBonusPi: number) => void;
+  cancelOrder: (
+    orderId: string,
+    reason: string,
+    actor: string,
+    onlyIfNew?: boolean,
+  ) => OmniActionResult;
+  createSupportTicket: (
+    input: CreateSupportTicketInput,
+  ) => { ok: boolean; message?: string; ticketId?: string };
+  resolveSupportTicket: (ticketId: string) => OmniActionResult;
+  releaseOrder: (
+    orderId: string,
+    riderId: string,
+    reason: string,
+    merchantDelayed?: boolean,
+  ) => OmniActionResult;
+  penalizeRider: (
+    riderId: string,
+    amount: number,
+    reason: string,
+  ) => OmniActionResult;
+  createCourierOrder: (
+    input: CreateCourierOrderInput,
+  ) => CheckoutResult;
+  redeemOmniTokens: (
+    input: RedeemOmniTokensInput,
+  ) => OmniActionResult;
+  resetPreviewDemo: () => void;
   topUp: () => void;
 }
 
@@ -353,10 +1089,47 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
   userRef.current = user;
   const productsRef = useRef(merchantOperations.products);
   productsRef.current = merchantOperations.products;
+  const previewModeRef = useRef(previewMode);
+  previewModeRef.current = previewMode;
+  const lastPreviewSerialized = useRef<string | null>(null);
+  const previewStorageBlocked = useRef(false);
 
   useEffect(() => {
     if (!merchantOperations.ready) return;
     let cancelled = false;
+
+    if (previewMode) {
+      try {
+        const serialized = window.localStorage.getItem(PREVIEW_STORAGE_KEY);
+        if (serialized !== null) {
+          const parsed = parseSaved(
+            JSON.parse(serialized) as unknown,
+            productsRef.current,
+          );
+          if (!parsed) {
+            throw new Error("Saved preview state is invalid.");
+          }
+          dispatch({ type: "hydrate", state: parsed });
+          lastPreviewSerialized.current = JSON.stringify(serialize(parsed));
+        } else {
+          lastPreviewSerialized.current = null;
+        }
+        previewStorageBlocked.current = false;
+        setSync("saved");
+      } catch (error) {
+        console.error("Could not load preview Omnidrop data:", error);
+        previewStorageBlocked.current = true;
+        setSync("offline");
+      } finally {
+        setReady(true);
+      }
+
+      return () => {
+        cancelled = true;
+        if (timer.current) clearTimeout(timer.current);
+      };
+    }
+
     async function load() {
       try {
         const record = await pi.userState.get(STATE_KEY);
@@ -369,16 +1142,56 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         if (!cancelled) setReady(true);
       }
     }
-    if (previewMode) {
-      setReady(true);
-    } else {
-      load();
-    }
+    load();
     return () => {
       cancelled = true;
       if (timer.current) clearTimeout(timer.current);
     };
   }, [merchantOperations.ready, previewMode]);
+
+  useEffect(() => {
+    if (!previewMode || !ready || previewStorageBlocked.current) return;
+    const serialized = JSON.stringify(serialize(state));
+    if (serialized === lastPreviewSerialized.current) return;
+    try {
+      window.localStorage.setItem(PREVIEW_STORAGE_KEY, serialized);
+      lastPreviewSerialized.current = serialized;
+      setSync("saved");
+    } catch (error) {
+      console.error("Could not save preview Omnidrop data:", error);
+      setSync("offline");
+    }
+  }, [previewMode, ready, state]);
+
+  useEffect(() => {
+    if (!previewMode) return;
+
+    function syncPreviewState(event: StorageEvent) {
+      if (event.key !== PREVIEW_STORAGE_KEY && event.key !== null) return;
+      try {
+        const serialized = event.key === null ? null : event.newValue;
+        const parsed = serialized
+          ? parseSaved(JSON.parse(serialized) as unknown, productsRef.current)
+          : null;
+        if (serialized && !parsed) {
+          throw new Error("Received preview state is invalid.");
+        }
+        previewStorageBlocked.current = false;
+        lastPreviewSerialized.current = parsed
+          ? JSON.stringify(serialize(parsed))
+          : null;
+        dispatch({ type: "hydrate", state: parsed ?? initialState() });
+        setSync("saved");
+      } catch (error) {
+        console.error("Could not sync preview Omnidrop data:", error);
+        previewStorageBlocked.current = true;
+        setSync("offline");
+      }
+    }
+
+    window.addEventListener("storage", syncPreviewState);
+    return () => window.removeEventListener("storage", syncPreviewState);
+  }, [previewMode]);
 
   function schedule(minDelay = SAVE_DELAY_MS) {
     if (timer.current) clearTimeout(timer.current);
@@ -389,6 +1202,11 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
   async function flush() {
     timer.current = null;
     if (!dirty.current) return;
+    if (previewModeRef.current) {
+      dirty.current = false;
+      setSync("saved");
+      return;
+    }
     dirty.current = false;
     setSync("saving");
     try {
@@ -408,6 +1226,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
 
   function act(action: Action) {
     dispatch(action);
+    if (previewModeRef.current) return;
     dirty.current = true;
     schedule();
   }
@@ -423,11 +1242,19 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       cart: state.cart,
       cartCount,
       orders: state.orders,
+      supportTickets: state.supportTickets,
       balance: state.balance,
+      omni: {
+        balances: state.omniBalances,
+        events: state.omniEvents,
+        redemptions: state.omniRedemptions,
+        benefits: state.omniBenefits,
+      },
+      getOmniBalance: (roleKey) => state.omniBalances[roleKey] ?? 0,
       setQty: (productId, qty) => act({ type: "setQty", productId, qty }),
       clearCart: () => act({ type: "clearCart" }),
       topUp: () => act({ type: "topUp" }),
-      checkout: (piRateLocked) => {
+      checkout: (piRateLocked, options = {}) => {
         if (!platformConfigReady) {
           return { ok: false, message: "Platform configuration is still loading." };
         }
@@ -437,6 +1264,30 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         if (!Number.isFinite(piRateLocked) || piRateLocked <= 0) {
           return { ok: false, message: "The locked Pi rate is invalid." };
         }
+        if (
+          options.promoDiscountPi !== undefined &&
+          (!Number.isFinite(options.promoDiscountPi) ||
+            options.promoDiscountPi < 0)
+        ) {
+          return { ok: false, message: "The promotion discount is invalid." };
+        }
+
+        let address = options.address?.trim() ?? "";
+        if (!address) {
+          try {
+            address =
+              window.localStorage
+                .getItem(CUSTOMER_ADDRESS_STORAGE_KEY)
+                ?.trim() ?? "";
+          } catch (error) {
+            console.error("Could not read the customer's saved address:", error);
+            return {
+              ok: false,
+              message: "Could not read the saved delivery address.",
+            };
+          }
+        }
+        if (!address) address = "Your saved address";
 
         const current = latest.current;
         const byStore = new Map<string, { productId: string; qty: number; price: number }[]>();
@@ -457,47 +1308,197 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           }
         }
 
+        const storeEntries = [...byStore.entries()];
+        const selectedPromotion = options.promotionId
+          ? merchantOperations.promotions.find(
+              (promotion) =>
+                promotion.id === options.promotionId &&
+                promotion.approval === "approved",
+            )
+          : undefined;
+        if (options.promotionId && !selectedPromotion) {
+          return {
+            ok: false,
+            message: "This promotion is no longer available.",
+          };
+        }
+        if (
+          selectedPromotion &&
+          !byStore.has(selectedPromotion.storeId)
+        ) {
+          return {
+            ok: false,
+            message: "Add an item from the promotion's store before checkout.",
+          };
+        }
+        const productSubtotal = storeEntries.reduce(
+          (sum, [, lines]) =>
+            sum + lines.reduce((lineSum, line) => lineSum + line.price * line.qty, 0),
+          0,
+        );
+        const selectedStoreSubtotal = selectedPromotion
+          ? round2(
+              (byStore.get(selectedPromotion.storeId) ?? []).reduce(
+                (sum, line) => sum + line.price * line.qty,
+                0,
+              ),
+            )
+          : 0;
+        const requestedPromoDiscount = selectedPromotion
+          ? selectedPromotion.kind === "discount"
+            ? round2(
+                (selectedStoreSubtotal * (selectedPromotion.discountPercent ?? 0)) /
+                  100,
+              )
+            : 0
+          : round2(options.promoDiscountPi ?? 0);
+        if (requestedPromoDiscount > round2(productSubtotal)) {
+          return {
+            ok: false,
+            message: "The promotion discount cannot exceed the product subtotal.",
+          };
+        }
+
+        const customerBenefits = {
+          ...emptyOmniBenefits(),
+          ...current.omniBenefits.customer,
+        };
+        const availableDeliveryCoupons =
+          options.useFreeDeliveryReward === false
+            ? 0
+            : customerBenefits.freeDeliveryCoupons;
+        const explicitFreeDelivery = options.freeDelivery === true;
+
         const orders: Order[] = [];
+        const merchantDiscountsUsed: string[] = [];
         let spent = 0;
+        let promoRemaining = requestedPromoDiscount;
+        let freeDeliveryCouponsUsed = 0;
+        let explicitFreeDeliveryOrders = 0;
+        const now = Date.now();
         let nextNumber =
           current.orders.reduce((max, o) => {
             const n = Number(o.id.replace("OD-", ""));
             return Number.isFinite(n) ? Math.max(max, n) : max;
           }, 1000) + 1;
 
-        for (const [storeId, lines] of byStore) {
+        for (const [index, [storeId, lines]] of storeEntries.entries()) {
           const orderNumber = nextNumber++;
-          const subtotal = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
-          const riderFeePi = calculateRiderFee(DEMO_DISTANCE_KM, platformConfig);
-          const total = round2(subtotal + riderFeePi);
-          spent += total;
-          const platformCommissionPi = round2(
-            (subtotal * platformConfig.platformCommissionPercent) / 100,
+          const subtotal = round2(
+            lines.reduce((sum, l) => sum + l.price * l.qty, 0),
           );
+          const promotionAppliesToStore =
+            selectedPromotion?.storeId === storeId;
+          const promoDiscountPi = selectedPromotion
+            ? promotionAppliesToStore
+              ? requestedPromoDiscount
+              : 0
+            : index === storeEntries.length - 1
+              ? promoRemaining
+              : Math.min(
+                  subtotal,
+                  round2(
+                    (requestedPromoDiscount * subtotal) /
+                      Math.max(productSubtotal, 0.01),
+                  ),
+                );
+          promoRemaining = round2(promoRemaining - promoDiscountPi);
+          const discountedSubtotal = round2(subtotal - promoDiscountPi);
+          const riderFeePi = calculateRiderFee(DEMO_DISTANCE_KM, platformConfig);
+          const promotionFreeDelivery =
+            promotionAppliesToStore &&
+            selectedPromotion?.kind === "free_delivery";
+          const couponFreeDelivery =
+            !explicitFreeDelivery &&
+            !promotionFreeDelivery &&
+            freeDeliveryCouponsUsed < availableDeliveryCoupons;
+          const freeDelivery =
+            explicitFreeDelivery || promotionFreeDelivery || couponFreeDelivery;
+          if (couponFreeDelivery) freeDeliveryCouponsUsed += 1;
+          if (explicitFreeDelivery && !promotionFreeDelivery) {
+            explicitFreeDeliveryOrders += 1;
+          }
+          const total = round2(
+            discountedSubtotal + (freeDelivery ? 0 : riderFeePi),
+          );
+          spent += total;
+          const merchantRoleKey = `merchant_${storeId}`;
+          const merchantBenefits = {
+            ...emptyOmniBenefits(),
+            ...current.omniBenefits[merchantRoleKey],
+          };
+          const hasCommissionDiscount =
+            merchantBenefits.merchantCommissionDiscountOrders > 0;
+          if (hasCommissionDiscount) merchantDiscountsUsed.push(storeId);
+          const commissionPercent = Math.max(
+            0,
+            platformConfig.platformCommissionPercent -
+              (hasCommissionDiscount
+                ? MERCHANT_COMMISSION_DISCOUNT_PERCENT
+                : 0),
+          );
+          const platformCommissionPi = round2(
+            (discountedSubtotal * commissionPercent) / 100,
+          );
+          const freeDeliveryLabel =
+            selectedPromotion?.title ??
+            options.promoLabel?.trim() ??
+            "$OMNI free-delivery reward";
+          const promoLabel = [
+            promoDiscountPi > 0
+              ? selectedPromotion?.title ??
+                options.promoLabel?.trim() ??
+                "Promotion"
+              : "",
+            freeDelivery ? freeDeliveryLabel : "",
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          const store = merchantOperations.getStoreDetails(storeId);
+          const orderId = `OD-${orderNumber}`;
           orders.push({
-            id: `OD-${orderNumber}`,
+            id: orderId,
             storeId,
             customer: userRef.current?.username ? `@${userRef.current.username}` : "You",
-            address: "Your saved address",
+            address,
+            ...(store?.address ? { pickupAddress: store.address } : {}),
             items: encodeItems(lines),
             total,
             status: "new",
             claimed: false,
             pickedUp: false,
             mine: true,
-            createdAt: Date.now(),
-            pickupCoordinates: merchantOperations.getStoreDetails(storeId)?.coordinates,
-            deliveryCoordinates: getDemoDeliveryCoordinates(orderNumber),
+            createdAt: now,
+            pickupCoordinates: store?.coordinates,
+            deliveryCoordinates: getDemoCoordinatesForAddress(address, orderNumber),
             distanceKm: DEMO_DISTANCE_KM,
-            platformCommissionPercent: platformConfig.platformCommissionPercent,
+            platformCommissionPercent: commissionPercent,
             pi_rate_locked: piRateLocked,
             pickupPin: createPickupPin(),
-            split_merchant_pi: round2(subtotal - platformCommissionPi),
+            split_merchant_pi: round2(discountedSubtotal - platformCommissionPi),
             split_rider_pi: riderFeePi,
             split_admin_pi: platformCommissionPi,
+            ...(promoDiscountPi > 0 ? { promoDiscountPi } : {}),
+            ...(promoLabel ? { promoLabel } : {}),
+            ...(freeDelivery ? { freeDelivery: true } : {}),
+            events: [
+              {
+                status: "new",
+                actor: userRef.current?.username
+                  ? `@${userRef.current.username}`
+                  : "customer",
+                timestamp: new Date(now).toISOString(),
+              },
+            ],
           });
         }
 
+        if (explicitFreeDelivery) {
+          freeDeliveryCouponsUsed = Math.min(
+            availableDeliveryCoupons,
+            explicitFreeDeliveryOrders,
+          );
+        }
         spent = round2(spent);
         if (spent > current.balance) {
           return {
@@ -506,24 +1507,458 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           };
         }
 
-        act({ type: "placeOrders", orders, spent });
+        act({
+          type: "placeOrders",
+          orders,
+          spent,
+          freeDeliveryCouponsUsed,
+          merchantDiscountsUsed,
+        });
         return { ok: true };
       },
-      acceptOrder: (orderId) => act({ type: "accept", orderId }),
-      markReady: (orderId) => act({ type: "setStatus", orderId, status: "ready" }),
-      claimOrder: (orderId) => act({ type: "claim", orderId, at: Date.now() }),
-      confirmPickup: (orderId) => act({ type: "pickup", orderId }),
+      acceptOrder: (orderId) =>
+        act({
+          type: "accept",
+          orderId,
+          actor: "merchant",
+          at: Date.now(),
+        }),
+      markReady: (orderId) =>
+        act({
+          type: "setStatus",
+          orderId,
+          status: "ready",
+          actor: "merchant",
+          at: Date.now(),
+        }),
+      claimOrder: (orderId, requestedRiderId) => {
+        const riderId =
+          requestedRiderId ??
+          DEMO_RIDERS.find((rider) => isActorActive(rider.id))?.id;
+        if (
+          !riderId ||
+          !DEMO_RIDERS.some((rider) => rider.id === riderId) ||
+          !isActorActive(riderId)
+        ) {
+          return false;
+        }
+        const orderIsAvailable = latest.current.orders.some(
+          (order) =>
+            order.id === orderId &&
+            order.status === "ready" &&
+            !order.claimed,
+        );
+        if (!orderIsAvailable) return false;
+        act({ type: "claim", orderId, riderId, at: Date.now() });
+        return true;
+      },
+      confirmPickup: (orderId) => {
+        const order = latest.current.orders.find((item) => item.id === orderId);
+        if (!order) return;
+        act({
+          type: "pickup",
+          orderId,
+          actor: order.riderId ? `rider_${order.riderId}` : "rider",
+          at: Date.now(),
+        });
+      },
       markDelivered: (orderId, performanceBonusPi) => {
         if (!Number.isFinite(performanceBonusPi) || performanceBonusPi < 0) {
           console.error("Could not complete delivery: invalid performance bonus.");
           return;
         }
+        const order = latest.current.orders.find((item) => item.id === orderId);
+        if (
+          !order ||
+          order.status !== "ready" ||
+          !order.claimed ||
+          !order.pickedUp
+        ) {
+          return;
+        }
+        const at = Date.now();
+        const completedOrder: Order = {
+          ...order,
+          status: "delivered",
+          deliveredAt: at,
+        };
+        const rewards = calculateOmniTokenRewards(completedOrder, at);
+        const timestamp = new Date(at).toISOString();
+        const credits: OmniTokenCredit[] = [];
+        if (rewards.customer > 0) {
+          credits.push({
+            id: createId("OMNI"),
+            roleKey: "customer",
+            amount: rewards.customer,
+            reason: "Completed order reward",
+            timestamp,
+            orderId,
+          });
+        }
+        if (rewards.merchant > 0) {
+          credits.push({
+            id: createId("OMNI"),
+            roleKey: `merchant_${order.storeId}`,
+            amount: rewards.merchant,
+            reason: "On-time delivery reward",
+            timestamp,
+            orderId,
+          });
+        }
+        if (rewards.rider > 0 && order.riderId) {
+          credits.push({
+            id: createId("OMNI"),
+            roleKey: `rider_${order.riderId}`,
+            amount: rewards.rider,
+            reason: rewards.riderRecordTime
+              ? "Delivery and record-time reward"
+              : "Completed delivery reward",
+            timestamp,
+            orderId,
+          });
+        }
         act({
           type: "deliver",
           orderId,
-          at: Date.now(),
+          at,
           performanceBonusPi,
+          credits,
         });
+      },
+      cancelOrder: (orderId, reason, actor, onlyIfNew = false) => {
+        const normalizedReason = reason.trim();
+        const normalizedActor = actor.trim();
+        const order = latest.current.orders.find((item) => item.id === orderId);
+        if (!order) {
+          return { ok: false, message: "Order not found." };
+        }
+        if (order.status === "delivered" || order.status === "cancelled") {
+          return { ok: false, message: "This order can no longer be cancelled." };
+        }
+        if (onlyIfNew && order.status !== "new") {
+          return {
+            ok: false,
+            message: "Customers can only cancel orders that are still new.",
+          };
+        }
+        if (!normalizedReason || !normalizedActor) {
+          return {
+            ok: false,
+            message: "A cancellation reason and actor are required.",
+          };
+        }
+        act({
+          type: "cancel",
+          orderId,
+          reason: normalizedReason,
+          actor: normalizedActor,
+          at: Date.now(),
+          onlyIfNew,
+        });
+        return { ok: true };
+      },
+      createSupportTicket: (input) => {
+        const category = input.category.trim();
+        const issue = input.issue.trim();
+        const details = input.details.trim();
+        if (
+          (input.source !== "customer" &&
+            input.source !== "merchant" &&
+            input.source !== "rider") ||
+          !category ||
+          category.length > 80 ||
+          !issue ||
+          issue.length > 120 ||
+          !details ||
+          details.length > 500
+        ) {
+          return {
+            ok: false,
+            message: "A valid category, issue, and detail are required.",
+          };
+        }
+        if (
+          input.storeId &&
+          !STORES.some((store) => store.id === input.storeId)
+        ) {
+          return { ok: false, message: "Select a valid store for this ticket." };
+        }
+        if (
+          input.orderId &&
+          !latest.current.orders.some((order) => order.id === input.orderId)
+        ) {
+          return { ok: false, message: "Select a valid order for this ticket." };
+        }
+        const ticket: SupportTicket = {
+          id: createId("TICKET"),
+          source: input.source,
+          category,
+          issue,
+          details,
+          createdAt: Date.now(),
+          ...(input.orderId ? { orderId: input.orderId } : {}),
+          ...(input.storeId ? { storeId: input.storeId } : {}),
+        };
+        act({ type: "createSupportTicket", ticket });
+        return { ok: true, ticketId: ticket.id };
+      },
+      resolveSupportTicket: (ticketId) => {
+        const ticket = latest.current.supportTickets.find(
+          (item) => item.id === ticketId,
+        );
+        if (!ticket) {
+          return { ok: false, message: "Support ticket not found." };
+        }
+        if (ticket.resolvedAt !== undefined) {
+          return { ok: false, message: "Support ticket is already resolved." };
+        }
+        act({
+          type: "resolveSupportTicket",
+          ticketId,
+          resolvedAt: Date.now(),
+        });
+        return { ok: true };
+      },
+      releaseOrder: (orderId, riderId, reason, merchantDelayed = false) => {
+        const normalizedActor = `rider_${riderId.trim()}`;
+        const normalizedReason = reason.trim();
+        const order = latest.current.orders.find(
+          (item) =>
+            item.id === orderId &&
+            item.status === "ready" &&
+            item.claimed &&
+            (item.riderId === riderId ||
+              (!item.riderId && riderId === DEMO_RIDERS[0].id)),
+        );
+        if (!order) {
+          return {
+            ok: false,
+            message: "This order is no longer assigned to this rider.",
+          };
+        }
+        if (!normalizedReason || !riderId.trim()) {
+          return {
+            ok: false,
+            message: "A rider and a reassignment reason are required.",
+          };
+        }
+        act({
+          type: "release",
+          orderId,
+          riderId: riderId.trim(),
+          actor: normalizedActor,
+          note: normalizedReason,
+          merchantDelayed,
+          at: Date.now(),
+        });
+        return { ok: true };
+      },
+      penalizeRider: (riderId, amount, reason) => {
+        const normalizedRiderId = riderId.trim();
+        const normalizedReason = reason.trim();
+        if (!DEMO_RIDERS.some((rider) => rider.id === normalizedRiderId)) {
+          return { ok: false, message: "Select a valid rider." };
+        }
+        if (!Number.isFinite(amount) || amount <= 0 || !normalizedReason) {
+          return {
+            ok: false,
+            message: "A positive token penalty and reason are required.",
+          };
+        }
+        const roleKey = `rider_${normalizedRiderId}`;
+        const amountDeducted = Math.min(
+          latest.current.omniBalances[roleKey] ?? 0,
+          amount,
+        );
+        act({
+          type: "riderPenalty",
+          roleKey,
+          amount,
+          reason: normalizedReason,
+          timestamp: new Date().toISOString(),
+        });
+        return { ok: true, amountDeducted };
+      },
+      createCourierOrder: (input) => {
+        if (!platformConfigReady) {
+          return { ok: false, message: "Platform configuration is still loading." };
+        }
+        const pickupAddress = input.pickupAddress.trim();
+        const dropoffAddress = input.dropoffAddress.trim();
+        const description = input.description.trim();
+        if (!pickupAddress || !dropoffAddress || !description) {
+          return {
+            ok: false,
+            message: "Pickup, dropoff, and description are required.",
+          };
+        }
+        if (
+          !Number.isFinite(input.distanceKm) ||
+          input.distanceKm <= 0 ||
+          !Number.isFinite(input.feePi) ||
+          input.feePi <= 0
+        ) {
+          return {
+            ok: false,
+            message: "Courier distance and fee must be greater than zero.",
+          };
+        }
+
+        const current = latest.current;
+        const feePi = round2(input.feePi);
+        if (!Number.isFinite(feePi) || feePi <= 0) {
+          return { ok: false, message: "The courier fee is invalid." };
+        }
+        const freeDeliveryCouponUsed =
+          (current.omniBenefits.customer?.freeDeliveryCoupons ?? 0) > 0;
+        const total = freeDeliveryCouponUsed ? 0 : feePi;
+        if (total > current.balance) {
+          return {
+            ok: false,
+            message: `You need ${(total - current.balance).toFixed(2)} more Test-Pi to create this courier order.`,
+          };
+        }
+        const orderNumber =
+          current.orders.reduce((max, order) => {
+            const number = Number(order.id.replace("OD-", ""));
+            return Number.isFinite(number) ? Math.max(max, number) : max;
+          }, 1000) + 1;
+        const orderId = `OD-${orderNumber}`;
+        const now = Date.now();
+        const actor = userRef.current?.username
+          ? `@${userRef.current.username}`
+          : "customer";
+        const order: Order = {
+          id: orderId,
+          storeId: "courier-express",
+          customer: userRef.current?.username
+            ? `@${userRef.current.username}`
+            : "You",
+          address: dropoffAddress,
+          pickupAddress,
+          description,
+          items: "",
+          total,
+          status: "ready",
+          claimed: false,
+          mine: true,
+          createdAt: now,
+          isCourier: true,
+          distanceKm: input.distanceKm,
+          pickupCoordinates: getDemoCoordinatesForAddress(
+            pickupAddress,
+            orderNumber,
+          ),
+          deliveryCoordinates: getDemoCoordinatesForAddress(
+            dropoffAddress,
+            orderNumber + 1,
+          ),
+          pi_rate_locked: platformConfig.piExchangeRate,
+          pickupPin: createPickupPin(),
+          riderFeePi: feePi,
+          split_merchant_pi: 0,
+          split_rider_pi: feePi,
+          split_admin_pi: 0,
+          ...(freeDeliveryCouponUsed
+            ? {
+                freeDelivery: true,
+                promoDiscountPi: 0,
+                promoLabel: "$OMNI free-delivery reward",
+              }
+            : {}),
+          events: [
+            {
+              status: "new",
+              actor,
+              timestamp: new Date(now).toISOString(),
+              note: "Courier order created.",
+            },
+            {
+              status: "ready",
+              actor: "system",
+              timestamp: new Date(now).toISOString(),
+              note: "Courier order is ready for pickup.",
+            },
+          ],
+        };
+        act({
+          type: "createCourier",
+          order,
+          spent: total,
+          freeDeliveryCouponUsed,
+        });
+        return { ok: true, orderId };
+      },
+      redeemOmniTokens: ({ roleKey, amount, rewardType, label }) => {
+        const normalizedRoleKey = roleKey.trim();
+        const normalizedLabel = label.trim();
+        const validMerchant = STORES.some(
+          (store) => normalizedRoleKey === `merchant_${store.id}`,
+        );
+        const validRider = DEMO_RIDERS.some(
+          (rider) => normalizedRoleKey === `rider_${rider.id}`,
+        );
+        const benefit: keyof OmniBenefits | null =
+          normalizedRoleKey === "customer" && rewardType === "free_delivery"
+            ? "freeDeliveryCoupons"
+            : validMerchant && rewardType === "commission_discount"
+              ? "merchantCommissionDiscountOrders"
+              : validMerchant && rewardType === "store_feature"
+                ? "storeFeaturedUntil"
+              : validRider && rewardType === "priority_pass"
+                ? "riderPriorityPasses"
+                : null;
+        if (!benefit) {
+          return {
+            ok: false,
+            message: "The reward type does not match the selected role.",
+          };
+        }
+        if (!Number.isInteger(amount) || amount <= 0 || !normalizedLabel) {
+          return {
+            ok: false,
+            message: "A positive whole-token amount and label are required.",
+          };
+        }
+        const current = latest.current;
+        const available = current.omniBalances[normalizedRoleKey] ?? 0;
+        if (available < amount) {
+          return { ok: false, message: "Insufficient $OMNI balance." };
+        }
+        const timestamp = new Date().toISOString();
+        act({
+          type: "redeem",
+          benefit,
+          redemption: {
+            id: createId("OMNI-REDEEM"),
+            roleKey: normalizedRoleKey,
+            amount,
+            rewardType,
+            label: normalizedLabel,
+            timestamp,
+          },
+        });
+        return { ok: true };
+      },
+      resetPreviewDemo: () => {
+        if (!previewModeRef.current) return;
+        const resetState = initialState();
+        const serialized = JSON.stringify(serialize(resetState));
+        if (timer.current) clearTimeout(timer.current);
+        dirty.current = false;
+        latest.current = resetState;
+        previewStorageBlocked.current = false;
+        lastPreviewSerialized.current = serialized;
+        dispatch({ type: "hydrate", state: resetState });
+        setReady(true);
+        try {
+          window.localStorage.setItem(PREVIEW_STORAGE_KEY, serialized);
+          setSync("saved");
+        } catch (error) {
+          console.error("Could not reset preview Omnidrop data:", error);
+          lastPreviewSerialized.current = null;
+          setSync("offline");
+        }
       },
     };
     // act/schedule/flush only touch refs and stable setters, so they are safe to omit.

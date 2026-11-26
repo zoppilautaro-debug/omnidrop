@@ -1,4 +1,4 @@
-import { Check, CircleDot, Clock3, PackageCheck } from "lucide-react";
+import { Check, CircleDot, CircleX, Clock3, PackageCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { OrderStatus } from "@/lib/omnidrop/data";
 import { useTranslation } from "@/lib/i18n";
@@ -20,6 +20,10 @@ const STATUS_STYLES: Record<OrderStatus, { className: string; Icon: typeof Check
     className: "bg-secondary text-muted-foreground",
     Icon: Check,
   },
+  cancelled: {
+    className: "bg-destructive text-destructive-foreground",
+    Icon: CircleX,
+  },
 };
 
 export function StatusBadge({
@@ -37,7 +41,9 @@ export function StatusBadge({
         ? "bg-[#FBB44A] text-[#30200A]"
         : status === "ready"
           ? "bg-[#593B8B] text-white"
-          : "bg-[#F3EFF8] text-[#593B8B]"
+          : status === "cancelled"
+            ? "bg-[#FEE2E2] text-[#991B1B]"
+            : "bg-[#F3EFF8] text-[#593B8B]"
       : defaultClassName;
   return (
     <span
@@ -47,7 +53,9 @@ export function StatusBadge({
       )}
     >
       <Icon className="size-3.5" aria-hidden="true" />
-      {t(`status.${status}`)}
+      {status === "cancelled"
+        ? t("customer.orders.filters.cancelled")
+        : t(`status.${status}`)}
     </span>
   );
 }

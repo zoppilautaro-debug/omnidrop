@@ -1,6 +1,18 @@
-export type OrderStatus = "new" | "preparing" | "ready" | "delivered";
+export type OrderStatus =
+  | "new"
+  | "preparing"
+  | "ready"
+  | "delivered"
+  | "cancelled";
 
 export type StoreIcon = "grocery" | "pharmacy" | "bakery" | "pet" | "gadget";
+
+export interface OrderEvent {
+  status: string;
+  actor: string;
+  timestamp: string;
+  note?: string;
+}
 
 export interface Coordinates {
   latitude: number;
@@ -16,11 +28,13 @@ export interface Store {
   icon: StoreIcon;
   address: string;
   coordinates: Coordinates;
+  kycVerified?: boolean;
 }
 
 export interface DemoRider {
   id: string;
   name: string;
+  kycVerified?: boolean;
 }
 
 export interface Product {
@@ -41,12 +55,22 @@ export interface Order {
   total: number;
   status: OrderStatus;
   claimed: boolean;
+  riderId?: string;
   pickedUp?: boolean;
   claimedAt?: number;
   deliveredAt?: number;
   riderPerformanceBonusPi?: number;
+  delayed?: boolean;
   mine: boolean;
   createdAt: number;
+  isCourier?: boolean;
+  pickupAddress?: string;
+  description?: string;
+  promoDiscountPi?: number;
+  promoLabel?: string;
+  freeDelivery?: boolean;
+  events?: OrderEvent[];
+  riderPriorityPassApplied?: boolean;
   pickupCoordinates?: Coordinates;
   deliveryCoordinates?: Coordinates;
   distanceKm?: number;
@@ -82,8 +106,9 @@ export const STORES: Store[] = [
     tagline: "Fresh produce and pantry staples",
     eta: "15-25 min",
     icon: "grocery",
-    address: "Park Ave & E 42nd St, New York",
-    coordinates: { latitude: 40.7527, longitude: -73.9772 },
+    address: "Güemes, Mar del Plata, Argentina",
+    coordinates: { latitude: -38.0152, longitude: -57.5418 },
+    kycVerified: true,
   },
   {
     id: "cornerrx",
@@ -92,8 +117,9 @@ export const STORES: Store[] = [
     tagline: "Health, wellness and first aid",
     eta: "20-30 min",
     icon: "pharmacy",
-    address: "Broadway & W 48th St, New York",
-    coordinates: { latitude: 40.7587, longitude: -73.9851 },
+    address: "Centro, Mar del Plata, Argentina",
+    coordinates: { latitude: -37.9998, longitude: -57.5455 },
+    kycVerified: true,
   },
   {
     id: "risebake",
@@ -102,8 +128,9 @@ export const STORES: Store[] = [
     tagline: "Warm bread, pastries and coffee",
     eta: "10-20 min",
     icon: "bakery",
-    address: "Park Ave & E 33rd St, New York",
-    coordinates: { latitude: 40.7496, longitude: -73.9775 },
+    address: "Playa Grande, Mar del Plata, Argentina",
+    coordinates: { latitude: -38.0256, longitude: -57.5314 },
+    kycVerified: true,
   },
   {
     id: "pawsome",
@@ -112,8 +139,9 @@ export const STORES: Store[] = [
     tagline: "Food, treats and toys for pets",
     eta: "25-35 min",
     icon: "pet",
-    address: "7th Ave & W 23rd St, New York",
-    coordinates: { latitude: 40.7418, longitude: -73.9895 },
+    address: "Constitución, Mar del Plata, Argentina",
+    coordinates: { latitude: -37.9622, longitude: -57.5485 },
+    kycVerified: true,
   },
   {
     id: "sparkgear",
@@ -122,14 +150,15 @@ export const STORES: Store[] = [
     tagline: "Chargers, cables and small gadgets",
     eta: "20-30 min",
     icon: "gadget",
-    address: "3rd Ave & E 48th St, New York",
-    coordinates: { latitude: 40.7559, longitude: -73.9731 },
+    address: "Puerto, Mar del Plata, Argentina",
+    coordinates: { latitude: -38.047, longitude: -57.535 },
+    kycVerified: true,
   },
 ];
 
 export const DEMO_RIDERS: DemoRider[] = [
-  { id: "rider-demo-001", name: "Rider Demo 01" },
-  { id: "rider-demo-002", name: "Rider Demo 02" },
+  { id: "rider-demo-001", name: "Rider Demo 01", kycVerified: true },
+  { id: "rider-demo-002", name: "Rider Demo 02", kycVerified: true },
 ];
 
 export const PRODUCTS: Product[] = [
@@ -163,19 +192,47 @@ export const PRODUCTS: Product[] = [
 ];
 
 const DEMO_DELIVERY_POINTS: Coordinates[] = [
-  { latitude: 40.7575, longitude: -73.979 },
-  { latitude: 40.7495, longitude: -73.9655 },
-  { latitude: 40.7554, longitude: -73.9908 },
-  { latitude: 40.7387, longitude: -73.9861 },
-  { latitude: 40.762, longitude: -73.9892 },
-  { latitude: 40.765, longitude: -73.9784 },
-  { latitude: 40.7459, longitude: -73.9799 },
-  { latitude: 40.76, longitude: -73.994 },
+  { latitude: -38.0055, longitude: -57.5426 },
+  { latitude: -38.0159, longitude: -57.5412 },
+  { latitude: -38.0264, longitude: -57.5308 },
+  { latitude: -37.9631, longitude: -57.549 },
+  { latitude: -38.0463, longitude: -57.5346 },
+  { latitude: -38.0092, longitude: -57.5439 },
+  { latitude: -38.0192, longitude: -57.5357 },
+  { latitude: -37.9969, longitude: -57.5482 },
 ];
 
 export function getDemoDeliveryCoordinates(seed: number): Coordinates {
   const index = Math.abs(Math.trunc(seed)) % DEMO_DELIVERY_POINTS.length;
   return DEMO_DELIVERY_POINTS[index];
+}
+
+export function getDemoCoordinatesForAddress(
+  address: string,
+  seed: number,
+): Coordinates {
+  const normalizedAddress = address
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+  if (normalizedAddress.includes("playa grande")) {
+    return { latitude: -38.0256, longitude: -57.5314 };
+  }
+  if (normalizedAddress.includes("constitucion")) {
+    return { latitude: -37.9622, longitude: -57.5485 };
+  }
+  if (normalizedAddress.includes("puerto")) {
+    return { latitude: -38.047, longitude: -57.535 };
+  }
+  if (normalizedAddress.includes("guemes")) {
+    return { latitude: -38.0152, longitude: -57.5418 };
+  }
+  if (normalizedAddress.includes("centro")) {
+    return { latitude: -37.9998, longitude: -57.5455 };
+  }
+
+  return getDemoDeliveryCoordinates(seed);
 }
 
 const PRODUCT_INDEX = new Map(PRODUCTS.map((p) => [p.id, p]));

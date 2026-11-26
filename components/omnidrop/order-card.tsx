@@ -1,11 +1,20 @@
 import type { ReactNode } from "react";
-import { Clock, MapPin, User } from "lucide-react";
-import { decodeItems, formatPi, type Order } from "@/lib/omnidrop/data";
+import { BadgeCheck, Clock, MapPin, User } from "lucide-react";
+import {
+  decodeItems,
+  DEMO_RIDERS,
+  formatPi,
+  type Order,
+} from "@/lib/omnidrop/data";
 import { Price } from "@/components/omnidrop/price";
 import { StatusBadge } from "@/components/omnidrop/status-badge";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
-import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
+import { useRiderOperations } from "@/contexts/rider-operations-context";
+import {
+  calculateOmniTokenRewards,
+  calculateOrderFinancials,
+} from "@/lib/omnidrop/financials";
 import { useTranslation } from "@/lib/i18n";
 
 function timeAgo(timestamp: number, t: (key: string) => string): string {
@@ -21,18 +30,50 @@ export function OrderCard({
   showCustomer = true,
   footer,
   accent,
+  showCustomerTracking = false,
 }: {
   order: Order;
   showCustomer?: boolean;
   footer?: ReactNode;
   accent?: "pi";
+  showCustomerTracking?: boolean;
 }) {
   const { config } = usePlatformConfig();
   const { products, getStoreDetails } = useMerchantOperations();
-  const { t } = useTranslation();
+  const { riderProfiles } = useRiderOperations();
+  const { t, language } = useTranslation();
   const store = getStoreDetails(order.storeId);
   const lines = decodeItems(order.items, products);
   const financials = calculateOrderFinancials(order, config, products);
+  const assignedRider = order.riderId
+    ? DEMO_RIDERS.find((rider) => rider.id === order.riderId)
+    : undefined;
+  const assignedVehicle = order.riderId
+    ? riderProfiles[order.riderId]?.vehicle ?? "bike"
+    : undefined;
+  const assignedRiderName = assignedRider?.name ??
+    (order.riderId
+      ? language === "es"
+        ? "Repartidor"
+        : "Rider"
+      : undefined);
+  const expectedOmniReward = calculateOmniTokenRewards({
+    ...order,
+    status: "delivered",
+  }).customer;
+  const waitingForPickup = order.status === "ready" && !order.pickedUp;
+  const currentStage =
+    order.status === "delivered"
+      ? 3
+      : order.pickedUp
+        ? 2
+        : order.status === "preparing" || order.status === "ready"
+          ? 1
+          : 0;
+  const stages =
+    language === "es"
+      ? ["Recibido", "Preparando", "En camino", "Entregado"]
+      : ["Received", "Preparing", "On the way", "Delivered"];
 
   return (
     <article className="rounded-2xl border border-border bg-card p-4 shadow-sm">
@@ -47,6 +88,107 @@ export function OrderCard({
         </div>
         <StatusBadge status={order.status} accent={accent} />
       </header>
+
+      {showCustomerTracking && order.status !== "cancelled" && (
+        <section
+          aria-label={language === "es" ? "Seguimiento del pedido" : "Order tracking"}
+          className="mt-4 rounded-xl border border-border bg-secondary/30 p-3"
+        >
+          <div className="relative">
+            <div className="absolute left-[12.5%] right-[12.5%] top-3 h-1 rounded-full bg-border" />
+            <div
+              className="absolute left-[12.5%] top-3 h-1 rounded-full bg-[#593B8B] transition-[width]"
+              style={{ width: `${currentStage * 25}%` }}
+            />
+            <ol className="relative grid grid-cols-4 gap-1">
+              {stages.map((stage, index) => {
+                const complete =
+                  order.status === "delivered" ||
+                  (waitingForPickup ? index <= 1 : index < currentStage);
+                const active = !waitingForPickup && index === currentStage;
+                return (
+                  <li
+                    key={stage}
+                    className="flex min-w-0 flex-col items-center gap-1 text-center"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`flex size-6 items-center justify-center rounded-full border text-[10px] font-bold ${
+                        complete
+                          ? "border-[#593B8B] bg-[#593B8B] text-white"
+                          : active
+                            ? "border-[#593B8B] bg-background text-[#593B8B]"
+                            : "border-border bg-background text-muted-foreground"
+                      }`}
+                    >
+                      {index + 1}
+                    </span>
+                    <span
+                      className={`min-h-7 text-[10px] leading-tight ${
+                        complete || active
+                          ? "font-semibold text-foreground"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      {stage}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+          {waitingForPickup && (
+            <p className="mt-1 text-center text-xs text-muted-foreground">
+              {language === "es"
+                ? "Pedido listo; esperando el retiro del Rider."
+                : "Order ready; waiting for rider pickup."}
+            </p>
+          )}
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <User className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="text-[10px] text-muted-foreground">
+                  {language === "es" ? "Repartidor asignado" : "Assigned rider"}
+                </p>
+                {assignedRiderName ? (
+                  <p className="truncate text-sm font-semibold">
+                    {assignedRiderName}
+                    {assignedVehicle && (
+                      <span className="font-normal text-muted-foreground">
+                        {" · "}
+                        {t(`rider.vehicles.${assignedVehicle}`)}
+                      </span>
+                    )}
+                  </p>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {language === "es" ? "Buscando repartidor" : "Finding a rider"}
+                  </p>
+                )}
+              </div>
+            </div>
+            {assignedRider?.kycVerified && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-[10px] font-semibold text-primary">
+                <BadgeCheck className="size-3.5" aria-hidden="true" />
+                {language === "es" ? "Verificado KYC" : "KYC verified"}
+              </span>
+            )}
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FBB44A]/60 bg-[#FFF9ED] px-3 py-2">
+            <span className="text-xs font-medium text-[#593B8B]">
+              {language === "es"
+                ? "Al recibir el pedido sumás"
+                : "You earn when the order is delivered"}
+            </span>
+            <strong className="whitespace-nowrap text-sm font-black tabular-nums text-[#593B8B]">
+              +{expectedOmniReward} $OMNI
+            </strong>
+          </div>
+        </section>
+      )}
 
       <ul className="mt-3 flex flex-col gap-1.5 border-t border-border pt-3 text-sm">
         {lines.map((line) => (

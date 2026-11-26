@@ -2,18 +2,23 @@
 
 import { useEffect, useState } from "react";
 import {
+  BadgeCheck,
   ArrowLeft,
   Bell,
+  Bike,
   Check,
   ChevronRight,
+  CircleDollarSign,
   Clock,
   Coffee,
+  Copy,
   Heart,
+  Headphones,
   Home,
   IceCream2,
   Info,
   MapPin,
-  Plus,
+  Package,
   ReceiptText,
   Search,
   ShoppingBasket,
@@ -33,14 +38,25 @@ import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
 import { StoreIcon } from "@/components/omnidrop/store-icon";
 import { StoreMenu } from "@/components/omnidrop/store-menu";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
-import { useMerchantOperations } from "@/contexts/merchant-operations-context";
+import {
+  useMerchantOperations,
+  type MerchantPromotion,
+} from "@/contexts/merchant-operations-context";
 import { useTranslation } from "@/lib/i18n";
 import {
   DEMO_DISTANCE_KM,
   STORES,
   decodeItems,
+  formatPi,
   getProduct,
   type Order,
   type Store,
@@ -63,12 +79,64 @@ type ProfilePage =
   | "notifications"
   | "legal";
 
+type CustomerHelpIssue =
+  | "delayed"
+  | "missing"
+  | "pi_payment"
+  | "support";
+
+const CUSTOMER_HELP_ISSUES: {
+  id: CustomerHelpIssue;
+  category: string;
+  issue: string;
+  protocol: string;
+  labelKey: string;
+  categoryKey: string;
+  protocolKey: string;
+}[] = [
+  {
+    id: "delayed",
+    category: "customer.help.categories.delayed",
+    issue: "customer.help.issues.delayed",
+    protocol: "customer.help.protocols.delayed",
+    labelKey: "customer.help.issues.delayed",
+    categoryKey: "customer.help.categories.delayed",
+    protocolKey: "customer.help.protocols.delayed",
+  },
+  {
+    id: "missing",
+    category: "customer.help.categories.incorrect",
+    issue: "customer.help.issues.missing",
+    protocol: "customer.help.protocols.missing",
+    labelKey: "customer.help.issues.missing",
+    categoryKey: "customer.help.categories.incorrect",
+    protocolKey: "customer.help.protocols.missing",
+  },
+  {
+    id: "pi_payment",
+    category: "customer.help.categories.payment",
+    issue: "customer.help.issues.piPayment",
+    protocol: "customer.help.protocols.piPayment",
+    labelKey: "customer.help.issues.piPayment",
+    categoryKey: "customer.help.categories.payment",
+    protocolKey: "customer.help.protocols.piPayment",
+  },
+  {
+    id: "support",
+    category: "customer.help.categories.support",
+    issue: "customer.help.issues.support",
+    protocol: "customer.help.protocols.support",
+    labelKey: "customer.help.issues.support",
+    categoryKey: "customer.help.categories.support",
+    protocolKey: "customer.help.protocols.support",
+  },
+];
+
 const ADDRESS_KEY = "omnidrop_delivery_address";
 const FAVORITES_KEY = "omnidrop_customer_favorites";
 const NOTIFICATIONS_KEY = "omnidrop_customer_notifications";
-const DEFAULT_ADDRESS = "56 Birch Avenue";
-const PROMOTED_PRODUCT_IDS = ["gl-1", "rb-3", "rx-2", "sg-1"];
-const PROMOTION_PERCENT = 15;
+const DEFAULT_ADDRESS = "Güemes, Mar del Plata, Argentina";
+const DEFAULT_COURIER_DISTANCE_KM = 3;
 const STORE_RATINGS: Record<string, string> = {
   greenleaf: "4.9",
   cornerrx: "4.7",
@@ -171,14 +239,29 @@ function matchesSuperCategory(store: Store, category: SuperCategory): boolean {
 }
 
 export function CustomerView() {
-  const { cart, cartCount, orders, balance, setQty, topUp, setRole } = useOmnidrop();
+  const {
+    cart,
+    cartCount,
+    orders,
+    balance,
+    omni,
+    getOmniBalance,
+    setQty,
+    topUp,
+    setRole,
+    cancelOrder,
+    createCourierOrder,
+    createSupportTicket,
+    redeemOmniTokens,
+  } = useOmnidrop();
   const { user } = usePiAuth();
-  const { t } = useTranslation();
-  const { config, isActorActive } = usePlatformConfig();
-  const { products, getStoreDetails } = useMerchantOperations();
+  const { language, t } = useTranslation();
+  const { config, ready: configReady, isActorActive } = usePlatformConfig();
+  const { products, promotions, getStoreDetails } = useMerchantOperations();
   const [tab, setTab] = useState<CustomerTab>("home");
   const [activeStore, setActiveStore] = useState<Store | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const [courierOpen, setCourierOpen] = useState(false);
   const [justPlaced, setJustPlaced] = useState(false);
   const [homeQuery, setHomeQuery] = useState("");
   const [superQuery, setSuperQuery] = useState("");
@@ -187,12 +270,36 @@ export function CustomerView() {
   const [orderFilter, setOrderFilter] = useState<OrderFilter>("active");
   const [profilePage, setProfilePage] = useState<ProfilePage | null>(null);
   const [deliveryAddress, setDeliveryAddress] = useState(DEFAULT_ADDRESS);
+  const [selectedPromotionId, setSelectedPromotionId] = useState<string | null>(null);
+  const [courierPickupAddress, setCourierPickupAddress] = useState("");
+  const [courierDropoffAddress, setCourierDropoffAddress] = useState("");
+  const [courierDescription, setCourierDescription] = useState("");
+  const [courierDistance, setCourierDistance] = useState(
+    String(DEFAULT_COURIER_DISTANCE_KM),
+  );
+  const [courierError, setCourierError] = useState<string | null>(null);
+  const [supportIssue, setSupportIssue] = useState<CustomerHelpIssue | null>(null);
+  const [supportOrderId, setSupportOrderId] = useState("");
+  const [supportMessage, setSupportMessage] = useState<string | null>(null);
+  const [orderActionMessage, setOrderActionMessage] = useState<string | null>(null);
+  const [omniMessage, setOmniMessage] = useState<string | null>(null);
+  const [referralMessage, setReferralMessage] = useState<string | null>(null);
+  const [socialMessage, setSocialMessage] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [preferencesReady, setPreferencesReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
 
   const myOrders = orders.filter((order) => order.mine);
+  const approvedPromotions = promotions.filter(
+    (promotion) =>
+      promotion.approval === "approved" &&
+      isActorActive(promotion.storeId) &&
+      getStoreDetails(promotion.storeId) !== undefined,
+  );
+  const selectedPromotion = approvedPromotions.find(
+    (promotion) => promotion.id === selectedPromotionId,
+  ) ?? null;
   const activeStores = STORES.flatMap((baseStore) => {
     const store = getStoreDetails(baseStore.id);
     return store && isActorActive(store.id) ? [store] : [];
@@ -203,11 +310,25 @@ export function CustomerView() {
   );
   const deliveryFee = calculateRiderFee(DEMO_DISTANCE_KM, config);
   const username = user?.username ?? "demo";
+  const customerOmniBalance = getOmniBalance("customer");
+  const freeDeliveryCoupons = omni.benefits.customer?.freeDeliveryCoupons ?? 0;
+  const parsedCourierDistance = Number(courierDistance);
+  const courierFee =
+    Number.isFinite(parsedCourierDistance) && parsedCourierDistance > 0
+      ? calculateRiderFee(parsedCourierDistance, config)
+      : 0;
 
   useEffect(() => {
     try {
       const savedAddress = window.localStorage.getItem(ADDRESS_KEY);
-      if (savedAddress?.trim()) setDeliveryAddress(savedAddress);
+      if (savedAddress?.trim()) {
+        const normalizedAddress =
+          savedAddress === "56 Birch Avenue" ||
+          savedAddress === "Your saved address"
+            ? DEFAULT_ADDRESS
+            : savedAddress;
+        setDeliveryAddress(normalizedAddress);
+      }
 
       const savedFavorites = window.localStorage.getItem(FAVORITES_KEY);
       if (savedFavorites) {
@@ -276,6 +397,146 @@ export function CustomerView() {
     }
   }
 
+  function cancelCustomerOrder(order: Order) {
+    const result = cancelOrder(
+      order.id,
+      language === "es" ? "Cancelado por el cliente" : "Cancelled by customer",
+      `@${username}`,
+      true,
+    );
+    setOrderActionMessage(
+      result.ok
+        ? language === "es"
+          ? `${order.id} cancelado. El saldo Test-Pi se reembolsó.`
+          : `${order.id} cancelled. Test-Pi was refunded.`
+        : language === "es"
+          ? t("customer.orders.cancelFailed")
+          : result.message ?? t("customer.orders.cancelFailed"),
+    );
+  }
+
+  function submitCustomerHelp() {
+    if (!supportIssue) return;
+    const selectedIssue = CUSTOMER_HELP_ISSUES.find(
+      (issue) => issue.id === supportIssue,
+    );
+    if (!selectedIssue) return;
+    const result = createSupportTicket({
+      source: "customer",
+      category: selectedIssue.category,
+      issue: selectedIssue.issue,
+      details: t(selectedIssue.protocol),
+      ...(supportOrderId ? { orderId: supportOrderId } : {}),
+    });
+    setSupportMessage(
+      result.ok
+        ? t("customer.help.ticketCreated").replace(
+            "{id}",
+            result.ticketId ?? "",
+          )
+        : language === "es"
+          ? t("customer.help.ticketFailed")
+          : result.message ?? t("customer.help.ticketFailed"),
+    );
+    if (result.ok) setSupportIssue(null);
+  }
+
+  function submitCourierOrder() {
+    if (!configReady) {
+      setCourierError(t("customer.courier.configLoading"));
+      return;
+    }
+    if (
+      !courierPickupAddress.trim() ||
+      !courierDropoffAddress.trim() ||
+      !courierDescription.trim() ||
+      !Number.isFinite(parsedCourierDistance) ||
+      parsedCourierDistance <= 0 ||
+      parsedCourierDistance > 100 ||
+      courierFee <= 0
+    ) {
+      setCourierError(t("customer.courier.invalid"));
+      return;
+    }
+    const result = createCourierOrder({
+      pickupAddress: courierPickupAddress.trim(),
+      dropoffAddress: courierDropoffAddress.trim(),
+      description: courierDescription.trim(),
+      distanceKm: parsedCourierDistance,
+      feePi: courierFee,
+    });
+    if (!result.ok) {
+      setCourierError(
+        language === "es"
+          ? t("customer.courier.failed")
+          : result.message ?? t("customer.courier.failed"),
+      );
+      return;
+    }
+    setCourierError(null);
+    setCourierOpen(false);
+    setJustPlaced(true);
+    setTab("orders");
+    setOrderFilter("active");
+    setActiveStore(null);
+    setProfilePage(null);
+  }
+
+  async function copyReferralLink() {
+    const referralUrl = `https://pinet.com/ref/${encodeURIComponent(username)}`;
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard access is unavailable.");
+      }
+      await navigator.clipboard.writeText(referralUrl);
+      setReferralMessage(t("customer.profile.referralCopied"));
+    } catch (error) {
+      console.error("Could not copy the PiNet referral link:", error);
+      setReferralMessage(t("customer.profile.referralCopyFailed"));
+    }
+  }
+
+  function redeemCustomerCoupon() {
+    const result = redeemOmniTokens({
+      roleKey: "customer",
+      amount: 15,
+      rewardType: "free_delivery",
+      label: language === "es" ? "Cupón de envío gratis" : "Free delivery coupon",
+    });
+    setOmniMessage(
+      result.ok
+        ? t("customer.profile.couponRedeemed")
+        : language === "es"
+          ? t("customer.profile.couponRedeemFailed")
+          : result.message ?? t("customer.profile.couponRedeemFailed"),
+    );
+  }
+
+  async function shareReview(order: Order) {
+    const shareText =
+      language === "es"
+        ? `Mi pedido ${order.id} llegó con OmniDrop. Compartí tu experiencia en Fireside Forum.`
+        : `My order ${order.id} arrived with OmniDrop. Share your experience on Fireside Forum.`;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: "OmniDrop",
+          text: shareText,
+          url: "https://firesideforum.com",
+        });
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareText);
+      } else {
+        throw new Error("Sharing is unavailable in this browser.");
+      }
+      setSocialMessage(t("customer.orders.reviewShared"));
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      console.error("Could not share the customer review:", error);
+      setSocialMessage(t("customer.orders.reviewShareFailed"));
+    }
+  }
+
   function openCategory(category: HomeCategory) {
     setHomeCategory(category);
     setHomeQuery("");
@@ -298,6 +559,9 @@ export function CustomerView() {
         {stores.map((store) => {
           const itemCount = products.filter((product) => product.storeId === store.id).length;
           const isFavorite = favorites.includes(store.id);
+          const featuredUntil =
+            omni.benefits[`merchant_${store.id}`]?.storeFeaturedUntil ?? 0;
+          const isFeatured = featuredUntil > Date.now();
           return (
             <li
               key={store.id}
@@ -312,7 +576,21 @@ export function CustomerView() {
                 >
                   <StoreIcon icon={store.icon} accent="pi" />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate font-semibold">{store.name}</span>
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <span className="truncate font-semibold">{store.name}</span>
+                      {isFeatured && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF4DE] px-2 py-0.5 text-[10px] font-bold text-[#704A00]">
+                          <Star className="size-3 fill-current" aria-hidden="true" />
+                          {language === "es" ? "Destacado" : "Featured"}
+                        </span>
+                      )}
+                      {store.kycVerified && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F3EFF8] px-2 py-0.5 text-[10px] font-semibold text-[#593B8B]">
+                          <BadgeCheck className="size-3" aria-hidden="true" />
+                          {language === "es" ? "Verificado KYC" : "KYC verified"}
+                        </span>
+                      )}
+                    </span>
                     <span className="truncate text-sm text-muted-foreground">
                       {store.tagline}
                     </span>
@@ -361,59 +639,58 @@ export function CustomerView() {
   }
 
   function renderPromotions() {
-    const promotions = PROMOTED_PRODUCT_IDS.flatMap((id) => {
-      const product = getProduct(id, products);
-      const store = product ? getStoreDetails(product.storeId) : undefined;
-      return product && store ? [{ product, store }] : [];
-    });
+    if (approvedPromotions.length === 0) {
+      return (
+        <Empty className="rounded-2xl border border-dashed border-border">
+          <EmptyHeader>
+            <EmptyTitle>{t("customer.promotions.noApproved")}</EmptyTitle>
+            <EmptyDescription>{t("customer.promotions.noApprovedDescription")}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      );
+    }
 
     return (
       <ul className="flex flex-col gap-3">
-        {promotions.map(({ product, store }) => {
-          const referencePrice = product.price / (1 - PROMOTION_PERCENT / 100);
-          const productName = product.id.startsWith("custom-")
-            ? product.name
-            : t(`customer.catalog.products.${product.id}.name`);
+        {approvedPromotions.map((promotion: MerchantPromotion) => {
+          const store = getStoreDetails(promotion.storeId);
+          if (!store) return null;
+          const isSelected = selectedPromotionId === promotion.id;
           return (
             <li
-              key={product.id}
+              key={promotion.id}
               className="overflow-hidden rounded-2xl border border-[#FBB44A]/60 bg-card shadow-sm"
             >
-              <div className="flex items-start justify-between gap-3 p-4">
-                <div className="flex min-w-0 gap-3">
-                  <StoreIcon icon={store.icon} accent="pi" className="size-12 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="truncate text-xs text-muted-foreground">{store.name}</p>
-                    <h3 className="font-semibold">{productName}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      {product.id.startsWith("custom-")
-                        ? product.unit
-                        : t(`customer.catalog.products.${product.id}.unit`)}
-                    </p>
-                    <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
-                      <span className="rounded-md bg-[#FBB44A] px-2 py-0.5 text-xs font-extrabold text-[#30200A]">
-                        {PROMOTION_PERCENT}% OFF
-                      </span>
-                      <Price amount={referencePrice} className="text-xs text-muted-foreground line-through" />
-                      <Price amount={product.price} className="text-sm text-[#593B8B]" />
-                    </div>
-                    <p className="mt-1 text-[10px] text-muted-foreground">
-                      {t("customer.promotions.referencePrice")}
-                    </p>
-                  </div>
+              <div className="flex items-start gap-3 p-4">
+                <StoreIcon icon={store.icon} accent="pi" className="size-12 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs text-muted-foreground">{store.name}</p>
+                  <h3 className="font-semibold">{promotion.title}</h3>
+                  <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#FFF4DE] px-2.5 py-1 text-xs font-bold text-[#704A00]">
+                    <TicketPercent className="size-3.5" aria-hidden="true" />
+                    {promotion.kind === "discount"
+                      ? `${promotion.discountPercent}% OFF`
+                      : t("customer.promotions.freeDelivery")}
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={!isActorActive(store.id)}
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      setSelectedPromotionId(promotion.id);
+                      setTab("home");
+                      setHomeCategory(null);
+                      setHomeQuery("");
+                      setActiveStore(store);
+                    }}
+                    className="mt-3 w-full bg-[#593B8B] text-white hover:bg-[#4b3075]"
+                  >
+                    {isSelected
+                      ? t("customer.promotions.continueShopping")
+                      : t("customer.promotions.useOffer")}
+                  </Button>
                 </div>
-                <Button
-                  type="button"
-                  size="icon"
-                  disabled={!isActorActive(store.id)}
-                  onClick={() =>
-                    setQty(product.id, (cart[product.id] ?? 0) + 1)
-                  }
-                  aria-label={t("customer.browse.addItem").replace("{name}", productName)}
-                  className="size-10 shrink-0 rounded-full bg-[#593B8B] text-white hover:bg-[#4b3075]"
-                >
-                  <Plus className="size-5" aria-hidden="true" />
-                </Button>
               </div>
             </li>
           );
@@ -451,13 +728,86 @@ export function CustomerView() {
         );
       case "help":
         return (
-          <div className="rounded-2xl border border-border bg-card p-4">
-            <h3 className="font-semibold">{t("customer.profile.helpTitle")}</h3>
-            <p className="mt-2 text-sm text-muted-foreground">{t("customer.profile.helpDescription")}</p>
+          <div className="flex flex-col gap-3">
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <h3 className="flex items-center gap-2 font-semibold">
+                <Headphones className="size-5 text-[#593B8B]" aria-hidden="true" />
+                {t("customer.profile.helpTitle")}
+              </h3>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {t("customer.help.description")}
+              </p>
+            </div>
+            {CUSTOMER_HELP_ISSUES.map((issue) => (
+              <button
+                key={issue.id}
+                type="button"
+                aria-pressed={supportIssue === issue.id}
+                onClick={() => {
+                  setSupportIssue(issue.id);
+                  setSupportMessage(null);
+                }}
+                className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-left text-sm font-semibold ${
+                  supportIssue === issue.id
+                    ? "border-[#593B8B] bg-[#F3EFF8] text-[#593B8B]"
+                    : "border-border bg-card"
+                }`}
+              >
+                <span>
+                  <span className="block text-[10px] font-medium uppercase text-muted-foreground">
+                    {t(issue.categoryKey)}
+                  </span>
+                  {t(issue.labelKey)}
+                </span>
+                <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+              </button>
+            ))}
+            {supportIssue && (() => {
+              const issue = CUSTOMER_HELP_ISSUES.find(
+                (item) => item.id === supportIssue,
+              );
+              if (!issue) return null;
+              return (
+                <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+                  <p className="text-sm text-muted-foreground">
+                    {t(issue.protocolKey)}
+                  </p>
+                  {myOrders.length > 0 && (
+                    <label className="text-sm font-medium">
+                      {t("customer.help.associatedOrder")}
+                      <select
+                        value={supportOrderId}
+                        onChange={(event) => setSupportOrderId(event.target.value)}
+                        className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2"
+                      >
+                        <option value="">{t("customer.help.noOrder")}</option>
+                        {myOrders.map((order) => (
+                          <option key={order.id} value={order.id}>
+                            {order.id} · {t(`status.${order.status}`)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <Button
+                    type="button"
+                    onClick={submitCustomerHelp}
+                    className="bg-[#593B8B] text-white hover:bg-[#4b3075]"
+                  >
+                    {t("customer.help.createTicket")}
+                  </Button>
+                </div>
+              );
+            })()}
+            {supportMessage && (
+              <p role="status" className="rounded-xl bg-[#F3EFF8] p-3 text-sm text-[#593B8B]">
+                {supportMessage}
+              </p>
+            )}
             <button
               type="button"
               onClick={() => openProfilePage("notifications")}
-              className="mt-4 inline-flex items-center gap-2 font-semibold text-[#593B8B]"
+              className="mt-2 inline-flex items-center gap-2 font-semibold text-[#593B8B]"
             >
               <Bell className="size-4" aria-hidden="true" />
               {t("customer.profile.viewNotifications")}
@@ -483,24 +833,84 @@ export function CustomerView() {
         );
       case "wallet":
         return (
-          <div className="rounded-2xl border border-border bg-card p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex size-12 items-center justify-center rounded-full bg-[#F3EFF8] text-[#593B8B]">
-                <Wallet className="size-6" aria-hidden="true" />
+          <div className="flex flex-col gap-3">
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="flex items-center gap-3">
+                <div className="flex size-12 items-center justify-center rounded-full bg-[#F3EFF8] text-[#593B8B]">
+                  <Wallet className="size-6" aria-hidden="true" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">{t("customer.profile.testBalance")}</p>
+                  <Price amount={balance} className="text-lg text-[#593B8B]" />
+                </div>
               </div>
-              <div>
-                <p className="text-sm text-muted-foreground">{t("customer.profile.testBalance")}</p>
-                <Price amount={balance} className="text-lg text-[#593B8B]" />
-              </div>
+              <p className="mt-3 text-xs text-muted-foreground">{t("customer.profile.walletDemoNote")}</p>
+              <Button
+                type="button"
+                onClick={topUp}
+                className="mt-4 w-full bg-[#593B8B] text-white hover:bg-[#4b3075]"
+              >
+                {t("customer.profile.addTestPi")}
+              </Button>
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">{t("customer.profile.walletDemoNote")}</p>
-            <Button
-              type="button"
-              onClick={topUp}
-              className="mt-4 w-full bg-[#593B8B] text-white hover:bg-[#4b3075]"
-            >
-              {t("customer.profile.addTestPi")}
-            </Button>
+            <section className="rounded-2xl border border-border bg-card p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    $OMNI
+                  </p>
+                  <p className="whitespace-nowrap text-xl font-bold tabular-nums text-[#593B8B] sm:text-2xl">
+                    {customerOmniBalance} $OMNI
+                  </p>
+                </div>
+                <CircleDollarSign className="size-8 text-[#FBB44A]" aria-hidden="true" />
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {t("customer.profile.freeDeliveryCoupons").replace(
+                  "{count}",
+                  String(freeDeliveryCoupons),
+                )}
+              </p>
+              <Button
+                type="button"
+                disabled={customerOmniBalance < 15}
+                onClick={redeemCustomerCoupon}
+                className="mt-3 w-full bg-[#593B8B] text-white hover:bg-[#4b3075]"
+              >
+                {t("customer.profile.redeemFreeDelivery")}
+              </Button>
+              {omniMessage && (
+                <p role="status" className="mt-2 text-sm text-[#593B8B]">
+                  {omniMessage}
+                </p>
+              )}
+            </section>
+            <section className="rounded-2xl bg-[#F3EFF8] p-4">
+              <h3 className="font-semibold">{t("customer.profile.dexTitle")}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t("customer.profile.dexDescription")}
+              </p>
+            </section>
+            <section className="rounded-2xl border border-border bg-card p-4">
+              <h3 className="font-semibold">{t("customer.profile.referralTitle")}</h3>
+              <p className="mt-1 break-all text-xs text-muted-foreground">
+                https://pinet.com/ref/{encodeURIComponent(username)}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={copyReferralLink}
+                className="mt-3 w-full"
+              >
+                <Copy className="size-4" aria-hidden="true" />
+                {t("customer.profile.copyReferral")}
+              </Button>
+              {referralMessage && (
+                <p role="status" className="mt-2 text-sm text-[#593B8B]">
+                  {referralMessage}
+                </p>
+              )}
+            </section>
           </div>
         );
       case "notifications":
@@ -552,7 +962,7 @@ export function CustomerView() {
         return order.status === "new" || order.status === "preparing" || order.status === "ready";
       }
       if (orderFilter === "delivered") return order.status === "delivered";
-      return false;
+      return order.status === "cancelled";
     });
     const filterOptions: OrderFilter[] = ["active", "delivered", "cancelled"];
 
@@ -581,6 +991,16 @@ export function CustomerView() {
             </button>
           ))}
         </div>
+        {orderActionMessage && (
+          <p role="status" className="rounded-xl bg-[#F3EFF8] px-4 py-3 text-sm text-[#593B8B]">
+            {orderActionMessage}
+          </p>
+        )}
+        {socialMessage && (
+          <p role="status" className="rounded-xl bg-[#F3EFF8] px-4 py-3 text-sm text-[#593B8B]">
+            {socialMessage}
+          </p>
+        )}
         {filteredOrders.length === 0 ? (
           <Empty className="rounded-2xl border border-dashed border-border">
             <EmptyHeader>
@@ -611,18 +1031,42 @@ export function CustomerView() {
               order={order}
               showCustomer={false}
               accent="pi"
+              showCustomerTracking={orderFilter === "active"}
               footer={
                 <div className="flex flex-col gap-3">
                   <OrderSettlement order={order} role="customer" />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => addOrderAgain(order)}
-                    className="w-full border-[#593B8B] text-[#593B8B] hover:bg-[#F3EFF8]"
-                  >
-                    <ShoppingBasket className="size-4" aria-hidden="true" />
-                    {t("customer.orders.repeat")}
-                  </Button>
+                  {order.status === "new" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => cancelCustomerOrder(order)}
+                      className="w-full border-destructive text-destructive hover:bg-destructive/10"
+                    >
+                      {t("customer.orders.cancel")}
+                    </Button>
+                  )}
+                  {order.status !== "cancelled" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => addOrderAgain(order)}
+                      className="w-full border-[#593B8B] text-[#593B8B] hover:bg-[#F3EFF8]"
+                    >
+                      <ShoppingBasket className="size-4" aria-hidden="true" />
+                      {t("customer.orders.repeat")}
+                    </Button>
+                  )}
+                  {order.status === "delivered" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => shareReview(order)}
+                      className="w-full border-[#593B8B] text-[#593B8B] hover:bg-[#F3EFF8]"
+                    >
+                      <Star className="size-4" aria-hidden="true" />
+                      {t("customer.orders.shareReview")}
+                    </Button>
+                  )}
                 </div>
               }
             />
@@ -767,6 +1211,14 @@ export function CustomerView() {
             <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
+                onClick={() => openProfilePage("help")}
+                aria-label={t("customer.profile.helpTitle")}
+                className="relative flex size-10 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
+              >
+                <Headphones className="size-5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
                 onClick={() => openProfilePage("notifications")}
                 aria-label={t("customer.home.notifications")}
                 className="relative flex size-10 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
@@ -833,6 +1285,29 @@ export function CustomerView() {
           </section>
         ) : (
           <>
+            <button
+              type="button"
+              onClick={() => {
+                setCourierError(null);
+                setCourierOpen(true);
+              }}
+              className="flex items-center justify-between gap-3 rounded-2xl border border-[#593B8B]/20 bg-[#F3EFF8] p-4 text-left shadow-sm"
+            >
+              <span className="flex items-center gap-3">
+                <span className="flex size-11 items-center justify-center rounded-full bg-[#593B8B] text-white">
+                  <Bike className="size-6" aria-hidden="true" />
+                </span>
+                <span>
+                  <span className="block font-bold text-[#593B8B]">
+                    {t("customer.courier.title")}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {t("customer.courier.subtitle")}
+                  </span>
+                </span>
+              </span>
+              <ChevronRight className="size-5 shrink-0 text-[#593B8B]" aria-hidden="true" />
+            </button>
             <section aria-labelledby="customer-categories-title" className="flex flex-col gap-3">
               <div className="flex items-end justify-between">
                 <div>
@@ -973,13 +1448,116 @@ export function CustomerView() {
       <CartSheet
         open={cartOpen}
         onOpenChange={setCartOpen}
+        deliveryAddress={deliveryAddress}
+        onDeliveryAddressChange={setDeliveryAddress}
+        selectedPromotion={selectedPromotion}
+        onRemovePromotion={() => setSelectedPromotionId(null)}
         onPlaced={() => {
           setJustPlaced(true);
           setTab("orders");
           setOrderFilter("active");
           setActiveStore(null);
+          setSelectedPromotionId(null);
         }}
       />
+
+      <Sheet
+        open={courierOpen}
+        onOpenChange={(open) => {
+          setCourierOpen(open);
+          if (!open) setCourierError(null);
+        }}
+      >
+        <SheetContent
+          side="bottom"
+          className="mx-auto max-h-[88dvh] max-w-md overflow-y-auto rounded-t-3xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+        >
+          <SheetHeader className="p-0 pr-8 text-left">
+            <SheetTitle className="flex items-center gap-2 text-[#593B8B]">
+              <Package className="size-5" aria-hidden="true" />
+              {t("customer.courier.title")}
+            </SheetTitle>
+            <SheetDescription>{t("customer.courier.description")}</SheetDescription>
+          </SheetHeader>
+          <div className="mt-4 flex flex-col gap-3">
+            <label className="text-sm font-medium">
+              {t("customer.courier.pickup")}
+              <input
+                value={courierPickupAddress}
+                onChange={(event) => setCourierPickupAddress(event.target.value)}
+                maxLength={160}
+                placeholder={t("customer.courier.pickupPlaceholder")}
+                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3"
+              />
+            </label>
+            <label className="text-sm font-medium">
+              {t("customer.courier.dropoff")}
+              <input
+                value={courierDropoffAddress}
+                onChange={(event) => setCourierDropoffAddress(event.target.value)}
+                maxLength={160}
+                placeholder={t("customer.courier.dropoffPlaceholder")}
+                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3"
+              />
+            </label>
+            <label className="text-sm font-medium">
+              {t("customer.courier.descriptionField")}
+              <input
+                value={courierDescription}
+                onChange={(event) => setCourierDescription(event.target.value)}
+                maxLength={120}
+                placeholder={t("customer.courier.descriptionPlaceholder")}
+                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3"
+              />
+            </label>
+            <label className="text-sm font-medium">
+              {t("customer.courier.distance")}
+              <input
+                type="number"
+                min="0.1"
+                max="100"
+                step="0.1"
+                value={courierDistance}
+                onChange={(event) => setCourierDistance(event.target.value)}
+                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3"
+              />
+              <span className="mt-1 block text-xs text-muted-foreground">
+                {t("customer.courier.distanceNote")}
+              </span>
+            </label>
+            <div className="rounded-xl bg-[#F3EFF8] p-3">
+              <div className="flex items-center justify-between text-sm">
+                <span className="font-semibold">{t("customer.courier.estimatedFee")}</span>
+                {freeDeliveryCoupons > 0 ? (
+                  <span className="font-bold text-[#593B8B]">
+                    {t("customer.courier.freeCoupon")}
+                  </span>
+                ) : (
+                  <Price amount={courierFee} className="font-bold text-[#593B8B]" />
+                )}
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t("customer.courier.feeRule")
+                  .replace("{base}", formatPi(config.riderBaseFeePi))
+                  .replace("{km}", formatPi(config.riderBonusPerKmPi))}
+              </p>
+            </div>
+            {courierError && (
+              <p role="alert" className="rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground">
+                {courierError}
+              </p>
+            )}
+            <Button
+              type="button"
+              disabled={!configReady || courierFee <= 0}
+              onClick={submitCourierOrder}
+              className="bg-[#593B8B] text-white hover:bg-[#4b3075]"
+            >
+              {t("customer.courier.request")}
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <nav
         aria-label={t("customer.navLabel")}

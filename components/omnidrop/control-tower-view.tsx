@@ -24,6 +24,7 @@ import { OrderCard } from "@/components/omnidrop/order-card";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { DEMO_RIDERS, formatPi, STORES } from "@/lib/omnidrop/data";
 import { useOmnidrop } from "@/lib/omnidrop/store";
+import type { SupportTicket } from "@/lib/omnidrop/store";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useRiderOperations } from "@/contexts/rider-operations-context";
@@ -140,6 +141,227 @@ function PromotionReview({
   );
 }
 
+function SupportTicketAudit({
+  tickets,
+  resolveSupportTicket,
+  getStoreDetails,
+  language,
+  t,
+  ready,
+}: {
+  tickets: SupportTicket[];
+  resolveSupportTicket: ReturnType<typeof useOmnidrop>["resolveSupportTicket"];
+  getStoreDetails: ReturnType<typeof useMerchantOperations>["getStoreDetails"];
+  language: "es" | "en";
+  t: (key: string) => string;
+  ready: boolean;
+}) {
+  const [error, setError] = useState<string | null>(null);
+
+  function resolve(ticketId: string) {
+    const result = resolveSupportTicket(ticketId);
+    setError(
+      result.ok
+        ? null
+        : language === "es"
+          ? t("admin.ticketResolveError")
+          : result.message ?? t("admin.ticketResolveError"),
+    );
+  }
+
+  const sortedTickets = [...tickets].sort(
+    (a, b) => b.createdAt - a.createdAt,
+  );
+
+  return (
+    <section aria-labelledby="admin-support-ticket-audit" className="flex flex-col gap-3">
+      <div>
+        <h3 id="admin-support-ticket-audit" className="text-base font-bold">
+          {t("admin.supportTicketsTitle")}
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          {t("admin.supportTicketsDescription")}
+        </p>
+      </div>
+      {error && (
+        <p role="alert" className="rounded-lg bg-destructive/10 p-2 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {sortedTickets.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+          {t("admin.noSupportTickets")}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {sortedTickets.map((ticket) => (
+            <li
+              key={ticket.id}
+              className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                    {t(`admin.ticketSources.${ticket.source}`)}
+                    {" · "}
+                    {t(ticket.category)}
+                  </p>
+                  <p className="font-semibold">{t(ticket.issue)}</p>
+                </div>
+                <span
+                  className={`rounded-full px-2 py-1 text-[10px] font-bold ${
+                    ticket.resolvedAt === undefined
+                      ? "bg-warning/20 text-warning-foreground"
+                      : "bg-primary/10 text-primary"
+                  }`}
+                >
+                  {t(
+                    ticket.resolvedAt === undefined
+                      ? "admin.ticketOpen"
+                      : "admin.ticketResolved",
+                  )}
+                </span>
+              </div>
+              <p className="text-sm text-muted-foreground">{ticket.details}</p>
+              {(ticket.storeId || ticket.orderId) && (
+                <p className="text-xs text-muted-foreground">
+                  {ticket.storeId &&
+                    getStoreDetails(ticket.storeId)?.name}
+                  {ticket.storeId && ticket.orderId ? " · " : ""}
+                  {ticket.orderId &&
+                    t("admin.incidentOrder").replace("{id}", ticket.orderId)}
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {new Date(ticket.createdAt).toLocaleString(
+                  language === "es" ? "es-AR" : "en-US",
+                )}
+              </p>
+              {ticket.resolvedAt === undefined ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!ready}
+                  onClick={() => resolve(ticket.id)}
+                >
+                  <Check className="size-4" aria-hidden="true" />
+                  {t("admin.resolveTicket")}
+                </Button>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  {t("admin.ticketResolvedAt").replace(
+                    "{date}",
+                    new Date(ticket.resolvedAt).toLocaleString(
+                      language === "es" ? "es-AR" : "en-US",
+                    ),
+                  )}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function OrderEventAudit({
+  orders,
+  getStoreDetails,
+  language,
+  t,
+}: {
+  orders: ReturnType<typeof useOmnidrop>["orders"];
+  getStoreDetails: ReturnType<typeof useMerchantOperations>["getStoreDetails"];
+  language: "es" | "en";
+  t: (key: string) => string;
+}) {
+  const sortedOrders = [...orders].sort((a, b) => b.createdAt - a.createdAt);
+  return (
+    <section aria-labelledby="admin-order-event-audit" className="flex flex-col gap-3">
+      <div>
+        <h3 id="admin-order-event-audit" className="text-base font-bold">
+          {t("admin.orderEventsTitle")}
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          {t("admin.orderEventsDescription")}
+        </p>
+      </div>
+      {sortedOrders.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+          {t("admin.noOrders")}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {sortedOrders.map((order) => {
+            const events = [...(order.events ?? [])].sort(
+              (a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp),
+            );
+            return (
+              <li key={order.id}>
+                <details className="rounded-xl border border-border bg-card">
+                  <summary className="cursor-pointer list-none p-3">
+                    <span className="flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        <span className="block font-semibold">{order.id}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {getStoreDetails(order.storeId)?.name ?? order.storeId}
+                          {" · "}
+                          {order.customer}
+                        </span>
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-1 text-[10px] font-bold ${
+                          order.status === "cancelled"
+                            ? "bg-destructive/10 text-destructive"
+                            : "bg-secondary text-secondary-foreground"
+                        }`}
+                      >
+                        {t(`status.${order.status}`)}
+                      </span>
+                    </span>
+                  </summary>
+                  {events.length === 0 ? (
+                    <p className="border-t border-border p-3 text-xs text-muted-foreground">
+                      {t("admin.noOrderEvents")}
+                    </p>
+                  ) : (
+                    <ol className="flex flex-col gap-2 border-t border-border p-3">
+                      {events.map((event, index) => (
+                        <li
+                          key={`${event.timestamp}-${event.status}-${index}`}
+                          className="border-l-2 border-[#593B8B]/30 pl-3"
+                        >
+                          <p className="text-sm font-semibold">
+                            {t(`admin.orderEvents.${event.status}`)}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {event.actor}
+                            {" · "}
+                            {new Date(event.timestamp).toLocaleString(
+                              language === "es" ? "es-AR" : "en-US",
+                            )}
+                          </p>
+                          {event.note && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {event.note}
+                            </p>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </details>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function AdminViewSwitcher({
   mode,
   supportUsername,
@@ -189,6 +411,9 @@ function SupportPreview({
   t,
   supportUsername,
   orders,
+  supportTickets,
+  resolveSupportTicket,
+  supportTicketsReady,
   setPromotionApproval,
   promotionsReady,
 }: {
@@ -199,6 +424,9 @@ function SupportPreview({
   t: (key: string) => string;
   supportUsername: string | null;
   orders: ReturnType<typeof useOmnidrop>["orders"];
+  supportTickets: SupportTicket[];
+  resolveSupportTicket: ReturnType<typeof useOmnidrop>["resolveSupportTicket"];
+  supportTicketsReady: boolean;
   setPromotionApproval: ReturnType<typeof useMerchantOperations>["setPromotionApproval"];
   promotionsReady: boolean;
 }) {
@@ -259,6 +487,22 @@ function SupportPreview({
         )}
       </section>
 
+      <SupportTicketAudit
+        tickets={supportTickets}
+        resolveSupportTicket={resolveSupportTicket}
+        getStoreDetails={getStoreDetails}
+        language={language}
+        t={t}
+        ready={supportTicketsReady}
+      />
+
+      <OrderEventAudit
+        orders={orders}
+        getStoreDetails={getStoreDetails}
+        language={language}
+        t={t}
+      />
+
       <PromotionReview
         promotions={promotions}
         getStoreDetails={getStoreDetails}
@@ -313,11 +557,13 @@ function MetricCard({
   return (
     <article className="rounded-2xl border border-border bg-card p-4 shadow-sm">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <Icon className="size-4 text-primary" aria-hidden="true" />
+        <p className="min-w-0 text-xs font-medium text-muted-foreground">{label}</p>
+        <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
       </div>
-      <p className="mt-2 text-xl font-bold tabular-nums">π {formatPi(value)}</p>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mt-2 whitespace-nowrap text-base font-bold tabular-nums sm:text-xl">
+        π {formatPi(value)}
+      </p>
+      <p className="mt-1 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
         Ref. {formatPi(referenceValue)}
       </p>
     </article>
@@ -325,7 +571,12 @@ function MetricCard({
 }
 
 export function ControlTowerView() {
-  const { orders } = useOmnidrop();
+  const {
+    orders,
+    supportTickets,
+    resolveSupportTicket,
+    ready: omnidropReady,
+  } = useOmnidrop();
   const {
     products,
     promotions,
@@ -865,6 +1116,9 @@ export function ControlTowerView() {
             t={t}
             supportUsername={previewAccess?.username ?? adminSupportUsername}
             orders={orders}
+            supportTickets={supportTickets}
+            resolveSupportTicket={resolveSupportTicket}
+            supportTicketsReady={omnidropReady}
             setPromotionApproval={setPromotionApproval}
             promotionsReady={merchantOperationsReady}
           />
@@ -957,6 +1211,22 @@ export function ControlTowerView() {
           </ul>
         )}
       </section>
+
+          <SupportTicketAudit
+            tickets={supportTickets}
+            resolveSupportTicket={resolveSupportTicket}
+            getStoreDetails={getStoreDetails}
+            language={language}
+            t={t}
+            ready={omnidropReady}
+          />
+
+          <OrderEventAudit
+            orders={orders}
+            getStoreDetails={getStoreDetails}
+            language={language}
+            t={t}
+          />
           <PromotionReview
             promotions={promotions}
             getStoreDetails={getStoreDetails}
