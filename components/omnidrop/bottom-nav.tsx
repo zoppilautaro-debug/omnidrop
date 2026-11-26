@@ -53,10 +53,10 @@ export function BottomNav() {
                   }}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "min-h-8 w-full rounded-lg px-1 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                    "min-h-8 w-full rounded-xl px-1 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#593B8B]",
                     active
                       ? "bg-[#593B8B] text-white shadow-sm"
-                      : "text-muted-foreground hover:bg-secondary",
+                      : "text-muted-foreground hover:bg-[#F3EFF8] hover:text-[#593B8B]",
                   )}
                 >
                   {labelKey ? t(labelKey) : label}

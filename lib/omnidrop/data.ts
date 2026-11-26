@@ -322,36 +322,36 @@ function seedOrder(
 
 export function buildSeedOrders(): Order[] {
   return [
-    seedOrder(1, "greenleaf", "Amara O.", "14 Linden Street, Apt 3", [
+    seedOrder(1, "greenleaf", "Amara O.", "Av. Colón 2450, Mar del Plata", [
       { productId: "gl-1", qty: 2 },
       { productId: "gl-2", qty: 1 },
       { productId: "gl-3", qty: 1 },
     ], "new", false, 3),
-    seedOrder(2, "risebake", "Jonas K.", "82 Harbor Road", [
+    seedOrder(2, "risebake", "Jonas K.", "Av. Independencia 1820, Mar del Plata", [
       { productId: "rb-1", qty: 2 },
       { productId: "rb-2", qty: 2 },
     ], "new", false, 6),
-    seedOrder(3, "cornerrx", "Priya S.", "7 Orchard Lane", [
+    seedOrder(3, "cornerrx", "Priya S.", "San Martín 2640, Mar del Plata", [
       { productId: "rx-2", qty: 1 },
       { productId: "rx-4", qty: 2 },
     ], "new", false, 9),
-    seedOrder(4, "pawsome", "Diego M.", "221 Maple Court", [
+    seedOrder(4, "pawsome", "Diego M.", "Av. Constitución 4810, Mar del Plata", [
       { productId: "pp-1", qty: 1 },
       { productId: "pp-3", qty: 1 },
     ], "ready", false, 14),
-    seedOrder(5, "sparkgear", "Lena H.", "9 Quay Street, Unit 12", [
+    seedOrder(5, "sparkgear", "Lena H.", "Av. Edison 940, Puerto, Mar del Plata", [
       { productId: "sg-2", qty: 1 },
       { productId: "sg-1", qty: 2 },
     ], "ready", false, 18),
-    seedOrder(6, "greenleaf", "Tomas R.", "56 Birch Avenue", [
+    seedOrder(6, "greenleaf", "Tomas R.", "Güemes 2950, Mar del Plata", [
       { productId: "gl-4", qty: 1 },
       { productId: "gl-5", qty: 2 },
-    ], "ready", true, 22),
-    seedOrder(7, "risebake", "Sofia L.", "3 Willow Close", [
+    ], "ready", false, 22),
+    seedOrder(7, "risebake", "Sofia L.", "Alem 3720, Playa Grande, Mar del Plata", [
       { productId: "rb-3", qty: 3 },
       { productId: "rb-5", qty: 1 },
     ], "delivered", true, 55),
-    seedOrder(8, "cornerrx", "Kwame A.", "118 Station Road", [
+    seedOrder(8, "cornerrx", "Kwame A.", "Av. Luro 3150, Mar del Plata", [
       { productId: "rx-1", qty: 1 },
       { productId: "rx-3", qty: 1 },
     ], "delivered", true, 80),

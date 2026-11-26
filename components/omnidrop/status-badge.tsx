@@ -5,23 +5,23 @@ import { useTranslation } from "@/lib/i18n";
 
 const STATUS_STYLES: Record<OrderStatus, { className: string; Icon: typeof Check }> = {
   new: {
-    className: "bg-warning text-warning-foreground",
+    className: "border border-[#FBB44A]/60 bg-[#FBB44A]/25 text-[#30200A]",
     Icon: CircleDot,
   },
   preparing: {
-    className: "bg-secondary text-muted-foreground",
+    className: "bg-[#F3EFF8] text-[#593B8B]",
     Icon: Clock3,
   },
   ready: {
-    className: "bg-primary text-primary-foreground",
+    className: "bg-[#593B8B] text-white",
     Icon: PackageCheck,
   },
   delivered: {
-    className: "bg-secondary text-muted-foreground",
+    className: "bg-[#F3EFF8] text-[#593B8B]",
     Icon: Check,
   },
   cancelled: {
-    className: "bg-destructive text-destructive-foreground",
+    className: "bg-[#FEE2E2] text-[#991B1B]",
     Icon: CircleX,
   },
 };

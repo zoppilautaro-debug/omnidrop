@@ -1291,22 +1291,22 @@ export function CustomerView() {
                 setCourierError(null);
                 setCourierOpen(true);
               }}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-[#593B8B]/20 bg-[#F3EFF8] p-4 text-left shadow-sm"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3 text-left shadow-sm transition-colors hover:border-[#593B8B]/40"
             >
-              <span className="flex items-center gap-3">
-                <span className="flex size-11 items-center justify-center rounded-full bg-[#593B8B] text-white">
-                  <Bike className="size-6" aria-hidden="true" />
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#F3EFF8] text-[#593B8B]">
+                  <Bike className="size-5" aria-hidden="true" />
                 </span>
-                <span>
-                  <span className="block font-bold text-[#593B8B]">
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold text-[#593B8B]">
                     {t("customer.courier.title")}
                   </span>
-                  <span className="block text-xs text-muted-foreground">
+                  <span className="block truncate text-xs text-muted-foreground">
                     {t("customer.courier.subtitle")}
                   </span>
                 </span>
               </span>
-              <ChevronRight className="size-5 shrink-0 text-[#593B8B]" aria-hidden="true" />
+              <ChevronRight className="size-4 shrink-0 text-[#593B8B]" aria-hidden="true" />
             </button>
             <section aria-labelledby="customer-categories-title" className="flex flex-col gap-3">
               <div className="flex items-end justify-between">

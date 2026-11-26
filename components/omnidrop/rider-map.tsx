@@ -64,9 +64,11 @@ function FocusRoute({ points }: { points: LatLngTuple[] }) {
 export function RiderMap({
   order,
   onLocationChange,
+  showOverlay = true,
 }: {
   order: Order | null;
   onLocationChange?: (coordinates: Coordinates, isLive: boolean) => void;
+  showOverlay?: boolean;
 }) {
   const { language, t } = useTranslation();
   const [gpsEnabled, setGpsEnabled] = useState(false);
@@ -207,7 +209,7 @@ export function RiderMap({
           radius={7}
           pathOptions={{
             color: "#ffffff",
-            fillColor: gpsStatus === "active" ? "#16a34a" : "#593B8B",
+            fillColor: gpsStatus === "active" ? "#FBB44A" : "#593B8B",
             fillOpacity: 1,
             weight: 3,
           }}
@@ -219,10 +221,11 @@ export function RiderMap({
         />
       </MapContainer>
 
-      <div className="pointer-events-none absolute left-14 right-3 top-[4.75rem] z-[1100] mx-auto max-w-md rounded-xl border border-border/70 bg-card/95 p-3 shadow-lg backdrop-blur">
+      {showOverlay && (
+      <div className="pointer-events-none absolute left-14 right-3 top-[4.75rem] z-[1100] mx-auto max-w-md rounded-2xl border border-border/70 bg-card/95 p-3 shadow-lg backdrop-blur">
         <div className="flex flex-col gap-2">
           <div className="min-w-0">
-            <p className="text-xs font-semibold">
+            <p className="text-xs font-semibold text-[#593B8B]">
               {order
                 ? t(
                     order.pickedUp
@@ -247,8 +250,12 @@ export function RiderMap({
             <Button
               type="button"
               size="sm"
-              variant="outline"
-              className="pointer-events-auto h-8 px-2 text-[11px]"
+              variant={gpsEnabled ? "default" : "outline"}
+              className={`pointer-events-auto h-8 px-2.5 text-[11px] ${
+                gpsEnabled
+                  ? "bg-[#593B8B] text-white hover:bg-[#4b3075]"
+                  : "border-[#593B8B]/30 text-[#593B8B]"
+              }`}
               onClick={() => setGpsEnabled((enabled) => !enabled)}
             >
               {gpsEnabled
@@ -278,13 +285,14 @@ export function RiderMap({
               href={routeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="pointer-events-auto shrink-0 rounded-lg px-2 py-1.5 text-xs font-medium text-primary hover:bg-secondary"
+              className="pointer-events-auto shrink-0 rounded-lg px-2 py-1.5 text-xs font-semibold text-[#593B8B] hover:bg-[#F3EFF8]"
             >
               {t("rider.gpsRoute")}
             </a>
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }
