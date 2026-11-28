@@ -82,12 +82,6 @@ function getEtaLimitMinutes(eta: string): number | undefined {
   return Number.isFinite(limit) && limit > 0 ? limit : undefined;
 }
 
-function getPickupPin(order: Order): string {
-  if (order.pickupPin && /^\d{4}$/.test(order.pickupPin)) return order.pickupPin;
-  const orderNumber = Number(order.id.replace(/\D/g, "")) || 0;
-  return String((orderNumber * 7919) % 10_000).padStart(4, "0");
-}
-
 function orderProductName(
   product: Product,
   t: (key: string) => string,
@@ -122,7 +116,8 @@ function MerchantOrderCard({
   const [cancelError, setCancelError] = useState<string | null>(null);
   const lines = decodeItems(order.items, products);
   const isReady = order.status === "ready";
-  const pickupPin = getPickupPin(order);
+  const pickupPin = order.pickupPin;
+  const pickupQrToken = order.pickupQrToken;
 
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
@@ -160,28 +155,44 @@ function MerchantOrderCard({
 
       {isReady && (
         <div className="grid grid-cols-[auto_1fr] items-center gap-4 rounded-xl border border-border bg-secondary/50 p-3">
-          <div className="rounded-lg bg-white p-2">
-            <QRCodeSVG
-              value={JSON.stringify({
-                type: "omnidrop-pickup",
-                orderId: order.id,
-                storeId: order.storeId,
-                pin: pickupPin,
-              })}
-              size={112}
-              level="M"
-              marginSize={1}
-              title={t("merchant.pickupQr")}
-            />
-          </div>
+          {pickupQrToken ? (
+            <div className="rounded-lg bg-white p-2">
+              <QRCodeSVG
+                value={JSON.stringify({
+                  type: "omnidrop-pickup",
+                  orderId: order.id,
+                  storeId: order.storeId,
+                  qrToken: pickupQrToken,
+                })}
+                size={112}
+                level="M"
+                marginSize={1}
+                title={t("merchant.pickupQr")}
+              />
+            </div>
+          ) : (
+            <div className="flex size-[128px] items-center justify-center rounded-lg border border-dashed border-border p-2 text-center text-xs text-muted-foreground">
+              {language === "es" ? "Sin código QR" : "No QR code"}
+            </div>
+          )}
           <div>
             <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
               <QrCode className="size-4" aria-hidden="true" />
               {t("merchant.pickupQr")}
             </p>
             <p className="mt-2 text-xs text-muted-foreground">{t("merchant.pickupPin")}</p>
-            <p className="font-mono text-3xl font-black tracking-[0.2em]">{pickupPin}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t("merchant.giveCodeToRider")}</p>
+            {pickupPin ? (
+              <>
+                <p className="font-mono text-3xl font-black tracking-[0.2em]">{pickupPin}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{t("merchant.giveCodeToRider")}</p>
+              </>
+            ) : (
+              <p role="alert" className="mt-1 text-sm font-semibold text-destructive">
+                {language === "es"
+                  ? "Este pedido no tiene PIN de retiro y no puede retirarse."
+                  : "This order has no pickup PIN and cannot be picked up."}
+              </p>
+            )}
           </div>
         </div>
       )}

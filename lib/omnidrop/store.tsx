@@ -295,8 +295,40 @@ function createPickupPin(): string {
   return String(values[0] % 10_000).padStart(4, "0");
 }
 
-function createPickupQrToken(orderId: string, pin: string): string {
-  return `OMNI-QR-${orderId}-${pin}`;
+function createPickupQrToken(orderId: string): string {
+  const values = new Uint8Array(16);
+  window.crypto.getRandomValues(values);
+  const random = Array.from(values, (value) => value.toString(16).padStart(2, "0")).join("");
+  return `OMNI-QR-${orderId}-${random}`;
+}
+
+export interface PickupCredentials {
+  pin?: string;
+  qrToken?: string;
+}
+
+/**
+ * Pickup requires a ready, claimed, not-yet-picked-up order with an assigned
+ * rider and at least one credential. Every credential sent must exist on the
+ * order and match it exactly; there is no fallback credential.
+ */
+function isPickupAuthorized(order: Order, credentials: PickupCredentials): boolean {
+  if (order.status !== "ready" || !order.claimed || order.pickedUp) return false;
+  if (typeof order.riderId !== "string" || order.riderId.length === 0) return false;
+  if (
+    order.claimedByRiderId !== undefined &&
+    order.claimedByRiderId !== order.riderId
+  ) {
+    return false;
+  }
+  const pin = credentials.pin ?? "";
+  const qrToken = credentials.qrToken ?? "";
+  if (!pin && !qrToken) return false;
+  if (pin && (!order.pickupPin || pin !== order.pickupPin)) return false;
+  if (qrToken && (!order.pickupQrToken || qrToken !== order.pickupQrToken)) {
+    return false;
+  }
+  return true;
 }
 
 function reducer(state: DomainState, action: Action): DomainState {
@@ -422,23 +454,13 @@ function reducer(state: DomainState, action: Action): DomainState {
       };
     }
     case "pickup": {
-      const providedPin = action.pin ?? null;
-      const providedQrToken = action.qrToken ?? null;
-      const shouldValidate = providedPin !== null || providedQrToken !== null;
+      const credentials = { pin: action.pin, qrToken: action.qrToken };
       return {
         ...state,
         orders: state.orders.map((o) => {
-          if (
-            o.id !== action.orderId ||
-            o.status !== "ready" ||
-            !o.claimed ||
-            o.pickedUp
-          ) {
+          if (o.id !== action.orderId || !isPickupAuthorized(o, credentials)) {
             return o;
           }
-          const pinOk = providedPin ? providedPin === o.pickupPin : true;
-          const qrOk = providedQrToken ? providedQrToken === o.pickupQrToken : true;
-          if (shouldValidate && !(pinOk && qrOk)) return o;
           return {
             ...o,
             pickedUp: true,
@@ -1065,7 +1087,8 @@ interface OmnidropContextValue {
   markReady: (orderId: string) => void;
   acceptOrder: (orderId: string) => void;
   claimOrder: (orderId: string, riderId?: string) => boolean;
-  confirmPickup: (orderId: string) => void;
+  /** Returns false, without changing the order, when pickup is not authorized. */
+  confirmPickup: (orderId: string, credentials?: PickupCredentials) => boolean;
   markDelivered: (orderId: string, performanceBonusPi: number) => void;
   cancelOrder: (
     orderId: string,
@@ -1510,7 +1533,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             platformCommissionPercent: commissionPercent,
             pi_rate_locked: piRateLocked,
             pickupPin: orderPin,
-            pickupQrToken: createPickupQrToken(orderId, orderPin),
+            pickupQrToken: createPickupQrToken(orderId),
             split_merchant_pi: round2(discountedSubtotal - platformCommissionPi),
             split_rider_pi: riderFeePi,
             split_admin_pi: platformCommissionPi,
@@ -1588,17 +1611,28 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         act({ type: "claim", orderId, riderId, at: Date.now() });
         return true;
       },
-      confirmPickup: (orderId, options: { pin?: string; qrToken?: string } = {}) => {
+      confirmPickup: (orderId, credentials = {}) => {
         const order = latest.current.orders.find((item) => item.id === orderId);
-        if (!order) return;
-        act({
+        if (
+          !order ||
+          !order.riderId ||
+          !isActorActive(order.riderId) ||
+          !isPickupAuthorized(order, credentials)
+        ) {
+          return false;
+        }
+        const action: Action = {
           type: "pickup",
           orderId,
-          actor: order.riderId ? `rider_${order.riderId}` : "rider",
+          actor: `rider_${order.riderId}`,
           at: Date.now(),
-          pin: options.pin,
-          qrToken: options.qrToken,
-        });
+          pin: credentials.pin,
+          qrToken: credentials.qrToken,
+        };
+        act(action);
+        // Keep the ref in step so a repeated call before re-render is rejected.
+        latest.current = reducer(latest.current, action);
+        return true;
       },
       markDelivered: (orderId, performanceBonusPi) => {
         if (!Number.isFinite(performanceBonusPi) || performanceBonusPi < 0) {
@@ -1894,7 +1928,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           ),
           pi_rate_locked: platformConfig.piExchangeRate,
           pickupPin: orderPin,
-          pickupQrToken: createPickupQrToken(orderId, orderPin),
+          pickupQrToken: createPickupQrToken(orderId),
           riderFeePi: feePi,
           split_merchant_pi: 0,
           split_rider_pi: feePi,

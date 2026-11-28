@@ -383,12 +383,6 @@ function formatRiderDate(timestamp: number, language: string) {
   );
 }
 
-function getPickupPin(order: Order): string {
-  if (order.pickupPin && /^\d{4}$/.test(order.pickupPin)) return order.pickupPin;
-  const orderNumber = Number(order.id.replace(/\D/g, "")) || 0;
-  return String((orderNumber * 7919) % 10_000).padStart(4, "0");
-}
-
 function getDistanceMeters(first: Coordinates, second: Coordinates): number {
   const radians = (degrees: number) => (degrees * Math.PI) / 180;
   const earthRadiusMeters = 6_371_000;
@@ -954,13 +948,14 @@ export function RiderView() {
 
   function handlePickupConfirmation(order: Order) {
     const enteredPin = pickupPinInputs[order.id] ?? "";
-    if (enteredPin !== getPickupPin(order)) {
+    if (!confirmPickup(order.id, { pin: enteredPin })) {
       setActionNotice(
-        language === "es" ? "El PIN de retiro no coincide." : "Pickup PIN does not match.",
+        language === "es"
+          ? "No se pudo confirmar el retiro: el PIN no coincide o el pedido no está disponible para retiro."
+          : "Pickup could not be confirmed: the PIN does not match or the order is not available for pickup.",
       );
       return;
     }
-    confirmPickup(order.id);
     setPickupPinInputs((current) => ({ ...current, [order.id]: "" }));
     setStoreWait({ orderId: order.id, arrivedAt: null, waitStartedAt: null });
     setActionNotice(null);
@@ -1799,8 +1794,7 @@ export function RiderView() {
                             label: t("rider.confirmPickup"),
                             Icon: CheckCircle2,
                             onClick: () => handlePickupConfirmation(order),
-                            disabled:
-                              pickupPinInputs[order.id] !== getPickupPin(order),
+                            disabled: !/^\d{4}$/.test(pickupPinInputs[order.id] ?? ""),
                           }
                     }
                     extra={
@@ -1825,7 +1819,7 @@ export function RiderView() {
                               className="rounded-lg border border-input bg-background px-3 py-2 font-mono text-lg tracking-[0.3em]"
                             />
                           </label>
-                          {previewMode && (
+                          {previewMode && order.pickupPin && (
                             <Button
                               type="button"
                               size="sm"
@@ -1833,7 +1827,7 @@ export function RiderView() {
                               onClick={() =>
                                 setPickupPinInputs((current) => ({
                                   ...current,
-                                  [order.id]: getPickupPin(order),
+                                  [order.id]: order.pickupPin ?? "",
                                 }))
                               }
                             >
