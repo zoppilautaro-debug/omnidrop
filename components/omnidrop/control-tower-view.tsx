@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import React, { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Activity,
   ArrowLeft,
@@ -1239,6 +1239,35 @@ export function ControlTowerView() {
       )}
         </>
       )}
+
+      {/* Nueva barra de navegación inferior */}
+      <nav
+        aria-label="Admin Navigation"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
+      >
+        <ul className="mx-auto grid grid-cols-4 gap-1 px-2 py-1.5 max-w-md">
+          {[
+            { id: "dashboard", label: "Tablero", Icon: Activity },
+            { id: "finance", label: "Comisiones", Icon: CircleDollarSign },
+            { id: "actors", label: "Actores", Icon: Building2 },
+            { id: "audit", label: "Auditoría", Icon: Search },
+          ].map(({ id, label, Icon }) => (
+            <li key={id}>
+              <button
+                type="button"
+                onClick={() => setActiveSection(id as AdminSection)}
+                className={`flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${
+                  activeSection === id ? "bg-[#593B8B] text-white" : "text-muted-foreground hover:bg-[#F3EFF8]"
+                }`}
+              >
+                <Icon className="size-5" aria-hidden="true" />
+                <span className="leading-none">{label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
   );
 }
+

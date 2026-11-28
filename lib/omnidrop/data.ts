@@ -80,6 +80,8 @@ export interface Order {
   piExchangeRate?: number;
   pi_rate_locked?: number;
   pickupPin?: string;
+  pickupQrToken?: string;
+  claimedByRiderId?: string;
   split_merchant_pi?: number;
   split_rider_pi?: number;
   split_admin_pi?: number;

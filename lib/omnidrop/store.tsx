@@ -164,7 +164,14 @@ type Action =
   | { type: "accept"; orderId: string; actor: string; at: number }
   | { type: "setStatus"; orderId: string; status: OrderStatus; actor: string; at: number }
   | { type: "claim"; orderId: string; riderId: string; at: number }
-  | { type: "pickup"; orderId: string; actor: string; at: number }
+  | {
+      type: "pickup";
+      orderId: string;
+      actor: string;
+      at: number;
+      pin?: string;
+      qrToken?: string;
+    }
   | {
       type: "deliver";
       orderId: string;
@@ -288,6 +295,10 @@ function createPickupPin(): string {
   return String(values[0] % 10_000).padStart(4, "0");
 }
 
+function createPickupQrToken(orderId: string, pin: string): string {
+  return `OMNI-QR-${orderId}-${pin}`;
+}
+
 function reducer(state: DomainState, action: Action): DomainState {
   switch (action.type) {
     case "hydrate":
@@ -395,6 +406,7 @@ function reducer(state: DomainState, action: Action): DomainState {
                 claimed: true,
                 claimedAt: action.at,
                 riderId: action.riderId,
+                claimedByRiderId: action.riderId,
                 riderPriorityPassApplied: priorityPassApplied,
                 events: appendOrderEvent(
                   o,
@@ -409,28 +421,38 @@ function reducer(state: DomainState, action: Action): DomainState {
         omniBenefits,
       };
     }
-    case "pickup":
+    case "pickup": {
+      const providedPin = action.pin ?? null;
+      const providedQrToken = action.qrToken ?? null;
+      const shouldValidate = providedPin !== null || providedQrToken !== null;
       return {
         ...state,
-        orders: state.orders.map((o) =>
-          o.id === action.orderId &&
-          o.status === "ready" &&
-          o.claimed &&
-          !o.pickedUp
-            ? {
-                ...o,
-                pickedUp: true,
-                events: appendOrderEvent(
-                  o,
-                  "picked_up",
-                  action.actor,
-                  action.at,
-                  "Pickup PIN verified.",
-                ),
-              }
-            : o,
-        ),
+        orders: state.orders.map((o) => {
+          if (
+            o.id !== action.orderId ||
+            o.status !== "ready" ||
+            !o.claimed ||
+            o.pickedUp
+          ) {
+            return o;
+          }
+          const pinOk = providedPin ? providedPin === o.pickupPin : true;
+          const qrOk = providedQrToken ? providedQrToken === o.pickupQrToken : true;
+          if (shouldValidate && !(pinOk && qrOk)) return o;
+          return {
+            ...o,
+            pickedUp: true,
+            events: appendOrderEvent(
+              o,
+              "picked_up",
+              action.actor,
+              action.at,
+              "Pickup verified.",
+            ),
+          };
+        }),
       };
+    }
     case "deliver": {
       const canDeliver = state.orders.some(
         (order) =>
@@ -885,6 +907,12 @@ function parseSaved(
     const pickupCoordinates = parseCoordinates(o.pickupCoordinates);
     const deliveryCoordinates = parseCoordinates(o.deliveryCoordinates);
     const events = parseOrderEvents(o.events);
+    for (const field of ["pickupQrToken", "claimedByRiderId"] as const) {
+      const value = o[field];
+      if (value !== undefined && !(typeof value === "string" && value.length > 0)) {
+        console.warn(`Order ${o.id}: invalid ${field}; field omitted.`);
+      }
+    }
     orders.push({
       id: o.id,
       storeId: o.storeId,
@@ -952,6 +980,12 @@ function parseSaved(
         : {}),
       ...(typeof o.pickupPin === "string" && /^\d{4}$/.test(o.pickupPin)
         ? { pickupPin: o.pickupPin }
+        : {}),
+      ...(typeof o.pickupQrToken === "string" && o.pickupQrToken.length > 0
+        ? { pickupQrToken: o.pickupQrToken }
+        : {}),
+      ...(typeof o.claimedByRiderId === "string" && o.claimedByRiderId.length > 0
+        ? { claimedByRiderId: o.claimedByRiderId }
         : {}),
       ...(typeof o.split_merchant_pi === "number" &&
       Number.isFinite(o.split_merchant_pi)
@@ -1287,7 +1321,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             };
           }
         }
-        if (!address) address = "Your saved address";
+        if (!address) address = "Güemes, Mar del Plata, Argentina";
 
         const current = latest.current;
         const byStore = new Map<string, { productId: string; qty: number; price: number }[]>();
@@ -1456,6 +1490,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             .join(" · ");
           const store = merchantOperations.getStoreDetails(storeId);
           const orderId = `OD-${orderNumber}`;
+          const orderPin = createPickupPin();
           orders.push({
             id: orderId,
             storeId,
@@ -1474,7 +1509,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             distanceKm: DEMO_DISTANCE_KM,
             platformCommissionPercent: commissionPercent,
             pi_rate_locked: piRateLocked,
-            pickupPin: createPickupPin(),
+            pickupPin: orderPin,
+            pickupQrToken: createPickupQrToken(orderId, orderPin),
             split_merchant_pi: round2(discountedSubtotal - platformCommissionPi),
             split_rider_pi: riderFeePi,
             split_admin_pi: platformCommissionPi,
@@ -1552,7 +1588,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         act({ type: "claim", orderId, riderId, at: Date.now() });
         return true;
       },
-      confirmPickup: (orderId) => {
+      confirmPickup: (orderId, options: { pin?: string; qrToken?: string } = {}) => {
         const order = latest.current.orders.find((item) => item.id === orderId);
         if (!order) return;
         act({
@@ -1560,6 +1596,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           orderId,
           actor: order.riderId ? `rider_${order.riderId}` : "rider",
           at: Date.now(),
+          pin: options.pin,
+          qrToken: options.qrToken,
         });
       },
       markDelivered: (orderId, performanceBonusPi) => {
@@ -1828,6 +1866,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         const actor = userRef.current?.username
           ? `@${userRef.current.username}`
           : "customer";
+        const orderPin = createPickupPin();
         const order: Order = {
           id: orderId,
           storeId: "courier-express",
@@ -1854,7 +1893,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             orderNumber + 1,
           ),
           pi_rate_locked: platformConfig.piExchangeRate,
-          pickupPin: createPickupPin(),
+          pickupPin: orderPin,
+          pickupQrToken: createPickupQrToken(orderId, orderPin),
           riderFeePi: feePi,
           split_merchant_pi: 0,
           split_rider_pi: feePi,

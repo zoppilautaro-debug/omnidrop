@@ -59,6 +59,8 @@ interface MerchantOperationsContextValue {
     approval: MerchantPromotionApproval,
   ) => void;
   updateStoreDetails: (storeId: string, patch: StoreDetails) => void;
+  /** Promociones con approval === "approved", listas para mostrarse al Cliente. */
+  getApprovedPromotions: () => MerchantPromotion[];
 }
 
 const EMPTY_STATE: MerchantOperationsState = {
@@ -387,6 +389,12 @@ export function MerchantOperationsProvider({
     [],
   );
 
+  const getApprovedPromotions = useCallback(
+    (): MerchantPromotion[] =>
+      state.promotions.filter((promotion) => promotion.approval === "approved"),
+    [state.promotions],
+  );
+
   const value = useMemo<MerchantOperationsContextValue>(
     () => ({
       ready,
@@ -400,6 +408,7 @@ export function MerchantOperationsProvider({
       addPromotion,
       setPromotionApproval,
       updateStoreDetails,
+      getApprovedPromotions,
     }),
     [
       addProduct,
@@ -413,6 +422,7 @@ export function MerchantOperationsProvider({
       state.promotions,
       storageError,
       updateStoreDetails,
+      getApprovedPromotions,
     ],
   );
 
