@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   BadgeCheck,
   Bike,
@@ -17,6 +17,8 @@ import {
   MapPin,
   Menu,
   MessageSquare,
+  Pause,
+  Play,
   Settings,
   TrendingUp,
   UserRound,
@@ -35,15 +37,21 @@ import {
 } from "@/components/ui/sheet";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import {
+  DEFAULT_RIDER_ZONE,
   DEMO_RIDERS,
+  RIDER_ZONES,
   formatPi,
   getDemoRiderPosition,
+  getRiderZoneName,
   getStore,
   type Order,
+  type RiderZoneId,
 } from "@/lib/omnidrop/data";
 import {
   useRiderOperations,
   DEFAULT_RIDER_PROFILE,
+  type PauseMinutes,
+  type ShiftStartSource,
   type RiderVehicle,
   type ScheduledShift,
 } from "@/contexts/rider-operations-context";
@@ -60,6 +68,9 @@ const RiderMap = dynamic(
   () => import("@/components/omnidrop/rider-map").then((module) => module.RiderMap),
   { ssr: false, loading: () => <div className="absolute inset-0 animate-pulse bg-secondary" /> },
 );
+
+/** Demo rider location in central Mar del Plata, used when live GPS is unavailable. */
+const DEMO_RIDER_START: Coordinates = { latitude: -38.0055, longitude: -57.5426 };
 
 const WEEKDAYS = [
   "sunday",
@@ -563,8 +574,15 @@ export function RiderView() {
     incidents,
     riderProfiles,
     preferences,
+    pausedUntil,
+    highDemand,
+    getShiftStatus,
     startShift,
     endShift,
+    pauseShift,
+    resumeShift,
+    simulateShiftStart,
+    setHighDemand,
     saveWeeklySchedule,
     reportIncident,
     updateRiderProfile,
@@ -582,6 +600,7 @@ export function RiderView() {
   const [menuPage, setMenuPage] = useState<RiderMenuPage>("home");
   const [helpOpen, setHelpOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [statusMenuOpen, setStatusMenuOpen] = useState(false);
   const [incidentReported, setIncidentReported] = useState(false);
   const [scheduleDraft, setScheduleDraft] = useState<ScheduledShift[]>([]);
   const [clockNow, setClockNow] = useState(() => Date.now());
@@ -601,18 +620,40 @@ export function RiderView() {
     arrivedAt: number | null;
     waitStartedAt: number | null;
   }>({ orderId: null, arrivedAt: null, waitStartedAt: null });
-  const [riderLocation, setRiderLocation] = useState<Coordinates>({
-    latitude: -38.0055,
-    longitude: -57.5426,
-  });
+  const [riderLocation, setRiderLocation] = useState<Coordinates>(DEMO_RIDER_START);
   const [riderHasLiveGps, setRiderHasLiveGps] = useState(false);
-  const handleLocationChange = useCallback(
-    (coordinates: Coordinates, isLive: boolean) => {
-      setRiderLocation(coordinates);
-      setRiderHasLiveGps(isLive);
-    },
-    [],
-  );
+  // GPS follows the shift: it turns on when the shift starts and off when it
+  // ends. Without permission or support the demo location is used.
+  useEffect(() => {
+    const applyFallback = () => {
+      setRiderLocation(DEMO_RIDER_START);
+      setRiderHasLiveGps(false);
+    };
+    if (!isOnline || typeof navigator === "undefined" || !navigator.geolocation) {
+      applyFallback();
+      return;
+    }
+    let watchId: number | null = null;
+    try {
+      watchId = navigator.geolocation.watchPosition(
+        (position) => {
+          setRiderLocation({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          });
+          setRiderHasLiveGps(true);
+        },
+        applyFallback,
+        { enableHighAccuracy: true, maximumAge: 5_000, timeout: 12_000 },
+      );
+    } catch (error) {
+      console.warn("Could not start rider GPS; using the demo location.", error);
+      applyFallback();
+    }
+    return () => {
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    };
+  }, [isOnline]);
   const [selectedRiderId, setSelectedRiderId] = useState(DEMO_RIDERS[0].id);
   const activeRiders = DEMO_RIDERS.filter((rider) => isActorActive(rider.id));
   const riderProfile =
@@ -703,9 +744,20 @@ export function RiderView() {
     claimedOrderCount > 0
       ? Math.round((completedOrders.length / claimedOrderCount) * 100)
       : 0;
+  // Shift rules use the demo-adjusted clock; everything else uses real time.
+  const shiftStatus = getShiftStatus(clockNow);
+  const isPaused = isOnline && pausedUntil !== null && clockNow < pausedUntil;
+  const isDelivering = isOnline && !isPaused;
+  const pauseRemainingSeconds = isPaused
+    ? Math.max(0, Math.ceil(((pausedUntil ?? clockNow) - clockNow) / 1000))
+    : 0;
+  const pauseCountdown = `${String(Math.floor(pauseRemainingSeconds / 60)).padStart(2, "0")}:${String(
+    pauseRemainingSeconds % 60,
+  ).padStart(2, "0")}`;
+  const shiftNow = shiftStatus.shiftNow;
   const nextShift = useMemo(
-    () => getNextShift(weeklySchedule, clockNow),
-    [weeklySchedule, clockNow],
+    () => getNextShift(weeklySchedule, shiftNow),
+    [weeklySchedule, shiftNow],
   );
   const connectedMs =
     totalConnectedMs +
@@ -729,7 +781,7 @@ export function RiderView() {
             : order.pickupAddress ?? getStore(order.storeId)?.address ?? "",
         });
       }
-      if (isOnline && activeRiders.length > 0) {
+      if (isDelivering && activeRiders.length > 0) {
         for (const order of available) {
           items.push({
             id: `ready-${order.id}`,
@@ -768,7 +820,7 @@ export function RiderView() {
   }, [
     activeRiders.length,
     available,
-    isOnline,
+    isDelivering,
     myDeliveries,
     nextShift,
     preferences.inAppOrderUpdates,
@@ -857,16 +909,19 @@ export function RiderView() {
     setScheduleDraft((current) => {
       const withoutDay = current.filter((shift) => shift.dayOfWeek !== dayOfWeek);
       if (!enabled) return withoutDay;
-      return [
-        ...withoutDay,
-        { dayOfWeek, startTime: "09:00", durationHours: 3 as const },
-      ].sort((a, b) => a.dayOfWeek - b.dayOfWeek);
+      const added: ScheduledShift = {
+        dayOfWeek,
+        startTime: "09:00",
+        durationHours: 3,
+        zone: DEFAULT_RIDER_ZONE,
+      };
+      return [...withoutDay, added].sort((a, b) => a.dayOfWeek - b.dayOfWeek);
     });
   }
 
   function updateScheduleShift(
     dayOfWeek: number,
-    patch: Partial<Pick<ScheduledShift, "startTime" | "durationHours">>,
+    patch: Partial<Pick<ScheduledShift, "startTime" | "durationHours" | "zone">>,
   ) {
     setScheduleDraft((current) =>
       current.map((shift) =>
@@ -875,9 +930,78 @@ export function RiderView() {
     );
   }
 
-  function beginShift() {
+  /**
+   * "high_demand": top Start button (free delivery). "scheduled": the button in
+   * the booked shift card. No source (side menu): whichever way is allowed.
+   */
+  function beginShift(source?: ShiftStartSource) {
     setClockNow(Date.now());
-    startShift();
+    if (!startShift(source)) {
+      setActionNotice(
+        language === "es"
+          ? source === "high_demand"
+            ? "Comenzar libre solo se habilita con alta demanda."
+            : source === "scheduled"
+              ? "Tu turno se puede comenzar desde 30 min antes del horario agendado."
+              : "Todavía no podés comenzar: se habilita desde 30 min antes de tu turno agendado o con alta demanda."
+          : source === "high_demand"
+            ? "Free start is only available during high demand."
+            : source === "scheduled"
+              ? "Your shift can be started from 30 min before its booked time."
+              : "You cannot start yet: starting opens 30 min before your booked shift or during high demand.",
+      );
+      return;
+    }
+    setActionNotice(null);
+  }
+
+  /** Ending the shift is blocked while the rider still has an assigned order. */
+  function requestEndShift() {
+    setStatusMenuOpen(false);
+    if (myDeliveries.length > 0) {
+      setActionNotice(
+        language === "es"
+          ? "Tenés un pedido activo. Completalo o resolvelo en Ayuda antes de finalizar el turno."
+          : "You have an active order. Complete it or resolve it through Help before ending your shift.",
+      );
+      return;
+    }
+    endShift();
+    setActionNotice(null);
+  }
+
+  function requestPause(minutes: PauseMinutes) {
+    setStatusMenuOpen(false);
+    setClockNow(Date.now());
+    if (!pauseShift(minutes)) {
+      setActionNotice(
+        language === "es"
+          ? "No se pudo pausar: el turno no está iniciado."
+          : "Could not pause: your shift has not started.",
+      );
+      return;
+    }
+    setActionNotice(null);
+  }
+
+  function requestResume() {
+    setStatusMenuOpen(false);
+    setClockNow(Date.now());
+    resumeShift();
+    setActionNotice(null);
+  }
+
+  function runShiftSimulation() {
+    setClockNow(Date.now());
+    if (!simulateShiftStart()) {
+      setActionNotice(
+        language === "es"
+          ? "Agendá un turno primero para poder simularlo."
+          : "Schedule a shift first to simulate it.",
+      );
+      return;
+    }
+    setActionNotice(null);
   }
 
   function finishDelivery(order: Order) {
@@ -952,6 +1076,18 @@ export function RiderView() {
   }
 
   function acceptAvailableOrder(order: Order) {
+    if (!isDelivering) {
+      setActionNotice(
+        language === "es"
+          ? isPaused
+            ? "Estás en pausa. Reanudá el turno para aceptar pedidos."
+            : "Tocá Comenzar para iniciar tu turno y aceptar pedidos."
+          : isPaused
+            ? "You are paused. Resume your shift to accept orders."
+            : "Tap Start to begin your shift and accept orders.",
+      );
+      return;
+    }
     if (!isActorActive(selectedRiderId)) {
       setActionNotice(
         language === "es"
@@ -1167,10 +1303,10 @@ export function RiderView() {
   }
 
   const upcomingShiftMessage = nextShift
-    ? Math.ceil((nextShift.startsAt.getTime() - clockNow) / 60_000) <= 30
+    ? Math.ceil((nextShift.startsAt.getTime() - shiftNow) / 60_000) <= 30
       ? t("rider.nextShiftIn").replace(
           "{minutes}",
-          String(Math.max(0, Math.ceil((nextShift.startsAt.getTime() - clockNow) / 60_000))),
+          String(Math.max(0, Math.ceil((nextShift.startsAt.getTime() - shiftNow) / 60_000))),
         )
       : t("rider.nextShiftAt")
           .replace(
@@ -1180,6 +1316,41 @@ export function RiderView() {
           .replace("{time}", nextShift.shift.startTime)
           .replace("{hours}", String(nextShift.shift.durationHours))
     : t("rider.noShiftScheduled");
+
+  const shiftWindow = shiftStatus.window;
+  const shiftWindowLabel = shiftWindow
+    ? `${t(`rider.weekdays.${WEEKDAYS[shiftWindow.shift.dayOfWeek]}`)} · ${
+        shiftWindow.shift.startTime
+      } · ${shiftWindow.shift.durationHours} ${t("rider.hours")}`
+    : null;
+  const shiftZoneName = shiftWindow ? getRiderZoneName(shiftWindow.shift.zone) : null;
+  const shiftReady = shiftStatus.canStartScheduledShift;
+  const minutesToShift = Math.max(
+    0,
+    Math.ceil(((shiftWindow?.startsAt ?? shiftNow) - shiftNow) / 60_000),
+  );
+  const shiftHighlight =
+    shiftStatus.reason === "in_shift"
+      ? language === "es"
+        ? `Tu turno ya comenzó · Zona ${shiftZoneName}.`
+        : `Your shift has started · ${shiftZoneName}.`
+      : shiftStatus.reason === "starts_soon"
+        ? language === "es"
+          ? `Empieza en ${minutesToShift} min · Zona ${shiftZoneName}.`
+          : `Starts in ${minutesToShift} min · ${shiftZoneName}.`
+        : null;
+  // Hint for the top Start button, which is only for high-demand free delivery.
+  const shiftStartHint = shiftStatus.canStartHighDemand
+    ? language === "es"
+      ? "🔥 Alta demanda activa: Comenzar inicia reparto libre, sin turno."
+      : "🔥 High demand is on: Start begins free delivery, no shift needed."
+    : language === "es"
+      ? shiftWindow
+        ? "Comenzar es solo con alta demanda. Tu turno se inicia desde su tarjeta."
+        : "Comenzar es solo con alta demanda. Tocá Agendar para reservar un turno."
+      : shiftWindow
+        ? "Start is only for high demand. Your shift starts from its card."
+        : "Start is only for high demand. Tap Schedule to book a shift.";
 
   function renderScheduleFields() {
     return (
@@ -1229,6 +1400,24 @@ export function RiderView() {
                     >
                       <option value={3}>3 {t("rider.hours")}</option>
                       <option value={4}>4 {t("rider.hours")}</option>
+                    </select>
+                  </label>
+                  <label className="col-span-2 flex flex-col gap-1 text-xs text-muted-foreground">
+                    {language === "es" ? "Zona" : "Zone"}
+                    <select
+                      value={shift.zone}
+                      onChange={(event) =>
+                        updateScheduleShift(dayOfWeek, {
+                          zone: event.target.value as RiderZoneId,
+                        })
+                      }
+                      className="rounded-lg border border-input bg-background px-2 py-2 text-sm text-foreground"
+                    >
+                      {RIDER_ZONES.map((zone) => (
+                        <option key={zone.id} value={zone.id}>
+                          {zone.name}
+                        </option>
+                      ))}
                     </select>
                   </label>
                 </div>
@@ -1710,15 +1899,18 @@ export function RiderView() {
       <section className="relative isolate h-[calc(100dvh-250px)] min-h-[420px] overflow-hidden bg-secondary/30">
         <RiderMap
           order={selectedRouteOrder}
-          onLocationChange={handleLocationChange}
+          // No floating banner or manual GPS button: GPS follows the shift.
+          showOverlay={false}
           simulatedRiderLocation={
-            previewMode && selectedRouteOrder
-              ? getDemoRiderPosition(selectedRouteOrder)
-              : undefined
+            riderHasLiveGps
+              ? riderLocation
+              : previewMode && selectedRouteOrder
+                ? getDemoRiderPosition(selectedRouteOrder)
+                : riderLocation
           }
         />
 
-        <header className="absolute inset-x-3 top-3 z-[1200] flex items-center justify-between gap-3">
+        <header className="absolute inset-x-3 top-3 z-[1250] flex items-center justify-between gap-3">
           <Button
             type="button"
             variant="outline"
@@ -1733,12 +1925,90 @@ export function RiderView() {
             <Menu className="size-5" aria-hidden="true" />
           </Button>
 
-          <div
-            role="status"
-            aria-live="polite"
-            className="rounded-full border border-border/70 bg-card/95 px-4 py-2 text-sm font-semibold shadow-lg backdrop-blur"
-          >
-            {t(isOnline ? "rider.statusOn" : "rider.statusOff")}
+          <div className="relative">
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={statusMenuOpen}
+              aria-live="polite"
+              onClick={() => setStatusMenuOpen((open) => !open)}
+              className={`flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold shadow-lg backdrop-blur focus-visible:outline-2 focus-visible:outline-primary ${
+                isPaused
+                  ? "border-[#FBB44A]/70 bg-[#FFF9ED]/95 text-[#593B8B]"
+                  : "border-border/70 bg-card/95"
+              }`}
+            >
+              {isPaused
+                ? `⏸️ ${language === "es" ? "En pausa" : "Paused"} · ${pauseCountdown}`
+                : isOnline
+                  ? t("rider.statusOn")
+                  : language === "es"
+                    ? "⚪ Sin turno"
+                    : "⚪ Off shift"}
+              <ChevronRight
+                className={`size-3.5 transition-transform ${statusMenuOpen ? "rotate-90" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+            {statusMenuOpen && (
+              <div
+                role="menu"
+                className="absolute left-1/2 top-full z-[1300] mt-2 w-56 -translate-x-1/2 rounded-2xl border border-border bg-card p-2 shadow-2xl"
+              >
+                {!isOnline ? (
+                  <p className="p-2 text-xs text-muted-foreground">
+                    {language === "es"
+                      ? "Tu turno no está iniciado. Usá Comenzar en el panel de abajo."
+                      : "Your shift has not started. Use Start in the panel below."}
+                  </p>
+                ) : (
+                  <>
+                    {isPaused ? (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={requestResume}
+                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#593B8B] hover:bg-secondary"
+                      >
+                        <Play className="size-4" aria-hidden="true" />
+                        {language === "es" ? "Reanudar" : "Resume"} ({pauseCountdown})
+                      </button>
+                    ) : (
+                      ([10, 20, 30] as const).map((minutes) => (
+                        <button
+                          key={minutes}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => requestPause(minutes)}
+                          className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-secondary"
+                        >
+                          <Pause className="size-4 text-[#593B8B]" aria-hidden="true" />
+                          {language === "es"
+                            ? `Pausar ${minutes} min`
+                            : `Pause ${minutes} min`}
+                        </button>
+                      ))
+                    )}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={requestEndShift}
+                      className="mt-1 flex w-full items-center gap-2 rounded-xl border-t border-border px-3 py-2.5 text-left text-sm font-medium text-destructive hover:bg-destructive/10"
+                    >
+                      <X className="size-4" aria-hidden="true" />
+                      {t("rider.endShift")}
+                    </button>
+                    {myDeliveries.length > 0 && (
+                      <p className="px-3 pb-1 text-[11px] text-muted-foreground">
+                        {language === "es"
+                          ? "Con un pedido activo no se puede finalizar el turno."
+                          : "You cannot end your shift with an active order."}
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </div>
 
           <Button
@@ -1759,7 +2029,13 @@ export function RiderView() {
           </Button>
         </header>
 
-        <div className="absolute inset-x-2 bottom-2 z-[1200] max-h-[58%] overflow-y-auto rounded-3xl border border-border/70 bg-card/95 shadow-2xl backdrop-blur-md">
+        <div
+          className={`absolute inset-x-2 bottom-2 z-[1200] max-h-[58%] overflow-y-auto overscroll-contain scroll-smooth rounded-3xl border shadow-2xl backdrop-blur-md ${
+            isOnline
+              ? "border-border/70 bg-card/95"
+              : "border-violet-200 bg-violet-50/95 dark:border-violet-800 dark:bg-violet-950/90"
+          }`}
+        >
           <div className="flex flex-col gap-3 p-3">
             {actionNotice && (
               <p role="status" className="rounded-xl bg-primary/10 p-3 text-xs text-primary">
@@ -1767,13 +2043,14 @@ export function RiderView() {
               </p>
             )}
             {!isOnline && (
-              <section className="rounded-2xl bg-secondary/80 p-4">
-                <h2 className="text-sm font-bold">{t("rider.nextShiftTitle")}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {upcomingShiftMessage}
-                </p>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <Button type="button" onClick={beginShift} className="h-12">
+              <section aria-label={t("rider.nextShiftTitle")} className="flex flex-col gap-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    onClick={() => beginShift("high_demand")}
+                    disabled={!shiftStatus.canStartHighDemand}
+                    className="h-12 rounded-xl bg-violet-600 font-semibold text-white shadow-sm hover:bg-violet-700 disabled:bg-violet-200 disabled:text-violet-700 disabled:opacity-100 dark:disabled:bg-violet-900 dark:disabled:text-violet-300"
+                  >
                     <Zap className="size-4" aria-hidden="true" />
                     {t("rider.startShift")}
                   </Button>
@@ -1781,13 +2058,101 @@ export function RiderView() {
                     type="button"
                     variant="outline"
                     onClick={() => setScheduleOpen(true)}
-                    className="h-12"
+                    className="h-12 rounded-xl border border-violet-300 bg-white font-semibold text-violet-700 hover:bg-violet-100 hover:text-violet-800 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-200 dark:hover:bg-violet-900"
                   >
                     <CalendarDays className="size-4" aria-hidden="true" />
                     {t("rider.schedule")}
                   </Button>
                 </div>
+                {shiftStartHint && (
+                  <p className="text-center text-xs text-violet-800/80 dark:text-violet-200/80">
+                    {shiftStartHint}
+                  </p>
+                )}
+
+                {shiftWindow && (
+                  <article
+                    className={`rounded-2xl border p-3 ${
+                      shiftReady
+                        ? "border-violet-500 bg-white dark:bg-violet-900/60"
+                        : "border-violet-200 bg-white/80 dark:border-violet-800 dark:bg-violet-950/60"
+                    }`}
+                  >
+                    {shiftReady ? (
+                      <p role="status" className="text-sm font-bold text-violet-700 dark:text-violet-200">
+                        {language === "es"
+                          ? "✅ Estás listo para empezar el turno que agendaste"
+                          : "✅ You're ready to start the shift you booked"}
+                      </p>
+                    ) : (
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-violet-700/80 dark:text-violet-300">
+                        {t("rider.nextShiftTitle")}
+                      </p>
+                    )}
+                    <p className="mt-1 text-sm font-bold">{shiftWindowLabel}</p>
+                    <p className="flex items-center gap-1 text-sm text-muted-foreground">
+                      <MapPin className="size-3.5" aria-hidden="true" />
+                      {language === "es" ? "Zona" : "Zone"} {shiftZoneName}
+                    </p>
+                    {shiftHighlight && (
+                      <p className="mt-2 text-xs font-semibold text-violet-700 dark:text-violet-200">
+                        {shiftHighlight}
+                      </p>
+                    )}
+                    <Button
+                      type="button"
+                      onClick={() => beginShift("scheduled")}
+                      disabled={!shiftReady}
+                      className="mt-3 h-11 w-full rounded-xl bg-violet-600 font-semibold text-white shadow-sm hover:bg-violet-700 disabled:bg-violet-200 disabled:text-violet-700 disabled:opacity-100 dark:disabled:bg-violet-900 dark:disabled:text-violet-300"
+                    >
+                      <Zap className="size-4" aria-hidden="true" />
+                      {language === "es" ? "Comenzar este turno" : "Start this shift"}
+                    </Button>
+                    {!shiftReady && (
+                      <p className="mt-1 text-center text-[11px] text-violet-800/70 dark:text-violet-200/70">
+                        {language === "es"
+                          ? "Se habilita 30 min antes del horario."
+                          : "Opens 30 min before the start time."}
+                      </p>
+                    )}
+                    {previewMode && !shiftReady && (
+                      <button
+                        type="button"
+                        onClick={runShiftSimulation}
+                        className="mt-2 block w-full text-center text-xs font-semibold text-violet-700 underline underline-offset-2 dark:text-violet-200"
+                      >
+                        {language === "es"
+                          ? "Simular inicio de turno (Demo)"
+                          : "Simulate shift start (Demo)"}
+                      </button>
+                    )}
+                  </article>
+                )}
+
+                {previewMode && (
+                  <label className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-violet-300 bg-white/60 px-3 py-2 text-xs text-violet-900 dark:border-violet-700 dark:bg-violet-950/40 dark:text-violet-100">
+                    <span>
+                      {language === "es"
+                        ? "🔥 Alta demanda (Demo)"
+                        : "🔥 High demand (Demo)"}
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={highDemand}
+                      onChange={(event) => setHighDemand(event.target.checked)}
+                      className="size-4 accent-primary"
+                    />
+                  </label>
+                )}
               </section>
+            )}
+
+            {isPaused && (
+              <p role="status" className="rounded-xl border border-[#FBB44A]/60 bg-[#FFF9ED] p-3 text-xs text-[#593B8B]">
+                {language === "es"
+                  ? `En pausa ${pauseCountdown}. No recibís pedidos nuevos; tus pedidos activos siguen abajo. Volvés solo a Repartiendo al terminar.`
+                  : `Paused ${pauseCountdown}. You get no new orders; your active orders stay below. You go back to Delivering automatically.`}
+              </p>
             )}
 
             {myDeliveries.length > 0 && (
@@ -1946,7 +2311,8 @@ export function RiderView() {
               </section>
             )}
 
-            {isOnline && (
+            {/* Available orders only while on shift and not paused. */}
+            {isDelivering && (
               <section aria-labelledby="rider-ready" className="flex flex-col gap-2">
                 <h2
                   id="rider-ready"
@@ -1991,7 +2357,7 @@ export function RiderView() {
               </section>
             )}
 
-            {completed.length > 0 && (
+            {isOnline && completed.length > 0 && (
               <details className="rounded-xl border border-border/80 bg-background/90 p-3">
                 <summary className="cursor-pointer text-xs font-bold uppercase tracking-wide text-muted-foreground">
                   {t("rider.completedSection")} ({completed.length})
@@ -2107,7 +2473,7 @@ export function RiderView() {
                   variant={isOnline ? "outline" : "default"}
                   onClick={() => {
                     if (isOnline) {
-                      endShift();
+                      requestEndShift();
                     } else {
                       beginShift();
                     }

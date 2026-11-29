@@ -14,6 +14,7 @@ import { pi } from "@/lib/pi";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
+import { useRiderOperations } from "@/contexts/rider-operations-context";
 import {
   DEMO_RIDERS,
   DEMO_DISTANCE_KM,
@@ -1242,6 +1243,7 @@ const OmnidropContext = createContext<OmnidropContextValue | undefined>(undefine
 export function OmnidropProvider({ children }: { children: ReactNode }) {
   const { user, previewMode } = usePiAuth();
   const merchantOperations = useMerchantOperations();
+  const { resetDemoShiftState } = useRiderOperations();
   const {
     config: platformConfig,
     ready: platformConfigReady,
@@ -2200,6 +2202,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         lastPreviewSerialized.current = serialized;
         dispatch({ type: "hydrate", state: resetState });
         setReady(true);
+        // The rider also goes back to "Sin turno" (no shift, pause or schedule).
+        resetDemoShiftState();
         try {
           window.localStorage.setItem(PREVIEW_STORAGE_KEY, serialized);
           setSync("saved");
@@ -2224,6 +2228,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
     merchantOperations.isProductInStock,
     merchantOperations.products,
     merchantOperations.ready,
+    resetDemoShiftState,
   ]);
 
   return <OmnidropContext.Provider value={value}>{children}</OmnidropContext.Provider>;

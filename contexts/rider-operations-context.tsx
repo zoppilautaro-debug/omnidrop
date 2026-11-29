@@ -9,10 +9,19 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { STORES } from "@/lib/omnidrop/data";
+import {
+  DEFAULT_RIDER_ZONE,
+  RIDER_ZONES,
+  STORES,
+  type RiderZoneId,
+} from "@/lib/omnidrop/data";
+import { usePiAuth } from "@/contexts/pi-auth-context";
 
 const STORAGE_KEY = "rider_operations";
 const MAX_INCIDENTS = 100;
+/** A scheduled shift can be started from this long before it begins. */
+export const SHIFT_EARLY_START_MS = 30 * 60_000;
+export type PauseMinutes = 10 | 20 | 30;
 
 export type IncidentType =
   | "cancellation"
@@ -24,6 +33,86 @@ export interface ScheduledShift {
   dayOfWeek: number;
   startTime: string;
   durationHours: 3 | 4;
+  zone: RiderZoneId;
+}
+
+/** One concrete occurrence of a weekly shift. */
+export interface ShiftWindow {
+  shift: ScheduledShift;
+  startsAt: number;
+  endsAt: number;
+}
+
+export type ShiftStartReason =
+  | "in_shift"
+  | "starts_soon"
+  | "high_demand"
+  | "too_early"
+  | "no_shift";
+
+export interface ShiftStatus {
+  /** Clock used for shift rules (real time plus the demo offset). */
+  shiftNow: number;
+  /** Current shift, or the next one that has not ended yet. */
+  window: ShiftWindow | null;
+  /** True when either way of starting is allowed. */
+  canStart: boolean;
+  /** The booked shift starts in 30 min or less, or is already running. */
+  canStartScheduledShift: boolean;
+  /** Free delivery outside a booked shift, only while high demand is on. */
+  canStartHighDemand: boolean;
+  reason: ShiftStartReason;
+}
+
+/** How a shift is started: the booked shift card or free high-demand delivery. */
+export type ShiftStartSource = "scheduled" | "high_demand";
+
+function isRiderZoneId(value: unknown): value is RiderZoneId {
+  return RIDER_ZONES.some((zone) => zone.id === value);
+}
+
+/** Earliest shift occurrence that has not ended yet at `now`. */
+export function getShiftWindow(
+  shifts: ScheduledShift[],
+  now: number,
+): ShiftWindow | null {
+  let best: ShiftWindow | null = null;
+  const today = new Date(now);
+  // Start from yesterday so a shift that crosses midnight is still found.
+  for (let offset = -1; offset <= 7; offset += 1) {
+    const day = new Date(today);
+    day.setDate(today.getDate() + offset);
+    const shift = shifts.find((item) => item.dayOfWeek === day.getDay());
+    if (!shift) continue;
+    const [hour, minute] = shift.startTime.split(":").map(Number);
+    day.setHours(hour, minute, 0, 0);
+    const startsAt = day.getTime();
+    const endsAt = startsAt + shift.durationHours * 60 * 60_000;
+    if (endsAt <= now) continue;
+    if (!best || startsAt < best.startsAt) best = { shift, startsAt, endsAt };
+  }
+  return best;
+}
+
+function evaluateShiftStart(
+  shifts: ScheduledShift[],
+  highDemand: boolean,
+  shiftNow: number,
+): ShiftStatus {
+  const next = getShiftWindow(shifts, shiftNow);
+  const canStartScheduledShift =
+    next !== null && next.startsAt - shiftNow <= SHIFT_EARLY_START_MS;
+  const base = {
+    shiftNow,
+    window: next,
+    canStart: canStartScheduledShift || highDemand,
+    canStartScheduledShift,
+    canStartHighDemand: highDemand,
+  };
+  if (next && next.startsAt <= shiftNow) return { ...base, reason: "in_shift" };
+  if (canStartScheduledShift) return { ...base, reason: "starts_soon" };
+  if (highDemand) return { ...base, reason: "high_demand" };
+  return { ...base, reason: next ? "too_early" : "no_shift" };
 }
 
 export interface RiderIncident {
@@ -55,12 +144,35 @@ interface RiderOperationsState {
   incidents: RiderIncident[];
   riderProfiles: Record<string, RiderProfile>;
   preferences: RiderPreferences;
+  /** While set and in the future, the rider is on shift but takes no new orders. */
+  pausedUntil: number | null;
+  /** Demo only: shifts the clock used for shift rules. Never changes the schedule. */
+  simulatedClockOffsetMs: number;
+  /** Demo only: allows starting outside a scheduled shift. */
+  highDemand: boolean;
 }
 
 interface RiderOperationsContextValue extends RiderOperationsState {
   storageError: string | null;
-  startShift: () => void;
+  /** Shift rules at `now` (demo offset and high demand apply only in preview). */
+  getShiftStatus: (now: number) => ShiftStatus;
+  /**
+   * Returns false, without changes, when that way of starting is not allowed.
+   * Without a source, either allowed way is accepted.
+   */
+  startShift: (source?: ShiftStartSource) => boolean;
   endShift: () => void;
+  /** Returns false unless the rider is on shift. */
+  pauseShift: (minutes: PauseMinutes) => boolean;
+  resumeShift: () => void;
+  /** Demo only: jumps the shift clock to the start of the next scheduled shift. */
+  simulateShiftStart: () => boolean;
+  setHighDemand: (enabled: boolean) => void;
+  /**
+   * Preview only. Back to "Sin turno": no active shift, pause, schedule, demo
+   * time jump or high demand. Incidents, profiles and preferences are kept.
+   */
+  resetDemoShiftState: () => void;
   saveWeeklySchedule: (schedule: ScheduledShift[]) => void;
   reportIncident: (type: IncidentType, orderId?: string) => void;
   reportMerchantIncident: (storeId: string) => boolean;
@@ -83,6 +195,9 @@ const DEFAULT_STATE: RiderOperationsState = {
     inAppOrderUpdates: true,
     shiftReminders: true,
   },
+  pausedUntil: null,
+  simulatedClockOffsetMs: 0,
+  highDemand: false,
 };
 
 export const DEFAULT_RIDER_PROFILE: RiderProfile = {
@@ -134,7 +249,7 @@ function parseOperations(serialized: string): RiderOperationsState {
       if (!isRecord(entry)) {
         throw new Error("Hay un turno semanal con formato inválido.");
       }
-      const { dayOfWeek, startTime, durationHours } = entry;
+      const { dayOfWeek, startTime, durationHours, zone } = entry;
       if (
         typeof dayOfWeek !== "number" ||
         !Number.isInteger(dayOfWeek) ||
@@ -143,12 +258,19 @@ function parseOperations(serialized: string): RiderOperationsState {
         scheduledDays.has(dayOfWeek) ||
         typeof startTime !== "string" ||
         !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) ||
-        (durationHours !== 3 && durationHours !== 4)
+        (durationHours !== 3 && durationHours !== 4) ||
+        (zone !== undefined && !isRiderZoneId(zone))
       ) {
         throw new Error("Hay un turno semanal con valores inválidos.");
       }
       scheduledDays.add(dayOfWeek);
-      weeklySchedule.push({ dayOfWeek, startTime, durationHours });
+      // Shifts saved before zones existed default to the central zone.
+      weeklySchedule.push({
+        dayOfWeek,
+        startTime,
+        durationHours,
+        zone: isRiderZoneId(zone) ? zone : DEFAULT_RIDER_ZONE,
+      });
     }
   }
 
@@ -233,6 +355,20 @@ function parseOperations(serialized: string): RiderOperationsState {
     };
   }
 
+  const pausedUntil =
+    isOnline &&
+    typeof parsed.pausedUntil === "number" &&
+    Number.isFinite(parsed.pausedUntil) &&
+    parsed.pausedUntil > Date.now()
+      ? parsed.pausedUntil
+      : null;
+  const simulatedClockOffsetMs =
+    typeof parsed.simulatedClockOffsetMs === "number" &&
+    Number.isFinite(parsed.simulatedClockOffsetMs) &&
+    parsed.simulatedClockOffsetMs >= 0
+      ? parsed.simulatedClockOffsetMs
+      : 0;
+
   return {
     isOnline,
     connectedSince: isOnline ? connectedSince : null,
@@ -241,6 +377,9 @@ function parseOperations(serialized: string): RiderOperationsState {
     incidents,
     riderProfiles,
     preferences,
+    pausedUntil,
+    simulatedClockOffsetMs,
+    highDemand: parsed.highDemand === true,
   };
 }
 
@@ -257,6 +396,9 @@ export function RiderOperationsProvider({
   const [storageError, setStorageError] = useState<string | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
+  const { previewMode } = usePiAuth();
+  const previewModeRef = useRef(previewMode);
+  previewModeRef.current = previewMode;
 
   const commit = useCallback(
     (update: (current: RiderOperationsState) => RiderOperationsState) => {
@@ -308,14 +450,37 @@ export function RiderOperationsProvider({
     return () => window.removeEventListener("storage", syncStoredOperations);
   }, []);
 
-  const startShift = useCallback(() => {
-    if (stateRef.current.isOnline) return;
+  const getShiftStatus = useCallback(
+    (now: number) => {
+      const current = stateRef.current;
+      const demo = previewModeRef.current;
+      return evaluateShiftStart(
+        current.weeklySchedule,
+        demo && current.highDemand,
+        now + (demo ? current.simulatedClockOffsetMs : 0),
+      );
+    },
+    [],
+  );
+
+  const startShift = useCallback((source?: ShiftStartSource) => {
+    if (stateRef.current.isOnline) return true;
+    const status = getShiftStatus(Date.now());
+    const allowed =
+      source === "scheduled"
+        ? status.canStartScheduledShift
+        : source === "high_demand"
+          ? status.canStartHighDemand
+          : status.canStart;
+    if (!allowed) return false;
     commit((current) => ({
       ...current,
       isOnline: true,
       connectedSince: Date.now(),
+      pausedUntil: null,
     }));
-  }, [commit]);
+    return true;
+  }, [commit, getShiftStatus]);
 
   const endShift = useCallback(() => {
     const current = stateRef.current;
@@ -329,8 +494,75 @@ export function RiderOperationsProvider({
         connectedSince: null,
         totalConnectedMs:
           latest.totalConnectedMs + Math.max(0, now - latest.connectedSince),
+        pausedUntil: null,
+        simulatedClockOffsetMs: 0,
       };
     });
+  }, [commit]);
+
+  const pauseShift = useCallback(
+    (minutes: PauseMinutes) => {
+      if (minutes !== 10 && minutes !== 20 && minutes !== 30) return false;
+      if (!stateRef.current.isOnline) return false;
+      return commit((current) => ({
+        ...current,
+        pausedUntil: Date.now() + minutes * 60_000,
+      }));
+    },
+    [commit],
+  );
+
+  const resumeShift = useCallback(() => {
+    if (stateRef.current.pausedUntil === null) return;
+    commit((current) => ({ ...current, pausedUntil: null }));
+  }, [commit]);
+
+  // A pause ends by itself: clear it when its time is up.
+  useEffect(() => {
+    if (state.pausedUntil === null) return;
+    const remaining = state.pausedUntil - Date.now();
+    const clear = () => {
+      const current = stateRef.current;
+      if (current.pausedUntil !== null && current.pausedUntil <= Date.now()) {
+        commit((latest) => ({ ...latest, pausedUntil: null }));
+      }
+    };
+    if (remaining <= 0) {
+      clear();
+      return;
+    }
+    const timeoutId = window.setTimeout(clear, remaining + 50);
+    return () => window.clearTimeout(timeoutId);
+  }, [commit, state.pausedUntil]);
+
+  const simulateShiftStart = useCallback(() => {
+    if (!previewModeRef.current) return false;
+    const now = Date.now();
+    const next = getShiftWindow(stateRef.current.weeklySchedule, now);
+    if (!next) return false;
+    // One second into the shift; the saved schedule is left untouched.
+    const offset = Math.max(0, next.startsAt - now + 1000);
+    return commit((current) => ({ ...current, simulatedClockOffsetMs: offset }));
+  }, [commit]);
+
+  const setHighDemand = useCallback(
+    (enabled: boolean) => {
+      commit((current) => ({ ...current, highDemand: enabled }));
+    },
+    [commit],
+  );
+
+  const resetDemoShiftState = useCallback(() => {
+    if (!previewModeRef.current) return;
+    commit((current) => ({
+      ...current,
+      isOnline: DEFAULT_STATE.isOnline,
+      connectedSince: DEFAULT_STATE.connectedSince,
+      weeklySchedule: DEFAULT_STATE.weeklySchedule,
+      pausedUntil: DEFAULT_STATE.pausedUntil,
+      simulatedClockOffsetMs: DEFAULT_STATE.simulatedClockOffsetMs,
+      highDemand: DEFAULT_STATE.highDemand,
+    }));
   }, [commit]);
 
   const saveWeeklySchedule = useCallback(
@@ -343,7 +575,8 @@ export function RiderOperationsProvider({
           shift.dayOfWeek > 6 ||
           days.has(shift.dayOfWeek) ||
           !/^([01]\d|2[0-3]):[0-5]\d$/.test(shift.startTime) ||
-          (shift.durationHours !== 3 && shift.durationHours !== 4)
+          (shift.durationHours !== 3 && shift.durationHours !== 4) ||
+          !isRiderZoneId(shift.zone)
         ) {
           return false;
         }
@@ -351,10 +584,17 @@ export function RiderOperationsProvider({
         return true;
       });
       if (!valid) {
-        setStorageError("Revisa los días y la duración de los turnos.");
+        setStorageError("Revisa los días, la duración y la zona de los turnos.");
         return;
       }
-      commit((current) => ({ ...current, weeklySchedule: schedule }));
+      // A new schedule invalidates any demo time jump made for the old one.
+      commit((current) => ({
+        ...current,
+        weeklySchedule: schedule,
+        simulatedClockOffsetMs: current.isOnline
+          ? current.simulatedClockOffsetMs
+          : 0,
+      }));
     },
     [commit],
   );
@@ -469,8 +709,14 @@ export function RiderOperationsProvider({
       value={{
         ...state,
         storageError,
+        getShiftStatus,
         startShift,
         endShift,
+        pauseShift,
+        resumeShift,
+        simulateShiftStart,
+        setHighDemand,
+        resetDemoShiftState,
         saveWeeklySchedule,
         reportIncident,
         reportMerchantIncident,

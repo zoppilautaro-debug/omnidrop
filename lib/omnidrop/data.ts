@@ -170,6 +170,21 @@ export const STORES: Store[] = [
   },
 ];
 
+/** Pilot delivery zones in Mar del Plata used by scheduled rider shifts. */
+export type RiderZoneId = "centro" | "guemes" | "playa_grande";
+
+export const RIDER_ZONES: { id: RiderZoneId; name: string }[] = [
+  { id: "centro", name: "Centro" },
+  { id: "guemes", name: "Güemes" },
+  { id: "playa_grande", name: "Playa Grande" },
+];
+
+export const DEFAULT_RIDER_ZONE: RiderZoneId = "centro";
+
+export function getRiderZoneName(id: RiderZoneId): string {
+  return RIDER_ZONES.find((zone) => zone.id === id)?.name ?? id;
+}
+
 export const DEMO_RIDERS: DemoRider[] = [
   { id: "rider-demo-001", name: "Rider Demo 01", kycVerified: true },
   { id: "rider-demo-002", name: "Rider Demo 02", kycVerified: true },
