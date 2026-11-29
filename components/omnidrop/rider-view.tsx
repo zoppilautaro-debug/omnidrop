@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Clock3,
   CreditCard,
+  Gift,
   ArrowLeft,
   Headphones,
   MapPinned,
@@ -21,6 +22,7 @@ import {
   Phone,
   Settings,
   TrendingUp,
+  Trophy,
   UserRound,
   Wallet,
   X,
@@ -74,6 +76,12 @@ import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { useTranslation } from "@/lib/i18n";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { RiderStatusSheet, type RiderStatusView } from "@/components/omnidrop/rider-status-sheet";
+import {
+  RiderHubSheet,
+  getExternalRouteUrl,
+  useRiderNavigationPreference,
+  type RiderHubView,
+} from "@/components/omnidrop/rider-hub-sheets";
 import type { Coordinates } from "@/lib/omnidrop/data";
 
 const RiderMap = dynamic(
@@ -121,25 +129,46 @@ const STORE_WAIT_MS = 4 * 60 * 1000;
 type RiderMenuPage =
   | "home"
   | "messages"
+  | "balance"
+  | "profile"
+  | "performance";
+
+/** Side menu entries: drawer pages, the status/group sheet or the rider hub. */
+type RiderMenuEntry =
+  | "messages"
   | "hours"
   | "balance"
-  | "payments"
+  | "earnings"
   | "profile"
+  | "opportunities"
   | "performance"
+  | "group"
   | "settings";
 
-const RIDER_MENU_CARDS = [
-  { page: "messages", icon: MessageSquare, label: "messages" },
-  { page: "hours", icon: Clock3, label: "hoursConnected" },
-  { page: "balance", icon: Wallet, label: "balance" },
-  { page: "payments", icon: CreditCard, label: "payments" },
-] as const;
+const RIDER_MENU_CARDS: {
+  id: RiderMenuEntry;
+  icon: LucideIcon;
+  es: string;
+  en: string;
+}[] = [
+  { id: "messages", icon: MessageSquare, es: "Avisos", en: "Alerts" },
+  { id: "hours", icon: Clock3, es: "Horas de conexión", en: "Connection hours" },
+  { id: "balance", icon: Wallet, es: "Balance Pi / $OMNI", en: "Pi / $OMNI balance" },
+  { id: "earnings", icon: CreditCard, es: "Pagos / Ganancias", en: "Payments / Earnings" },
+];
 
-const RIDER_MENU_LINKS = [
-  { page: "profile", icon: UserRound, label: "profile" },
-  { page: "performance", icon: TrendingUp, label: "performance" },
-  { page: "settings", icon: Settings, label: "settings" },
-] as const;
+const RIDER_MENU_LINKS: {
+  id: RiderMenuEntry;
+  icon: LucideIcon;
+  es: string;
+  en: string;
+}[] = [
+  { id: "profile", icon: UserRound, es: "Perfil / Estado", en: "Profile / Status" },
+  { id: "opportunities", icon: Gift, es: "Oportunidades (Extras)", en: "Opportunities (Extras)" },
+  { id: "performance", icon: TrendingUp, es: "Rendimiento", en: "Performance" },
+  { id: "group", icon: Trophy, es: "Grupo semanal", en: "Weekly group" },
+  { id: "settings", icon: Settings, es: "Configuración", en: "Settings" },
+];
 
 type RiderHelpIssue =
   | "store_closed"
@@ -273,13 +302,6 @@ function getPerformance(
 
 function isRiderVehicle(value: string): value is RiderVehicle {
   return value === "bike" || value === "motorcycle" || value === "car";
-}
-
-function formatConnectionTime(milliseconds: number, t: (key: string) => string) {
-  const totalMinutes = Math.floor(Math.max(0, milliseconds) / 60_000);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  return `${hours} ${t("rider.hourUnit")} ${minutes} ${t("rider.minuteUnit")}`;
 }
 
 function formatRiderDate(timestamp: number, language: string) {
@@ -496,9 +518,8 @@ export function RiderView() {
     reportIncident,
     updateRiderProfile,
     signIndependentAgreement,
-    updatePreferences,
   } = useRiderOperations();
-  const { language, setLanguage, t } = useTranslation();
+  const { language, t } = useTranslation();
   const pickedUpReleaseNotice =
     language === "es"
       ? "El pedido ya fue retirado del comercio y no se puede liberar. Reportá un incidente o pedí un relevo."
@@ -512,6 +533,10 @@ export function RiderView() {
   // Status and operations profile sheet, opened from the top pill.
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
   const [statusView, setStatusView] = useState<RiderStatusView>("status");
+  // Earnings, Opportunities and Settings sheets.
+  const [hubOpen, setHubOpen] = useState(false);
+  const [hubView, setHubView] = useState<RiderHubView>("earnings");
+  const [navigationPreference] = useRiderNavigationPreference();
   const [incidentReported, setIncidentReported] = useState(false);
   const [scheduleTab, setScheduleTab] = useState<"available" | "mine" | "history">(
     "available",
@@ -874,6 +899,56 @@ export function RiderView() {
     setActionNotice(null);
   }
 
+  /**
+   * "Abrir ruta GPS" in an active order when the rider prefers external
+   * navigation (Settings): to the store before pickup, to the customer after.
+   */
+  function renderExternalRoute(order: Order) {
+    if (navigationPreference === "in_app") return null;
+    const destination = order.pickedUp
+      ? order.deliveryCoordinates
+      : order.pickupCoordinates ?? getStore(order.storeId)?.coordinates;
+    if (!destination) return null;
+    return (
+      <a
+        href={getExternalRouteUrl(navigationPreference, destination, riderLocation)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-[#593B8B]/40 bg-[#593B8B]/5 px-3 py-2.5 text-sm font-semibold text-[#593B8B] hover:bg-[#593B8B]/10"
+      >
+        <MapPinned className="size-4" aria-hidden="true" />
+        {language === "es" ? "Abrir ruta GPS" : "Open GPS route"}
+        {" · "}
+        {order.pickedUp
+          ? language === "es" ? "al cliente" : "to customer"
+          : language === "es" ? "al comercio" : "to store"}
+        {" ("}
+        {navigationPreference === "google" ? "Google Maps" : "OpenStreetMap"}
+        {")"}
+      </a>
+    );
+  }
+
+  /** Side menu: drawer pages, the 1B status/group sheet or the rider hub. */
+  function openMenuEntry(entry: RiderMenuEntry) {
+    if (
+      entry === "messages" ||
+      entry === "balance" ||
+      entry === "profile" ||
+      entry === "performance"
+    ) {
+      setMenuPage(entry);
+      return;
+    }
+    setMenuOpen(false);
+    if (entry === "hours") openStatusSheet("status");
+    else if (entry === "group") openStatusSheet("group");
+    else {
+      setHubView(entry);
+      setHubOpen(true);
+    }
+  }
+
   /** Opens the status sheet (top pill) or its Group view. */
   function openStatusSheet(view: RiderStatusView) {
     setStatusView(view);
@@ -1187,25 +1262,6 @@ export function RiderView() {
           : result.message ?? "Could not redeem the pass.",
     );
   }
-
-  const upcomingShiftMessage = nextShift
-    ? nextShift.startsAt <= shiftNow
-      ? language === "es"
-        ? `Turno en curso · Zona ${getRiderZoneName(nextShift.shift.zone)}`
-        : `Shift in progress · ${getRiderZoneName(nextShift.shift.zone)}`
-      : Math.ceil((nextShift.startsAt - shiftNow) / 60_000) <= 30
-      ? t("rider.nextShiftIn").replace(
-          "{minutes}",
-          String(Math.max(0, Math.ceil((nextShift.startsAt - shiftNow) / 60_000))),
-        )
-      : t("rider.nextShiftAt")
-          .replace(
-            "{day}",
-            t(`rider.weekdays.${WEEKDAYS[nextShift.shift.dayOfWeek]}`),
-          )
-          .replace("{time}", nextShift.shift.startTime)
-          .replace("{hours}", String(nextShift.shift.durationHours))
-    : t("rider.noShiftScheduled");
 
   const shiftWindow = shiftStatus.window;
   const shiftWindowLabel = shiftWindow
@@ -1946,49 +2002,14 @@ export function RiderView() {
             )}
           </div>
         );
-      case "hours":
-        return (
-          <div className="flex flex-col gap-4">
-            <article className="rounded-2xl border border-border bg-card p-4">
-              <p className="text-xs text-muted-foreground">
-                {t("rider.hoursConnected")}
-              </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums">
-                {formatConnectionTime(connectedMs, t)}
-              </p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {upcomingShiftMessage}
-              </p>
-            </article>
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  openSchedule("available");
-                }}
-                className="rounded-xl bg-violet-600 text-white hover:bg-violet-700"
-              >
-                <CalendarDays className="size-4" aria-hidden="true" />
-                {language === "es" ? "Horarios" : "Shifts"}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setMenuOpen(false);
-                  openSchedule("history");
-                }}
-                className="rounded-xl border-violet-300 text-violet-700 hover:bg-violet-100"
-              >
-                {language === "es" ? "Historial" : "History"}
-              </Button>
-            </div>
-          </div>
-        );
       case "balance":
         return (
           <div className="flex flex-col gap-3">
+            <p className="rounded-2xl border border-[#593B8B]/30 bg-[#593B8B]/5 p-3 text-xs text-[#593B8B]">
+              {language === "es"
+                ? "Sin efectivo en la calle: todo es 100% digital en Pi. Saldo calculado localmente (demo)."
+                : "No cash on the street: everything is 100% digital in Pi. Balance calculated locally (demo)."}
+            </p>
             {renderOmniWallet()}
             <article className="rounded-2xl bg-[#593B8B] p-4 text-white">
               <p className="text-sm text-white/80">{t("rider.balance")}</p>
@@ -2040,59 +2061,6 @@ export function RiderView() {
                         π {formatPi(bonus)}
                       </dd>
                     </dl>
-                  </article>
-                );
-              })
-            )}
-          </div>
-        );
-      case "payments":
-        return (
-          <div className="flex flex-col gap-3">
-            <article className="rounded-2xl border border-[#FBB44A] bg-[#FBB44A]/15 p-4">
-              <p className="text-sm font-semibold">
-                {t("rider.nextWithdrawal")}
-              </p>
-              <p className="mt-1 text-sm">{t("rider.withdrawalNotScheduled")}</p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {t("rider.paymentsDemoNote")}
-              </p>
-            </article>
-            <h3 className="text-sm font-semibold">
-              {t("rider.paymentHistory")}
-            </h3>
-            {completedOrders.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-                {t("rider.noPayments")}
-              </p>
-            ) : (
-              completedOrders.map((order) => {
-                const financials = calculateOrderFinancials(order, config);
-                const payout =
-                  financials.riderFeePi +
-                  (order.riderPerformanceBonusPi ?? 0);
-                return (
-                  <article
-                    key={order.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4"
-                  >
-                    <div>
-                      <h3 className="text-sm font-semibold">
-                        {t("orders.orderLabel").replace("{id}", order.id)}
-                      </h3>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {formatRiderDate(
-                          order.deliveredAt ?? order.createdAt,
-                          language,
-                        )}
-                      </p>
-                      <p className="mt-1 text-xs font-medium text-amber-700">
-                        {t("rider.paymentPending")}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-sm font-bold tabular-nums">
-                      π {formatPi(payout)}
-                    </span>
                   </article>
                 );
               })
@@ -2297,51 +2265,6 @@ export function RiderView() {
                 )}
               </p>
             </article>
-          </div>
-        );
-      case "settings":
-        return (
-          <div className="flex flex-col gap-3">
-            <label className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 text-sm">
-              <span>{t("rider.orderNotifications")}</span>
-              <input
-                type="checkbox"
-                checked={preferences.inAppOrderUpdates}
-                onChange={(event) =>
-                  updatePreferences({
-                    inAppOrderUpdates: event.target.checked,
-                  })
-                }
-                className="size-4 accent-primary"
-              />
-            </label>
-            <label className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 text-sm">
-              <span>{t("rider.shiftReminders")}</span>
-              <input
-                type="checkbox"
-                checked={preferences.shiftReminders}
-                onChange={(event) =>
-                  updatePreferences({ shiftReminders: event.target.checked })
-                }
-                className="size-4 accent-primary"
-              />
-            </label>
-            <section className="rounded-2xl border border-border bg-card p-4">
-              <h3 className="text-sm font-semibold">{t("header.language")}</h3>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                {(["es", "en"] as const).map((option) => (
-                  <Button
-                    key={option}
-                    type="button"
-                    variant={language === option ? "default" : "outline"}
-                    aria-pressed={language === option}
-                    onClick={() => setLanguage(option)}
-                  >
-                    {option.toUpperCase()}
-                  </Button>
-                ))}
-              </div>
-            </section>
           </div>
         );
       default:
@@ -2588,7 +2511,9 @@ export function RiderView() {
                           }
                     }
                     extra={
-                      !order.pickedUp ? (
+                      <>
+                      {renderExternalRoute(order)}
+                      {!order.pickedUp ? (
                         <div className="mt-3 flex flex-col gap-2 rounded-xl bg-secondary/60 p-3">
                           <label className="flex flex-col gap-1 text-xs font-semibold">
                             {language === "es" ? "PIN de retiro (4 dígitos)" : "Pickup PIN (4 digits)"}
@@ -2680,7 +2605,8 @@ export function RiderView() {
                         </div>
                         )}
                         </>
-                      )
+                      )}
+                      </>
                     }
                   />
                 ))}
@@ -2820,14 +2746,10 @@ export function RiderView() {
                 style={{ backgroundColor: "#593B8B" }}
               >
                 <SheetTitle className="text-2xl font-bold text-white">
-                  {t("rider.greeting").replace(
-                    "{name}",
-                    selectedRider?.name ?? t("rider.demoName"),
-                  )}{" "}
-                  👋
+                  {language === "es" ? "¡Hola, Pioneer!" : "Hi, Pioneer!"} 👋
                 </SheetTitle>
                 <SheetDescription className="text-white/80">
-                  {t("rider.drawerSubtitle")}
+                  @{user?.username ?? "demo"} · {selectedRider?.name ?? t("rider.demoName")}
                 </SheetDescription>
               </SheetHeader>
               <div className="flex flex-col gap-4 p-4">
@@ -2840,18 +2762,18 @@ export function RiderView() {
                   </p>
                 )}
                 <div className="grid grid-cols-2 gap-3">
-                  {RIDER_MENU_CARDS.map(({ page, icon: Icon, label }) => (
+                  {RIDER_MENU_CARDS.map(({ id, icon: Icon, es, en }) => (
                     <button
-                      key={page}
+                      key={id}
                       type="button"
-                      onClick={() => setMenuPage(page)}
+                      onClick={() => openMenuEntry(id)}
                       className="relative flex aspect-square flex-col items-start justify-between rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary"
                     >
                       <Icon className="size-6 text-[#593B8B]" aria-hidden="true" />
                       <span className="text-sm font-semibold">
-                        {t(`rider.menuCards.${label}`)}
+                        {language === "es" ? es : en}
                       </span>
-                      {page === "messages" && (
+                      {id === "messages" && (
                         <span
                           className="absolute right-3 top-3 min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-bold"
                           style={{
@@ -2868,16 +2790,16 @@ export function RiderView() {
                 </div>
                 <nav aria-label={t("rider.menuNavigation")}>
                   <ul className="divide-y divide-border">
-                    {RIDER_MENU_LINKS.map(({ page, icon: Icon, label }) => (
-                      <li key={page}>
+                    {RIDER_MENU_LINKS.map(({ id, icon: Icon, es, en }) => (
+                      <li key={id}>
                         <button
                           type="button"
-                          onClick={() => setMenuPage(page)}
+                          onClick={() => openMenuEntry(id)}
                           className="flex w-full items-center gap-3 py-4 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary"
                         >
                           <Icon className="size-5 text-[#593B8B]" aria-hidden="true" />
                           <span className="flex-1">
-                            {t(`rider.menuLinks.${label}`)}
+                            {language === "es" ? es : en}
                           </span>
                           <ChevronRight
                             className="size-4 text-muted-foreground"
@@ -2968,6 +2890,14 @@ export function RiderView() {
           {renderScheduleBody()}
         </SheetContent>
       </Sheet>
+
+      <RiderHubSheet
+        open={hubOpen}
+        onOpenChange={setHubOpen}
+        view={hubView}
+        deliveredOrders={completedOrders}
+        username={user?.username ?? "demo"}
+      />
 
       <RiderStatusSheet
         open={statusMenuOpen}
