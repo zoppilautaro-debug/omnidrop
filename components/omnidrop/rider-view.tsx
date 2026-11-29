@@ -37,9 +37,10 @@ import {
 } from "@/components/ui/sheet";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import {
-  DEFAULT_RIDER_ZONE,
   DEMO_RIDERS,
   RIDER_ZONES,
+  SHIFT_BANDS,
+  SHIFT_WEEK_DAYS,
   formatPi,
   getDemoRiderPosition,
   getRiderZoneName,
@@ -53,7 +54,6 @@ import {
   type PauseMinutes,
   type ShiftStartSource,
   type RiderVehicle,
-  type ScheduledShift,
 } from "@/contexts/rider-operations-context";
 import {
   usePlatformConfig,
@@ -82,15 +82,19 @@ const WEEKDAYS = [
   "saturday",
 ] as const;
 
-const SCHEDULE_DAYS = [
-  { dayKey: "monday", dayOfWeek: 1 },
-  { dayKey: "tuesday", dayOfWeek: 2 },
-  { dayKey: "wednesday", dayOfWeek: 3 },
-  { dayKey: "thursday", dayOfWeek: 4 },
-  { dayKey: "friday", dayOfWeek: 5 },
-  { dayKey: "saturday", dayOfWeek: 6 },
-  { dayKey: "sunday", dayOfWeek: 0 },
-] as const;
+/** "20:00 – 00:00" for a band start time and its duration. */
+function formatShiftRange(startTime: string, durationHours: number): string {
+  const [hour, minute] = startTime.split(":").map(Number);
+  const endHour = (hour + durationHours) % 24;
+  return `${startTime} – ${String(endHour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+function formatDurationShort(milliseconds: number): string {
+  const totalMinutes = Math.floor(Math.max(0, milliseconds) / 60_000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
+}
 
 const PERFORMANCE_LEVELS = [
   { key: "bronze", minPoints: 0, bonusPi: 0 },
@@ -367,25 +371,6 @@ function isRiderVehicle(value: string): value is RiderVehicle {
   return value === "bike" || value === "motorcycle" || value === "car";
 }
 
-function getNextShift(shifts: ScheduledShift[], now: number) {
-  if (shifts.length === 0) return null;
-  const current = new Date(now);
-
-  for (let offset = 0; offset <= 7; offset += 1) {
-    const dayOfWeek = (current.getDay() + offset) % 7;
-    const shift = shifts.find((item) => item.dayOfWeek === dayOfWeek);
-    if (!shift) continue;
-
-    const startsAt = new Date(now);
-    startsAt.setDate(current.getDate() + offset);
-    const [hour, minute] = shift.startTime.split(":").map(Number);
-    startsAt.setHours(hour, minute, 0, 0);
-    if (startsAt.getTime() > now) return { shift, startsAt };
-  }
-
-  return null;
-}
-
 function formatConnectionTime(milliseconds: number, t: (key: string) => string) {
   const totalMinutes = Math.floor(Math.max(0, milliseconds) / 60_000);
   const hours = Math.floor(totalMinutes / 60);
@@ -583,7 +568,13 @@ export function RiderView() {
     resumeShift,
     simulateShiftStart,
     setHighDemand,
-    saveWeeklySchedule,
+    bookings,
+    shiftSlots,
+    bookSlot,
+    offerSwap,
+    cancelSwap,
+    simulateSwapTaken,
+    getWeeklyHistory,
     reportIncident,
     updateRiderProfile,
     signIndependentAgreement,
@@ -602,7 +593,15 @@ export function RiderView() {
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
   const [incidentReported, setIncidentReported] = useState(false);
-  const [scheduleDraft, setScheduleDraft] = useState<ScheduledShift[]>([]);
+  const [scheduleTab, setScheduleTab] = useState<"available" | "mine" | "history">(
+    "available",
+  );
+  const [scheduleDay, setScheduleDay] = useState(() => new Date().getDay());
+  const [scheduleZone, setScheduleZone] = useState<RiderZoneId | "all">("all");
+  // "Mis horarios" has its own filters and starts showing every shift.
+  const [mineDay, setMineDay] = useState<number | "all">("all");
+  const [mineZone, setMineZone] = useState<RiderZoneId | "all">("all");
+  const [scheduleNotice, setScheduleNotice] = useState<string | null>(null);
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [riderMetrics, setRiderMetrics] = useState<RiderLocalMetrics>({});
   const [riderMetricsReady, setRiderMetricsReady] = useState(false);
@@ -755,10 +754,8 @@ export function RiderView() {
     pauseRemainingSeconds % 60,
   ).padStart(2, "0")}`;
   const shiftNow = shiftStatus.shiftNow;
-  const nextShift = useMemo(
-    () => getNextShift(weeklySchedule, shiftNow),
-    [weeklySchedule, shiftNow],
-  );
+  // Current shift or the next one that has not ended (several per day allowed).
+  const nextShift = shiftStatus.window;
   const connectedMs =
     totalConnectedMs +
     (isOnline && connectedSince !== null
@@ -897,36 +894,35 @@ export function RiderView() {
     selectedRouteOrder,
   ]);
 
-  useEffect(() => {
-    if (scheduleOpen) setScheduleDraft(weeklySchedule);
-  }, [scheduleOpen, weeklySchedule]);
-
-  useEffect(() => {
-    if (menuOpen && menuPage === "hours") setScheduleDraft(weeklySchedule);
-  }, [menuOpen, menuPage, weeklySchedule]);
-
-  function updateScheduleDay(dayOfWeek: number, enabled: boolean) {
-    setScheduleDraft((current) => {
-      const withoutDay = current.filter((shift) => shift.dayOfWeek !== dayOfWeek);
-      if (!enabled) return withoutDay;
-      const added: ScheduledShift = {
-        dayOfWeek,
-        startTime: "09:00",
-        durationHours: 3,
-        zone: DEFAULT_RIDER_ZONE,
-      };
-      return [...withoutDay, added].sort((a, b) => a.dayOfWeek - b.dayOfWeek);
-    });
+  function openSchedule(tab: "available" | "mine" | "history" = "available") {
+    setScheduleTab(tab);
+    setScheduleNotice(null);
+    setScheduleOpen(true);
   }
 
-  function updateScheduleShift(
-    dayOfWeek: number,
-    patch: Partial<Pick<ScheduledShift, "startTime" | "durationHours" | "zone">>,
-  ) {
-    setScheduleDraft((current) =>
-      current.map((shift) =>
-        shift.dayOfWeek === dayOfWeek ? { ...shift, ...patch } : shift,
-      ),
+  function handleBookSlot(slotId: string) {
+    const result = bookSlot(slotId);
+    if (!result.ok) {
+      setScheduleNotice(result.message ?? "No se pudo agendar el horario.");
+      return;
+    }
+    setScheduleNotice(null);
+    setScheduleTab("mine");
+  }
+
+  function handleSwap(bookingId: string, action: "offer" | "cancel" | "simulate") {
+    const result =
+      action === "offer"
+        ? offerSwap(bookingId)
+        : action === "cancel"
+          ? cancelSwap(bookingId)
+          : simulateSwapTaken(bookingId);
+    setScheduleNotice(
+      result.ok
+        ? action === "simulate"
+          ? "Otro rider tomó tu turno. Quedaste liberado sin penalidad."
+          : null
+        : result.message ?? "No se pudo actualizar el swap.",
     );
   }
 
@@ -1303,10 +1299,14 @@ export function RiderView() {
   }
 
   const upcomingShiftMessage = nextShift
-    ? Math.ceil((nextShift.startsAt.getTime() - shiftNow) / 60_000) <= 30
+    ? nextShift.startsAt <= shiftNow
+      ? language === "es"
+        ? `Turno en curso · Zona ${getRiderZoneName(nextShift.shift.zone)}`
+        : `Shift in progress · ${getRiderZoneName(nextShift.shift.zone)}`
+      : Math.ceil((nextShift.startsAt - shiftNow) / 60_000) <= 30
       ? t("rider.nextShiftIn").replace(
           "{minutes}",
-          String(Math.max(0, Math.ceil((nextShift.startsAt.getTime() - shiftNow) / 60_000))),
+          String(Math.max(0, Math.ceil((nextShift.startsAt - shiftNow) / 60_000))),
         )
       : t("rider.nextShiftAt")
           .replace(
@@ -1352,79 +1352,425 @@ export function RiderView() {
         ? "Start is only for high demand. Your shift starts from its card."
         : "Start is only for high demand. Tap Schedule to book a shift.";
 
-  function renderScheduleFields() {
+  const tx = (es: string, en: string) => (language === "es" ? es : en);
+  const weekDayIndex = (dayOfWeek: number) =>
+    SHIFT_WEEK_DAYS.findIndex((day) => day.dayOfWeek === dayOfWeek);
+  const bandIndex = (band: string) => SHIFT_BANDS.findIndex((item) => item.id === band);
+  const dayName = (dayOfWeek: number) =>
+    language === "es"
+      ? SHIFT_WEEK_DAYS.find((day) => day.dayOfWeek === dayOfWeek)?.name ?? ""
+      : t(`rider.weekdays.${WEEKDAYS[dayOfWeek]}`);
+  const dayShort = (dayOfWeek: number) =>
+    language === "es"
+      ? SHIFT_WEEK_DAYS.find((day) => day.dayOfWeek === dayOfWeek)?.short ?? ""
+      : WEEKDAYS[dayOfWeek].slice(0, 2);
+  const bandName = (band: string) => {
+    const names: Record<string, [string, string]> = {
+      morning: ["Mañana", "Morning"],
+      midday: ["Mediodía", "Midday"],
+      afternoon: ["Tarde", "Afternoon"],
+      night: ["Noche", "Night"],
+    };
+    const [es, en] = names[band] ?? [band, band];
+    return tx(es, en);
+  };
+  const demandLabel = (demand: "high" | "medium" | "low") =>
+    demand === "high"
+      ? tx("Alta demanda", "High demand")
+      : demand === "low"
+        ? tx("Demanda baja", "Low demand")
+        : tx("Demanda media", "Medium demand");
+
+  /** Violet day strip; with `withAll`, a leading "Todos" shows every day. */
+  function renderDayFilter<T extends number | "all">(
+    value: T,
+    onChange: (day: T) => void,
+    withAll: boolean,
+  ) {
+    const options = [
+      ...(withAll ? (["all"] as const) : []),
+      ...SHIFT_WEEK_DAYS.map(({ dayOfWeek }) => dayOfWeek),
+    ] as T[];
     return (
-      <div className="flex flex-col divide-y divide-border">
-        {SCHEDULE_DAYS.map(({ dayKey, dayOfWeek }) => {
-          const shift = scheduleDraft.find(
-            (item) => item.dayOfWeek === dayOfWeek,
-          );
-          return (
-            <div key={dayKey} className="py-3">
-              <label className="flex items-center gap-2 text-sm font-semibold">
-                <input
-                  type="checkbox"
-                  checked={Boolean(shift)}
-                  onChange={(event) =>
-                    updateScheduleDay(dayOfWeek, event.target.checked)
-                  }
-                  className="size-4 accent-primary"
-                />
-                {t(`rider.weekdays.${dayKey}`)}
-              </label>
-              {shift && (
-                <div className="mt-2 grid grid-cols-2 gap-3 pl-6">
-                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                    {t("rider.startTime")}
-                    <input
-                      type="time"
-                      value={shift.startTime}
-                      onChange={(event) =>
-                        updateScheduleShift(dayOfWeek, {
-                          startTime: event.target.value,
-                        })
-                      }
-                      className="rounded-lg border border-input bg-background px-2 py-2 text-sm text-foreground"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                    {t("rider.duration")}
-                    <select
-                      value={shift.durationHours}
-                      onChange={(event) =>
-                        updateScheduleShift(dayOfWeek, {
-                          durationHours: event.target.value === "4" ? 4 : 3,
-                        })
-                      }
-                      className="rounded-lg border border-input bg-background px-2 py-2 text-sm text-foreground"
-                    >
-                      <option value={3}>3 {t("rider.hours")}</option>
-                      <option value={4}>4 {t("rider.hours")}</option>
-                    </select>
-                  </label>
-                  <label className="col-span-2 flex flex-col gap-1 text-xs text-muted-foreground">
-                    {language === "es" ? "Zona" : "Zone"}
-                    <select
-                      value={shift.zone}
-                      onChange={(event) =>
-                        updateScheduleShift(dayOfWeek, {
-                          zone: event.target.value as RiderZoneId,
-                        })
-                      }
-                      className="rounded-lg border border-input bg-background px-2 py-2 text-sm text-foreground"
-                    >
-                      {RIDER_ZONES.map((zone) => (
-                        <option key={zone.id} value={zone.id}>
-                          {zone.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
+      <div
+        className={`grid gap-1 ${withAll ? "grid-cols-8" : "grid-cols-7"}`}
+        role="group"
+        aria-label={tx("Día", "Day")}
+      >
+        {options.map((day) => (
+          <button
+            key={String(day)}
+            type="button"
+            aria-pressed={value === day}
+            aria-label={day === "all" ? tx("Todos los días", "Every day") : dayName(day as number)}
+            onClick={() => onChange(day)}
+            className={`rounded-xl py-2 font-bold ${
+              day === "all" ? "text-[10px]" : "text-xs uppercase"
+            } ${
+              value === day
+                ? "bg-violet-600 text-white"
+                : "bg-white text-violet-800 ring-1 ring-violet-200 dark:bg-violet-950 dark:text-violet-200 dark:ring-violet-800"
+            }`}
+          >
+            {day === "all" ? tx("Todos", "All") : dayShort(day as number)}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  /** Violet zone pills: Todas, Centro, Güemes, Playa Grande. */
+  function renderZoneFilter(
+    value: RiderZoneId | "all",
+    onChange: (zone: RiderZoneId | "all") => void,
+  ) {
+    return (
+      <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label={tx("Zona", "Zone")}>
+        {(["all", ...RIDER_ZONES.map((zone) => zone.id)] as const).map((zone) => (
+          <button
+            key={zone}
+            type="button"
+            aria-pressed={value === zone}
+            onClick={() => onChange(zone)}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${
+              value === zone
+                ? "bg-violet-700 text-white"
+                : "border border-violet-200 bg-white text-violet-800 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-200"
+            }`}
+          >
+            {zone === "all" ? tx("Todas", "All") : getRiderZoneName(zone)}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  /** Booking screen: available slots, my shifts and weekly history. */
+  function renderScheduleBody() {
+    const daySlots = shiftSlots
+      .filter(
+        (slot) =>
+          slot.dayOfWeek === scheduleDay &&
+          (scheduleZone === "all" || slot.zone === scheduleZone),
+      )
+      .sort(
+        (a, b) =>
+          bandIndex(a.band) - bandIndex(b.band) ||
+          RIDER_ZONES.findIndex((zone) => zone.id === a.zone) -
+            RIDER_ZONES.findIndex((zone) => zone.id === b.zone),
+      );
+    const myBookings = bookings
+      .filter(
+        (booking) =>
+          (mineDay === "all" || booking.dayOfWeek === mineDay) &&
+          (mineZone === "all" || booking.zone === mineZone),
+      )
+      .sort(
+      (a, b) =>
+        weekDayIndex(a.dayOfWeek) - weekDayIndex(b.dayOfWeek) ||
+        bandIndex(a.band) - bandIndex(b.band),
+    );
+    const history = scheduleTab === "history" ? getWeeklyHistory(clockNow) : null;
+    const tabs = [
+      { id: "available" as const, label: tx("Horarios disponibles", "Available") },
+      { id: "mine" as const, label: tx("Mis horarios", "My shifts") },
+      { id: "history" as const, label: tx("Historial", "History") },
+    ];
+
+    return (
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        <div
+          role="tablist"
+          aria-label={tx("Horarios", "Shifts")}
+          className="grid grid-cols-3 gap-1 rounded-full bg-violet-100 p-1 dark:bg-violet-950"
+        >
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={scheduleTab === tab.id}
+              onClick={() => {
+                setScheduleTab(tab.id);
+                setScheduleNotice(null);
+              }}
+              className={`rounded-full px-2 py-2 text-[11px] font-semibold leading-tight ${
+                scheduleTab === tab.id
+                  ? "bg-violet-600 text-white shadow-sm"
+                  : "text-violet-800 hover:bg-violet-200/70 dark:text-violet-200 dark:hover:bg-violet-900"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {scheduleNotice && (
+          <p role="status" className="rounded-xl bg-violet-50 p-3 text-xs text-violet-800 dark:bg-violet-950 dark:text-violet-200">
+            {scheduleNotice}
+          </p>
+        )}
+
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
+          {scheduleTab === "available" && (
+            <div className="flex flex-col gap-3">
+              {renderDayFilter(scheduleDay, setScheduleDay, false)}
+              {renderZoneFilter(scheduleZone, setScheduleZone)}
+              <p className="text-[11px] text-muted-foreground">
+                {tx(
+                  `${dayName(scheduleDay)} · Cupos de demostración según la demanda esperada (el Propietario puede ajustarlos).`,
+                  `${dayName(scheduleDay)} · Demo slots based on expected demand (the Owner can adjust them).`,
+                )}
+              </p>
+              {daySlots.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-violet-200 p-4 text-center text-sm text-muted-foreground">
+                  {tx("No hay horarios ofertados para este filtro.", "No shifts offered for this filter.")}
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {daySlots.map((slot) => {
+                    const mine = slot.bookingId !== null;
+                    const bandTaken =
+                      !mine &&
+                      bookings.some(
+                        (booking) =>
+                          booking.dayOfWeek === slot.dayOfWeek && booking.band === slot.band,
+                      );
+                    const full = slot.availableSlots <= 0;
+                    return (
+                      <li
+                        key={slot.id}
+                        className={`flex items-center justify-between gap-3 rounded-2xl border p-3 ${
+                          mine
+                            ? "border-violet-500 bg-violet-50 dark:bg-violet-900/40"
+                            : "border-violet-100 bg-white dark:border-violet-900 dark:bg-violet-950/50"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold tabular-nums">
+                            {formatShiftRange(slot.startTime, slot.durationHours)}
+                            <span className="font-medium text-muted-foreground">
+                              {" "}· {slot.durationHours} h
+                            </span>
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {bandName(slot.band)} · {tx("Zona", "Zone")} {getRiderZoneName(slot.zone)}
+                          </p>
+                          <p className="mt-1 text-xs">
+                            <span
+                              className={`font-semibold ${
+                                full ? "text-muted-foreground" : "text-violet-700 dark:text-violet-300"
+                              }`}
+                            >
+                              {full
+                                ? tx("Sin cupos", "Full")
+                                : tx(
+                                    `${slot.availableSlots} ${slot.availableSlots === 1 ? "cupo" : "cupos"}`,
+                                    `${slot.availableSlots} ${slot.availableSlots === 1 ? "slot" : "slots"}`,
+                                  )}
+                            </span>
+                            <span className="text-muted-foreground"> · {demandLabel(slot.demand)}</span>
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={mine || full || bandTaken}
+                          onClick={() => handleBookSlot(slot.id)}
+                          className="shrink-0 rounded-xl bg-violet-600 text-white hover:bg-violet-700 disabled:bg-violet-100 disabled:text-violet-500 disabled:opacity-100 dark:disabled:bg-violet-900 dark:disabled:text-violet-400"
+                        >
+                          {mine
+                            ? tx("Agendado", "Booked")
+                            : bandTaken
+                              ? tx("Franja ocupada", "Band taken")
+                              : tx("Agendar", "Book")}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
             </div>
-          );
-        })}
+          )}
+
+          {scheduleTab === "mine" && (
+            <div className="flex flex-col gap-3">
+            {renderDayFilter(mineDay, setMineDay, true)}
+            {renderZoneFilter(mineZone, setMineZone)}
+            {bookings.length > 0 && myBookings.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-violet-200 p-4 text-center text-sm text-muted-foreground dark:border-violet-800">
+                {tx(
+                  "No tenés horarios agendados para este filtro.",
+                  "You have no shifts booked for this filter.",
+                )}
+              </p>
+            ) : myBookings.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-violet-200 px-4 py-8 text-center dark:border-violet-800">
+                <CalendarDays className="size-10 text-violet-400" aria-hidden="true" />
+                <p className="text-sm font-semibold">
+                  {tx("Sin horarios de conexión agendados", "No connection shifts booked")}
+                </p>
+                <Button
+                  type="button"
+                  onClick={() => setScheduleTab("available")}
+                  className="rounded-xl bg-violet-600 text-white hover:bg-violet-700"
+                >
+                  {tx("Agendar un horario ahora", "Book a shift now")}
+                </Button>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {myBookings.map((booking) => {
+                  const band = SHIFT_BANDS.find((item) => item.id === booking.band) ?? SHIFT_BANDS[0];
+                  return (
+                    <li
+                      key={booking.id}
+                      className="flex flex-col gap-2 rounded-2xl border border-violet-200 bg-white p-3 dark:border-violet-800 dark:bg-violet-950/50"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold">
+                            {dayName(booking.dayOfWeek)} ·{" "}
+                            <span className="tabular-nums">
+                              {formatShiftRange(band.startTime, band.durationHours)}
+                            </span>
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {bandName(booking.band)} · {band.durationHours} h · {tx("Zona", "Zone")}{" "}
+                            {getRiderZoneName(booking.zone)}
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${
+                            booking.offeredForSwap
+                              ? "bg-[#FFF3D9] text-[#704A00]"
+                              : "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200"
+                          }`}
+                        >
+                          {booking.offeredForSwap
+                            ? tx("En intercambio (Swap)", "In swap")
+                            : tx("Confirmado", "Confirmed")}
+                        </span>
+                      </div>
+                      {booking.offeredForSwap ? (
+                        <>
+                          <p className="text-[11px] text-muted-foreground">
+                            {tx(
+                              "Sigue siendo tu turno hasta que otro rider lo tome.",
+                              "It stays your shift until another rider takes it.",
+                            )}
+                          </p>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleSwap(booking.id, "cancel")}
+                            className="rounded-xl border-violet-300 text-violet-700 hover:bg-violet-100"
+                          >
+                            {tx("Cancelar swap (lo hago igual)", "Cancel swap (I'll do it)")}
+                          </Button>
+                          {previewMode && (
+                            <button
+                              type="button"
+                              onClick={() => handleSwap(booking.id, "simulate")}
+                              className="text-center text-xs font-semibold text-violet-700 underline underline-offset-2 dark:text-violet-300"
+                            >
+                              {tx(
+                                "Simular que otro rider toma el swap (Demo)",
+                                "Simulate another rider taking the swap (Demo)",
+                              )}
+                            </button>
+                          )}
+                        </>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleSwap(booking.id, "offer")}
+                          className="rounded-xl border-violet-300 text-violet-700 hover:bg-violet-100"
+                        >
+                          {tx("Swapear turno", "Swap shift")}
+                        </Button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            </div>
+          )}
+
+          {scheduleTab === "history" && history && (
+            <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  {
+                    label: tx("Horarios de conexión", "Connection shifts"),
+                    value: String(history.scheduledCount),
+                  },
+                  {
+                    label: tx("Duración cumplida", "Time completed"),
+                    value: formatDurationShort(history.completedMs),
+                  },
+                  {
+                    label: tx("No prestación de servicio", "No-shows"),
+                    value: String(history.noShowCount),
+                  },
+                ].map((item) => (
+                  <article
+                    key={item.label}
+                    className="flex flex-col justify-between gap-1 rounded-2xl bg-violet-50 p-3 dark:bg-violet-950"
+                  >
+                    <span className="text-[10px] font-semibold leading-tight text-violet-800/80 dark:text-violet-200/80">
+                      {item.label}
+                    </span>
+                    <span className="text-lg font-black tabular-nums text-violet-800 dark:text-violet-100">
+                      {item.value}
+                    </span>
+                  </article>
+                ))}
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                {tx("Semana del", "Week of")}{" "}
+                {new Date(history.weekStart).toLocaleDateString(
+                  language === "es" ? "es-AR" : "en-US",
+                  { day: "numeric", month: "short" },
+                )}
+              </p>
+              <ul className="flex flex-col divide-y divide-violet-100 rounded-2xl border border-violet-100 bg-white dark:divide-violet-900 dark:border-violet-900 dark:bg-violet-950/50">
+                {history.days.map((day) => (
+                  <li key={day.date} className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs">
+                    <span className="font-semibold">
+                      {dayName(day.dayOfWeek)}{" "}
+                      <span className="font-normal text-muted-foreground">
+                        {new Date(day.date).toLocaleDateString(
+                          language === "es" ? "es-AR" : "en-US",
+                          { day: "2-digit", month: "2-digit" },
+                        )}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-3 tabular-nums text-muted-foreground">
+                      <span>
+                        {day.scheduledCount} {tx("hor.", "shifts")}
+                      </span>
+                      <span>{formatDurationShort(day.completedMs)}</span>
+                      <span className={day.noShowCount > 0 ? "font-bold text-destructive" : ""}>
+                        {day.noShowCount} {tx("NP", "NS")}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-[11px] text-muted-foreground">
+                {tx(
+                  "NP = no prestación de servicio: un horario agendado que terminó sin conexión. Los turnos cedidos por swap no cuentan.",
+                  "NS = no-show: a booked shift that ended without a connection. Shifts swapped away do not count.",
+                )}
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     );
   }
@@ -1522,31 +1868,28 @@ export function RiderView() {
                 {upcomingShiftMessage}
               </p>
             </article>
-            <section className="rounded-2xl border border-border bg-card px-4">
-              <h3 className="pt-4 text-sm font-semibold">
-                {t("rider.scheduleTitle")}
-              </h3>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {t("rider.scheduleDescription")}
-              </p>
-              {renderScheduleFields()}
-            </section>
             <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  openSchedule("available");
+                }}
+                className="rounded-xl bg-violet-600 text-white hover:bg-violet-700"
+              >
+                <CalendarDays className="size-4" aria-hidden="true" />
+                {language === "es" ? "Horarios" : "Shifts"}
+              </Button>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => {
-                  setScheduleDraft(weeklySchedule);
-                  setMenuPage("home");
+                  setMenuOpen(false);
+                  openSchedule("history");
                 }}
+                className="rounded-xl border-violet-300 text-violet-700 hover:bg-violet-100"
               >
-                {t("rider.cancel")}
-              </Button>
-              <Button
-                type="button"
-                onClick={() => saveWeeklySchedule(scheduleDraft)}
-              >
-                {t("rider.saveSchedule")}
+                {language === "es" ? "Historial" : "History"}
               </Button>
             </div>
           </div>
@@ -2057,7 +2400,7 @@ export function RiderView() {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => setScheduleOpen(true)}
+                    onClick={() => openSchedule("available")}
                     className="h-12 rounded-xl border border-violet-300 bg-white font-semibold text-violet-700 hover:bg-violet-100 hover:text-violet-800 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-200 dark:hover:bg-violet-900"
                   >
                     <CalendarDays className="size-4" aria-hidden="true" />
@@ -2526,37 +2869,26 @@ export function RiderView() {
         open={scheduleOpen}
         onOpenChange={(open) => {
           setScheduleOpen(open);
-          if (!open) setScheduleDraft(weeklySchedule);
+          if (!open) setScheduleNotice(null);
         }}
       >
         <SheetContent
           side="bottom"
           closeLabel={t("rider.close")}
-          className="max-h-[85dvh] rounded-t-3xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          // Same centered phone width as the Rider app, also on desktop.
+          className="mx-auto flex h-[88dvh] w-full max-w-md flex-col gap-3 rounded-t-3xl border-violet-200 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-violet-800 dark:bg-background"
         >
           <SheetHeader className="p-0 pr-8 text-left">
-            <SheetTitle>{t("rider.scheduleTitle")}</SheetTitle>
-            <SheetDescription>{t("rider.scheduleDescription")}</SheetDescription>
+            <SheetTitle className="text-violet-900 dark:text-violet-100">
+              {language === "es" ? "Horarios de conexión" : "Connection shifts"}
+            </SheetTitle>
+            <SheetDescription>
+              {language === "es"
+                ? "Agendá franjas por día y zona. Cada horario se repite todas las semanas."
+                : "Book bands by day and zone. Each shift repeats every week."}
+            </SheetDescription>
           </SheetHeader>
-          <div className="flex-1 overflow-y-auto">{renderScheduleFields()}</div>
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setScheduleOpen(false)}
-            >
-              {t("rider.cancel")}
-            </Button>
-            <Button
-              type="button"
-              onClick={() => {
-                saveWeeklySchedule(scheduleDraft);
-                setScheduleOpen(false);
-              }}
-            >
-              {t("rider.saveSchedule")}
-            </Button>
-          </div>
+          {renderScheduleBody()}
         </SheetContent>
       </Sheet>
 

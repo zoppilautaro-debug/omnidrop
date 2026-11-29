@@ -185,6 +185,77 @@ export function getRiderZoneName(id: RiderZoneId): string {
   return RIDER_ZONES.find((zone) => zone.id === id)?.name ?? id;
 }
 
+/** Daily shift bands offered to riders. They never overlap. */
+export type ShiftBandId = "morning" | "midday" | "afternoon" | "night";
+
+export const SHIFT_BANDS: {
+  id: ShiftBandId;
+  name: string;
+  startTime: string;
+  durationHours: 3 | 4;
+}[] = [
+  { id: "morning", name: "Mañana", startTime: "08:00", durationHours: 3 },
+  { id: "midday", name: "Mediodía", startTime: "12:00", durationHours: 3 },
+  { id: "afternoon", name: "Tarde", startTime: "16:00", durationHours: 3 },
+  { id: "night", name: "Noche", startTime: "20:00", durationHours: 4 },
+];
+
+/** Week shown Monday first. Values are JavaScript day numbers (0 = Sunday). */
+export const SHIFT_WEEK_DAYS: { dayOfWeek: number; short: string; name: string }[] = [
+  { dayOfWeek: 1, short: "lu", name: "Lunes" },
+  { dayOfWeek: 2, short: "ma", name: "Martes" },
+  { dayOfWeek: 3, short: "mi", name: "Miércoles" },
+  { dayOfWeek: 4, short: "ju", name: "Jueves" },
+  { dayOfWeek: 5, short: "vi", name: "Viernes" },
+  { dayOfWeek: 6, short: "sá", name: "Sábado" },
+  { dayOfWeek: 0, short: "do", name: "Domingo" },
+];
+
+export type ShiftDemandLevel = "high" | "medium" | "low";
+
+export function getShiftSlotId(
+  dayOfWeek: number,
+  band: ShiftBandId,
+  zone: RiderZoneId,
+): string {
+  return `${dayOfWeek}-${band}-${zone}`;
+}
+
+/**
+ * Base demand level per day and band. DEMO ESTIMATE, not measured data:
+ * weekend nights are busiest, Monday–Thursday early mornings the quietest.
+ * Admin will be able to adjust capacities in a later block.
+ */
+export function getShiftDemandLevel(
+  dayOfWeek: number,
+  band: ShiftBandId,
+): ShiftDemandLevel {
+  const weekend = dayOfWeek === 5 || dayOfWeek === 6 || dayOfWeek === 0;
+  if (weekend && band === "night") return "high";
+  if (!weekend && band === "morning" && dayOfWeek !== 0) return "low";
+  return "medium";
+}
+
+/**
+ * Base number of rider slots for one day, band and zone (0 = not offered).
+ * DEMO ESTIMATE: weekend nights 5–6 per zone, weekday midday/afternoon 2–3,
+ * Monday–Thursday mornings 1 slot, in Centro only.
+ */
+export function getBaseShiftCapacity(
+  dayOfWeek: number,
+  band: ShiftBandId,
+  zone: RiderZoneId,
+): number {
+  const level = getShiftDemandLevel(dayOfWeek, band);
+  const central = zone === "centro";
+  if (level === "high") return central ? 6 : 5;
+  if (level === "low") return central ? 1 : 0;
+  const weekend = dayOfWeek === 5 || dayOfWeek === 6 || dayOfWeek === 0;
+  if (band === "morning") return central ? 2 : 1;
+  if (weekend) return central ? 4 : 3;
+  return central ? 3 : 2;
+}
+
 export const DEMO_RIDERS: DemoRider[] = [
   { id: "rider-demo-001", name: "Rider Demo 01", kycVerified: true },
   { id: "rider-demo-002", name: "Rider Demo 02", kycVerified: true },

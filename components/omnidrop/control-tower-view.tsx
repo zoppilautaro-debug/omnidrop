@@ -7,12 +7,16 @@ import {
   BadgePercent,
   Bike,
   Building2,
+  CalendarDays,
   Check,
   CircleDollarSign,
   LifeBuoy,
   MessageSquare,
+  Minus,
   Pause,
   Play,
+  Plus,
+  RotateCcw,
   Search,
   ShieldCheck,
   Tag,
@@ -22,12 +26,25 @@ import {
 import { Button } from "@/components/ui/button";
 import { OrderCard } from "@/components/omnidrop/order-card";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
-import { DEMO_RIDERS, formatPi, STORES } from "@/lib/omnidrop/data";
+import {
+  DEMO_RIDERS,
+  formatPi,
+  getRiderZoneName,
+  RIDER_ZONES,
+  SHIFT_BANDS,
+  SHIFT_WEEK_DAYS,
+  STORES,
+  type RiderZoneId,
+} from "@/lib/omnidrop/data";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import type { SupportTicket } from "@/lib/omnidrop/store";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
-import { useRiderOperations } from "@/contexts/rider-operations-context";
+import {
+  MAX_SLOT_CAPACITY,
+  useRiderOperations,
+  type ShiftActionResult,
+} from "@/contexts/rider-operations-context";
 import { useTranslation } from "@/lib/i18n";
 import {
   useMerchantOperations,
@@ -45,7 +62,277 @@ type SupportActor = {
   Icon: typeof Activity;
 };
 
-type AdminSection = "dashboard" | "finance" | "actors" | "audit" | "team";
+type AdminSection = "dashboard" | "finance" | "actors" | "audit" | "team" | "shifts";
+
+const WEEKEND_NIGHT_DAYS = [5, 6, 0];
+const WEEKEND_NIGHT_BOOST = 2;
+
+function formatBandRange(startTime: string, durationHours: number) {
+  const [hour, minute] = startTime.split(":").map(Number);
+  const endHour = (hour + durationHours) % 24;
+  return `${startTime}–${String(endHour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+/**
+ * Owner only: slots offered to riders per day, band and zone. Changes apply
+ * at once to "Horarios disponibles" in Rider (same browser; demo data).
+ */
+function ShiftCapacityPanel() {
+  const {
+    shiftSlotGrid,
+    capacityOverrides,
+    adjustSlotCapacity,
+    adjustSlotsCapacity,
+    resetSlotCapacities,
+  } = useRiderOperations();
+  const [day, setDay] = useState(() => new Date().getDay());
+  const [zone, setZone] = useState<RiderZoneId | "all">("all");
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const bandIndex = (band: string) => SHIFT_BANDS.findIndex((item) => item.id === band);
+  const zoneIndex = (id: string) => RIDER_ZONES.findIndex((item) => item.id === id);
+  const daySlots = shiftSlotGrid
+    .filter((slot) => slot.dayOfWeek === day && (zone === "all" || slot.zone === zone))
+    .sort((a, b) => bandIndex(a.band) - bandIndex(b.band) || zoneIndex(a.zone) - zoneIndex(b.zone));
+  const summary = daySlots.reduce(
+    (sum, slot) => ({
+      offered: sum.offered + slot.totalSlots,
+      reserved: sum.reserved + slot.reservedSlots,
+      free: sum.free + slot.availableSlots,
+    }),
+    { offered: 0, reserved: 0, free: 0 },
+  );
+  const weekendNightIds = shiftSlotGrid
+    .filter((slot) => slot.band === "night" && WEEKEND_NIGHT_DAYS.includes(slot.dayOfWeek))
+    .map((slot) => slot.id);
+  const adjustedCount = Object.keys(capacityOverrides).length;
+  const dayName = (dayOfWeek: number) =>
+    SHIFT_WEEK_DAYS.find((item) => item.dayOfWeek === dayOfWeek)?.name ?? "";
+  const bandName = (band: string) => SHIFT_BANDS.find((item) => item.id === band)?.name ?? band;
+
+  function report(result: ShiftActionResult, okText: string) {
+    setNotice(
+      result.ok
+        ? { ok: true, text: result.message ?? okText }
+        : { ok: false, text: result.message ?? "No se pudo cambiar el cupo." },
+    );
+  }
+
+  return (
+    <section
+      aria-labelledby="admin-shift-capacity"
+      className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm"
+    >
+      <div>
+        <h3 id="admin-shift-capacity" className="flex items-center gap-2 font-bold">
+          <CalendarDays className="size-4 text-primary" aria-hidden="true" />
+          Gestión de Turnos y Cupos
+        </h3>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Ajustá cuántos riders se ofrecen por día, franja y zona según la demanda o un evento.
+          El cambio se ve al instante en &quot;Horarios disponibles&quot; del Rider. Nunca baja de
+          los cupos ya reservados. Demo local: queda guardado en este navegador.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-2 rounded-xl bg-violet-50 p-3 dark:bg-violet-950/50">
+        <p className="text-xs font-semibold text-violet-900 dark:text-violet-100">
+          Refuerzo rápido de demanda
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            type="button"
+            size="sm"
+            className="h-auto whitespace-normal rounded-xl bg-violet-600 py-2 text-white hover:bg-violet-700"
+            onClick={() =>
+              report(
+                adjustSlotsCapacity(weekendNightIds, WEEKEND_NIGHT_BOOST),
+                `Listo: +${WEEKEND_NIGHT_BOOST} cupos en cada zona las noches de viernes, sábado y domingo.`,
+              )
+            }
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            {WEEKEND_NIGHT_BOOST} cupos noches de fin de semana
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-auto whitespace-normal rounded-xl py-2"
+            onClick={() =>
+              report(
+                adjustSlotsCapacity(weekendNightIds, -WEEKEND_NIGHT_BOOST),
+                `Listo: −${WEEKEND_NIGHT_BOOST} cupos en cada zona las noches de viernes, sábado y domingo.`,
+              )
+            }
+          >
+            <Minus className="size-4" aria-hidden="true" />
+            {WEEKEND_NIGHT_BOOST} cupos noches de fin de semana
+          </Button>
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={adjustedCount === 0}
+          className="w-fit"
+          onClick={() => {
+            resetSlotCapacities();
+            setNotice({ ok: true, text: "Cupos de vuelta a su valor base según la demanda." });
+          }}
+        >
+          <RotateCcw className="size-4" aria-hidden="true" />
+          Volver a cupos base
+          {adjustedCount > 0 && ` (${adjustedCount} ajustados)`}
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-7 gap-1" role="group" aria-label="Día">
+        {SHIFT_WEEK_DAYS.map(({ dayOfWeek, short, name }) => (
+          <button
+            key={dayOfWeek}
+            type="button"
+            aria-pressed={day === dayOfWeek}
+            aria-label={name}
+            onClick={() => setDay(dayOfWeek)}
+            className={`rounded-xl py-2 text-xs font-bold uppercase ${
+              day === dayOfWeek
+                ? "bg-violet-600 text-white"
+                : "bg-white text-violet-800 ring-1 ring-violet-200 dark:bg-violet-950 dark:text-violet-200 dark:ring-violet-800"
+            }`}
+          >
+            {short}
+          </button>
+        ))}
+      </div>
+      <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Zona">
+        {(["all", ...RIDER_ZONES.map((item) => item.id)] as const).map((item) => (
+          <button
+            key={item}
+            type="button"
+            aria-pressed={zone === item}
+            onClick={() => setZone(item)}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${
+              zone === item
+                ? "bg-violet-700 text-white"
+                : "border border-violet-200 bg-white text-violet-800 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-200"
+            }`}
+          >
+            {item === "all" ? "Todas" : getRiderZoneName(item)}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 text-center">
+        {[
+          { label: "Ofertados", value: summary.offered },
+          { label: "Reservados", value: summary.reserved },
+          { label: "Libres", value: summary.free },
+        ].map(({ label, value }) => (
+          <div key={label} className="rounded-xl border border-border p-2">
+            <p className="text-lg font-bold tabular-nums">{value}</p>
+            <p className="text-[11px] text-muted-foreground">{label}</p>
+          </div>
+        ))}
+      </div>
+      <p className="text-[11px] text-muted-foreground">
+        {dayName(day)}
+        {zone === "all" ? " · todas las zonas" : ` · ${getRiderZoneName(zone)}`}
+      </p>
+
+      {notice && (
+        <p
+          role={notice.ok ? "status" : "alert"}
+          className={`rounded-xl p-3 text-xs ${
+            notice.ok
+              ? "bg-violet-50 text-violet-800 dark:bg-violet-950 dark:text-violet-200"
+              : "bg-destructive/10 text-destructive"
+          }`}
+        >
+          {notice.text}
+        </p>
+      )}
+
+      <ul className="flex flex-col gap-2">
+        {daySlots.map((slot) => {
+          const adjusted = slot.totalSlots !== slot.baseSlots;
+          const label = `${bandName(slot.band)} ${getRiderZoneName(slot.zone)}`;
+          return (
+            <li
+              key={slot.id}
+              className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${
+                adjusted ? "border-violet-400 bg-violet-50/60 dark:bg-violet-950/40" : "border-border"
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="text-sm font-bold">
+                  {bandName(slot.band)}{" "}
+                  <span className="font-medium tabular-nums text-muted-foreground">
+                    {formatBandRange(slot.startTime, slot.durationHours)}
+                  </span>
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {getRiderZoneName(slot.zone)}
+                  {" · "}
+                  {slot.demand === "high"
+                    ? "Alta demanda"
+                    : slot.demand === "low"
+                      ? "Demanda baja"
+                      : "Demanda media"}
+                </p>
+                <p className="mt-1 text-xs tabular-nums">
+                  {slot.totalSlots === 0 ? (
+                    <span className="font-semibold text-muted-foreground">Cerrado (0 cupos)</span>
+                  ) : (
+                    <>
+                      <span className="font-semibold">{slot.reservedSlots}</span> reservados ·{" "}
+                      <span className="font-semibold text-violet-700 dark:text-violet-300">
+                        {slot.availableSlots}
+                      </span>{" "}
+                      libres
+                    </>
+                  )}
+                  {adjusted && (
+                    <span className="text-muted-foreground"> · base {slot.baseSlots}</span>
+                  )}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  className="size-8 rounded-full"
+                  disabled={slot.totalSlots <= slot.reservedSlots}
+                  aria-label={`Quitar un cupo: ${label}`}
+                  onClick={() => report(adjustSlotCapacity(slot.id, -1), `${label}: −1 cupo.`)}
+                >
+                  <Minus className="size-4" aria-hidden="true" />
+                </Button>
+                <span
+                  className="w-7 text-center text-base font-bold tabular-nums"
+                  aria-label={`${slot.totalSlots} cupos ofertados`}
+                >
+                  {slot.totalSlots}
+                </span>
+                <Button
+                  type="button"
+                  size="icon"
+                  className="size-8 rounded-full bg-violet-600 text-white hover:bg-violet-700"
+                  disabled={slot.totalSlots >= MAX_SLOT_CAPACITY}
+                  aria-label={`Sumar un cupo: ${label}`}
+                  onClick={() => report(adjustSlotCapacity(slot.id, 1), `${label}: +1 cupo.`)}
+                >
+                  <Plus className="size-4" aria-hidden="true" />
+                </Button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 function PromotionReview({
   promotions,
@@ -667,9 +954,9 @@ export function ControlTowerView() {
     );
   }, [orders, config, products]);
   const isSupport = adminPreviewMode === "support";
-  /** Commissions and Team (support account setup) are for the Owner only. */
+  /** Commissions, Team (support account setup) and rider slots are for the Owner only. */
   const isOwnerOnlySection = (id: AdminSection) =>
-    id === "finance" || id === "team";
+    id === "finance" || id === "team" || id === "shifts";
   const canSeeSection = (id: AdminSection) =>
     !isSupport || !isOwnerOnlySection(id);
   const canSwitchAdminView =
@@ -677,38 +964,47 @@ export function ControlTowerView() {
     previewAccess.accessLevel !== "support";
   const sectionCards: {
     id: Exclude<AdminSection, "dashboard">;
-    titleKey: string;
-    descriptionKey: string;
+    title: string;
+    description: string;
     Icon: typeof Activity;
   }[] = [
     {
       id: "finance",
-      titleKey: "admin.sectionFinance",
-      descriptionKey: "admin.sectionFinanceDescription",
+      title: t("admin.sectionFinance"),
+      description: t("admin.sectionFinanceDescription"),
       Icon: CircleDollarSign,
     },
     {
       id: "actors",
-      titleKey: "admin.sectionActors",
-      descriptionKey: "admin.sectionActorsDescription",
+      title: t("admin.sectionActors"),
+      description: t("admin.sectionActorsDescription"),
       Icon: Building2,
     },
     {
       id: "audit",
-      titleKey: "admin.sectionAudit",
-      descriptionKey: "admin.sectionAuditDescription",
+      title: t("admin.sectionAudit"),
+      description: t("admin.sectionAuditDescription"),
       Icon: Search,
     },
     {
       id: "team",
-      titleKey: "admin.sectionTeam",
-      descriptionKey: "admin.sectionTeamDescription",
+      title: t("admin.sectionTeam"),
+      description: t("admin.sectionTeamDescription"),
       Icon: UserPlus,
     },
+    {
+      id: "shifts",
+      title: language === "es" ? "Turnos y cupos" : "Shifts and slots",
+      description:
+        language === "es"
+          ? "Cupos de riders por día, franja y zona."
+          : "Rider slots by day, band and zone.",
+      Icon: CalendarDays,
+    },
   ];
-  const sectionTitleKey =
-    sectionCards.find(({ id }) => id === activeSection)?.titleKey ??
-    "admin.dashboardTitle";
+  const sectionTitle =
+    sectionCards.find(({ id }) => id === activeSection)?.title ??
+    t("admin.dashboardTitle");
 
   const filteredOrders = orders.filter((order) => {
     const storeName = getStoreDetails(order.storeId)?.name ?? "";
@@ -823,7 +1119,7 @@ export function ControlTowerView() {
           <nav aria-label={t("admin.dashboardTitle")} className="grid grid-cols-2 gap-3">
             {sectionCards
               .filter(({ id }) => canSeeSection(id))
-              .map(({ id, titleKey, descriptionKey, Icon }) => (
+              .map(({ id, title, description, Icon }) => (
                 <button
                   key={id}
                   type="button"
@@ -831,9 +1127,9 @@ export function ControlTowerView() {
                   className="flex min-h-36 flex-col items-start rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <Icon className="size-5 text-primary" aria-hidden="true" />
-                  <span className="mt-3 font-bold">{t(titleKey)}</span>
+                  <span className="mt-3 font-bold">{title}</span>
                   <span className="mt-1 text-xs text-muted-foreground">
-                    {t(descriptionKey)}
+                    {description}
                   </span>
                 </button>
               ))}
@@ -854,8 +1150,10 @@ export function ControlTowerView() {
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
               Torre de Control
             </p>
-            <h2 className="mt-1 text-xl font-bold">{t(sectionTitleKey)}</h2>
+            <h2 className="mt-1 text-xl font-bold">{sectionTitle}</h2>
           </header>
+
+      {activeSection === "shifts" && !isSupport && <ShiftCapacityPanel />}
 
       {activeSection === "team" && !isSupport && (
       <section

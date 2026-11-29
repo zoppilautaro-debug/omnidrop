@@ -151,9 +151,9 @@ no hay pagos, liquidación ni seguridad real.
 | 2D Recorrido compartido | Admin suma solo entregados; no se cancela tras el retiro; envío gratis lo absorbe la plataforma; entrega valida rider asignado y bono de ese rider. | ccd4814 |
 | Seguimiento y PIN de entrega | Mapa simulado en Cliente; PIN de entrega obligatorio para pedidos nuevos. | 8122a9f |
 | Pantalla inicial Rider y turnos | Sin turno por defecto; turnos con zona; pausa 10/20/30 min; simulación de horario y alta demanda (demo); GPS sigue al turno; Comenzar (alta demanda) separado de Comenzar este turno. | 0196df5 |
-| Build TS, roles Admin y accesibilidad Express | next.config.mjs ya no ignora errores de TypeScript en build; barra inferior de Admin con espacio inferior y pestaña Equipo; Comisiones y Equipo solo para Propietario (ocultas y bloqueadas para Soporte); banner Mandados Express usable con teclado. | commit de este bloque ("checkpoint: validacion build TS, roles admin y accesibilidad express") |
-
-| Requisitos de publicación | Páginas públicas /privacy y /terms (abren sin login Pi ni SDK); layout en español con metadatos limpios y themeColor violeta; .env.example con PI_API_KEY solo de servidor. | pendiente de commit |
+| Build TS, roles Admin y accesibilidad Express | next.config.mjs ya no ignora errores de TypeScript en build; barra inferior de Admin con espacio inferior y pestaña Equipo; Comisiones y Equipo solo para Propietario (ocultas y bloqueadas para Soporte); banner Mandados Express usable con teclado. | 6db9db6 |
+| Requisitos de publicación | Páginas públicas /privacy y /terms (abren sin login Pi ni SDK); layout en español con metadatos limpios y themeColor violeta; .env.example con PI_API_KEY solo de servidor. | 0e3b50c |
+| Horarios Rider y cupos Admin | Rider: agenda por franjas (mañana, mediodía, tarde, noche) y zonas con cupos según demanda (estimación demo); pestañas Horarios disponibles, Mis horarios (con filtros de día y zona) e Historial semanal; swap que mantiene la responsabilidad hasta que otro rider lo toma; Mis horarios arranca vacío y el reinicio de demo borra reservas y ajustes. Admin (solo Propietario): Gestión de Turnos y Cupos con +/− por franja y zona, refuerzo de noches de fin de semana y vuelta a cupos base; nunca baja de lo reservado. Cambios visibles al instante solo en el mismo navegador. | commit de este bloque ("checkpoint: filtros en mis horarios y control de cupos en admin") |
 
 Fase 2 (2A, 2B, 2C, 2D) completa.
 Comprobación en cada bloque: TypeScript sin errores.

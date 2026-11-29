@@ -5,20 +5,30 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import {
-  DEFAULT_RIDER_ZONE,
   RIDER_ZONES,
+  SHIFT_BANDS,
+  SHIFT_WEEK_DAYS,
   STORES,
+  getBaseShiftCapacity,
+  getShiftDemandLevel,
+  getShiftSlotId,
   type RiderZoneId,
+  type ShiftBandId,
+  type ShiftDemandLevel,
 } from "@/lib/omnidrop/data";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 
 const STORAGE_KEY = "rider_operations";
 const MAX_INCIDENTS = 100;
+const MAX_SHIFT_SESSIONS = 300;
+/** Highest number of riders the Owner can offer in one slot. */
+export const MAX_SLOT_CAPACITY = 20;
 /** A scheduled shift can be started from this long before it begins. */
 export const SHIFT_EARLY_START_MS = 30 * 60_000;
 export type PauseMinutes = 10 | 20 | 30;
@@ -29,11 +39,236 @@ export type IncidentType =
   | "safety"
   | "merchant_help";
 
+/** A weekly shift the rider is responsible for (derived from a booking). */
 export interface ScheduledShift {
   dayOfWeek: number;
   startTime: string;
   durationHours: 3 | 4;
   zone: RiderZoneId;
+  bookingId?: string;
+}
+
+/**
+ * A booked slot. It repeats every week on that day and band. While offered
+ * for swap it still belongs to this rider until someone else takes it.
+ */
+export interface ShiftBooking {
+  id: string;
+  slotId: string;
+  dayOfWeek: number;
+  band: ShiftBandId;
+  zone: RiderZoneId;
+  bookedAt: number;
+  offeredForSwap: boolean;
+}
+
+/** One finished connection, optionally tied to the booked shift it covered. */
+export interface ShiftSession {
+  startedAt: number;
+  endedAt: number;
+  bookingId?: string;
+  occurrenceStartsAt?: number;
+}
+
+/** One offered slot: day, band and zone with its capacity. */
+export interface ShiftSlot {
+  id: string;
+  dayOfWeek: number;
+  band: ShiftBandId;
+  zone: RiderZoneId;
+  startTime: string;
+  durationHours: 3 | 4;
+  demand: ShiftDemandLevel;
+  /** Demand-based default before any Owner adjustment. */
+  baseSlots: number;
+  /** Slots offered now (base, or the Owner's adjustment). */
+  totalSlots: number;
+  /** Slots held by this rider and by other riders. */
+  reservedSlots: number;
+  availableSlots: number;
+  bookingId: string | null;
+}
+
+export interface WeeklyHistoryDay {
+  dayOfWeek: number;
+  /** Local midnight of that day. */
+  date: number;
+  scheduledCount: number;
+  completedMs: number;
+  noShowCount: number;
+}
+
+export interface WeeklyHistory {
+  weekStart: number;
+  days: WeeklyHistoryDay[];
+  scheduledCount: number;
+  completedMs: number;
+  noShowCount: number;
+}
+
+export interface ShiftActionResult {
+  ok: boolean;
+  message?: string;
+}
+
+function getBand(band: ShiftBandId) {
+  return SHIFT_BANDS.find((item) => item.id === band) ?? SHIFT_BANDS[0];
+}
+
+function isShiftBandId(value: unknown): value is ShiftBandId {
+  return SHIFT_BANDS.some((band) => band.id === value);
+}
+
+function bookingsToSchedule(bookings: ShiftBooking[]): ScheduledShift[] {
+  return bookings.map((booking) => {
+    const band = getBand(booking.band);
+    return {
+      dayOfWeek: booking.dayOfWeek,
+      startTime: band.startTime,
+      durationHours: band.durationHours,
+      zone: booking.zone,
+      bookingId: booking.id,
+    };
+  });
+}
+
+/** Slots offered for one day, band and zone: the Owner's adjustment or the base. */
+function getSlotCapacity(
+  dayOfWeek: number,
+  band: ShiftBandId,
+  zone: RiderZoneId,
+  capacityOverrides: Record<string, number>,
+): number {
+  return (
+    capacityOverrides[getShiftSlotId(dayOfWeek, band, zone)] ??
+    getBaseShiftCapacity(dayOfWeek, band, zone)
+  );
+}
+
+/**
+ * Every day, band and zone of the week, including closed ones (0 slots), with
+ * capacity left after other riders and this rider's bookings.
+ */
+function buildShiftSlotGrid(
+  bookings: ShiftBooking[],
+  takenByOthers: Record<string, number>,
+  capacityOverrides: Record<string, number>,
+): ShiftSlot[] {
+  const slots: ShiftSlot[] = [];
+  for (const { dayOfWeek } of SHIFT_WEEK_DAYS) {
+    for (const band of SHIFT_BANDS) {
+      for (const zone of RIDER_ZONES) {
+        const totalSlots = getSlotCapacity(dayOfWeek, band.id, zone.id, capacityOverrides);
+        const id = getShiftSlotId(dayOfWeek, band.id, zone.id);
+        const booking = bookings.find((item) => item.slotId === id) ?? null;
+        const reservedSlots = (takenByOthers[id] ?? 0) + (booking ? 1 : 0);
+        slots.push({
+          id,
+          dayOfWeek,
+          band: band.id,
+          zone: zone.id,
+          startTime: band.startTime,
+          durationHours: band.durationHours,
+          demand: getShiftDemandLevel(dayOfWeek, band.id),
+          baseSlots: getBaseShiftCapacity(dayOfWeek, band.id, zone.id),
+          totalSlots,
+          reservedSlots,
+          availableSlots: Math.max(0, totalSlots - reservedSlots),
+          bookingId: booking?.id ?? null,
+        });
+      }
+    }
+  }
+  return slots;
+}
+
+/** Slots offered to riders: closed ones (0 slots) are left out. */
+function buildShiftSlots(
+  bookings: ShiftBooking[],
+  takenByOthers: Record<string, number>,
+  capacityOverrides: Record<string, number>,
+): ShiftSlot[] {
+  return buildShiftSlotGrid(bookings, takenByOthers, capacityOverrides).filter(
+    (slot) => slot.totalSlots > 0 || slot.bookingId !== null,
+  );
+}
+
+function startOfDay(timestamp: number): Date {
+  const day = new Date(timestamp);
+  day.setHours(0, 0, 0, 0);
+  return day;
+}
+
+/**
+ * Monday-to-Sunday history of the week that contains `now`. A booking counts
+ * for a day only if it existed before that day's shift began. A past shift
+ * with no connection covering it is a no-show. Swapped-away shifts no longer
+ * belong to the rider, so they never count.
+ */
+function buildWeeklyHistory(
+  bookings: ShiftBooking[],
+  sessions: ShiftSession[],
+  activeSessionStartedAt: number | null,
+  now: number,
+): WeeklyHistory {
+  const today = startOfDay(now);
+  const mondayOffset = (today.getDay() + 6) % 7;
+  const weekStart = new Date(today);
+  weekStart.setDate(today.getDate() - mondayOffset);
+  const allSessions =
+    activeSessionStartedAt !== null
+      ? [...sessions, { startedAt: activeSessionStartedAt, endedAt: now }]
+      : sessions;
+
+  const days = SHIFT_WEEK_DAYS.map(({ dayOfWeek }, index): WeeklyHistoryDay => {
+    const dayStart = new Date(weekStart);
+    dayStart.setDate(weekStart.getDate() + index);
+    const dayEnd = new Date(dayStart);
+    dayEnd.setDate(dayStart.getDate() + 1);
+    let scheduledCount = 0;
+    let noShowCount = 0;
+    for (const booking of bookings) {
+      if (booking.dayOfWeek !== dayOfWeek) continue;
+      const band = getBand(booking.band);
+      const [hour, minute] = band.startTime.split(":").map(Number);
+      const startsAt = new Date(dayStart);
+      startsAt.setHours(hour, minute, 0, 0);
+      const occurrenceStart = startsAt.getTime();
+      const occurrenceEnd = occurrenceStart + band.durationHours * 60 * 60_000;
+      if (occurrenceStart < booking.bookedAt) continue;
+      scheduledCount += 1;
+      if (occurrenceEnd > now) continue;
+      const covered = allSessions.some(
+        (session) =>
+          (session.bookingId === booking.id &&
+            session.occurrenceStartsAt === occurrenceStart) ||
+          (session.startedAt < occurrenceEnd && session.endedAt > occurrenceStart),
+      );
+      if (!covered) noShowCount += 1;
+    }
+    const completedMs = allSessions
+      .filter(
+        (session) =>
+          session.startedAt >= dayStart.getTime() &&
+          session.startedAt < dayEnd.getTime(),
+      )
+      .reduce((sum, session) => sum + Math.max(0, session.endedAt - session.startedAt), 0);
+    return {
+      dayOfWeek,
+      date: dayStart.getTime(),
+      scheduledCount,
+      completedMs,
+      noShowCount,
+    };
+  });
+
+  return {
+    weekStart: weekStart.getTime(),
+    days,
+    scheduledCount: days.reduce((sum, day) => sum + day.scheduledCount, 0),
+    completedMs: days.reduce((sum, day) => sum + day.completedMs, 0),
+    noShowCount: days.reduce((sum, day) => sum + day.noShowCount, 0),
+  };
 }
 
 /** One concrete occurrence of a weekly shift. */
@@ -79,17 +314,20 @@ export function getShiftWindow(
   let best: ShiftWindow | null = null;
   const today = new Date(now);
   // Start from yesterday so a shift that crosses midnight is still found.
+  // A day can hold several bookings (different bands).
   for (let offset = -1; offset <= 7; offset += 1) {
     const day = new Date(today);
     day.setDate(today.getDate() + offset);
-    const shift = shifts.find((item) => item.dayOfWeek === day.getDay());
-    if (!shift) continue;
-    const [hour, minute] = shift.startTime.split(":").map(Number);
-    day.setHours(hour, minute, 0, 0);
-    const startsAt = day.getTime();
-    const endsAt = startsAt + shift.durationHours * 60 * 60_000;
-    if (endsAt <= now) continue;
-    if (!best || startsAt < best.startsAt) best = { shift, startsAt, endsAt };
+    for (const shift of shifts) {
+      if (shift.dayOfWeek !== day.getDay()) continue;
+      const [hour, minute] = shift.startTime.split(":").map(Number);
+      const occurrence = new Date(day);
+      occurrence.setHours(hour, minute, 0, 0);
+      const startsAt = occurrence.getTime();
+      const endsAt = startsAt + shift.durationHours * 60 * 60_000;
+      if (endsAt <= now) continue;
+      if (!best || startsAt < best.startsAt) best = { shift, startsAt, endsAt };
+    }
   }
   return best;
 }
@@ -140,7 +378,16 @@ interface RiderOperationsState {
   isOnline: boolean;
   connectedSince: number | null;
   totalConnectedMs: number;
-  weeklySchedule: ScheduledShift[];
+  /** Booked weekly slots of this rider (the demo shares one rider shift state). */
+  bookings: ShiftBooking[];
+  /** Demo: slots filled by other riders, e.g. after taking a swap. */
+  takenByOthers: Record<string, number>;
+  /** Owner adjustments: slots offered per slot id, replacing the base capacity. */
+  capacityOverrides: Record<string, number>;
+  /** Finished connections, newest last. */
+  shiftSessions: ShiftSession[];
+  /** Booked shift the current connection covers, if it was started from one. */
+  activeBooking: { bookingId: string; occurrenceStartsAt: number } | null;
   incidents: RiderIncident[];
   riderProfiles: Record<string, RiderProfile>;
   preferences: RiderPreferences;
@@ -154,6 +401,31 @@ interface RiderOperationsState {
 
 interface RiderOperationsContextValue extends RiderOperationsState {
   storageError: string | null;
+  /** The rider's weekly shifts, derived from `bookings`. */
+  weeklySchedule: ScheduledShift[];
+  /** Offered slots for the week with their remaining capacity. */
+  shiftSlots: ShiftSlot[];
+  /** Admin: every day, band and zone, closed ones (0 slots) included. */
+  shiftSlotGrid: ShiftSlot[];
+  /**
+   * Admin: changes the slots offered by `delta`. It never goes below the
+   * slots already reserved nor above MAX_SLOT_CAPACITY.
+   */
+  adjustSlotCapacity: (slotId: string, delta: number) => ShiftActionResult;
+  /** Admin: same change for several slots at once (e.g. weekend nights). */
+  adjustSlotsCapacity: (slotIds: string[], delta: number) => ShiftActionResult;
+  /** Admin: drops every adjustment; all slots go back to their base capacity. */
+  resetSlotCapacities: () => void;
+  /** Books one slot. Fails when full, already booked or the band is taken that day. */
+  bookSlot: (slotId: string) => ShiftActionResult;
+  /** Offers a booked shift for swap; the rider stays responsible until taken. */
+  offerSwap: (bookingId: string) => ShiftActionResult;
+  /** Keeps the shift: withdraws it from swap, without penalty. */
+  cancelSwap: (bookingId: string) => ShiftActionResult;
+  /** Demo only: another rider takes the offered shift; no penalty for this rider. */
+  simulateSwapTaken: (bookingId: string) => ShiftActionResult;
+  /** Monday-to-Sunday history of the week that contains `now`. */
+  getWeeklyHistory: (now: number) => WeeklyHistory;
   /** Shift rules at `now` (demo offset and high demand apply only in preview). */
   getShiftStatus: (now: number) => ShiftStatus;
   /**
@@ -169,11 +441,12 @@ interface RiderOperationsContextValue extends RiderOperationsState {
   simulateShiftStart: () => boolean;
   setHighDemand: (enabled: boolean) => void;
   /**
-   * Preview only. Back to "Sin turno": no active shift, pause, schedule, demo
-   * time jump or high demand. Incidents, profiles and preferences are kept.
+   * Preview only. Back to "Sin turno": no active shift, pause, bookings, swap
+   * transfers, Owner slot adjustments, connection history, demo time jump or
+   * high demand, so every slot returns to its base capacity. Incidents,
+   * profiles and preferences are kept.
    */
   resetDemoShiftState: () => void;
-  saveWeeklySchedule: (schedule: ScheduledShift[]) => void;
   reportIncident: (type: IncidentType, orderId?: string) => void;
   reportMerchantIncident: (storeId: string) => boolean;
   updateRiderProfile: (
@@ -188,7 +461,11 @@ const DEFAULT_STATE: RiderOperationsState = {
   isOnline: false,
   connectedSince: null,
   totalConnectedMs: 0,
-  weeklySchedule: [],
+  bookings: [],
+  takenByOthers: {},
+  capacityOverrides: {},
+  shiftSessions: [],
+  activeBooking: null,
   incidents: [],
   riderProfiles: {},
   preferences: {
@@ -242,37 +519,113 @@ function parseOperations(serialized: string): RiderOperationsState {
       ? parsed.totalConnectedMs
       : 0;
 
-  const weeklySchedule: ScheduledShift[] = [];
-  if (Array.isArray(parsed.weeklySchedule)) {
-    const scheduledDays = new Set<number>();
-    for (const entry of parsed.weeklySchedule) {
-      if (!isRecord(entry)) {
-        throw new Error("Hay un turno semanal con formato inválido.");
-      }
-      const { dayOfWeek, startTime, durationHours, zone } = entry;
+  const capacityOverrides: Record<string, number> = {};
+  if (isRecord(parsed.capacityOverrides)) {
+    const knownSlotIds = new Set(
+      buildShiftSlotGrid([], {}, {}).map((slot) => slot.id),
+    );
+    for (const [slotId, value] of Object.entries(parsed.capacityOverrides)) {
       if (
+        !knownSlotIds.has(slotId) ||
+        typeof value !== "number" ||
+        !Number.isInteger(value) ||
+        value < 0 ||
+        value > MAX_SLOT_CAPACITY
+      ) {
+        continue;
+      }
+      capacityOverrides[slotId] = value;
+    }
+  }
+
+  // Only bookings made with the slot screen are kept. Schedules saved by the
+  // old weekly form are not migrated, so "Mis horarios" starts empty.
+  const bookings: ShiftBooking[] = [];
+  const addBooking = (
+    dayOfWeek: number,
+    band: ShiftBandId,
+    zone: RiderZoneId,
+    bookedAt: number,
+    offeredForSwap: boolean,
+    id: string,
+  ) => {
+    const slotId = getShiftSlotId(dayOfWeek, band, zone);
+    // One booking per day and band; duplicates and closed slots are dropped.
+    if (getSlotCapacity(dayOfWeek, band, zone, capacityOverrides) <= 0) return;
+    if (bookings.some((item) => item.dayOfWeek === dayOfWeek && item.band === band)) {
+      return;
+    }
+    bookings.push({ id, slotId, dayOfWeek, band, zone, bookedAt, offeredForSwap });
+  };
+  if (Array.isArray(parsed.bookings)) {
+    for (const entry of parsed.bookings) {
+      if (!isRecord(entry)) continue;
+      const { id, dayOfWeek, band, zone, bookedAt, offeredForSwap } = entry;
+      if (
+        typeof id !== "string" ||
+        !id ||
         typeof dayOfWeek !== "number" ||
         !Number.isInteger(dayOfWeek) ||
         dayOfWeek < 0 ||
         dayOfWeek > 6 ||
-        scheduledDays.has(dayOfWeek) ||
-        typeof startTime !== "string" ||
-        !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) ||
-        (durationHours !== 3 && durationHours !== 4) ||
-        (zone !== undefined && !isRiderZoneId(zone))
+        !isShiftBandId(band) ||
+        !isRiderZoneId(zone) ||
+        typeof bookedAt !== "number" ||
+        !Number.isFinite(bookedAt)
       ) {
-        throw new Error("Hay un turno semanal con valores inválidos.");
+        console.warn("Rider operations: invalid shift booking omitted.");
+        continue;
       }
-      scheduledDays.add(dayOfWeek);
-      // Shifts saved before zones existed default to the central zone.
-      weeklySchedule.push({
-        dayOfWeek,
-        startTime,
-        durationHours,
-        zone: isRiderZoneId(zone) ? zone : DEFAULT_RIDER_ZONE,
+      addBooking(dayOfWeek, band, zone, bookedAt, offeredForSwap === true, id);
+    }
+  }
+
+  const takenByOthers: Record<string, number> = {};
+  if (isRecord(parsed.takenByOthers)) {
+    for (const [slotId, value] of Object.entries(parsed.takenByOthers)) {
+      if (typeof value === "number" && Number.isInteger(value) && value > 0) {
+        takenByOthers[slotId] = value;
+      }
+    }
+  }
+
+  const shiftSessions: ShiftSession[] = [];
+  if (Array.isArray(parsed.shiftSessions)) {
+    for (const entry of parsed.shiftSessions.slice(-MAX_SHIFT_SESSIONS)) {
+      if (!isRecord(entry)) continue;
+      const { startedAt, endedAt, bookingId, occurrenceStartsAt } = entry;
+      if (
+        typeof startedAt !== "number" ||
+        !Number.isFinite(startedAt) ||
+        typeof endedAt !== "number" ||
+        !Number.isFinite(endedAt) ||
+        endedAt < startedAt
+      ) {
+        continue;
+      }
+      shiftSessions.push({
+        startedAt,
+        endedAt,
+        ...(typeof bookingId === "string" ? { bookingId } : {}),
+        ...(typeof occurrenceStartsAt === "number" && Number.isFinite(occurrenceStartsAt)
+          ? { occurrenceStartsAt }
+          : {}),
       });
     }
   }
+
+  const rawActiveBooking = parsed.activeBooking;
+  const activeBooking =
+    isOnline &&
+    isRecord(rawActiveBooking) &&
+    typeof rawActiveBooking.bookingId === "string" &&
+    typeof rawActiveBooking.occurrenceStartsAt === "number" &&
+    Number.isFinite(rawActiveBooking.occurrenceStartsAt)
+      ? {
+          bookingId: rawActiveBooking.bookingId,
+          occurrenceStartsAt: rawActiveBooking.occurrenceStartsAt,
+        }
+      : null;
 
   const incidents: RiderIncident[] = [];
   if (Array.isArray(parsed.incidents)) {
@@ -373,7 +726,11 @@ function parseOperations(serialized: string): RiderOperationsState {
     isOnline,
     connectedSince: isOnline ? connectedSince : null,
     totalConnectedMs,
-    weeklySchedule,
+    bookings,
+    takenByOthers,
+    capacityOverrides,
+    shiftSessions,
+    activeBooking,
     incidents,
     riderProfiles,
     preferences,
@@ -455,7 +812,7 @@ export function RiderOperationsProvider({
       const current = stateRef.current;
       const demo = previewModeRef.current;
       return evaluateShiftStart(
-        current.weeklySchedule,
+        bookingsToSchedule(current.bookings),
         demo && current.highDemand,
         now + (demo ? current.simulatedClockOffsetMs : 0),
       );
@@ -473,11 +830,23 @@ export function RiderOperationsProvider({
           ? status.canStartHighDemand
           : status.canStart;
     if (!allowed) return false;
+    // Starting from the booked shift ties this connection to it (history).
+    const coversBooking =
+      source !== "high_demand" &&
+      status.canStartScheduledShift &&
+      status.window?.shift.bookingId !== undefined;
     commit((current) => ({
       ...current,
       isOnline: true,
       connectedSince: Date.now(),
       pausedUntil: null,
+      activeBooking:
+        coversBooking && status.window?.shift.bookingId
+          ? {
+              bookingId: status.window.shift.bookingId,
+              occurrenceStartsAt: status.window.startsAt,
+            }
+          : null,
     }));
     return true;
   }, [commit, getShiftStatus]);
@@ -488,12 +857,24 @@ export function RiderOperationsProvider({
     const now = Date.now();
     commit((latest) => {
       if (!latest.isOnline || latest.connectedSince === null) return latest;
+      const session: ShiftSession = {
+        startedAt: latest.connectedSince,
+        endedAt: Math.max(latest.connectedSince, now),
+        ...(latest.activeBooking
+          ? {
+              bookingId: latest.activeBooking.bookingId,
+              occurrenceStartsAt: latest.activeBooking.occurrenceStartsAt,
+            }
+          : {}),
+      };
       return {
         ...latest,
         isOnline: false,
         connectedSince: null,
         totalConnectedMs:
           latest.totalConnectedMs + Math.max(0, now - latest.connectedSince),
+        shiftSessions: [...latest.shiftSessions, session].slice(-MAX_SHIFT_SESSIONS),
+        activeBooking: null,
         pausedUntil: null,
         simulatedClockOffsetMs: 0,
       };
@@ -538,7 +919,7 @@ export function RiderOperationsProvider({
   const simulateShiftStart = useCallback(() => {
     if (!previewModeRef.current) return false;
     const now = Date.now();
-    const next = getShiftWindow(stateRef.current.weeklySchedule, now);
+    const next = getShiftWindow(bookingsToSchedule(stateRef.current.bookings), now);
     if (!next) return false;
     // One second into the shift; the saved schedule is left untouched.
     const offset = Math.max(0, next.startsAt - now + 1000);
@@ -558,45 +939,214 @@ export function RiderOperationsProvider({
       ...current,
       isOnline: DEFAULT_STATE.isOnline,
       connectedSince: DEFAULT_STATE.connectedSince,
-      weeklySchedule: DEFAULT_STATE.weeklySchedule,
+      bookings: DEFAULT_STATE.bookings,
+      takenByOthers: DEFAULT_STATE.takenByOthers,
+      capacityOverrides: DEFAULT_STATE.capacityOverrides,
+      shiftSessions: DEFAULT_STATE.shiftSessions,
+      activeBooking: DEFAULT_STATE.activeBooking,
       pausedUntil: DEFAULT_STATE.pausedUntil,
       simulatedClockOffsetMs: DEFAULT_STATE.simulatedClockOffsetMs,
       highDemand: DEFAULT_STATE.highDemand,
     }));
   }, [commit]);
 
-  const saveWeeklySchedule = useCallback(
-    (schedule: ScheduledShift[]) => {
-      const days = new Set<number>();
-      const valid = schedule.every((shift) => {
-        if (
-          !Number.isInteger(shift.dayOfWeek) ||
-          shift.dayOfWeek < 0 ||
-          shift.dayOfWeek > 6 ||
-          days.has(shift.dayOfWeek) ||
-          !/^([01]\d|2[0-3]):[0-5]\d$/.test(shift.startTime) ||
-          (shift.durationHours !== 3 && shift.durationHours !== 4) ||
-          !isRiderZoneId(shift.zone)
-        ) {
-          return false;
-        }
-        days.add(shift.dayOfWeek);
-        return true;
-      });
-      if (!valid) {
-        setStorageError("Revisa los días, la duración y la zona de los turnos.");
-        return;
+  const bookSlot = useCallback(
+    (slotId: string): ShiftActionResult => {
+      const current = stateRef.current;
+      const slot = buildShiftSlots(
+        current.bookings,
+        current.takenByOthers,
+        current.capacityOverrides,
+      ).find((item) => item.id === slotId);
+      if (!slot) return { ok: false, message: "Ese horario no está disponible." };
+      if (slot.bookingId) return { ok: false, message: "Ya tenés este horario agendado." };
+      if (slot.availableSlots <= 0) return { ok: false, message: "Sin cupos en este horario." };
+      if (
+        current.bookings.some(
+          (item) => item.dayOfWeek === slot.dayOfWeek && item.band === slot.band,
+        )
+      ) {
+        return {
+          ok: false,
+          message: "Ya tenés un horario en esa franja ese día (en otra zona).",
+        };
       }
-      // A new schedule invalidates any demo time jump made for the old one.
-      commit((current) => ({
-        ...current,
-        weeklySchedule: schedule,
-        simulatedClockOffsetMs: current.isOnline
-          ? current.simulatedClockOffsetMs
-          : 0,
+      const booking: ShiftBooking = {
+        id: `SB-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        slotId: slot.id,
+        dayOfWeek: slot.dayOfWeek,
+        band: slot.band,
+        zone: slot.zone,
+        bookedAt: Date.now(),
+        offeredForSwap: false,
+      };
+      const saved = commit((latest) => ({
+        ...latest,
+        bookings: [...latest.bookings, booking],
+        // A new booking invalidates a demo time jump made for another shift.
+        simulatedClockOffsetMs: latest.isOnline ? latest.simulatedClockOffsetMs : 0,
       }));
+      return saved ? { ok: true } : { ok: false, message: "No se pudo guardar el horario." };
     },
     [commit],
+  );
+
+  const setSwapOffer = useCallback(
+    (bookingId: string, offered: boolean): ShiftActionResult => {
+      const current = stateRef.current;
+      const booking = current.bookings.find((item) => item.id === bookingId);
+      if (!booking) return { ok: false, message: "Ese horario ya no es tuyo." };
+      if (offered && current.isOnline && current.activeBooking?.bookingId === bookingId) {
+        return {
+          ok: false,
+          message: "Estás conectado en este turno; no se puede ofrecer en swap ahora.",
+        };
+      }
+      if (booking.offeredForSwap === offered) return { ok: true };
+      commit((latest) => ({
+        ...latest,
+        bookings: latest.bookings.map((item) =>
+          item.id === bookingId ? { ...item, offeredForSwap: offered } : item,
+        ),
+      }));
+      return { ok: true };
+    },
+    [commit],
+  );
+
+  const offerSwap = useCallback(
+    (bookingId: string) => setSwapOffer(bookingId, true),
+    [setSwapOffer],
+  );
+
+  const cancelSwap = useCallback(
+    (bookingId: string) => setSwapOffer(bookingId, false),
+    [setSwapOffer],
+  );
+
+  const simulateSwapTaken = useCallback(
+    (bookingId: string): ShiftActionResult => {
+      if (!previewModeRef.current) {
+        return { ok: false, message: "Solo disponible en modo demo." };
+      }
+      const current = stateRef.current;
+      const booking = current.bookings.find((item) => item.id === bookingId);
+      if (!booking?.offeredForSwap) {
+        return { ok: false, message: "Ese horario no está ofrecido en swap." };
+      }
+      if (current.activeBooking?.bookingId === bookingId) {
+        return { ok: false, message: "Estás conectado en este turno." };
+      }
+      // The shift moves to another rider: the slot stays covered, this rider
+      // is released without penalty and it leaves their history.
+      commit((latest) => ({
+        ...latest,
+        bookings: latest.bookings.filter((item) => item.id !== bookingId),
+        takenByOthers: {
+          ...latest.takenByOthers,
+          [booking.slotId]: (latest.takenByOthers[booking.slotId] ?? 0) + 1,
+        },
+        simulatedClockOffsetMs: latest.isOnline ? latest.simulatedClockOffsetMs : 0,
+      }));
+      return { ok: true };
+    },
+    [commit],
+  );
+
+  const getWeeklyHistory = useCallback(
+    (now: number) => {
+      const current = stateRef.current;
+      return buildWeeklyHistory(
+        current.bookings,
+        current.shiftSessions,
+        current.isOnline ? current.connectedSince : null,
+        now,
+      );
+    },
+    [],
+  );
+
+  const adjustSlotsCapacity = useCallback(
+    (slotIds: string[], delta: number): ShiftActionResult => {
+      if (!Number.isInteger(delta) || delta === 0) {
+        return { ok: false, message: "Cambio de cupos inválido." };
+      }
+      const current = stateRef.current;
+      const grid = buildShiftSlotGrid(
+        current.bookings,
+        current.takenByOthers,
+        current.capacityOverrides,
+      );
+      const targets = grid.filter((slot) => slotIds.includes(slot.id));
+      if (targets.length === 0) {
+        return { ok: false, message: "Ese horario no existe." };
+      }
+      const overrides = { ...current.capacityOverrides };
+      let changed = 0;
+      let limited = false;
+      for (const slot of targets) {
+        // Never below the slots already reserved, so no booked rider is dropped.
+        const wanted = slot.totalSlots + delta;
+        const total = Math.min(MAX_SLOT_CAPACITY, Math.max(slot.reservedSlots, wanted));
+        if (total !== wanted) limited = true;
+        if (total === slot.totalSlots) continue;
+        changed += 1;
+        if (total === slot.baseSlots) delete overrides[slot.id];
+        else overrides[slot.id] = total;
+      }
+      if (changed === 0) {
+        return {
+          ok: false,
+          message:
+            delta < 0
+              ? "No se puede bajar: esos cupos ya están reservados o en 0."
+              : `Ya está en el máximo de ${MAX_SLOT_CAPACITY} cupos.`,
+        };
+      }
+      const saved = commit((latest) => ({ ...latest, capacityOverrides: overrides }));
+      if (!saved) return { ok: false, message: "No se pudieron guardar los cupos." };
+      return limited
+        ? {
+            ok: true,
+            message:
+              "Algunas franjas no cambiaron del todo: no se baja de lo reservado ni se pasa del máximo.",
+          }
+        : { ok: true };
+    },
+    [commit],
+  );
+
+  const adjustSlotCapacity = useCallback(
+    (slotId: string, delta: number) => adjustSlotsCapacity([slotId], delta),
+    [adjustSlotsCapacity],
+  );
+
+  const resetSlotCapacities = useCallback(() => {
+    if (Object.keys(stateRef.current.capacityOverrides).length === 0) return;
+    // Going back to base never drops a booked rider: where reservations exceed
+    // the base (e.g. a slot the Owner had opened), the reserved count is kept.
+    commit((latest) => {
+      const grid = buildShiftSlotGrid(latest.bookings, latest.takenByOthers, {});
+      const overrides: Record<string, number> = {};
+      for (const slot of grid) {
+        if (slot.reservedSlots > slot.baseSlots) overrides[slot.id] = slot.reservedSlots;
+      }
+      return { ...latest, capacityOverrides: overrides };
+    });
+  }, [commit]);
+
+  const weeklySchedule = useMemo(
+    () => bookingsToSchedule(state.bookings),
+    [state.bookings],
+  );
+  const shiftSlotGrid = useMemo(
+    () =>
+      buildShiftSlotGrid(state.bookings, state.takenByOthers, state.capacityOverrides),
+    [state.bookings, state.takenByOthers, state.capacityOverrides],
+  );
+  const shiftSlots = useMemo(
+    () => shiftSlotGrid.filter((slot) => slot.totalSlots > 0 || slot.bookingId !== null),
+    [shiftSlotGrid],
   );
 
   const reportIncident = useCallback(
@@ -717,7 +1267,17 @@ export function RiderOperationsProvider({
         simulateShiftStart,
         setHighDemand,
         resetDemoShiftState,
-        saveWeeklySchedule,
+        weeklySchedule,
+        shiftSlots,
+        shiftSlotGrid,
+        adjustSlotCapacity,
+        adjustSlotsCapacity,
+        resetSlotCapacities,
+        bookSlot,
+        offerSwap,
+        cancelSwap,
+        simulateSwapTaken,
+        getWeeklyHistory,
         reportIncident,
         reportMerchantIncident,
         updateRiderProfile,
