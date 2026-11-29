@@ -61,6 +61,8 @@ import {
 } from "@/lib/omnidrop/data";
 import {
   useRiderOperations,
+  AUTO_PAUSE_MINUTES,
+  AUTO_PAUSE_REASON,
   DEFAULT_RIDER_PROFILE,
   type PauseMinutes,
   type ShiftStartSource,
@@ -113,8 +115,6 @@ const PERFORMANCE_LEVELS = [
   { key: "gold", minPoints: 150, bonusPi: 0.1 },
   { key: "platinum", minPoints: 300, bonusPi: 0.2 },
 ] as const;
-const RIDER_OPERATIONS_STORAGE_KEY = "rider_operations";
-const RIDER_METRICS_STORAGE_KEY = "rider_metrics";
 const RIDER_ISSUE_POINT_PENALTY = 20;
 const RIDER_ISSUE_OMNI_PENALTY = 5;
 const STORE_WAIT_MS = 4 * 60 * 1000;
@@ -128,109 +128,6 @@ type RiderMenuPage =
   | "profile"
   | "performance"
   | "settings";
-
-type RiderMetricEvent = {
-  id: string;
-  orderId: string;
-  kind: "accepted" | "rejected" | "penalty" | "ticket";
-  createdAt: number;
-  reason?: string;
-};
-
-interface RiderLocalMetric {
-  accepted: number;
-  rejected: number;
-  penaltyPoints: number;
-  events: RiderMetricEvent[];
-}
-
-type RiderLocalMetrics = Record<string, RiderLocalMetric>;
-
-function parseRiderMetrics(value: unknown): RiderLocalMetrics {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  const parsed = value as Record<string, unknown>;
-  const result: RiderLocalMetrics = {};
-  for (const [riderId, raw] of Object.entries(parsed)) {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
-    const metric = raw as Record<string, unknown>;
-    result[riderId] = {
-      accepted:
-        typeof metric.accepted === "number" &&
-        Number.isInteger(metric.accepted) &&
-        metric.accepted >= 0
-          ? metric.accepted
-          : 0,
-      rejected:
-        typeof metric.rejected === "number" &&
-        Number.isInteger(metric.rejected) &&
-        metric.rejected >= 0
-          ? metric.rejected
-          : 0,
-      penaltyPoints:
-        typeof metric.penaltyPoints === "number" &&
-        Number.isFinite(metric.penaltyPoints) &&
-        metric.penaltyPoints >= 0
-          ? metric.penaltyPoints
-          : 0,
-      events: Array.isArray(metric.events)
-        ? metric.events.flatMap((entry): RiderMetricEvent[] => {
-            if (
-              !entry ||
-              typeof entry !== "object" ||
-              typeof (entry as Record<string, unknown>).id !== "string" ||
-              typeof (entry as Record<string, unknown>).orderId !== "string" ||
-              typeof (entry as Record<string, unknown>).createdAt !== "number" ||
-              !["accepted", "rejected", "penalty", "ticket"].includes(
-                String((entry as Record<string, unknown>).kind),
-              )
-            ) {
-              return [];
-            }
-            const event = entry as Record<string, unknown>;
-            return [{
-              id: event.id as string,
-              orderId: event.orderId as string,
-              kind: event.kind as RiderMetricEvent["kind"],
-              createdAt: event.createdAt as number,
-              ...(typeof event.reason === "string"
-                ? { reason: event.reason }
-                : {}),
-            }];
-          })
-        : [],
-    };
-  }
-  return result;
-}
-
-/**
- * Metrics live in their own key, so starting or ending a shift (which rewrites
- * `rider_operations`) never touches level or acceptance bonus. Metrics saved
- * by older versions inside `rider_operations.riderMetrics` are migrated once.
- */
-function readRiderMetrics(): RiderLocalMetrics {
-  if (typeof window === "undefined") return {};
-  try {
-    const own = window.localStorage.getItem(RIDER_METRICS_STORAGE_KEY);
-    if (own !== null) return parseRiderMetrics(JSON.parse(own));
-    const legacy = window.localStorage.getItem(RIDER_OPERATIONS_STORAGE_KEY);
-    if (!legacy) return {};
-    const data: unknown = JSON.parse(legacy);
-    if (!data || typeof data !== "object" || Array.isArray(data)) {
-      throw new Error("Rider operations data has an invalid format.");
-    }
-    return parseRiderMetrics(
-      (data as Record<string, unknown>).riderMetrics,
-    );
-  } catch (error) {
-    console.error("Could not read Rider acceptance metrics:", error);
-    return {};
-  }
-}
-
-function saveRiderMetrics(metrics: RiderLocalMetrics) {
-  window.localStorage.setItem(RIDER_METRICS_STORAGE_KEY, JSON.stringify(metrics));
-}
 
 const RIDER_MENU_CARDS = [
   { page: "messages", icon: MessageSquare, label: "messages" },
@@ -576,6 +473,11 @@ export function RiderView() {
     riderProfiles,
     preferences,
     pausedUntil,
+    pauseReason,
+    riderMetrics,
+    metricsStorageError,
+    recordRiderMetric,
+    resetRejectionStreak,
     highDemand,
     getShiftStatus,
     startShift,
@@ -619,9 +521,6 @@ export function RiderView() {
   const [mineZone, setMineZone] = useState<RiderZoneId | "all">("all");
   const [scheduleNotice, setScheduleNotice] = useState<string | null>(null);
   const [clockNow, setClockNow] = useState(() => Date.now());
-  const [riderMetrics, setRiderMetrics] = useState<RiderLocalMetrics>({});
-  const [riderMetricsReady, setRiderMetricsReady] = useState(false);
-  const [riderMetricsError, setRiderMetricsError] = useState(false);
   const [pickupPinInputs, setPickupPinInputs] = useState<Record<string, string>>({});
   const [deliveryPinInputs, setDeliveryPinInputs] = useState<Record<string, string>>({});
   const [actionNotice, setActionNotice] = useState<string | null>(null);
@@ -778,6 +677,7 @@ export function RiderView() {
   // Shift rules use the demo-adjusted clock; everything else uses real time.
   const shiftStatus = getShiftStatus(clockNow);
   const isPaused = isOnline && pausedUntil !== null && clockNow < pausedUntil;
+  const riderMetricsError = metricsStorageError !== null;
   const isDelivering = isOnline && !isPaused;
   const pauseRemainingSeconds = isPaused
     ? Math.max(0, Math.ceil(((pausedUntil ?? clockNow) - clockNow) / 1000))
@@ -863,22 +763,6 @@ export function RiderView() {
     const intervalId = window.setInterval(() => setClockNow(Date.now()), 1000);
     return () => window.clearInterval(intervalId);
   }, []);
-
-  useEffect(() => {
-    setRiderMetrics(readRiderMetrics());
-    setRiderMetricsReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!riderMetricsReady) return;
-    try {
-      saveRiderMetrics(riderMetrics);
-      setRiderMetricsError(false);
-    } catch (error) {
-      console.error("Could not save Rider acceptance metrics:", error);
-      setRiderMetricsError(true);
-    }
-  }, [riderMetrics, riderMetricsReady]);
 
   useEffect(() => {
     setStoreWait({
@@ -1057,42 +941,6 @@ export function RiderView() {
     setClockNow(Date.now());
   }
 
-  function recordRiderMetric(
-    riderId: string,
-    kind: RiderMetricEvent["kind"],
-    orderId: string,
-    reason?: string,
-  ) {
-    setRiderMetrics((current) => {
-      const previous = current[riderId] ?? {
-        accepted: 0,
-        rejected: 0,
-        penaltyPoints: 0,
-        events: [],
-      };
-      return {
-        ...current,
-        [riderId]: {
-          accepted: previous.accepted + (kind === "accepted" ? 1 : 0),
-          rejected: previous.rejected + (kind === "rejected" ? 1 : 0),
-          penaltyPoints:
-            previous.penaltyPoints +
-            (kind === "penalty" ? RIDER_ISSUE_POINT_PENALTY : 0),
-          events: [
-            {
-              id: `RO-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-              orderId,
-              kind,
-              createdAt: Date.now(),
-              ...(reason ? { reason } : {}),
-            },
-            ...previous.events,
-          ].slice(0, 100),
-        },
-      };
-    });
-  }
-
   function acceptAvailableOrder(order: Order) {
     if (!isDelivering) {
       setActionNotice(
@@ -1128,16 +976,21 @@ export function RiderView() {
   }
 
   function rejectAvailableOrder(order: Order) {
-    recordRiderMetric(
+    const result = recordRiderMetric(
       selectedRiderId,
       "rejected",
       order.id,
       language === "es" ? "Pedido rechazado" : "Order rejected",
     );
+    setClockNow(Date.now());
     setActionNotice(
-      language === "es"
-        ? `Rechazaste ${order.id}: ya no aparece en tu lista y sigue disponible para otro rider.`
-        : `You rejected ${order.id}: it leaves your list and stays available to other riders.`,
+      result.autoPaused
+        ? language === "es"
+          ? `${AUTO_PAUSE_REASON}: no recibís pedidos durante ${AUTO_PAUSE_MINUTES} min. Quedó registrado en tu cuenta.`
+          : `Automatic pause after 3 rejections in a row: no new orders for ${AUTO_PAUSE_MINUTES} min. It was recorded on your account.`
+        : language === "es"
+          ? `Rechazaste ${order.id}: ya no aparece en tu lista y sigue disponible para otro rider.`
+          : `You rejected ${order.id}: it leaves your list and stays available to other riders.`,
     );
   }
 
@@ -1154,6 +1007,7 @@ export function RiderView() {
     }
     setPickupPinInputs((current) => ({ ...current, [order.id]: "" }));
     setStoreWait({ orderId: order.id, arrivedAt: null, waitStartedAt: null });
+    resetRejectionStreak(selectedRiderId);
     setActionNotice(null);
   }
 
@@ -2691,6 +2545,11 @@ export function RiderView() {
 
             {isPaused && (
               <p role="status" className="rounded-xl border border-[#FBB44A]/60 bg-[#FFF9ED] p-3 text-xs text-[#593B8B]">
+                {pauseReason && (
+                  <span className="block font-bold">
+                    {language === "es" ? pauseReason : "Automatic pause after 3 rejections in a row"}
+                  </span>
+                )}
                 {language === "es"
                   ? `En pausa ${pauseCountdown}. No recibís pedidos nuevos; tus pedidos activos siguen abajo. Volvés solo a Repartiendo al terminar.`
                   : `Paused ${pauseCountdown}. You get no new orders; your active orders stay below. You go back to Delivering automatically.`}

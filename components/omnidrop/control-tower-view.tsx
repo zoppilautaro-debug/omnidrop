@@ -844,6 +844,11 @@ function RiderDetail({
     pausedUntil,
     bookings,
     activeBooking,
+    pauseReason,
+    riderMetrics,
+    demoMode,
+    getRiderGroupSummary,
+    setRiderGroupOverride,
   } = useRiderOperations();
   const rider = DEMO_RIDERS.find((item) => item.id === riderId);
   if (!rider) return <p className="text-sm text-muted-foreground">Repartidor no encontrado.</p>;
@@ -881,6 +886,23 @@ function RiderDetail({
   const verified = Boolean(
     profile && profile.agreementAcceptedAt !== null && profile.insurancePolicyNumber.trim(),
   );
+  // Recalculated on every render, so the profile follows the context live.
+  const groupSummary = getRiderGroupSummary(riderId, Date.now());
+  const accountReviews = [
+    ...(riderMetrics[riderId]?.accountReviews ?? []).map((review) => ({
+      id: review.id,
+      at: review.createdAt,
+      title: "Pausa automática por rechazos",
+      detail: review.note,
+    })),
+    ...releases.map((item) => ({
+      id: `release-${item.orderId}-${item.releasedAt}`,
+      at: item.releasedAt,
+      title: `Pedido ${item.orderId} liberado`,
+      detail: item.reason,
+    })),
+  ].sort((a, b) => b.at - a.at);
+  const weekdayNames = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
   return (
     <div className="flex flex-col gap-3">
@@ -926,6 +948,104 @@ function RiderDetail({
         <p className="text-[11px] text-muted-foreground">
           La demo guarda un solo turno en este navegador, compartido por los riders de prueba.
         </p>
+        {paused && pauseReason && (
+          <p className="text-[11px] font-semibold text-[#704A00]">Motivo de la pausa: {pauseReason}</p>
+        )}
+      </DetailBlock>
+
+      <DetailBlock title="Grupo semanal y cumplimiento">
+        <div className="flex items-center justify-between gap-3 py-1">
+          <span className="text-sm text-muted-foreground">Grupo actual</span>
+          <span className="rounded-full bg-[#593B8B] px-3 py-1 text-sm font-bold text-white">
+            Grupo {groupSummary.group}
+            {groupSummary.simulated && " (Demo)"}
+          </span>
+        </div>
+        <dl className="divide-y divide-border">
+          <DetailRow
+            label="Aceptación"
+            value={
+              groupSummary.acceptanceRate === null
+                ? "Sin decisiones"
+                : `${groupSummary.acceptanceRate}% de ${groupSummary.decisions}`
+            }
+          />
+          <DetailRow
+            label="Cumplimiento de turnos (7 días)"
+            value={
+              groupSummary.compliancePercent === null
+                ? "Sin turnos vencidos"
+                : `${groupSummary.compliancePercent}% · ${groupSummary.workedHours} de ${groupSummary.plannedHours} h`
+            }
+          />
+          <DetailRow
+            label="Horas especiales (noche y fin de semana)"
+            value={`${groupSummary.specialHours} h`}
+          />
+          <DetailRow
+            label="Rechazos seguidos"
+            value={`${groupSummary.consecutiveRejections} de 3`}
+          />
+          <DetailRow
+            label="Puntaje"
+            value={groupSummary.score === null ? "Sin historial (Grupo 4 inicial)" : `${groupSummary.score} / 100`}
+          />
+          <DetailRow
+            label="Habilita reservas"
+            value={`${weekdayNames[groupSummary.bookingOpening.dayOfWeek]} ${groupSummary.bookingOpening.time} · próxima ${formatDateTime(groupSummary.nextBookingOpensAt, language)}`}
+          />
+        </dl>
+        {groupSummary.simulated && (
+          <p className="text-[11px] text-muted-foreground">
+            Grupo calculado: {groupSummary.computedGroup}. El grupo mostrado es una simulación de demo.
+          </p>
+        )}
+        <p className="text-[11px] text-muted-foreground">
+          Cálculo local: aceptación 60% + cumplimiento 40%, hasta +10 por horas especiales y −5 por
+          pausa automática en 7 días. Grupo 1 reserva primero (miércoles 09:00) y Grupo 6 último
+          (jueves 18:00); por ahora es informativo, no bloquea reservas. Turnos: demo compartida.
+        </p>
+        {demoMode && (
+          <label className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-dashed border-border px-3 py-2 text-xs">
+            <span>Simular grupo (Demo)</span>
+            <select
+              value={riderMetrics[riderId]?.groupOverride ?? ""}
+              onChange={(event) =>
+                setRiderGroupOverride(
+                  riderId,
+                  event.target.value === ""
+                    ? null
+                    : (Number(event.target.value) as 1 | 2 | 3 | 4 | 5 | 6),
+                )
+              }
+              className="rounded-lg border border-border bg-background px-2 py-1"
+            >
+              <option value="">Calculado</option>
+              {[1, 2, 3, 4, 5, 6].map((group) => (
+                <option key={group} value={group}>
+                  Grupo {group}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </DetailBlock>
+
+      <DetailBlock title={`Revisiones de cuenta (${accountReviews.length})`}>
+        {accountReviews.length === 0 ? (
+          <p className="text-xs text-muted-foreground">Sin alertas ni revisiones.</p>
+        ) : (
+          <ul className="flex flex-col gap-2 text-sm">
+            {accountReviews.map((review) => (
+              <li key={review.id} className="flex flex-col">
+                <span className="font-medium">{review.title}</span>
+                <span className="text-xs text-muted-foreground">
+                  {formatDateTime(review.at, language)} · {review.detail}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </DetailBlock>
 
       <div className="grid grid-cols-3 gap-2">
