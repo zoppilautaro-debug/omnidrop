@@ -18,9 +18,7 @@ import {
   MapPin,
   Menu,
   MessageSquare,
-  Pause,
   Phone,
-  Play,
   Settings,
   TrendingUp,
   UserRound,
@@ -62,7 +60,7 @@ import {
 import {
   useRiderOperations,
   AUTO_PAUSE_MINUTES,
-  AUTO_PAUSE_REASON,
+  AUTO_PAUSE_REJECTION_LIMIT,
   DEFAULT_RIDER_PROFILE,
   type PauseMinutes,
   type ShiftStartSource,
@@ -75,6 +73,7 @@ import {
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { useTranslation } from "@/lib/i18n";
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { RiderStatusSheet, type RiderStatusView } from "@/components/omnidrop/rider-status-sheet";
 import type { Coordinates } from "@/lib/omnidrop/data";
 
 const RiderMap = dynamic(
@@ -461,7 +460,7 @@ export function RiderView() {
     createSupportTicket,
     logRiderContactAttempt,
   } = useOmnidrop();
-  const { previewMode } = usePiAuth();
+  const { previewMode, user } = usePiAuth();
   const { config, isActorActive } = usePlatformConfig();
   const {
     isOnline,
@@ -478,6 +477,7 @@ export function RiderView() {
     metricsStorageError,
     recordRiderMetric,
     resetRejectionStreak,
+    getRiderGroupSummary,
     highDemand,
     getShiftStatus,
     startShift,
@@ -509,7 +509,9 @@ export function RiderView() {
   const [menuPage, setMenuPage] = useState<RiderMenuPage>("home");
   const [helpOpen, setHelpOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  // Status and operations profile sheet, opened from the top pill.
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
+  const [statusView, setStatusView] = useState<RiderStatusView>("status");
   const [incidentReported, setIncidentReported] = useState(false);
   const [scheduleTab, setScheduleTab] = useState<"available" | "mine" | "history">(
     "available",
@@ -872,6 +874,12 @@ export function RiderView() {
     setActionNotice(null);
   }
 
+  /** Opens the status sheet (top pill) or its Group view. */
+  function openStatusSheet(view: RiderStatusView) {
+    setStatusView(view);
+    setStatusMenuOpen(true);
+  }
+
   function requestPause(minutes: PauseMinutes) {
     setStatusMenuOpen(false);
     setClockNow(Date.now());
@@ -976,6 +984,8 @@ export function RiderView() {
   }
 
   function rejectAvailableOrder(order: Order) {
+    // Streak before this rejection; the context adds 1 (and resets on pause).
+    const streak = (riderMetrics[selectedRiderId]?.consecutiveRejections ?? 0) + 1;
     const result = recordRiderMetric(
       selectedRiderId,
       "rejected",
@@ -986,9 +996,13 @@ export function RiderView() {
     setActionNotice(
       result.autoPaused
         ? language === "es"
-          ? `${AUTO_PAUSE_REASON}: no recibís pedidos durante ${AUTO_PAUSE_MINUTES} min. Quedó registrado en tu cuenta.`
-          : `Automatic pause after 3 rejections in a row: no new orders for ${AUTO_PAUSE_MINUTES} min. It was recorded on your account.`
-        : language === "es"
+          ? `⏸️ Te pusimos en pausa ${AUTO_PAUSE_MINUTES} min porque rechazaste demasiados pedidos seguidos. Quedó registrado en tu cuenta.`
+          : `⏸️ We paused you for ${AUTO_PAUSE_MINUTES} min because you rejected too many orders in a row. It was recorded on your account.`
+        : isDelivering && streak < AUTO_PAUSE_REJECTION_LIMIT
+          ? language === "es"
+            ? `⚠️ Si seguís rechazando pedidos se reflejará en tus métricas y tras ${AUTO_PAUSE_REJECTION_LIMIT} rechazos seguidos se activará una pausa automática (llevás ${streak}/${AUTO_PAUSE_REJECTION_LIMIT}).`
+            : `⚠️ If you keep rejecting orders it will show in your metrics, and after ${AUTO_PAUSE_REJECTION_LIMIT} rejections in a row an automatic pause starts (${streak}/${AUTO_PAUSE_REJECTION_LIMIT}).`
+          : language === "es"
           ? `Rechazaste ${order.id}: ya no aparece en tu lista y sigue disponible para otro rider.`
           : `You rejected ${order.id}: it leaves your list and stays available to other riders.`,
     );
@@ -2173,6 +2187,26 @@ export function RiderView() {
       case "performance":
         return (
           <div className="flex flex-col gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                openStatusSheet("group");
+              }}
+              className="flex items-center justify-between gap-3 rounded-2xl border border-[#593B8B]/30 bg-[#593B8B]/5 p-4 text-left focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <span>
+                <span className="block text-sm font-bold text-[#593B8B]">
+                  {language === "es" ? "Grupo y puntuación semanal" : "Weekly group and score"}
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  {language === "es"
+                    ? `Grupo ${getRiderGroupSummary(selectedRiderId, clockNow).group} · cuándo reservás y revisiones de cuenta`
+                    : `Group ${getRiderGroupSummary(selectedRiderId, clockNow).group} · when you book and account reviews`}
+                </span>
+              </span>
+              <ChevronRight className="size-4 text-[#593B8B]" aria-hidden="true" />
+            </button>
             {renderOmniWallet()}
             <article className="rounded-2xl border border-border bg-card p-4">
               <div className="flex items-center justify-between gap-3">
@@ -2346,91 +2380,27 @@ export function RiderView() {
             <Menu className="size-5" aria-hidden="true" />
           </Button>
 
-          <div className="relative">
-            <button
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={statusMenuOpen}
-              aria-live="polite"
-              onClick={() => setStatusMenuOpen((open) => !open)}
-              className={`flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold shadow-lg backdrop-blur focus-visible:outline-2 focus-visible:outline-primary ${
-                isPaused
-                  ? "border-[#FBB44A]/70 bg-[#FFF9ED]/95 text-[#593B8B]"
-                  : "border-border/70 bg-card/95"
-              }`}
-            >
-              {isPaused
-                ? `⏸️ ${language === "es" ? "En pausa" : "Paused"} · ${pauseCountdown}`
-                : isOnline
-                  ? t("rider.statusOn")
-                  : language === "es"
-                    ? "⚪ Sin turno"
-                    : "⚪ Off shift"}
-              <ChevronRight
-                className={`size-3.5 transition-transform ${statusMenuOpen ? "rotate-90" : ""}`}
-                aria-hidden="true"
-              />
-            </button>
-            {statusMenuOpen && (
-              <div
-                role="menu"
-                className="absolute left-1/2 top-full z-[1300] mt-2 w-56 -translate-x-1/2 rounded-2xl border border-border bg-card p-2 shadow-2xl"
-              >
-                {!isOnline ? (
-                  <p className="p-2 text-xs text-muted-foreground">
-                    {language === "es"
-                      ? "Tu turno no está iniciado. Usá Comenzar en el panel de abajo."
-                      : "Your shift has not started. Use Start in the panel below."}
-                  </p>
-                ) : (
-                  <>
-                    {isPaused ? (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={requestResume}
-                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#593B8B] hover:bg-secondary"
-                      >
-                        <Play className="size-4" aria-hidden="true" />
-                        {language === "es" ? "Reanudar" : "Resume"} ({pauseCountdown})
-                      </button>
-                    ) : (
-                      ([10, 20, 30] as const).map((minutes) => (
-                        <button
-                          key={minutes}
-                          type="button"
-                          role="menuitem"
-                          onClick={() => requestPause(minutes)}
-                          className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-secondary"
-                        >
-                          <Pause className="size-4 text-[#593B8B]" aria-hidden="true" />
-                          {language === "es"
-                            ? `Pausar ${minutes} min`
-                            : `Pause ${minutes} min`}
-                        </button>
-                      ))
-                    )}
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={requestEndShift}
-                      className="mt-1 flex w-full items-center gap-2 rounded-xl border-t border-border px-3 py-2.5 text-left text-sm font-medium text-destructive hover:bg-destructive/10"
-                    >
-                      <X className="size-4" aria-hidden="true" />
-                      {t("rider.endShift")}
-                    </button>
-                    {myDeliveries.length > 0 && (
-                      <p className="px-3 pb-1 text-[11px] text-muted-foreground">
-                        {language === "es"
-                          ? "Con un pedido activo no se puede finalizar el turno."
-                          : "You cannot end your shift with an active order."}
-                      </p>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-          </div>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={statusMenuOpen}
+            aria-live="polite"
+            onClick={() => openStatusSheet("status")}
+            className={`flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold shadow-lg backdrop-blur focus-visible:outline-2 focus-visible:outline-primary ${
+              isPaused
+                ? "border-[#FBB44A]/70 bg-[#FFF9ED]/95 text-[#593B8B]"
+                : "border-border/70 bg-card/95"
+            }`}
+          >
+            {isPaused
+              ? `⏸️ ${language === "es" ? "En pausa" : "Paused"} · ${pauseCountdown}`
+              : isOnline
+                ? t("rider.statusOn")
+                : language === "es"
+                  ? "⚪ Sin turno"
+                  : "⚪ Off shift"}
+            <ChevronRight className="size-3.5" aria-hidden="true" />
+          </button>
 
           <Button
             type="button"
@@ -2998,6 +2968,27 @@ export function RiderView() {
           {renderScheduleBody()}
         </SheetContent>
       </Sheet>
+
+      <RiderStatusSheet
+        open={statusMenuOpen}
+        onOpenChange={setStatusMenuOpen}
+        view={statusView}
+        onViewChange={setStatusView}
+        riderId={selectedRiderId}
+        riderName={selectedRider?.name ?? t("rider.demoName")}
+        username={user?.username ?? "demo"}
+        language={language}
+        isPaused={isPaused}
+        pauseCountdown={pauseCountdown}
+        hasActiveOrders={myDeliveries.length > 0}
+        onPause={requestPause}
+        onResume={requestResume}
+        onEndShift={requestEndShift}
+        onOpenSchedule={() => {
+          setStatusMenuOpen(false);
+          openSchedule("available");
+        }}
+      />
 
       <Sheet open={helpOpen} onOpenChange={setHelpOpen}>
         <SheetContent

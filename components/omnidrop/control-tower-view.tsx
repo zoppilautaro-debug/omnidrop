@@ -1003,7 +1003,7 @@ function RiderDetail({
         <p className="text-[11px] text-muted-foreground">
           Cálculo local: aceptación 60% + cumplimiento 40%, hasta +10 por horas especiales y −5 por
           pausa automática en 7 días. Grupo 1 reserva primero (miércoles 09:00) y Grupo 6 último
-          (jueves 18:00); por ahora es informativo, no bloquea reservas. Turnos: demo compartida.
+          (sábado 10:00); por ahora es informativo, no bloquea reservas. Turnos: demo compartida.
         </p>
         {demoMode && (
           <label className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-dashed border-border px-3 py-2 text-xs">

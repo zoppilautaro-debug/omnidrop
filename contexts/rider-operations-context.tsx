@@ -917,11 +917,11 @@ export const RIDER_GROUP_BOOKING_OPENINGS: Record<
   { dayOfWeek: number; time: string }
 > = {
   1: { dayOfWeek: 3, time: "09:00" },
-  2: { dayOfWeek: 3, time: "15:00" },
-  3: { dayOfWeek: 3, time: "18:00" },
-  4: { dayOfWeek: 4, time: "09:00" },
-  5: { dayOfWeek: 4, time: "15:00" },
-  6: { dayOfWeek: 4, time: "18:00" },
+  2: { dayOfWeek: 3, time: "18:00" },
+  3: { dayOfWeek: 4, time: "12:00" },
+  4: { dayOfWeek: 4, time: "18:00" },
+  5: { dayOfWeek: 5, time: "15:00" },
+  6: { dayOfWeek: 6, time: "10:00" },
 };
 
 /** Next moment (after `now`) when that group's booking opens. */
