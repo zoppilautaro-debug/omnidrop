@@ -19,6 +19,8 @@ import {
 } from "@/components/ui/sheet";
 import {
   DEMO_DISTANCE_KM,
+  getDeliveryEstimate,
+  getStore,
   TOP_UP_AMOUNT,
   formatPi,
   getProduct,
@@ -154,8 +156,22 @@ export function CartSheet({
   );
   const storeIds = Array.from(new Set(lines.map((l) => l.product.storeId)));
   const subtotal = lines.reduce((sum, l) => sum + l.product.price * l.qty, 0);
-  const feePerStore = calculateRiderFee(DEMO_DISTANCE_KM, config);
-  const deliveryFee = storeIds.length * feePerStore;
+  // Same distance and fee per store that checkout saves in the order.
+  const storeDeliveries = storeIds.map((storeId) => {
+    const store = getStoreDetails(storeId) ?? getStore(storeId);
+    const estimate = store ? getDeliveryEstimate(store, "bike", deliveryAddress) : null;
+    const distanceKm = estimate?.distanceKm ?? DEMO_DISTANCE_KM;
+    return {
+      storeId,
+      name: store?.name ?? storeId,
+      distanceKm,
+      totalMinutes: estimate?.totalMinutes ?? null,
+      fee: calculateRiderFee(distanceKm, config),
+    };
+  });
+  const feeForStore = (storeId: string) =>
+    storeDeliveries.find((item) => item.storeId === storeId)?.fee ?? 0;
+  const deliveryFee = storeDeliveries.reduce((sum, item) => sum + item.fee, 0);
   const promotionStoreSubtotal = selectedPromotion
     ? lines
         .filter((line) => line.product.storeId === selectedPromotion.storeId)
@@ -179,7 +195,7 @@ export function CartSheet({
       couponsAvailable -= 1;
       return due;
     }
-    return due + feePerStore;
+    return due + feeForStore(storeId);
   }, 0);
   const total = Math.max(0, subtotal - promoDiscount + deliveryDue);
   const shortfall = total > balance;
@@ -486,8 +502,7 @@ export function CartSheet({
               <div className="flex justify-between gap-3">
                 <dt className="min-w-0 text-muted-foreground">
                   {t("cart.delivery")} ({storeIds.length}{" "}
-                  {t(storeIds.length === 1 ? "cart.store" : "cart.stores")},{" "}
-                  {DEMO_DISTANCE_KM} km {t("cart.estimatedEach")})
+                  {t(storeIds.length === 1 ? "cart.store" : "cart.stores")})
                 </dt>
                 <dd className="shrink-0 text-right">
                   {deliveryDue < deliveryFee && (
@@ -499,6 +514,22 @@ export function CartSheet({
                   <Price amount={deliveryDue} />
                 </dd>
               </div>
+              {storeDeliveries.map((item) => (
+                <div
+                  key={item.storeId}
+                  className="flex justify-between gap-3 text-xs text-muted-foreground"
+                >
+                  <dt className="min-w-0 truncate">
+                    {item.name} · {item.distanceKm} km
+                  </dt>
+                  <dd className="shrink-0 text-right">
+                    {item.totalMinutes !== null &&
+                      (language === "es"
+                        ? `Entrega estimada ~${item.totalMinutes} min`
+                        : `Estimated delivery ~${item.totalMinutes} min`)}
+                  </dd>
+                </div>
+              ))}
               {promoDiscount > 0 && (
                 <div className="flex justify-between gap-3 text-[#593B8B]">
                   <dt>{t("cart.promotionDiscount")}</dt>

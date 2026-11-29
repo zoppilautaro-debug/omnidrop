@@ -365,8 +365,14 @@ export function getStore(id: string): Store | undefined {
  * can be used right away in demos.
  */
 /** Preparation times a store can pick when accepting an order. */
-export const PREP_TIME_OPTIONS = [15, 20, 25, 40] as const;
+export const PREP_TIME_OPTIONS = [2, 5, 15, 20, 25, 40] as const;
 export const DEFAULT_PREP_TIME_MINUTES = 20;
+
+/** Button text of a preparation option ("Inmediato (2 min)" for the fastest). */
+export function getPrepTimeLabel(minutes: number, language: "es" | "en"): string {
+  if (minutes === 2) return language === "es" ? "Inmediato (2 min)" : "Immediate (2 min)";
+  return `${minutes} min`;
+}
 /** Each "kitchen delay" report adds this much. */
 export const PREP_DELAY_STEP_MINUTES = 10;
 export const MAX_PREP_DELAY_MINUTES = 60;
@@ -403,6 +409,102 @@ export function getPrepEstimate(order: Order): PrepEstimate | null {
     totalMinutes,
     startedAt,
     readyAt: startedAt + totalMinutes * 60_000,
+  };
+}
+
+/** Shortest distance charged and used for estimates, even next door. */
+export const MIN_DELIVERY_DISTANCE_KM = 0.5;
+
+/**
+ * Straight-line distance between two points (haversine), rounded to 0.1 km,
+ * never below MIN_DELIVERY_DISTANCE_KM. Demo estimate: no street routing.
+ */
+export function distanceBetweenKm(from: Coordinates, to: Coordinates): number {
+  const toRad = (degrees: number) => (degrees * Math.PI) / 180;
+  const dLat = toRad(to.latitude - from.latitude);
+  const dLon = toRad(to.longitude - from.longitude);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(from.latitude)) * Math.cos(toRad(to.latitude)) * Math.sin(dLon / 2) ** 2;
+  const km = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.max(MIN_DELIVERY_DISTANCE_KM, Math.round(km * 10) / 10);
+}
+
+/**
+ * Demo delivery point of an address. The seed comes from the address text, so
+ * the store list, the cart and the placed order always use the same point.
+ */
+export function getDeliveryCoordinatesForAddress(address: string): Coordinates {
+  let seed = 0;
+  for (const char of address.trim().toLowerCase()) {
+    seed = (seed * 31 + char.charCodeAt(0)) % 100_000;
+  }
+  return getDemoCoordinatesForAddress(address, seed);
+}
+
+/** Delivery distance from a store to an address (demo coordinates). */
+export function getStoreDeliveryDistanceKm(
+  store: Pick<Store, "coordinates">,
+  address: string,
+): number {
+  return distanceBetweenKm(store.coordinates, getDeliveryCoordinatesForAddress(address));
+}
+
+export type DeliveryVehicle = "bike" | "motorcycle" | "car";
+/** Average city speed used for travel estimates. */
+export const VEHICLE_SPEED_KMH: Record<DeliveryVehicle, number> = {
+  bike: 12,
+  motorcycle: 25,
+  car: 20,
+};
+/** Margin for the rider to pick the order up at the store. */
+export const PICKUP_MARGIN_MINUTES = 3;
+
+export interface DeliveryEstimate {
+  distanceKm: number;
+  vehicle: DeliveryVehicle;
+  prepMinutes: number;
+  travelMinutes: number;
+  pickupMinutes: number;
+  totalMinutes: number;
+}
+
+/**
+ * Total delivery estimate: preparation + travel by vehicle + pickup margin.
+ * For an order it uses the store's chosen time (plus delay) and the saved
+ * distance; for a store, the default preparation and the distance to
+ * `deliveryAddress`. Without a vehicle, a bike (the slowest) is assumed.
+ */
+export function getDeliveryEstimate(
+  source: Order | Pick<Store, "coordinates">,
+  vehicle: DeliveryVehicle = "bike",
+  deliveryAddress = "",
+): DeliveryEstimate {
+  let distanceKm: number;
+  let prepMinutes: number;
+  if ("items" in source) {
+    const pickup = source.pickupCoordinates ?? getStore(source.storeId)?.coordinates;
+    distanceKm =
+      source.distanceKm ??
+      (pickup && source.deliveryCoordinates
+        ? distanceBetweenKm(pickup, source.deliveryCoordinates)
+        : DEMO_DISTANCE_KM);
+    prepMinutes =
+      typeof source.prepTimeMinutes === "number"
+        ? source.prepTimeMinutes + (source.prepDelayMinutes ?? 0)
+        : DEFAULT_PREP_TIME_MINUTES;
+  } else {
+    distanceKm = getStoreDeliveryDistanceKm(source, deliveryAddress);
+    prepMinutes = DEFAULT_PREP_TIME_MINUTES;
+  }
+  const travelMinutes = Math.max(1, Math.ceil((distanceKm / VEHICLE_SPEED_KMH[vehicle]) * 60));
+  return {
+    distanceKm,
+    vehicle,
+    prepMinutes,
+    travelMinutes,
+    pickupMinutes: PICKUP_MARGIN_MINUTES,
+    totalMinutes: prepMinutes + travelMinutes + PICKUP_MARGIN_MINUTES,
   };
 }
 

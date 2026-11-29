@@ -15,10 +15,12 @@ import {
   decodeItems,
   DEMO_RIDERS,
   formatPi,
+  getDeliveryEstimate,
   getDemoRiderPosition,
   getPrepEstimate,
   isOrderChatOpen,
   ORDER_CHAT_MAX_LENGTH,
+  type DeliveryVehicle,
   type Order,
   type OrderChatSender,
 } from "@/lib/omnidrop/data";
@@ -91,6 +93,51 @@ export function PrepEstimateNotice({
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * Total delivery estimate (preparation + travel by vehicle + pickup margin),
+ * the same calculation as the store list and the cart. Shared by the customer
+ * tracking, the store's order card and the rider's lists.
+ */
+export function DeliveryEstimateNotice({
+  order,
+  vehicle,
+  compact = false,
+}: {
+  order: Order;
+  vehicle?: DeliveryVehicle;
+  compact?: boolean;
+}) {
+  const { language } = useTranslation();
+  const es = language === "es";
+  const { riderProfiles } = useRiderOperations();
+  // Assigned rider's vehicle when known; a bike (slowest) otherwise.
+  const estimate = getDeliveryEstimate(
+    order,
+    vehicle ?? (order.riderId ? riderProfiles[order.riderId]?.vehicle : undefined),
+  );
+  const vehicleName = {
+    bike: es ? "bici" : "bike",
+    motorcycle: es ? "moto" : "motorcycle",
+    car: es ? "auto" : "car",
+  }[estimate.vehicle];
+  return (
+    <p
+      className={`${compact ? "mt-1" : "mt-3"} rounded-xl border border-[#593B8B]/20 bg-[#593B8B]/5 px-3 py-2 text-xs text-[#593B8B]`}
+    >
+      <span className="block font-semibold">
+        {es
+          ? `Entrega estimada: ~${estimate.totalMinutes} min · ${estimate.distanceKm} km`
+          : `Estimated delivery: ~${estimate.totalMinutes} min · ${estimate.distanceKm} km`}
+      </span>
+      <span className="block text-[11px] text-muted-foreground">
+        {es
+          ? `Preparación ${estimate.prepMinutes} + viaje ${estimate.travelMinutes} (${vehicleName}) + retiro ${estimate.pickupMinutes} min`
+          : `Preparation ${estimate.prepMinutes} + travel ${estimate.travelMinutes} (${vehicleName}) + pickup ${estimate.pickupMinutes} min`}
+      </span>
+    </p>
   );
 }
 
@@ -363,6 +410,10 @@ export function OrderCard({
                 ? "Pedido listo; esperando el retiro del Rider."
                 : "Order ready; waiting for rider pickup."}
             </p>
+          )}
+
+          {order.status !== "delivered" && (
+            <DeliveryEstimateNotice order={order} vehicle={assignedVehicle} />
           )}
 
           {order.status === "preparing" && <PrepEstimateNotice order={order} />}

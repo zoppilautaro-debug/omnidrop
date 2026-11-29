@@ -25,6 +25,9 @@ import {
   encodeItems,
   formatPi,
   getDemoCoordinatesForAddress,
+  getDeliveryCoordinatesForAddress,
+  distanceBetweenKm,
+  getStore,
   getProduct,
   DEFAULT_PREP_TIME_MINUTES,
   isOrderChatOpen,
@@ -1800,7 +1803,13 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
                 );
           promoRemaining = round2(promoRemaining - promoDiscountPi);
           const discountedSubtotal = round2(subtotal - promoDiscountPi);
-          const riderFeePi = calculateRiderFee(DEMO_DISTANCE_KM, platformConfig);
+          const pickupStore =
+            merchantOperations.getStoreDetails(storeId) ?? getStore(storeId);
+          const deliveryCoordinates = getDeliveryCoordinatesForAddress(address);
+          const distanceKm = pickupStore
+            ? distanceBetweenKm(pickupStore.coordinates, deliveryCoordinates)
+            : DEMO_DISTANCE_KM;
+          const riderFeePi = calculateRiderFee(distanceKm, platformConfig);
           const promotionFreeDelivery =
             promotionAppliesToStore &&
             selectedPromotion?.kind === "free_delivery";
@@ -1874,8 +1883,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             mine: true,
             createdAt: now,
             pickupCoordinates: store?.coordinates,
-            deliveryCoordinates: getDemoCoordinatesForAddress(address, orderNumber),
-            distanceKm: DEMO_DISTANCE_KM,
+            deliveryCoordinates,
+            distanceKm,
             platformCommissionPercent: commissionPercent,
             pi_rate_locked: piRateLocked,
             pickupPin: orderPin,

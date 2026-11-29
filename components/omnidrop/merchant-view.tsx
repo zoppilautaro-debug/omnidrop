@@ -41,6 +41,7 @@ import {
 } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { DeliveryEstimateNotice } from "@/components/omnidrop/order-card";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
 import { StatusBadge } from "@/components/omnidrop/status-badge";
@@ -54,6 +55,7 @@ import {
   MAX_PREP_DELAY_MINUTES,
   PREP_DELAY_STEP_MINUTES,
   PREP_TIME_OPTIONS,
+  getPrepTimeLabel,
   STORES,
   decodeItems,
   getPrepEstimate,
@@ -217,13 +219,17 @@ function MerchantOrderCard({
 
       {!counterMode && <OrderSettlement order={order} role="merchant" />}
 
+      {(order.status === "new" || order.status === "preparing" || order.status === "ready") && (
+        <DeliveryEstimateNotice order={order} compact />
+      )}
+
       {order.status === "new" && (
         <div className="flex flex-col gap-2">
           <p className="text-xs font-semibold text-muted-foreground">
             {language === "es" ? "Tiempo estimado de preparación" : "Estimated preparation time"}
           </p>
           <div
-            className="grid grid-cols-4 gap-1.5"
+            className="grid grid-cols-3 gap-1.5"
             role="radiogroup"
             aria-label={language === "es" ? "Tiempo de preparación" : "Preparation time"}
           >
@@ -234,19 +240,19 @@ function MerchantOrderCard({
                 role="radio"
                 aria-checked={prepChoice === minutes}
                 onClick={() => setPrepChoice(minutes)}
-                className={`rounded-xl py-2 text-sm font-bold tabular-nums ${
+                className={`rounded-xl px-1 py-2 text-sm font-bold leading-tight tabular-nums ${
                   prepChoice === minutes
                     ? "bg-[#593B8B] text-white"
                     : "border border-border bg-background text-foreground"
                 }`}
               >
-                {minutes} min
+                {getPrepTimeLabel(minutes, language)}
               </button>
             ))}
           </div>
           <Button type="button" onClick={() => onAccept(prepChoice)} className="w-full">
             <Check className="size-4" aria-hidden="true" />
-            {t("merchant.accept")} · {prepChoice} min
+            {t("merchant.accept")} · {getPrepTimeLabel(prepChoice, language)}
           </Button>
         </div>
       )}

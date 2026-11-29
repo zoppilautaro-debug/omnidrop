@@ -54,7 +54,7 @@ import {
 } from "@/contexts/merchant-operations-context";
 import { useTranslation } from "@/lib/i18n";
 import {
-  DEMO_DISTANCE_KM,
+  getDeliveryEstimate,
   STORES,
   decodeItems,
   formatPi,
@@ -309,7 +309,11 @@ export function CustomerView() {
     (sum, [id, qty]) => sum + (getProduct(id, products)?.price ?? 0) * qty,
     0,
   );
-  const deliveryFee = calculateRiderFee(DEMO_DISTANCE_KM, config);
+  // Per store: fee and total delivery estimate to the saved address (demo coordinates).
+  const getStoreDelivery = (store: Store) => {
+    const estimate = getDeliveryEstimate(store, "bike", deliveryAddress);
+    return { estimate, fee: calculateRiderFee(estimate.distanceKm, config) };
+  };
   const username = user?.username ?? "demo";
   const customerOmniBalance = getOmniBalance("customer");
   const freeDeliveryCoupons = omni.benefits.customer?.freeDeliveryCoupons ?? 0;
@@ -563,6 +567,7 @@ export function CustomerView() {
           const featuredUntil =
             omni.benefits[`merchant_${store.id}`]?.storeFeaturedUntil ?? 0;
           const isFeatured = featuredUntil > Date.now();
+          const delivery = getStoreDelivery(store);
           return (
             <li
               key={store.id}
@@ -602,7 +607,7 @@ export function CustomerView() {
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Clock className="size-3.5" aria-hidden="true" />
-                        {store.eta}
+                        ~{delivery.estimate.totalMinutes} min · {delivery.estimate.distanceKm} km
                       </span>
                       <span>{t("customer.browse.items").replace("{count}", String(itemCount))}</span>
                     </span>
@@ -615,7 +620,7 @@ export function CustomerView() {
                     )}
                     {showDeliveryFee && (
                       <span className="mt-1 text-xs text-[#593B8B]">
-                        {t("customer.browse.delivery")} <Price amount={deliveryFee} />
+                        {t("customer.browse.delivery")} <Price amount={delivery.fee} />
                       </span>
                     )}
                   </span>
@@ -1295,7 +1300,11 @@ export function CustomerView() {
 
       {tab === "home" && (
         activeStore ? (
-          <StoreMenu store={activeStore} onBack={() => setActiveStore(null)} />
+          <StoreMenu
+            store={activeStore}
+            deliveryAddress={deliveryAddress}
+            onBack={() => setActiveStore(null)}
+          />
         ) : homeQuery.trim() || homeCategory ? (
           <section className="flex flex-col gap-3">
             <Button
@@ -1376,7 +1385,11 @@ export function CustomerView() {
 
       {tab === "super" && (
         activeStore ? (
-          <StoreMenu store={activeStore} onBack={() => setActiveStore(null)} />
+          <StoreMenu
+            store={activeStore}
+            deliveryAddress={deliveryAddress}
+            onBack={() => setActiveStore(null)}
+          />
         ) : (
           <section className="flex flex-col gap-4">
             <div>

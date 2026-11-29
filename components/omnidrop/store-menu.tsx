@@ -2,7 +2,7 @@
 
 import { ChevronLeft, Clock, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { type Store } from "@/lib/omnidrop/data";
+import { getDeliveryEstimate, type Store } from "@/lib/omnidrop/data";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import { Price } from "@/components/omnidrop/price";
 import { StoreIcon } from "@/components/omnidrop/store-icon";
@@ -10,7 +10,17 @@ import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useTranslation } from "@/lib/i18n";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 
-export function StoreMenu({ store, onBack }: { store: Store; onBack: () => void }) {
+export function StoreMenu({
+  store,
+  deliveryAddress = "",
+  onBack,
+}: {
+  store: Store;
+  /** Saved delivery address, for the distance-based delivery estimate. */
+  deliveryAddress?: string;
+  onBack: () => void;
+}) {
+  const estimate = getDeliveryEstimate(store, "bike", deliveryAddress);
   const { cart, setQty } = useOmnidrop();
   const { isActorActive } = usePlatformConfig();
   const { products: catalogProducts, isProductInStock, isStorePaused } = useMerchantOperations();
@@ -35,7 +45,7 @@ export function StoreMenu({ store, onBack }: { store: Store; onBack: () => void 
           </h2>
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <Clock className="size-4" aria-hidden="true" />
-            {store.eta} - {store.tagline}
+            ~{estimate.totalMinutes} min · {estimate.distanceKm} km - {store.tagline}
           </p>
         </div>
       </div>

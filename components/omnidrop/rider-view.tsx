@@ -8,6 +8,7 @@ import {
   Bell,
   CalendarDays,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Clock3,
   CreditCard,
@@ -37,7 +38,11 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useOmnidrop } from "@/lib/omnidrop/store";
-import { OrderChatThread, PrepEstimateNotice } from "@/components/omnidrop/order-card";
+import {
+  DeliveryEstimateNotice,
+  OrderChatThread,
+  PrepEstimateNotice,
+} from "@/components/omnidrop/order-card";
 import {
   DEMO_RIDERS,
   RIDER_QUICK_MESSAGES,
@@ -49,6 +54,7 @@ import {
   getRiderContactAttempts,
   getRiderZoneName,
   getStore,
+  type DeliveryVehicle,
   type Order,
   type RiderContactChannel,
   type RiderZoneId,
@@ -409,6 +415,7 @@ function RiderTaskCard({
   statusLabel,
   action,
   secondaryAction,
+  estimateVehicle,
   extra,
 }: {
   order: Order;
@@ -431,6 +438,8 @@ function RiderTaskCard({
     disabled?: boolean;
   };
   extra?: ReactNode;
+  /** Shows the total delivery estimate with this vehicle (offered orders). */
+  estimateVehicle?: DeliveryVehicle;
 }) {
   const store = getStore(order.storeId);
   const financials = calculateOrderFinancials(order, config);
@@ -482,6 +491,10 @@ function RiderTaskCard({
           <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
           {order.pickedUp ? order.address : store?.address}
         </p>
+      )}
+
+      {estimateVehicle && !order.isCourier && (
+        <DeliveryEstimateNotice order={order} vehicle={estimateVehicle} compact />
       )}
 
       <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-secondary/70 px-3 py-2">
@@ -675,7 +688,17 @@ export function RiderView() {
       order.claimed &&
       belongsToSelectedRider(order),
   );
-  const available = orders.filter((order) => order.status === "ready" && !order.claimed);
+  // Orders this rider rejected (saved in their metrics) leave only their own
+  // list; the order stays "ready" for the store and the other riders.
+  const rejectedOrderIds = new Set(
+    (riderMetrics[selectedRiderId]?.events ?? [])
+      .filter((event) => event.kind === "rejected")
+      .map((event) => event.orderId),
+  );
+  const available = orders.filter(
+    (order) =>
+      order.status === "ready" && !order.claimed && !rejectedOrderIds.has(order.id),
+  );
   const preparingOrders = orders.filter(
     (order) => order.status === "preparing" && !order.isCourier,
   );
@@ -1113,8 +1136,8 @@ export function RiderView() {
     );
     setActionNotice(
       language === "es"
-        ? `Rechazo registrado para ${order.id}.`
-        : `Rejection recorded for ${order.id}.`,
+        ? `Rechazaste ${order.id}: ya no aparece en tu lista y sigue disponible para otro rider.`
+        : `You rejected ${order.id}: it leaves your list and stays available to other riders.`,
     );
   }
 
@@ -1580,6 +1603,83 @@ export function RiderView() {
     );
   }
 
+  /**
+   * Demo-only simulations grouped in one discreet block, closed by default:
+   * shift start, high demand and another rider taking an offered swap.
+   */
+  function renderDemoTools() {
+    if (!previewMode) return null;
+    const swapOffers = bookings.filter((booking) => booking.offeredForSwap);
+    const canSimulateShift = !isOnline && shiftWindow !== null && !shiftReady;
+    return (
+      <details className="rounded-xl border border-dashed border-violet-300 bg-white/60 text-xs text-violet-900 dark:border-violet-700 dark:bg-violet-950/40 dark:text-violet-100">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 font-semibold">
+          {tx("Herramientas de demo", "Demo tools")}
+          <ChevronDown className="size-3.5" aria-hidden="true" />
+        </summary>
+        <div className="flex flex-col gap-2 border-t border-dashed border-violet-300 px-3 py-2 dark:border-violet-700">
+          {canSimulateShift && (
+            <button
+              type="button"
+              onClick={runShiftSimulation}
+              className="text-left font-semibold text-violet-700 underline underline-offset-2 dark:text-violet-200"
+            >
+              {tx("Simular inicio de turno (Demo)", "Simulate shift start (Demo)")}
+            </button>
+          )}
+          <label className="flex items-center justify-between gap-3">
+            <span>{tx("🔥 Alta demanda (Demo)", "🔥 High demand (Demo)")}</span>
+            <input
+              type="checkbox"
+              checked={highDemand}
+              onChange={(event) => setHighDemand(event.target.checked)}
+              className="size-4 accent-primary"
+            />
+          </label>
+          {swapOffers.length === 0 ? (
+            <p className="text-[11px] text-muted-foreground">
+              {tx(
+                "Ofrecé un turno en swap para simular que otro rider lo toma.",
+                "Offer a shift for swap to simulate another rider taking it.",
+              )}
+            </p>
+          ) : (
+            swapOffers.map((booking) => {
+              const band =
+                SHIFT_BANDS.find((item) => item.id === booking.band) ?? SHIFT_BANDS[0];
+              return (
+                <button
+                  key={booking.id}
+                  type="button"
+                  onClick={() => {
+                    const result = simulateSwapTaken(booking.id);
+                    const message = result.ok
+                      ? tx(
+                          "Otro rider tomó tu turno. Quedaste liberado sin penalidad.",
+                          "Another rider took your shift. You are released without penalty.",
+                        )
+                      : result.message ?? tx("No se pudo simular el swap.", "Could not simulate the swap.");
+                    setActionNotice(message);
+                    setScheduleNotice(message);
+                  }}
+                  className="text-left font-semibold text-violet-700 underline underline-offset-2 dark:text-violet-200"
+                >
+                  {tx(
+                    "Simular que otro rider toma el swap (Demo)",
+                    "Simulate another rider taking the swap (Demo)",
+                  )}
+                  {" · "}
+                  {dayName(booking.dayOfWeek)}{" "}
+                  {formatShiftRange(band.startTime, band.durationHours)}
+                </button>
+              );
+            })
+          )}
+        </div>
+      </details>
+    );
+  }
+
   /** Booking screen: available slots, my shifts and weekly history. */
   function renderScheduleBody() {
     const daySlots = shiftSlots
@@ -1804,18 +1904,6 @@ export function RiderView() {
                           >
                             {tx("Cancelar swap (lo hago igual)", "Cancel swap (I'll do it)")}
                           </Button>
-                          {previewMode && (
-                            <button
-                              type="button"
-                              onClick={() => handleSwap(booking.id, "simulate")}
-                              className="text-center text-xs font-semibold text-violet-700 underline underline-offset-2 dark:text-violet-300"
-                            >
-                              {tx(
-                                "Simular que otro rider toma el swap (Demo)",
-                                "Simulate another rider taking the swap (Demo)",
-                              )}
-                            </button>
-                          )}
                         </>
                       ) : (
                         <Button
@@ -1833,6 +1921,7 @@ export function RiderView() {
                 })}
               </ul>
             )}
+            {renderDemoTools()}
             </div>
           )}
 
@@ -2593,35 +2682,10 @@ export function RiderView() {
                           : "Opens 30 min before the start time."}
                       </p>
                     )}
-                    {previewMode && !shiftReady && (
-                      <button
-                        type="button"
-                        onClick={runShiftSimulation}
-                        className="mt-2 block w-full text-center text-xs font-semibold text-violet-700 underline underline-offset-2 dark:text-violet-200"
-                      >
-                        {language === "es"
-                          ? "Simular inicio de turno (Demo)"
-                          : "Simulate shift start (Demo)"}
-                      </button>
-                    )}
                   </article>
                 )}
 
-                {previewMode && (
-                  <label className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-violet-300 bg-white/60 px-3 py-2 text-xs text-violet-900 dark:border-violet-700 dark:bg-violet-950/40 dark:text-violet-100">
-                    <span>
-                      {language === "es"
-                        ? "🔥 Alta demanda (Demo)"
-                        : "🔥 High demand (Demo)"}
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={highDemand}
-                      onChange={(event) => setHighDemand(event.target.checked)}
-                      className="size-4 accent-primary"
-                    />
-                  </label>
-                )}
+                {renderDemoTools()}
               </section>
             )}
 
@@ -2859,6 +2923,7 @@ export function RiderView() {
                       t={t}
                       language={language}
                       statusLabel={t("rider.readySection")}
+                      estimateVehicle={riderProfiles[selectedRiderId]?.vehicle ?? "bike"}
                       action={{
                         label: language === "es" ? "Aceptar" : "Accept",
                         Icon: Bike,
@@ -2909,9 +2974,15 @@ export function RiderView() {
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent
-          side="left"
+          // Rendimiento opens centered in the mobile column instead of the
+          // left edge of a desktop screen.
+          side={menuPage === "performance" ? "bottom" : "left"}
           closeLabel={t("rider.close")}
-          className="w-[88vw] max-w-sm gap-0 overflow-y-auto p-0"
+          className={
+            menuPage === "performance"
+              ? "mx-auto h-[90dvh] w-full max-w-md gap-0 overflow-y-auto rounded-t-3xl p-0"
+              : "w-[88vw] max-w-sm gap-0 overflow-y-auto p-0"
+          }
         >
           {menuPage === "home" ? (
             <>
