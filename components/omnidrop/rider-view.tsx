@@ -951,6 +951,7 @@ export function RiderView() {
   }
 
   function handlePickupConfirmation(order: Order) {
+    setSelectedRouteOrderId(order.id);
     const enteredPin = pickupPinInputs[order.id] ?? "";
     if (!confirmPickup(order.id, { pin: enteredPin })) {
       setActionNotice(
@@ -1818,6 +1819,7 @@ export function RiderView() {
                               value={pickupPinInputs[order.id] ?? ""}
                               onChange={(event) => {
                                 const value = event.target.value.replace(/\D/g, "").slice(0, 4);
+                                setSelectedRouteOrderId(order.id);
                                 setPickupPinInputs((current) => ({
                                   ...current,
                                   [order.id]: value,
@@ -2111,7 +2113,34 @@ export function RiderView() {
             <SheetDescription>{t("rider.incidentDescription")}</SheetDescription>
           </SheetHeader>
           <div className="flex flex-col gap-2">
-            {selectedRouteOrder ? (
+            {selectedRouteOrder && myDeliveries.length > 1 ? (
+              <label className="flex flex-col gap-1 text-sm font-semibold">
+                {language === "es"
+                  ? "Pedido sobre el que actúa esta ayuda:"
+                  : "Order this help applies to:"}
+                <select
+                  value={selectedRouteOrder.id}
+                  onChange={(event) => {
+                    setSelectedRouteOrderId(event.target.value);
+                    setHelpReason(null);
+                  }}
+                  className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+                >
+                  {myDeliveries.map((order) => (
+                    <option key={order.id} value={order.id}>
+                      {order.id} ·{" "}
+                      {order.pickedUp
+                        ? language === "es"
+                          ? "retirado"
+                          : "picked up"
+                        : language === "es"
+                          ? "por retirar"
+                          : "to pick up"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : selectedRouteOrder ? (
               <p className="text-sm font-semibold">
                 {t("orders.orderLabel").replace("{id}", selectedRouteOrder.id)}
               </p>

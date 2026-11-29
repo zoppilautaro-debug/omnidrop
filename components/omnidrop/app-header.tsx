@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Wallet } from "lucide-react";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { useOmnidrop } from "@/lib/omnidrop/store";
@@ -16,8 +17,9 @@ const SYNC_LABEL: Record<string, { es: string; en: string }> = {
 };
 
 export function AppHeader() {
-  const { user } = usePiAuth();
-  const { balance, sync, role } = useOmnidrop();
+  const { user, previewMode } = usePiAuth();
+  const { balance, sync, role, orders, resetPreviewDemo } = useOmnidrop();
+  const [pendingReset, setPendingReset] = useState<"empty" | "seed" | null>(null);
   const { adminPreviewMode, previewAccess } = useSubAccounts();
   const { language, setLanguage, t } = useTranslation();
   const { currency, rate, setCurrency, setRate, formatLocal } = useCurrency();
@@ -154,6 +156,62 @@ export function AppHeader() {
             </div>
           )}
         </div>
+
+        {/* Preview-only demo data controls for clean founder tests */}
+        {previewMode && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2 text-xs">
+            <span className="text-[11px] font-medium text-muted-foreground">
+              Demo ({orders.length} {language === "es" ? "pedidos" : "orders"}):
+            </span>
+            {pendingReset === null ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setPendingReset("empty")}
+                  className="rounded-md border border-border bg-background px-2 py-0.5 font-semibold text-foreground hover:bg-secondary"
+                >
+                  {language === "es" ? "Demo limpia (0 pedidos)" : "Clean demo (0 orders)"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingReset("seed")}
+                  className="rounded-md border border-border bg-background px-2 py-0.5 font-semibold text-foreground hover:bg-secondary"
+                >
+                  {language === "es" ? "Restaurar demo" : "Restore demo"}
+                </button>
+              </>
+            ) : (
+              <>
+                <span role="alert" className="font-semibold text-destructive">
+                  {pendingReset === "empty"
+                    ? language === "es"
+                      ? "¿Borrar todos los pedidos, carrito, saldo y $OMNI de la demo?"
+                      : "Delete all demo orders, cart, balance and $OMNI?"
+                    : language === "es"
+                      ? "¿Volver a los 8 pedidos de ejemplo? Se borran los datos actuales."
+                      : "Go back to the 8 sample orders? Current data is deleted."}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetPreviewDemo({ empty: pendingReset === "empty" });
+                    setPendingReset(null);
+                  }}
+                  className="rounded-md bg-destructive px-2 py-0.5 font-semibold text-white"
+                >
+                  {language === "es" ? "Sí, reiniciar" : "Yes, reset"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingReset(null)}
+                  className="rounded-md border border-border bg-background px-2 py-0.5 font-semibold text-foreground"
+                >
+                  {language === "es" ? "Cancelar" : "Cancel"}
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </header>
   );

@@ -1170,7 +1170,13 @@ interface OmnidropContextValue {
   redeemOmniTokens: (
     input: RedeemOmniTokensInput,
   ) => OmniActionResult;
-  resetPreviewDemo: () => void;
+  /**
+   * Preview only. Resets the demo order data (orders, cart, balance, tickets,
+   * $OMNI). `empty: true` starts with zero orders instead of the 8 seed orders.
+   * Stores, catalog, riders and platform configuration live in other providers
+   * and are not touched.
+   */
+  resetPreviewDemo: (options?: { empty?: boolean }) => void;
   topUp: () => void;
 }
 
@@ -2075,9 +2081,11 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         });
         return { ok: true };
       },
-      resetPreviewDemo: () => {
+      resetPreviewDemo: (options = {}) => {
         if (!previewModeRef.current) return;
-        const resetState = initialState();
+        const resetState: DomainState = options.empty
+          ? { ...initialState(), orders: [] }
+          : initialState();
         const serialized = JSON.stringify(serialize(resetState));
         if (timer.current) clearTimeout(timer.current);
         dirty.current = false;
