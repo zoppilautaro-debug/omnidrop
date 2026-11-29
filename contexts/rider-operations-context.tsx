@@ -740,6 +740,26 @@ function parseOperations(serialized: string): RiderOperationsState {
   };
 }
 
+/**
+ * Serializes the shift state keeping fields this context does not own.
+ * Rider metrics (level, acceptance bonus) now live in `rider_metrics`, but
+ * older saves keep them in `rider_operations.riderMetrics` until the Rider
+ * view migrates them, so a shift start or end must never drop that field.
+ */
+function serializeOperations(next: RiderOperationsState): string {
+  let legacyMetrics: unknown;
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const parsed: unknown = stored ? JSON.parse(stored) : null;
+    if (isRecord(parsed)) legacyMetrics = parsed.riderMetrics;
+  } catch {
+    legacyMetrics = undefined;
+  }
+  return JSON.stringify(
+    legacyMetrics !== undefined ? { ...next, riderMetrics: legacyMetrics } : next,
+  );
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Error desconocido.";
 }
@@ -763,7 +783,7 @@ export function RiderOperationsProvider({
       stateRef.current = next;
       setState(next);
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        window.localStorage.setItem(STORAGE_KEY, serializeOperations(next));
         setStorageError(null);
         return true;
       } catch (error) {

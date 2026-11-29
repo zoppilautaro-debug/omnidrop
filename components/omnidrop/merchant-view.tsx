@@ -463,6 +463,18 @@ export function MerchantView() {
     [orders, storeId],
   );
   const newOrders = inStoreOrders.filter((order) => order.status === "new");
+  // New orders waiting to be accepted, per store, for the selector badge and
+  // the notice about other stores.
+  const newOrderCountByStore = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const order of orders) {
+      if (order.status === "new") counts[order.storeId] = (counts[order.storeId] ?? 0) + 1;
+    }
+    return counts;
+  }, [orders]);
+  const otherStoresWithNewOrders = stores.filter(
+    (store) => store.id !== storeId && (newOrderCountByStore[store.id] ?? 0) > 0,
+  );
   const preparingOrders = inStoreOrders.filter((order) => order.status === "preparing");
   const readyOrders = inStoreOrders.filter((order) => order.status === "ready");
   const deliveredOrders = inStoreOrders.filter((order) => order.status === "delivered");
@@ -827,6 +839,41 @@ export function MerchantView() {
         </div>
       )}
 
+      {otherStoresWithNewOrders.length > 0 && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-col gap-2 rounded-2xl border border-[#593B8B]/30 bg-[#593B8B]/10 px-3 py-2.5 text-sm"
+        >
+          <p className="flex items-center gap-2 font-semibold text-[#593B8B]">
+            <Bell className="size-4 shrink-0 animate-pulse" aria-hidden="true" />
+            {language === "es"
+              ? "Hay pedidos nuevos en otro local"
+              : "New orders in another store"}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {otherStoresWithNewOrders.map((store) => (
+              <Button
+                key={store.id}
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setStoreId(store.id);
+                  setHelpResult(null);
+                }}
+                className="gap-1.5 rounded-xl"
+              >
+                {language === "es" ? `Ver ${store.name}` : `Open ${store.name}`}
+                <span className="rounded-full bg-[#593B8B] px-1.5 text-[11px] font-bold text-white">
+                  {newOrderCountByStore[store.id]}
+                </span>
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <header className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <Store className="size-5 text-[#593B8B]" aria-hidden="true" />
@@ -840,10 +887,33 @@ export function MerchantView() {
             }}
             className="min-w-0 flex-1 rounded-2xl border border-border bg-card px-3 py-2.5 text-base font-semibold shadow-xs"
           >
-            {stores.map((store) => (
-              <option key={store.id} value={store.id}>{store.name}</option>
-            ))}
+            {stores.map((store) => {
+              const pending = newOrderCountByStore[store.id] ?? 0;
+              return (
+                <option key={store.id} value={store.id}>
+                  {pending > 0
+                    ? `${store.name} · ${pending} ${
+                        language === "es"
+                          ? pending === 1 ? "nuevo" : "nuevos"
+                          : "new"
+                      }`
+                    : store.name}
+                </option>
+              );
+            })}
           </select>
+          {(newOrderCountByStore[storeId] ?? 0) > 0 && (
+            <span
+              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#593B8B] text-xs font-bold text-white"
+              aria-label={
+                language === "es"
+                  ? `${newOrderCountByStore[storeId]} pedidos nuevos en este local`
+                  : `${newOrderCountByStore[storeId]} new orders in this store`
+              }
+            >
+              {newOrderCountByStore[storeId]}
+            </span>
+          )}
           {activeStore.kycVerified && (
             <span className="flex shrink-0 items-center gap-1 rounded-full border border-[#FBB44A]/60 bg-[#FBB44A]/20 px-2.5 py-1 text-[10px] font-semibold text-[#30200A]">
               <BadgeCheck className="size-3.5 text-[#593B8B]" aria-hidden="true" />

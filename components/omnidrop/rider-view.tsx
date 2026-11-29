@@ -108,6 +108,7 @@ const PERFORMANCE_LEVELS = [
   { key: "platinum", minPoints: 300, bonusPi: 0.2 },
 ] as const;
 const RIDER_OPERATIONS_STORAGE_KEY = "rider_operations";
+const RIDER_METRICS_STORAGE_KEY = "rider_metrics";
 const RIDER_ISSUE_POINT_PENALTY = 20;
 const RIDER_ISSUE_OMNI_PENALTY = 5;
 const STORE_WAIT_MS = 4 * 60 * 1000;
@@ -196,12 +197,19 @@ function parseRiderMetrics(value: unknown): RiderLocalMetrics {
   return result;
 }
 
+/**
+ * Metrics live in their own key, so starting or ending a shift (which rewrites
+ * `rider_operations`) never touches level or acceptance bonus. Metrics saved
+ * by older versions inside `rider_operations.riderMetrics` are migrated once.
+ */
 function readRiderMetrics(): RiderLocalMetrics {
   if (typeof window === "undefined") return {};
   try {
-    const serialized = window.localStorage.getItem(RIDER_OPERATIONS_STORAGE_KEY);
-    if (!serialized) return {};
-    const data: unknown = JSON.parse(serialized);
+    const own = window.localStorage.getItem(RIDER_METRICS_STORAGE_KEY);
+    if (own !== null) return parseRiderMetrics(JSON.parse(own));
+    const legacy = window.localStorage.getItem(RIDER_OPERATIONS_STORAGE_KEY);
+    if (!legacy) return {};
+    const data: unknown = JSON.parse(legacy);
     if (!data || typeof data !== "object" || Array.isArray(data)) {
       throw new Error("Rider operations data has an invalid format.");
     }
@@ -215,18 +223,7 @@ function readRiderMetrics(): RiderLocalMetrics {
 }
 
 function saveRiderMetrics(metrics: RiderLocalMetrics) {
-  const serialized = window.localStorage.getItem(RIDER_OPERATIONS_STORAGE_KEY);
-  const data: unknown = serialized ? JSON.parse(serialized) : {};
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
-    throw new Error("Rider operations data has an invalid format.");
-  }
-  window.localStorage.setItem(
-    RIDER_OPERATIONS_STORAGE_KEY,
-    JSON.stringify({
-      ...(data as Record<string, unknown>),
-      riderMetrics: metrics,
-    }),
-  );
+  window.localStorage.setItem(RIDER_METRICS_STORAGE_KEY, JSON.stringify(metrics));
 }
 
 const RIDER_MENU_CARDS = [
@@ -858,17 +855,7 @@ export function RiderView() {
       console.error("Could not save Rider acceptance metrics:", error);
       setRiderMetricsError(true);
     }
-  }, [
-    connectedSince,
-    incidents,
-    isOnline,
-    preferences,
-    riderMetrics,
-    riderMetricsReady,
-    riderProfiles,
-    totalConnectedMs,
-    weeklySchedule,
-  ]);
+  }, [riderMetrics, riderMetricsReady]);
 
   useEffect(() => {
     setStoreWait({

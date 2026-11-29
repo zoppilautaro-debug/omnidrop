@@ -537,7 +537,7 @@ function reducer(state: DomainState, action: Action): DomainState {
                   "claimed",
                   `rider_${action.riderId}`,
                   action.at,
-                  priorityPassApplied ? "Priority pass applied." : undefined,
+                  priorityPassApplied ? "Pase de prioridad aplicado." : undefined,
                 ),
               }
             : o,
@@ -1896,9 +1896,9 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
                 timestamp: new Date(now).toISOString(),
                 ...(platformDeliverySubsidyPi > 0
                   ? {
-                      note: `Free delivery: platform covers rider fee π ${formatPi(
+                      note: `Envío gratis: la plataforma cubre la tarifa del Rider π ${formatPi(
                         platformDeliverySubsidyPi,
-                      )} from its commission π ${formatPi(platformCommissionPi)}.`,
+                      )} con su comisión π ${formatPi(platformCommissionPi)}.`,
                     }
                   : {}),
               },
@@ -2403,13 +2403,13 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
               status: "new",
               actor,
               timestamp: new Date(now).toISOString(),
-              note: "Courier order created.",
+              note: "Mandado creado.",
             },
             {
               status: "ready",
               actor: "system",
               timestamp: new Date(now).toISOString(),
-              note: "Courier order is ready for pickup.",
+              note: "Mandado listo para retirar.",
             },
           ],
         };

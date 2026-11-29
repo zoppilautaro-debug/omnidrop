@@ -1,6 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { BadgeCheck, Clock, KeyRound, MapPin, MessageSquare, Send, User } from "lucide-react";
+import {
+  BadgeCheck,
+  ChevronDown,
+  Clock,
+  KeyRound,
+  MapPin,
+  MessageSquare,
+  ReceiptText,
+  Send,
+  User,
+} from "lucide-react";
 import {
   decodeItems,
   DEMO_RIDERS,
@@ -496,7 +506,126 @@ export function OrderCard({
         {t("orders.referenceValue")}: {formatPi(financials.referenceTotal)}
       </p>
 
+      {order.status === "delivered" && <PiReadyReceipt order={order} />}
+
       {footer && <div className="mt-3">{footer}</div>}
     </article>
+  );
+}
+
+/**
+ * Transparent receipt of a delivered order: local amount at the locked rate,
+ * Pi equivalent, the calculated three-way split and the $OMNI credited.
+ * The split is a local calculation; nothing is settled on Mainnet.
+ */
+function PiReadyReceipt({ order }: { order: Order }) {
+  const { config } = usePlatformConfig();
+  const { products } = useMerchantOperations();
+  const { language } = useTranslation();
+  const es = language === "es";
+  const financials = calculateOrderFinancials(order, config, products);
+  const omni = calculateOmniTokenRewards(order);
+  const rateLocked = (order.pi_rate_locked ?? order.piExchangeRate) !== undefined;
+  const omniRows = [
+    { label: es ? "Cliente" : "Customer", amount: omni.customer },
+    { label: es ? "Comercio" : "Merchant", amount: omni.merchant },
+    { label: "Rider", amount: omni.rider },
+  ].filter((row) => row.amount > 0);
+  const splitRows = [
+    { label: es ? "Comercio" : "Merchant", amount: financials.splitMerchantPi },
+    { label: "Rider", amount: financials.splitRiderPi },
+    {
+      label: es
+        ? `Plataforma (${financials.commissionPercent}%)`
+        : `Platform (${financials.commissionPercent}%)`,
+      amount: financials.splitAdminPi,
+    },
+  ];
+
+  return (
+    <details className="group mt-3 rounded-xl border border-[#593B8B]/30 bg-[#593B8B]/5">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold text-[#593B8B]">
+        <span className="flex items-center gap-1.5">
+          <ReceiptText className="size-4" aria-hidden="true" />
+          {es ? "Recibo transparente · Pi-ready" : "Transparent receipt · Pi-ready"}
+        </span>
+        <ChevronDown
+          className="size-4 transition-transform group-open:rotate-180"
+          aria-hidden="true"
+        />
+      </summary>
+      <div className="flex flex-col gap-3 border-t border-[#593B8B]/20 px-3 py-3 text-sm">
+        <dl className="grid gap-1">
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted-foreground">
+              {es ? "Monto en moneda local" : "Amount in local currency"}
+            </dt>
+            <dd className="font-semibold tabular-nums">
+              {formatPi(financials.referenceTotal)}
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted-foreground">
+              {rateLocked
+                ? es ? "Rate Lock aplicado" : "Rate Lock applied"
+                : es ? "Tasa de referencia (sin Rate Lock guardado)" : "Reference rate (no saved Rate Lock)"}
+            </dt>
+            <dd className="tabular-nums">1 π = {formatPi(financials.piExchangeRate)}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-3 font-semibold">
+            <dt>{es ? "Equivalente en Pi" : "Pi equivalent"}</dt>
+            <dd className="tabular-nums">π {formatPi(financials.totalPi)}</dd>
+          </div>
+        </dl>
+
+        <div>
+          <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {es ? "Distribución" : "Split"}
+          </p>
+          <dl className="grid gap-1">
+            {splitRows.map((row) => (
+              <div key={row.label} className="flex items-center justify-between gap-3">
+                <dt>{row.label}</dt>
+                <dd className="tabular-nums">π {formatPi(row.amount)}</dd>
+              </div>
+            ))}
+          </dl>
+          {order.freeDelivery && (
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {es
+                ? "Envío gratis: la tarifa del Rider la cubre la plataforma con su comisión."
+                : "Free delivery: the platform covers the rider fee from its commission."}
+            </p>
+          )}
+          <p className="mt-2 rounded-lg bg-[#FFF4DE] px-2 py-1.5 text-[11px] font-medium text-[#30200A]">
+            {es
+              ? "Desglose calculado — piloto sin liquidación en Mainnet."
+              : "Calculated breakdown — pilot without Mainnet settlement."}
+          </p>
+        </div>
+
+        <div>
+          <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {es ? "$OMNI acreditados" : "$OMNI credited"}
+          </p>
+          {omniRows.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              {es ? "Este pedido no sumó $OMNI." : "This order earned no $OMNI."}
+            </p>
+          ) : (
+            <dl className="grid gap-1">
+              {omniRows.map((row) => (
+                <div key={row.label} className="flex items-center justify-between gap-3">
+                  <dt>{row.label}</dt>
+                  <dd className="font-semibold tabular-nums text-[#593B8B]">
+                    +{row.amount} $OMNI
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+      </div>
+    </details>
   );
 }
