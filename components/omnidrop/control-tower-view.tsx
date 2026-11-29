@@ -621,10 +621,13 @@ export function ControlTowerView() {
     setActiveSection("dashboard");
   }, [adminPreviewMode]);
 
+  // Financial totals count delivered orders only: cancelled or in-progress
+  // orders must not inflate GMV, commissions or settlements.
   const totals = useMemo(
     () =>
       orders.reduce(
         (sum, order) => {
+          if (order.status !== "delivered") return sum;
           const row = calculateOrderFinancials(order, config, products);
           sum.gmv += row.productSubtotal;
           sum.commission += row.platformCommissionPi;
@@ -648,7 +651,11 @@ export function ControlTowerView() {
     const tomorrowStart = todayStart + 24 * 60 * 60 * 1000;
     return orders.reduce(
       (sum, order) => {
-        if (order.createdAt < todayStart || order.createdAt >= tomorrowStart) {
+        if (
+          order.status !== "delivered" ||
+          order.createdAt < todayStart ||
+          order.createdAt >= tomorrowStart
+        ) {
           return sum;
         }
         const row = calculateOrderFinancials(order, config, products);

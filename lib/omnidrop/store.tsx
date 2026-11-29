@@ -22,6 +22,7 @@ import {
   TOP_UP_AMOUNT,
   buildSeedOrders,
   encodeItems,
+  formatPi,
   getDemoCoordinatesForAddress,
   getProduct,
   type Coordinates,
@@ -304,6 +305,21 @@ function createPickupQrToken(orderId: string): string {
   return `OMNI-QR-${orderId}-${random}`;
 }
 
+/**
+ * Delivery requires a ready (not yet delivered), claimed, picked-up order whose
+ * assigned rider is set and matches the rider who claimed it.
+ */
+function isDeliveryAuthorized(order: Order): boolean {
+  if (order.status !== "ready" || !order.claimed || order.pickedUp !== true) {
+    return false;
+  }
+  if (typeof order.riderId !== "string" || order.riderId.length === 0) return false;
+  return (
+    order.claimedByRiderId === undefined ||
+    order.claimedByRiderId === order.riderId
+  );
+}
+
 export interface PickupCredentials {
   pin?: string;
   qrToken?: string;
@@ -479,20 +495,13 @@ function reducer(state: DomainState, action: Action): DomainState {
     }
     case "deliver": {
       const canDeliver = state.orders.some(
-        (order) =>
-          order.id === action.orderId &&
-          order.status === "ready" &&
-          order.claimed &&
-          order.pickedUp,
+        (order) => order.id === action.orderId && isDeliveryAuthorized(order),
       );
       if (!canDeliver) return state;
       return {
         ...state,
         orders: state.orders.map((o) =>
-          o.id === action.orderId &&
-          o.status === "ready" &&
-          o.claimed &&
-          o.pickedUp
+          o.id === action.orderId && isDeliveryAuthorized(o)
             ? {
                 ...o,
                 status: "delivered",
@@ -514,11 +523,14 @@ function reducer(state: DomainState, action: Action): DomainState {
       };
     }
     case "cancel": {
+      // Once picked up, the goods left the store: a normal cancel would refund
+      // the customer while the rider still holds the order.
       const cancellable = state.orders.some(
         (order) =>
           order.id === action.orderId &&
           order.status !== "delivered" &&
           order.status !== "cancelled" &&
+          order.pickedUp !== true &&
           (!action.onlyIfNew || order.status === "new"),
       );
       if (!cancellable) return state;
@@ -528,6 +540,7 @@ function reducer(state: DomainState, action: Action): DomainState {
           o.id !== action.orderId ||
           o.status === "delivered" ||
           o.status === "cancelled" ||
+          o.pickedUp === true ||
           (action.onlyIfNew && o.status !== "new")
         ) {
           return o;
@@ -1143,7 +1156,12 @@ interface OmnidropContextValue {
   claimOrder: (orderId: string, riderId?: string) => boolean;
   /** Returns false, without changing the order, when pickup is not authorized. */
   confirmPickup: (orderId: string, credentials?: PickupCredentials) => boolean;
-  markDelivered: (orderId: string, performanceBonusPi: number) => void;
+  /**
+   * Returns ok: false, without changing the order, unless it is picked up, not
+   * yet delivered and has a valid assigned rider. The bonus must come from the
+   * assigned rider's own performance level.
+   */
+  markDelivered: (orderId: string, performanceBonusPi: number) => OmniActionResult;
   cancelOrder: (
     orderId: string,
     reason: string,
@@ -1557,6 +1575,13 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           const platformCommissionPi = round2(
             (discountedSubtotal * commissionPercent) / 100,
           );
+          // Free delivery: the customer pays no rider fee, so the platform
+          // covers it from its commission (it can go negative = subsidy). This
+          // keeps merchant + rider + platform equal to what the customer paid.
+          const platformDeliverySubsidyPi = freeDelivery ? riderFeePi : 0;
+          const platformSplitPi = round2(
+            platformCommissionPi - platformDeliverySubsidyPi,
+          );
           const freeDeliveryLabel =
             selectedPromotion?.title ??
             options.promoLabel?.trim() ??
@@ -1596,7 +1621,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             pickupQrToken: createPickupQrToken(orderId),
             split_merchant_pi: round2(discountedSubtotal - platformCommissionPi),
             split_rider_pi: riderFeePi,
-            split_admin_pi: platformCommissionPi,
+            split_admin_pi: platformSplitPi,
             ...(promoDiscountPi > 0 ? { promoDiscountPi } : {}),
             ...(promoLabel ? { promoLabel } : {}),
             ...(freeDelivery ? { freeDelivery: true } : {}),
@@ -1607,6 +1632,13 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
                   ? `@${userRef.current.username}`
                   : "customer",
                 timestamp: new Date(now).toISOString(),
+                ...(platformDeliverySubsidyPi > 0
+                  ? {
+                      note: `Free delivery: platform covers rider fee π ${formatPi(
+                        platformDeliverySubsidyPi,
+                      )} from its commission π ${formatPi(platformCommissionPi)}.`,
+                    }
+                  : {}),
               },
             ],
           });
@@ -1696,17 +1728,21 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       },
       markDelivered: (orderId, performanceBonusPi) => {
         if (!Number.isFinite(performanceBonusPi) || performanceBonusPi < 0) {
-          console.error("Could not complete delivery: invalid performance bonus.");
-          return;
+          return { ok: false, message: "Invalid performance bonus." };
         }
         const order = latest.current.orders.find((item) => item.id === orderId);
-        if (
-          !order ||
-          order.status !== "ready" ||
-          !order.claimed ||
-          !order.pickedUp
-        ) {
-          return;
+        if (!order) {
+          return { ok: false, message: "Order not found." };
+        }
+        if (order.status === "delivered") {
+          return { ok: false, message: "This order was already delivered." };
+        }
+        if (!isDeliveryAuthorized(order)) {
+          return {
+            ok: false,
+            message:
+              "Only a picked-up order with its assigned rider can be delivered.",
+          };
         }
         const at = Date.now();
         const completedOrder: Order = {
@@ -1749,13 +1785,18 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             orderId,
           });
         }
-        act({
+        const action: Action = {
           type: "deliver",
           orderId,
           at,
           performanceBonusPi,
           credits,
-        });
+        };
+        act(action);
+        // Keep the ref in step so a repeated call before re-render is rejected
+        // and $OMNI is credited only once.
+        latest.current = reducer(latest.current, action);
+        return { ok: true };
       },
       cancelOrder: (orderId, reason, actor, onlyIfNew = false) => {
         const normalizedReason = reason.trim();
@@ -1764,8 +1805,18 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         if (!order) {
           return { ok: false, message: "Order not found." };
         }
-        if (order.status === "delivered" || order.status === "cancelled") {
+        if (order.status === "cancelled") {
+          return { ok: false, message: "This order was already cancelled." };
+        }
+        if (order.status === "delivered") {
           return { ok: false, message: "This order can no longer be cancelled." };
+        }
+        if (order.pickedUp === true) {
+          return {
+            ok: false,
+            message:
+              "This order was already picked up and cannot be cancelled. Report an incident instead.",
+          };
         }
         if (onlyIfNew && order.status !== "new") {
           return {
@@ -1779,14 +1830,22 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             message: "A cancellation reason and actor are required.",
           };
         }
-        act({
+        const action: Action = {
           type: "cancel",
           orderId,
           reason: normalizedReason,
           actor: normalizedActor,
           at: Date.now(),
           onlyIfNew,
-        });
+        };
+        const next = reducer(latest.current, action);
+        if (next === latest.current) {
+          return { ok: false, message: "This order can no longer be cancelled." };
+        }
+        act(action);
+        // Keep the ref in step so a repeated call before re-render returns
+        // ok: false and the refund is not applied twice.
+        latest.current = next;
         return { ok: true };
       },
       createSupportTicket: (input) => {

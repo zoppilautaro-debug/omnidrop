@@ -874,7 +874,31 @@ export function RiderView() {
   }
 
   function finishDelivery(order: Order) {
-    markDelivered(order.id, performance.level.bonusPi);
+    // The bonus follows the rider assigned to the order, not whoever is
+    // selected on screen.
+    const assignedRiderId = order.riderId;
+    if (!assignedRiderId) {
+      setActionNotice(
+        language === "es"
+          ? "El pedido no tiene un repartidor asignado y no se puede entregar."
+          : "This order has no assigned rider and cannot be delivered.",
+      );
+      return;
+    }
+    const assignedPerformance = getPerformance(
+      orders,
+      assignedRiderId,
+      riderMetrics[assignedRiderId]?.penaltyPoints ?? 0,
+    );
+    const result = markDelivered(order.id, assignedPerformance.level.bonusPi);
+    if (!result.ok) {
+      setActionNotice(
+        language === "es"
+          ? "No se pudo marcar como entregado: el pedido debe estar retirado, sin entregar y con su repartidor asignado."
+          : result.message ?? "Could not mark the order as delivered.",
+      );
+      return;
+    }
     setClockNow(Date.now());
   }
 
