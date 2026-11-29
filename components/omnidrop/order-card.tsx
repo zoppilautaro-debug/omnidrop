@@ -1,11 +1,19 @@
 import type { ReactNode } from "react";
-import { BadgeCheck, Clock, MapPin, User } from "lucide-react";
+import dynamic from "next/dynamic";
+import { BadgeCheck, Clock, KeyRound, MapPin, User } from "lucide-react";
 import {
   decodeItems,
   DEMO_RIDERS,
   formatPi,
+  getDemoRiderPosition,
   type Order,
 } from "@/lib/omnidrop/data";
+
+// Leaflet needs the browser, so the map loads only on the client.
+const TrackingMap = dynamic(
+  () => import("@/components/omnidrop/rider-map").then((module) => module.RiderMap),
+  { ssr: false, loading: () => <div className="absolute inset-0 animate-pulse bg-secondary" /> },
+);
 import { Price } from "@/components/omnidrop/price";
 import { StatusBadge } from "@/components/omnidrop/status-badge";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
@@ -62,6 +70,7 @@ export function OrderCard({
     status: "delivered",
   }).customer;
   const waitingForPickup = order.status === "ready" && !order.pickedUp;
+  const onTheWay = order.status === "ready" && order.pickedUp === true;
   const currentStage =
     order.status === "delivered"
       ? 3
@@ -143,6 +152,48 @@ export function OrderCard({
                 ? "Pedido listo; esperando el retiro del Rider."
                 : "Order ready; waiting for rider pickup."}
             </p>
+          )}
+
+          {onTheWay && (
+            <div className="mt-3 flex flex-col gap-3">
+              <p role="status" className="text-center text-sm font-semibold text-[#593B8B]">
+                {language === "es"
+                  ? "🚴 El rider está llegando a tu dirección"
+                  : "🚴 Your rider is arriving at your address"}
+              </p>
+              {order.deliveryPin && (
+                <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-[#593B8B] bg-background px-3 py-3 text-center">
+                  <span className="flex items-center gap-1 text-xs font-semibold text-[#593B8B]">
+                    <KeyRound className="size-3.5" aria-hidden="true" />
+                    {language === "es" ? "Código de entrega" : "Delivery code"}
+                  </span>
+                  <span className="font-mono text-3xl font-black tracking-[0.3em] tabular-nums">
+                    {order.deliveryPin}
+                  </span>
+                  <span className="text-[11px] text-muted-foreground">
+                    {language === "es"
+                      ? "Dictáselo al rider solo cuando recibas el pedido."
+                      : "Tell it to the rider only when you receive your order."}
+                  </span>
+                </div>
+              )}
+              <div>
+                <div className="relative isolate h-44 overflow-hidden rounded-xl border border-border">
+                  <TrackingMap
+                    order={order}
+                    showOverlay={false}
+                    scrollWheelZoom={false}
+                    simulatedRiderLocation={getDemoRiderPosition(order)}
+                    riderLabel={assignedRiderName ?? (language === "es" ? "Repartidor" : "Rider")}
+                  />
+                </div>
+                <p className="mt-1 text-center text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {language === "es"
+                    ? "Seguimiento simulado (Demo)"
+                    : "Simulated tracking (Demo)"}
+                </p>
+              </div>
+            </div>
           )}
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">

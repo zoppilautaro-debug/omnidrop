@@ -34,7 +34,13 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useOmnidrop } from "@/lib/omnidrop/store";
-import { DEMO_RIDERS, formatPi, getStore, type Order } from "@/lib/omnidrop/data";
+import {
+  DEMO_RIDERS,
+  formatPi,
+  getDemoRiderPosition,
+  getStore,
+  type Order,
+} from "@/lib/omnidrop/data";
 import {
   useRiderOperations,
   DEFAULT_RIDER_PROFILE,
@@ -583,6 +589,7 @@ export function RiderView() {
   const [riderMetricsReady, setRiderMetricsReady] = useState(false);
   const [riderMetricsError, setRiderMetricsError] = useState(false);
   const [pickupPinInputs, setPickupPinInputs] = useState<Record<string, string>>({});
+  const [deliveryPinInputs, setDeliveryPinInputs] = useState<Record<string, string>>({});
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [omniRedeemMessage, setOmniRedeemMessage] = useState<string | null>(null);
   const [helpReason, setHelpReason] = useState<
@@ -890,15 +897,21 @@ export function RiderView() {
       assignedRiderId,
       riderMetrics[assignedRiderId]?.penaltyPoints ?? 0,
     );
-    const result = markDelivered(order.id, assignedPerformance.level.bonusPi);
+    const result = markDelivered(order.id, assignedPerformance.level.bonusPi, {
+      pin: deliveryPinInputs[order.id] ?? "",
+    });
     if (!result.ok) {
       setActionNotice(
         language === "es"
-          ? "No se pudo marcar como entregado: el pedido debe estar retirado, sin entregar y con su repartidor asignado."
+          ? order.deliveryPin
+            ? "No se pudo confirmar la entrega: el PIN del cliente no coincide o el pedido no está listo para entregar."
+            : "No se pudo marcar como entregado: el pedido debe estar retirado, sin entregar y con su repartidor asignado."
           : result.message ?? "Could not mark the order as delivered.",
       );
       return;
     }
+    setDeliveryPinInputs((current) => ({ ...current, [order.id]: "" }));
+    setActionNotice(null);
     setClockNow(Date.now());
   }
 
@@ -1698,6 +1711,11 @@ export function RiderView() {
         <RiderMap
           order={selectedRouteOrder}
           onLocationChange={handleLocationChange}
+          simulatedRiderLocation={
+            previewMode && selectedRouteOrder
+              ? getDemoRiderPosition(selectedRouteOrder)
+              : undefined
+          }
         />
 
         <header className="absolute inset-x-3 top-3 z-[1200] flex items-center justify-between gap-3">
@@ -1822,6 +1840,9 @@ export function RiderView() {
                             label: t("rider.deliver"),
                             Icon: CheckCircle2,
                             onClick: () => finishDelivery(order),
+                            disabled:
+                              order.deliveryPin !== undefined &&
+                              !/^\d{4}$/.test(deliveryPinInputs[order.id] ?? ""),
                           }
                         : {
                             label: t("rider.confirmPickup"),
@@ -1862,6 +1883,53 @@ export function RiderView() {
                                 setPickupPinInputs((current) => ({
                                   ...current,
                                   [order.id]: order.pickupPin ?? "",
+                                }))
+                              }
+                            >
+                              {language === "es"
+                                ? "Autocompletar PIN (Demo)"
+                                : "Autofill PIN (Demo)"}
+                            </Button>
+                          )}
+                        </div>
+                      ) : order.deliveryPin ? (
+                        <div className="mt-3 flex flex-col gap-2 rounded-xl bg-secondary/60 p-3">
+                          <label className="flex flex-col gap-1 text-xs font-semibold">
+                            {language === "es"
+                              ? "PIN de entrega del cliente (4 dígitos)"
+                              : "Customer delivery PIN (4 digits)"}
+                            <input
+                              inputMode="numeric"
+                              autoComplete="off"
+                              maxLength={4}
+                              pattern="[0-9]{4}"
+                              value={deliveryPinInputs[order.id] ?? ""}
+                              onChange={(event) => {
+                                const value = event.target.value.replace(/\D/g, "").slice(0, 4);
+                                setSelectedRouteOrderId(order.id);
+                                setDeliveryPinInputs((current) => ({
+                                  ...current,
+                                  [order.id]: value,
+                                }));
+                                setActionNotice(null);
+                              }}
+                              className="rounded-lg border border-input bg-background px-3 py-2 font-mono text-lg tracking-[0.3em]"
+                            />
+                          </label>
+                          <p className="text-[11px] text-muted-foreground">
+                            {language === "es"
+                              ? "Pedile el código al cliente al entregar el pedido."
+                              : "Ask the customer for the code when handing over the order."}
+                          </p>
+                          {previewMode && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                setDeliveryPinInputs((current) => ({
+                                  ...current,
+                                  [order.id]: order.deliveryPin ?? "",
                                 }))
                               }
                             >

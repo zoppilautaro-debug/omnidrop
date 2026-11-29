@@ -65,10 +65,17 @@ export function RiderMap({
   order,
   onLocationChange,
   showOverlay = true,
+  simulatedRiderLocation,
+  riderLabel,
+  scrollWheelZoom = true,
 }: {
   order: Order | null;
   onLocationChange?: (coordinates: Coordinates, isLive: boolean) => void;
   showOverlay?: boolean;
+  /** Demo position drawn for the rider while live GPS is not active. */
+  simulatedRiderLocation?: Coordinates;
+  riderLabel?: string;
+  scrollWheelZoom?: boolean;
 }) {
   const { language, t } = useTranslation();
   const [gpsEnabled, setGpsEnabled] = useState(false);
@@ -91,9 +98,14 @@ export function RiderMap({
     : store?.name ?? (language === "es" ? "Comercio" : "Store");
   const pickupPoint: LatLngTuple = [pickup.latitude, pickup.longitude];
   const deliveryPoint: LatLngTuple = [delivery.latitude, delivery.longitude];
+  // Live GPS wins; otherwise the demo position, if one was given.
+  const displayedRiderLocation =
+    gpsStatus === "active"
+      ? riderLocation
+      : simulatedRiderLocation ?? riderLocation;
   const riderPoint: LatLngTuple = [
-    riderLocation.latitude,
-    riderLocation.longitude,
+    displayedRiderLocation.latitude,
+    displayedRiderLocation.longitude,
   ];
   const routePoints = useMemo<LatLngTuple[]>(
     () => [pickupPoint, deliveryPoint],
@@ -168,7 +180,7 @@ export function RiderMap({
       <MapContainer
         center={DEFAULT_CENTER}
         zoom={12}
-        scrollWheelZoom
+        scrollWheelZoom={scrollWheelZoom}
         className="rider-leaflet-map h-full w-full"
       >
         <TileLayer
@@ -217,7 +229,9 @@ export function RiderMap({
         <Marker
           position={riderPoint}
           icon={riderIcon}
-          title={language === "es" ? "Tu ubicación" : "Your location"}
+          title={
+            riderLabel ?? (language === "es" ? "Tu ubicación" : "Your location")
+          }
         />
       </MapContainer>
 

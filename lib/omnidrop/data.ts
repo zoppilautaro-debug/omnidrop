@@ -89,6 +89,8 @@ export interface Order {
   pi_rate_locked?: number;
   pickupPin?: string;
   pickupQrToken?: string;
+  /** 4-digit code the customer gives the rider at the door. Demo data, not real security. */
+  deliveryPin?: string;
   /** Rider currently assigned. Cleared on release; past riders live in previousRiderAssignments. */
   claimedByRiderId?: string;
   previousRiderAssignments?: RiderAssignmentRecord[];
@@ -261,6 +263,28 @@ export function getProduct(
 
 export function getStore(id: string): Store | undefined {
   return STORE_INDEX.get(id);
+}
+
+/**
+ * Demo-only rider position (there is no shared live location): at the pickup
+ * point until pickup, then almost at the customer's door so the delivery PIN
+ * can be used right away in demos.
+ */
+export function getDemoRiderPosition(order: Order): Coordinates {
+  const pickup =
+    order.pickupCoordinates ??
+    getStore(order.storeId)?.coordinates ??
+    getDemoDeliveryCoordinates(0);
+  if (!order.pickedUp) return pickup;
+  const delivery =
+    order.deliveryCoordinates ??
+    getDemoDeliveryCoordinates(Number(order.id.replace("OD-", "")) || 0);
+  const progress = 0.93;
+  return {
+    latitude: pickup.latitude + (delivery.latitude - pickup.latitude) * progress,
+    longitude:
+      pickup.longitude + (delivery.longitude - pickup.longitude) * progress,
+  };
 }
 
 export function encodeItems(

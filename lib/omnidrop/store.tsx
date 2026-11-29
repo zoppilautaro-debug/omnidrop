@@ -180,6 +180,7 @@ type Action =
       at: number;
       performanceBonusPi: number;
       credits: OmniTokenCredit[];
+      pin?: string;
     }
   | {
       type: "cancel";
@@ -298,6 +299,13 @@ function createPickupPin(): string {
   return String(values[0] % 10_000).padStart(4, "0");
 }
 
+/** Same secure generator as the pickup PIN, but never equal to it. */
+function createDeliveryPin(pickupPin: string): string {
+  let pin = createPickupPin();
+  while (pin === pickupPin) pin = createPickupPin();
+  return pin;
+}
+
 function createPickupQrToken(orderId: string): string {
   const values = new Uint8Array(16);
   window.crypto.getRandomValues(values);
@@ -318,6 +326,19 @@ function isDeliveryAuthorized(order: Order): boolean {
     order.claimedByRiderId === undefined ||
     order.claimedByRiderId === order.riderId
   );
+}
+
+export interface DeliveryCredentials {
+  pin?: string;
+}
+
+/**
+ * An order that has a delivery PIN needs that exact PIN. Older orders saved
+ * before delivery PINs existed have none and keep the previous rule.
+ */
+function isDeliveryPinValid(order: Order, pin: string | undefined): boolean {
+  if (order.deliveryPin === undefined) return true;
+  return typeof pin === "string" && pin === order.deliveryPin;
 }
 
 export interface PickupCredentials {
@@ -494,14 +515,15 @@ function reducer(state: DomainState, action: Action): DomainState {
       };
     }
     case "deliver": {
-      const canDeliver = state.orders.some(
-        (order) => order.id === action.orderId && isDeliveryAuthorized(order),
-      );
-      if (!canDeliver) return state;
+      const canDeliverOrder = (order: Order) =>
+        order.id === action.orderId &&
+        isDeliveryAuthorized(order) &&
+        isDeliveryPinValid(order, action.pin);
+      if (!state.orders.some(canDeliverOrder)) return state;
       return {
         ...state,
         orders: state.orders.map((o) =>
-          o.id === action.orderId && isDeliveryAuthorized(o)
+          canDeliverOrder(o)
             ? {
                 ...o,
                 status: "delivered",
@@ -515,6 +537,9 @@ function reducer(state: DomainState, action: Action): DomainState {
                   "delivered",
                   o.riderId ? `rider_${o.riderId}` : "rider",
                   action.at,
+                  o.deliveryPin !== undefined
+                    ? "Delivery verified with customer PIN."
+                    : "Delivered without PIN (order created before delivery PINs).",
                 ),
               }
             : o,
@@ -1001,6 +1026,12 @@ function parseSaved(
         console.warn(`Order ${o.id}: invalid ${field}; field omitted.`);
       }
     }
+    if (
+      o.deliveryPin !== undefined &&
+      !(typeof o.deliveryPin === "string" && /^\d{4}$/.test(o.deliveryPin))
+    ) {
+      console.warn(`Order ${o.id}: invalid deliveryPin; field omitted.`);
+    }
     orders.push({
       id: o.id,
       storeId: o.storeId,
@@ -1068,6 +1099,9 @@ function parseSaved(
         : {}),
       ...(typeof o.pickupPin === "string" && /^\d{4}$/.test(o.pickupPin)
         ? { pickupPin: o.pickupPin }
+        : {}),
+      ...(typeof o.deliveryPin === "string" && /^\d{4}$/.test(o.deliveryPin)
+        ? { deliveryPin: o.deliveryPin }
         : {}),
       ...(typeof o.pickupQrToken === "string" && o.pickupQrToken.length > 0
         ? { pickupQrToken: o.pickupQrToken }
@@ -1161,7 +1195,11 @@ interface OmnidropContextValue {
    * yet delivered and has a valid assigned rider. The bonus must come from the
    * assigned rider's own performance level.
    */
-  markDelivered: (orderId: string, performanceBonusPi: number) => OmniActionResult;
+  markDelivered: (
+    orderId: string,
+    performanceBonusPi: number,
+    credentials?: DeliveryCredentials,
+  ) => OmniActionResult;
   cancelOrder: (
     orderId: string,
     reason: string,
@@ -1619,6 +1657,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             pi_rate_locked: piRateLocked,
             pickupPin: orderPin,
             pickupQrToken: createPickupQrToken(orderId),
+            deliveryPin: createDeliveryPin(orderPin),
             split_merchant_pi: round2(discountedSubtotal - platformCommissionPi),
             split_rider_pi: riderFeePi,
             split_admin_pi: platformSplitPi,
@@ -1726,7 +1765,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         latest.current = reducer(latest.current, action);
         return true;
       },
-      markDelivered: (orderId, performanceBonusPi) => {
+      markDelivered: (orderId, performanceBonusPi, credentials = {}) => {
         if (!Number.isFinite(performanceBonusPi) || performanceBonusPi < 0) {
           return { ok: false, message: "Invalid performance bonus." };
         }
@@ -1743,6 +1782,13 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             message:
               "Only a picked-up order with its assigned rider can be delivered.",
           };
+        }
+        const pin = credentials.pin?.trim() ?? "";
+        if (order.deliveryPin !== undefined && !pin) {
+          return { ok: false, message: "The customer's delivery PIN is required." };
+        }
+        if (!isDeliveryPinValid(order, pin)) {
+          return { ok: false, message: "The delivery PIN does not match." };
         }
         const at = Date.now();
         const completedOrder: Order = {
@@ -1791,6 +1837,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           at,
           performanceBonusPi,
           credits,
+          ...(pin ? { pin } : {}),
         };
         act(action);
         // Keep the ref in step so a repeated call before re-render is rejected
@@ -2056,6 +2103,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           pi_rate_locked: platformConfig.piExchangeRate,
           pickupPin: orderPin,
           pickupQrToken: createPickupQrToken(orderId),
+          deliveryPin: createDeliveryPin(orderPin),
           riderFeePi: feePi,
           split_merchant_pi: 0,
           split_rider_pi: feePi,
