@@ -26,11 +26,14 @@ import {
   formatPi,
   getDemoCoordinatesForAddress,
   getProduct,
+  isValidCustomerPhone,
+  RIDER_CONTACT_EVENT_STATUS,
   type Coordinates,
   type Order,
   type OrderEvent,
   type OrderStatus,
   type RiderAssignmentRecord,
+  type RiderContactChannel,
 } from "@/lib/omnidrop/data";
 import {
   calculateOmniTokenRewards,
@@ -219,6 +222,14 @@ type Action =
       amount: number;
       reason: string;
       timestamp: string;
+    }
+  | {
+      type: "riderContact";
+      orderId: string;
+      channel: RiderContactChannel;
+      actor: string;
+      note: string;
+      at: number;
     }
   | { type: "topUp" };
 
@@ -720,6 +731,28 @@ function reducer(state: DomainState, action: Action): DomainState {
         ),
       };
     }
+    case "riderContact": {
+      // Only during delivery: picked up, not delivered, with its assigned rider.
+      const order = state.orders.find((item) => item.id === action.orderId);
+      if (!order || !isDeliveryAuthorized(order)) return state;
+      return {
+        ...state,
+        orders: state.orders.map((item) =>
+          item.id === action.orderId
+            ? {
+                ...item,
+                events: appendOrderEvent(
+                  item,
+                  RIDER_CONTACT_EVENT_STATUS[action.channel],
+                  action.actor,
+                  action.at,
+                  action.note,
+                ),
+              }
+            : item,
+        ),
+      };
+    }
     case "riderPenalty": {
       const balance = state.omniBalances[action.roleKey] ?? 0;
       const amountDeducted = Math.min(balance, action.amount);
@@ -1038,6 +1071,9 @@ function parseSaved(
       storeId: o.storeId,
       customer: typeof o.customer === "string" ? o.customer : "Customer",
       address: typeof o.address === "string" ? o.address : "",
+      ...(isValidCustomerPhone(o.customerPhone)
+        ? { customerPhone: o.customerPhone.trim() }
+        : {}),
       items: o.items,
       total: o.total,
       status: o.status as OrderStatus,
@@ -1221,6 +1257,16 @@ interface OmnidropContextValue {
     riderId: string,
     amount: number,
     reason: string,
+  ) => OmniActionResult;
+  /**
+   * Records in the order's events, with its timestamp, that the assigned
+   * rider messaged or called the customer. Only while the order is picked up
+   * and not yet delivered. It does not send anything outside the app.
+   */
+  logRiderContactAttempt: (
+    orderId: string,
+    channel: RiderContactChannel,
+    note?: string,
   ) => OmniActionResult;
   createCourierOrder: (
     input: CreateCourierOrderInput,
@@ -2026,6 +2072,40 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           timestamp: new Date().toISOString(),
         });
         return { ok: true, amountDeducted };
+      },
+      logRiderContactAttempt: (orderId, channel, note) => {
+        if (channel !== "message" && channel !== "call") {
+          return { ok: false, message: "Invalid contact channel." };
+        }
+        const order = latest.current.orders.find((item) => item.id === orderId);
+        if (!order) {
+          return { ok: false, message: "Order not found." };
+        }
+        if (!isDeliveryAuthorized(order) || !order.riderId) {
+          return {
+            ok: false,
+            message: "Contact is recorded only for a picked-up order with its assigned rider.",
+          };
+        }
+        const detail = (note ?? "").trim().slice(0, 200);
+        const action: Action = {
+          type: "riderContact",
+          orderId,
+          channel,
+          actor: `rider_${order.riderId}`,
+          note:
+            channel === "call"
+              ? detail
+                ? `Intento de llamada registrado · ${detail}`
+                : "Intento de llamada registrado"
+              : detail
+                ? `Mensaje enviado: "${detail}"`
+                : "Mensaje enviado al cliente",
+          at: Date.now(),
+        };
+        act(action);
+        latest.current = reducer(latest.current, action);
+        return { ok: true };
       },
       createCourierOrder: (input) => {
         if (!platformConfigReady) {

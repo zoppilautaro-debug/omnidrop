@@ -18,6 +18,7 @@ import {
   Menu,
   MessageSquare,
   Pause,
+  Phone,
   Play,
   Settings,
   TrendingUp,
@@ -38,14 +39,17 @@ import {
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import {
   DEMO_RIDERS,
+  RIDER_QUICK_MESSAGES,
   RIDER_ZONES,
   SHIFT_BANDS,
   SHIFT_WEEK_DAYS,
   formatPi,
   getDemoRiderPosition,
+  getRiderContactAttempts,
   getRiderZoneName,
   getStore,
   type Order,
+  type RiderContactChannel,
   type RiderZoneId,
 } from "@/lib/omnidrop/data";
 import {
@@ -547,6 +551,7 @@ export function RiderView() {
     redeemOmniTokens,
     getOmniBalance,
     createSupportTicket,
+    logRiderContactAttempt,
   } = useOmnidrop();
   const { previewMode } = usePiAuth();
   const { config, isActorActive } = usePlatformConfig();
@@ -609,6 +614,11 @@ export function RiderView() {
   const [pickupPinInputs, setPickupPinInputs] = useState<Record<string, string>>({});
   const [deliveryPinInputs, setDeliveryPinInputs] = useState<Record<string, string>>({});
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  /** Order whose quick-message list is open in the delivery card. */
+  const [contactMenuOrderId, setContactMenuOrderId] = useState<string | null>(null);
+  const [contactNotice, setContactNotice] = useState<{ orderId: string; text: string } | null>(
+    null,
+  );
   const [omniRedeemMessage, setOmniRedeemMessage] = useState<string | null>(null);
   const [helpReason, setHelpReason] = useState<
     "store_delay" | "own_problem" | null
@@ -1380,6 +1390,135 @@ export function RiderView() {
       : demand === "low"
         ? tx("Demanda baja", "Low demand")
         : tx("Demanda media", "Medium demand");
+
+  const formatContactTime = (at: number) =>
+    new Date(at).toLocaleTimeString(language === "es" ? "es-AR" : "en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+
+  function recordContact(order: Order, channel: RiderContactChannel, note?: string) {
+    setSelectedRouteOrderId(order.id);
+    const result = logRiderContactAttempt(order.id, channel, note);
+    if (!result.ok) {
+      setContactNotice({
+        orderId: order.id,
+        text: tx(
+          "No se pudo registrar el contacto: el pedido tiene que estar retirado y asignado a vos.",
+          result.message ?? "Could not record the contact.",
+        ),
+      });
+      return false;
+    }
+    const time = formatContactTime(Date.now());
+    setContactNotice({
+      orderId: order.id,
+      text:
+        channel === "message"
+          ? tx(`Mensaje enviado y registrado a las ${time}.`, `Message sent and recorded at ${time}.`)
+          : tx(
+              `Intento de llamada registrado a las ${time}.`,
+              `Call attempt recorded at ${time}.`,
+            ),
+    });
+    return true;
+  }
+
+  function sendQuickMessage(order: Order, message: string) {
+    if (recordContact(order, "message", message)) setContactMenuOrderId(null);
+  }
+
+  /** Opens the phone dialer when the order has a number; demo simulates it. */
+  function callCustomer(order: Order) {
+    if (order.customerPhone) {
+      if (!recordContact(order, "call")) return;
+      window.location.href = `tel:${order.customerPhone.replace(/[^\d+]/g, "")}`;
+      return;
+    }
+    if (previewMode) {
+      recordContact(order, "call", "Llamada simulada (demo): el pedido no tiene teléfono cargado");
+    }
+  }
+
+  /** Delivery stage: message or call the customer; each try is logged on the order. */
+  function renderContactPanel(order: Order) {
+    const attempts = getRiderContactAttempts(order);
+    const canCall = Boolean(order.customerPhone) || previewMode;
+    const menuOpen = contactMenuOrderId === order.id;
+    return (
+      <div className="mt-3 flex flex-col gap-2 rounded-xl border border-violet-200 bg-violet-50/70 p-3 dark:border-violet-800 dark:bg-violet-950/40">
+        <p className="text-xs font-semibold text-violet-900 dark:text-violet-100">
+          {tx("Contactar al cliente", "Contact the customer")}
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-expanded={menuOpen}
+            onClick={() => setContactMenuOrderId(menuOpen ? null : order.id)}
+            className="rounded-xl border-violet-300 bg-white text-violet-800 hover:bg-violet-100 dark:bg-violet-950 dark:text-violet-100"
+          >
+            <MessageSquare className="size-4" aria-hidden="true" />
+            {tx("Mensaje al cliente", "Message customer")}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={!canCall}
+            onClick={() => callCustomer(order)}
+            className="rounded-xl bg-violet-600 text-white hover:bg-violet-700"
+          >
+            <Phone className="size-4" aria-hidden="true" />
+            {order.customerPhone || !previewMode
+              ? tx("Llamar al cliente", "Call customer")
+              : tx("Llamar (Demo)", "Call (Demo)")}
+          </Button>
+        </div>
+        {!canCall && (
+          <p className="text-[11px] text-muted-foreground">
+            {tx(
+              "Este pedido no tiene teléfono cargado. Usá el mensaje en la app.",
+              "This order has no phone number. Use the in-app message.",
+            )}
+          </p>
+        )}
+        {menuOpen && (
+          <ul className="flex flex-col gap-1.5" aria-label={tx("Mensajes rápidos", "Quick messages")}>
+            {RIDER_QUICK_MESSAGES.map((message) => (
+              <li key={message}>
+                <button
+                  type="button"
+                  onClick={() => sendQuickMessage(order, message)}
+                  className="w-full rounded-xl border border-violet-200 bg-white px-3 py-2 text-left text-sm text-violet-900 hover:bg-violet-100 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-100"
+                >
+                  {message}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {contactNotice?.orderId === order.id && (
+          <p role="status" className="text-xs font-semibold text-violet-800 dark:text-violet-200">
+            {contactNotice.text}
+          </p>
+        )}
+        {attempts.length > 0 && (
+          <ol className="flex flex-col gap-1 border-t border-violet-200 pt-2 text-[11px] text-muted-foreground dark:border-violet-800">
+            {attempts.slice(-4).map((attempt) => (
+              <li key={`${attempt.at}-${attempt.channel}`}>
+                <span className="font-semibold tabular-nums">{formatContactTime(attempt.at)}</span>
+                {" · "}
+                {attempt.note ??
+                  (attempt.channel === "call" ? tx("Llamada", "Call") : tx("Mensaje", "Message"))}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    );
+  }
 
   /** Violet day strip; with `withAll`, a leading "Todos" shows every day. */
   function renderDayFilter<T extends number | "all">(
@@ -2600,7 +2739,10 @@ export function RiderView() {
                             </Button>
                           )}
                         </div>
-                      ) : order.deliveryPin ? (
+                      ) : (
+                        <>
+                        {renderContactPanel(order)}
+                        {order.deliveryPin && (
                         <div className="mt-3 flex flex-col gap-2 rounded-xl bg-secondary/60 p-3">
                           <label className="flex flex-col gap-1 text-xs font-semibold">
                             {language === "es"
@@ -2647,7 +2789,9 @@ export function RiderView() {
                             </Button>
                           )}
                         </div>
-                      ) : null
+                        )}
+                        </>
+                      )
                     }
                   />
                 ))}
@@ -3096,15 +3240,60 @@ export function RiderView() {
                       (item) => item.id === helpSelection,
                     );
                     if (!option) return null;
+                    // "Cliente ausente": after pickup, at least one recorded
+                    // contact attempt (message or call) is required first.
+                    const absentCustomer = option.id === "customer_no_response";
+                    const contactAttempts =
+                      absentCustomer && selectedRouteOrder
+                        ? getRiderContactAttempts(selectedRouteOrder)
+                        : [];
+                    const lastAttempt = contactAttempts[contactAttempts.length - 1];
+                    const contactRequired =
+                      absentCustomer &&
+                      selectedRouteOrder?.pickedUp === true &&
+                      contactAttempts.length === 0;
                     return (
                       <div className="flex flex-col gap-3 rounded-xl border border-border p-3">
                         <p className="font-semibold">{t(option.issueKey)}</p>
                         <p className="text-sm text-muted-foreground">
                           {t(option.protocolKey)}
                         </p>
+                        {absentCustomer && selectedRouteOrder && (
+                          selectedRouteOrder.pickedUp ? (
+                            contactAttempts.length > 0 && lastAttempt ? (
+                              <p
+                                role="status"
+                                className="rounded-xl border border-violet-300 bg-violet-50 p-3 text-xs font-semibold text-violet-900 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-100"
+                              >
+                                {tx(
+                                  `✅ Contacto previo registrado: ${contactAttempts.length} intento(s). Último a las ${formatContactTime(lastAttempt.at)} (${lastAttempt.channel === "call" ? "llamada" : "mensaje"}).`,
+                                  `✅ Prior contact recorded: ${contactAttempts.length} attempt(s). Last at ${formatContactTime(lastAttempt.at)} (${lastAttempt.channel}).`,
+                                )}
+                              </p>
+                            ) : (
+                              <p
+                                role="alert"
+                                className="rounded-xl border border-[#E5A000] bg-[#FFF3D9] p-3 text-xs font-semibold text-[#704A00]"
+                              >
+                                {tx(
+                                  "⚠️ Sin intentos de contacto registrados. Antes de reportar cliente ausente, enviá un mensaje o llamá desde la tarjeta de entrega.",
+                                  "⚠️ No contact attempts recorded. Before reporting an absent customer, send a message or call from the delivery card.",
+                                )}
+                              </p>
+                            )
+                          ) : (
+                            <p className="text-xs text-muted-foreground">
+                              {tx(
+                                "El requisito de contacto previo aplica después de retirar el pedido.",
+                                "The prior-contact requirement applies after pickup.",
+                              )}
+                            </p>
+                          )
+                        )}
+                        {contactRequired && selectedRouteOrder && renderContactPanel(selectedRouteOrder)}
                         <Button
                           type="button"
-                          disabled={incidentReported}
+                          disabled={incidentReported || contactRequired}
                           onClick={() => createRiderSupportTicket(option.id)}
                         >
                           {incidentReported

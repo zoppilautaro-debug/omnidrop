@@ -58,6 +58,8 @@ export interface Order {
   storeId: string;
   customer: string;
   address: string;
+  /** Optional customer phone for the rider's call button. Nothing collects it yet. */
+  customerPhone?: string;
   // Compact "productId:qty:price;productId:qty:price" so saved data stays shallow.
   items: string;
   total: number;
@@ -356,6 +358,53 @@ export function getStore(id: string): Store | undefined {
  * point until pickup, then almost at the customer's door so the delivery PIN
  * can be used right away in demos.
  */
+/** How the rider tried to reach the customer during delivery. */
+export type RiderContactChannel = "message" | "call";
+
+/** Order event status used for each contact channel. */
+export const RIDER_CONTACT_EVENT_STATUS: Record<RiderContactChannel, string> = {
+  message: "rider_contact_message",
+  call: "rider_contact_call",
+};
+
+export const RIDER_QUICK_MESSAGES = [
+  "Estoy llegando a tu dirección",
+  "Estoy en la puerta",
+  "No encuentro la dirección, ¿me orientás?",
+] as const;
+
+const CUSTOMER_PHONE_PATTERN = /^\+?[0-9][0-9 ()-]{5,19}$/;
+
+export function isValidCustomerPhone(value: unknown): value is string {
+  return typeof value === "string" && CUSTOMER_PHONE_PATTERN.test(value.trim());
+}
+
+export interface RiderContactAttempt {
+  channel: RiderContactChannel;
+  at: number;
+  actor: string;
+  note?: string;
+}
+
+/** Contact attempts (messages and calls) recorded on an order, oldest first. */
+export function getRiderContactAttempts(order: Order): RiderContactAttempt[] {
+  const attempts: RiderContactAttempt[] = [];
+  for (const event of order.events ?? []) {
+    const channel = (Object.keys(RIDER_CONTACT_EVENT_STATUS) as RiderContactChannel[]).find(
+      (key) => RIDER_CONTACT_EVENT_STATUS[key] === event.status,
+    );
+    const at = Date.parse(event.timestamp);
+    if (!channel || !Number.isFinite(at)) continue;
+    attempts.push({
+      channel,
+      at,
+      actor: event.actor,
+      ...(event.note ? { note: event.note } : {}),
+    });
+  }
+  return attempts.sort((a, b) => a.at - b.at);
+}
+
 export function getDemoRiderPosition(order: Order): Coordinates {
   const pickup =
     order.pickupCoordinates ??
