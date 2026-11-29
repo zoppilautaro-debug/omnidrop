@@ -127,6 +127,32 @@ function MerchantOrderCard({
   const [prepChoice, setPrepChoice] = useState<number>(DEFAULT_PREP_TIME_MINUTES);
   const [delayError, setDelayError] = useState<string | null>(null);
   const prepEstimate = getPrepEstimate(order);
+  // What riders reported about this order: store closed or delayed (Help
+  // Center ticket or store-problem incident) and a release before pickup.
+  const { supportTickets } = useOmnidrop();
+  const { incidents } = useRiderOperations();
+  const storeReports = [
+    ...incidents
+      .filter((incident) => incident.type === "store_problem" && incident.orderId === order.id)
+      .map((incident) => incident.createdAt),
+    ...supportTickets
+      .filter(
+        (ticket) =>
+          ticket.orderId === order.id &&
+          ticket.source === "rider" &&
+          ticket.category === "Comercio",
+      )
+      .map((ticket) => ticket.createdAt),
+  ].sort((a, b) => b - a);
+  const releasedByRider =
+    order.status === "ready" &&
+    !order.claimed &&
+    (order.previousRiderAssignments?.length ?? 0) > 0;
+  const formatReportTime = (at: number) =>
+    new Date(at).toLocaleTimeString(language === "es" ? "es-AR" : "en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   const delayAtLimit =
     (order.prepDelayMinutes ?? 0) + PREP_DELAY_STEP_MINUTES > MAX_PREP_DELAY_MINUTES;
   const formatClock = (at: number) =>
@@ -172,6 +198,43 @@ function MerchantOrderCard({
         <MapPin className="size-4 shrink-0" aria-hidden="true" />
         <span className="truncate">{order.address}</span>
       </p>
+
+      {(storeReports.length > 0 || order.delayed === true || releasedByRider) && (
+        <div
+          role="status"
+          className="flex flex-col gap-1 rounded-xl border border-[#E5A000] bg-[#FFF3D9] px-3 py-2 text-xs text-[#704A00]"
+        >
+          {storeReports.length > 0 && (
+            <p className="font-semibold">
+              {language === "es"
+                ? `⚠️ Un rider reportó comercio cerrado o demora (${formatReportTime(storeReports[0])}).`
+                : `⚠️ A rider reported the store closed or delayed (${formatReportTime(storeReports[0])}).`}
+            </p>
+          )}
+          {releasedByRider && (
+            <p>
+              {language === "es"
+                ? "El rider liberó el pedido: vuelve a estar disponible para otro rider."
+                : "The rider released the order: it is available to another rider again."}
+            </p>
+          )}
+          {order.delayed === true ? (
+            <p>
+              {language === "es"
+                ? "Quedó marcado como demorado: este pedido no suma el premio de puntualidad ($OMNI)."
+                : "Marked as delayed: this order does not earn the on-time reward ($OMNI)."}
+            </p>
+          ) : (
+            storeReports.length > 0 && (
+              <p>
+                {language === "es"
+                  ? "Todavía no quedó marcado como demorado. Si el rider espera 4 min y lo libera, se marca."
+                  : "Not marked as delayed yet. If the rider waits 4 min and releases it, it will be."}
+              </p>
+            )
+          )}
+        </div>
+      )}
 
       {isReady && (
         <div className="grid grid-cols-[auto_1fr] items-center gap-4 rounded-xl border border-border bg-secondary/50 p-3">

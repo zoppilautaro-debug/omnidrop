@@ -24,7 +24,7 @@ import {
   type Order,
   type OrderChatSender,
 } from "@/lib/omnidrop/data";
-import { useOmnidrop } from "@/lib/omnidrop/store";
+import { getSupportTicketStatus, useOmnidrop } from "@/lib/omnidrop/store";
 
 // Leaflet needs the browser, so the map loads only on the client.
 const TrackingMap = dynamic(
@@ -306,6 +306,7 @@ export function OrderCard({
 }) {
   const { config } = usePlatformConfig();
   const { products, getStoreDetails } = useMerchantOperations();
+  const { supportTickets } = useOmnidrop();
   const { riderProfiles } = useRiderOperations();
   const { t, language } = useTranslation();
   const store = getStoreDetails(order.storeId);
@@ -329,6 +330,21 @@ export function OrderCard({
   }).customer;
   const waitingForPickup = order.status === "ready" && !order.pickedUp;
   const onTheWay = order.status === "ready" && order.pickedUp === true;
+  // Exceptions the customer must see: open tickets on this order, a release
+  // before pickup, an incident after pickup, or a refund decided by /admin.
+  const openOrderTickets = supportTickets.filter(
+    (ticket) => ticket.orderId === order.id && getSupportTicketStatus(ticket) !== "resolved",
+  );
+  const releasedBeforePickup =
+    order.status === "ready" &&
+    !order.claimed &&
+    (order.previousRiderAssignments?.length ?? 0) > 0;
+  const incidentAfterPickup = onTheWay && openOrderTickets.length > 0;
+  const cancelEvent = [...(order.events ?? [])]
+    .reverse()
+    .find((event) => event.status === "cancelled");
+  const cancelledByAdmin =
+    order.status === "cancelled" && cancelEvent?.actor.startsWith("admin_") === true;
   const currentStage =
     order.status === "delivered"
       ? 3
@@ -355,6 +371,24 @@ export function OrderCard({
         </div>
         <StatusBadge status={order.status} accent={accent} />
       </header>
+
+      {cancelledByAdmin && (
+        <p
+          role="status"
+          className="mt-3 rounded-xl border border-border bg-secondary/60 px-3 py-2 text-xs"
+        >
+          <span className="block font-semibold">
+            {language === "es"
+              ? "Soporte canceló este pedido"
+              : "Support cancelled this order"}
+          </span>
+          {cancelEvent?.note}
+          {order.mine &&
+            (language === "es"
+              ? " · Tu saldo Test-Pi fue reembolsado."
+              : " · Your Test-Pi balance was refunded.")}
+        </p>
+      )}
 
       {showCustomerTracking && order.status !== "cancelled" && (
         <section
@@ -412,6 +446,36 @@ export function OrderCard({
             </p>
           )}
 
+          {releasedBeforePickup && (
+            <p
+              role="status"
+              className="mt-3 rounded-xl border border-[#E5A000] bg-[#FFF3D9] px-3 py-2 text-xs text-[#704A00]"
+            >
+              <span className="block font-semibold">
+                {language === "es" ? "🔄 Buscamos otro rider" : "🔄 Finding another rider"}
+              </span>
+              {language === "es"
+                ? "El rider anterior no pudo retirar tu pedido. Sigue listo en el comercio y lo ofrecemos a otro rider."
+                : "The previous rider could not pick up your order. It is still ready at the store and offered to another rider."}
+            </p>
+          )}
+
+          {openOrderTickets.length > 0 && !onTheWay && (
+            <p
+              role="status"
+              className="mt-3 rounded-xl border border-[#593B8B]/30 bg-[#593B8B]/5 px-3 py-2 text-xs text-[#593B8B]"
+            >
+              <span className="block font-semibold">
+                {language === "es"
+                  ? "🛟 Soporte revisa un problema con tu pedido"
+                  : "🛟 Support is reviewing a problem with your order"}
+              </span>
+              {language === "es"
+                ? "Te avisamos acá cuando se resuelva. Si hace falta cancelar, se reembolsa tu saldo."
+                : "We will update you here once it is solved. If it has to be cancelled, your balance is refunded."}
+            </p>
+          )}
+
           {order.status !== "delivered" && (
             <DeliveryEstimateNotice order={order} vehicle={assignedVehicle} />
           )}
@@ -420,11 +484,29 @@ export function OrderCard({
 
           {onTheWay && (
             <div className="mt-3 flex flex-col gap-3">
-              <p role="status" className="text-center text-sm font-semibold text-[#593B8B]">
-                {language === "es"
-                  ? "🚴 El rider está llegando a tu dirección"
-                  : "🚴 Your rider is arriving at your address"}
-              </p>
+              {incidentAfterPickup ? (
+                <div
+                  role="status"
+                  className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-center text-destructive"
+                >
+                  <p className="text-sm font-bold">
+                    {language === "es"
+                      ? "⚠️ Incidencia operativa en curso"
+                      : "⚠️ Operational incident in progress"}
+                  </p>
+                  <p className="mt-0.5 text-xs">
+                    {language === "es"
+                      ? "Tu rider reportó un problema con la entrega. Soporte ya lo está revisando y te avisa por aquí."
+                      : "Your rider reported a problem with the delivery. Support is already on it and will update you here."}
+                  </p>
+                </div>
+              ) : (
+                <p role="status" className="text-center text-sm font-semibold text-[#593B8B]">
+                  {language === "es"
+                    ? "🚴 El rider está llegando a tu dirección"
+                    : "🚴 Your rider is arriving at your address"}
+                </p>
+              )}
               {order.deliveryPin && (
                 <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-[#593B8B] bg-background px-3 py-3 text-center">
                   <span className="flex items-center gap-1 text-xs font-semibold text-[#593B8B]">

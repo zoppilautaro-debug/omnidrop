@@ -39,6 +39,7 @@ import {
   DEMO_RIDERS,
   formatPi,
   getRiderZoneName,
+  getStore,
   RIDER_ZONES,
   SHIFT_BANDS,
   SHIFT_WEEK_DAYS,
@@ -449,6 +450,160 @@ function ShareBar({ label, count, total }: { label: string; count: number; total
 }
 
 /** Live funnel: orders in each stage now; delivered and cancelled count today only. */
+/** A ready order with no rider for this long gets a way out in /admin. */
+const STALE_READY_MS = 10 * 60_000;
+
+/** When the order became "ready" (its ready event), or when it was created. */
+function getReadySince(order: Order): number {
+  const readyEvent = [...(order.events ?? [])]
+    .reverse()
+    .find((event) => event.status === "ready" || event.status === "reassigned");
+  const at = readyEvent ? Date.parse(readyEvent.timestamp) : Number.NaN;
+  return Number.isFinite(at) ? at : order.createdAt;
+}
+
+/** Not picked up, not delivered and not cancelled: it can still be refunded. */
+function canRefundBeforePickup(order: Order | undefined): order is Order {
+  return (
+    order !== undefined &&
+    order.status !== "delivered" &&
+    order.status !== "cancelled" &&
+    order.pickedUp !== true
+  );
+}
+
+/**
+ * "Cancelar y reembolsar" for the Owner and the Main Moderator only. Reuses
+ * the store's cancelOrder (refunds the customer's Test-Pi and records the
+ * "cancelled" event with the reason). Support sees why it cannot.
+ */
+function CancelRefundButton({
+  order,
+  role,
+  reason,
+  onDone,
+}: {
+  order: Order;
+  role: AdminPreviewMode;
+  reason: string;
+  onDone?: (message: string) => void;
+}) {
+  const { cancelOrder } = useOmnidrop();
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (role === "support") {
+    return (
+      <p className="text-[11px] text-muted-foreground">
+        Cancelar y reembolsar lo hacen el Moderador Principal o el Propietario.
+      </p>
+    );
+  }
+
+  function run() {
+    const result = cancelOrder(
+      order.id,
+      `Cancelado y reembolsado por ${ADMIN_ROLE_LABELS[role]}: ${reason}`,
+      `admin_${role}`,
+    );
+    if (!result.ok) {
+      setError("No se pudo cancelar: el pedido ya fue retirado, entregado o cancelado.");
+      setConfirming(false);
+      return;
+    }
+    setError(null);
+    setConfirming(false);
+    onDone?.(`Pedido ${order.id} cancelado y reembolsado al cliente.`);
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      {confirming ? (
+        <div className="grid grid-cols-2 gap-1.5">
+          <Button type="button" size="sm" variant="destructive" onClick={run}>
+            Confirmar reembolso
+          </Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => setConfirming(false)}>
+            Volver
+          </Button>
+        </div>
+      ) : (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => setConfirming(true)}
+          className="border-destructive/40 text-destructive hover:bg-destructive/10"
+        >
+          <RotateCcw className="size-4" aria-hidden="true" />
+          Cancelar y reembolsar {order.id}
+        </Button>
+      )}
+      {error && (
+        <p role="alert" className="text-[11px] text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Ready orders that no rider has taken for more than 10 minutes. */
+function StaleReadyOrders({ orders, role }: { orders: Order[]; role: AdminPreviewMode }) {
+  const [now, setNow] = useState(() => Date.now());
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+  const stale = orders
+    .filter(
+      (order) =>
+        order.status === "ready" &&
+        !order.claimed &&
+        !order.pickedUp &&
+        now - getReadySince(order) > STALE_READY_MS,
+    )
+    .sort((a, b) => getReadySince(a) - getReadySince(b));
+  if (stale.length === 0 && !notice) return null;
+  return (
+    <section
+      aria-labelledby="admin-stale-ready"
+      className="flex flex-col gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 p-4"
+    >
+      <h3 id="admin-stale-ready" className="text-sm font-bold text-destructive">
+        Listos sin rider hace más de 10 min ({stale.length})
+      </h3>
+      {notice && (
+        <p role="status" className="rounded-lg bg-card p-2 text-xs text-primary">
+          {notice}
+        </p>
+      )}
+      <ul className="flex flex-col gap-2">
+        {stale.map((order) => (
+          <li key={order.id} className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
+            <p className="text-sm font-semibold">
+              {order.id} · {getStore(order.storeId)?.name ?? order.storeId}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Listo hace {Math.floor((now - getReadySince(order)) / 60_000)} min
+              {(order.previousRiderAssignments?.length ?? 0) > 0
+                ? ` · liberado ${order.previousRiderAssignments?.length} vez/veces`
+                : ""}
+            </p>
+            <CancelRefundButton
+              order={order}
+              role={role}
+              reason="pedido listo sin rider disponible"
+              onDone={setNotice}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function OperationalFunnel({ orders }: { orders: Order[] }) {
   const now = Date.now();
   const stages = [
@@ -1314,7 +1469,8 @@ function SupportTicketAudit({
   ready: boolean;
   role: AdminPreviewMode;
 }) {
-  const { reviewSupportTicket, replySupportTicket } = useOmnidrop();
+  const { reviewSupportTicket, replySupportTicket, orders } = useOmnidrop();
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState<"all" | "critical" | "pending">(
@@ -1404,6 +1560,11 @@ function SupportTicketAudit({
       {error && (
         <p role="alert" className="rounded-lg bg-destructive/10 p-2 text-sm text-destructive">
           {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="rounded-lg bg-primary/10 p-2 text-sm text-primary">
+          {notice}
         </p>
       )}
       {sortedTickets.length === 0 ? (
@@ -1534,6 +1695,28 @@ function SupportTicketAudit({
                         Resuelto
                       </Button>
                     </div>
+                    {(() => {
+                      const ticketOrder = ticket.orderId
+                        ? orders.find((item) => item.id === ticket.orderId)
+                        : undefined;
+                      if (!canRefundBeforePickup(ticketOrder)) return null;
+                      return (
+                        <CancelRefundButton
+                          order={ticketOrder}
+                          role={role}
+                          reason={`ticket ${ticket.id}`}
+                          onDone={(message) => {
+                            replySupportTicket(
+                              ticket.id,
+                              ADMIN_ROLE_LABELS[role],
+                              "Cancelamos el pedido y reembolsamos el saldo Test-Pi al cliente.",
+                            );
+                            setError(null);
+                            setNotice(message);
+                          }}
+                        />
+                      );
+                    })()}
                   </div>
                 )}
               </li>
@@ -2150,6 +2333,8 @@ export function ControlTowerView() {
           )}
 
           <OperationalFunnel orders={orders} />
+
+          <StaleReadyOrders orders={orders} role={adminPreviewMode} />
 
           <nav aria-label={t("admin.dashboardTitle")} className="grid grid-cols-2 gap-3">
             {sectionCards
