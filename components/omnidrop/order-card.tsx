@@ -16,6 +16,7 @@ import {
   DEMO_RIDERS,
   formatPi,
   getDeliveryEstimate,
+  getEstimatedArrivalAt,
   getDemoRiderPosition,
   getPrepEstimate,
   isOrderChatOpen,
@@ -123,19 +124,39 @@ export function DeliveryEstimateNotice({
     motorcycle: es ? "moto" : "motorcycle",
     car: es ? "auto" : "car",
   }[estimate.vehicle];
+  // Clock time: from the store's acceptance (or creation) plus the estimate.
+  const arrivalAt = getEstimatedArrivalAt(order, estimate.vehicle);
+  const arrivalLabel = new Date(arrivalAt).toLocaleTimeString(es ? "es-AR" : "en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const running =
+    order.status !== "delivered" && order.status !== "cancelled" && Date.now() > arrivalAt;
   return (
     <p
       className={`${compact ? "mt-1" : "mt-3"} rounded-xl border border-[#593B8B]/20 bg-[#593B8B]/5 px-3 py-2 text-xs text-[#593B8B]`}
     >
+      <span className="block text-sm font-bold">
+        {es ? `Llega aprox. ${arrivalLabel}` : `Arrives approx. ${arrivalLabel}`}
+        {running && (
+          <span className="ml-1 text-[11px] font-semibold text-[#704A00]">
+            {es ? "· se está demorando" : "· running late"}
+          </span>
+        )}
+      </span>
       <span className="block font-semibold">
         {es
           ? `Entrega estimada: ~${estimate.totalMinutes} min · ${estimate.distanceKm} km`
           : `Estimated delivery: ~${estimate.totalMinutes} min · ${estimate.distanceKm} km`}
       </span>
       <span className="block text-[11px] text-muted-foreground">
-        {es
-          ? `Preparación ${estimate.prepMinutes} + viaje ${estimate.travelMinutes} (${vehicleName}) + retiro ${estimate.pickupMinutes} min`
-          : `Preparation ${estimate.prepMinutes} + travel ${estimate.travelMinutes} (${vehicleName}) + pickup ${estimate.pickupMinutes} min`}
+        {order.isCourier
+          ? es
+            ? `Mandado sin preparación: viaje ${estimate.travelMinutes} (${vehicleName}) + retiro ${estimate.pickupMinutes} min`
+            : `Errand, no preparation: travel ${estimate.travelMinutes} (${vehicleName}) + pickup ${estimate.pickupMinutes} min`
+          : es
+            ? `Preparación ${estimate.prepMinutes} + viaje ${estimate.travelMinutes} (${vehicleName}) + retiro ${estimate.pickupMinutes} min`
+            : `Preparation ${estimate.prepMinutes} + travel ${estimate.travelMinutes} (${vehicleName}) + pickup ${estimate.pickupMinutes} min`}
       </span>
     </p>
   );

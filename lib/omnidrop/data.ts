@@ -489,8 +489,10 @@ export function getDeliveryEstimate(
       (pickup && source.deliveryCoordinates
         ? distanceBetweenKm(pickup, source.deliveryCoordinates)
         : DEMO_DISTANCE_KM);
-    prepMinutes =
-      typeof source.prepTimeMinutes === "number"
+    // Mandados (courier errands) have no kitchen: pickup + travel only.
+    prepMinutes = source.isCourier
+      ? 0
+      : typeof source.prepTimeMinutes === "number"
         ? source.prepTimeMinutes + (source.prepDelayMinutes ?? 0)
         : DEFAULT_PREP_TIME_MINUTES;
   } else {
@@ -506,6 +508,33 @@ export function getDeliveryEstimate(
     pickupMinutes: PICKUP_MARGIN_MINUTES,
     totalMinutes: prepMinutes + travelMinutes + PICKUP_MARGIN_MINUTES,
   };
+}
+
+/** Extra minutes over the promise before an order counts as late. */
+export const ON_TIME_MARGIN_MINUTES = 5;
+
+/**
+ * When the delivery clock starts: the store's acceptance (preparation start),
+ * or the order's creation when it was not accepted yet (Mandados start ready).
+ */
+export function getPromiseStartAt(order: Order): number {
+  return getPrepEstimate(order)?.startedAt ?? order.createdAt;
+}
+
+/** Estimated arrival time: clock start + total estimate with that vehicle. */
+export function getEstimatedArrivalAt(order: Order, vehicle?: DeliveryVehicle): number {
+  return getPromiseStartAt(order) + getDeliveryEstimate(order, vehicle).totalMinutes * 60_000;
+}
+
+/**
+ * Single clock for the on-time reward and the store's "delayed" counter: the
+ * promise the customer saw (bike, the slowest, and the preparation the store
+ * chose, without later kitchen delays) plus ON_TIME_MARGIN_MINUTES.
+ */
+export function getOnTimeDeadline(order: Order): number {
+  const estimate = getDeliveryEstimate(order, "bike");
+  const promisedMinutes = estimate.totalMinutes - (order.isCourier ? 0 : order.prepDelayMinutes ?? 0);
+  return getPromiseStartAt(order) + (promisedMinutes + ON_TIME_MARGIN_MINUTES) * 60_000;
 }
 
 export type OrderChatSender = "rider" | "customer";

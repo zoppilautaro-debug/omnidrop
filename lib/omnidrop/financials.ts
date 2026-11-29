@@ -3,7 +3,7 @@ import {
   decodeItems,
   DEMO_DISTANCE_KM,
   PRODUCTS,
-  getStore,
+  getOnTimeDeadline,
   type Order,
   type Product,
 } from "@/lib/omnidrop/data";
@@ -32,16 +32,12 @@ export function isOrderDeliveredOnTime(
   deliveredAt = order.deliveredAt ?? Date.now(),
 ): boolean {
   if (order.isCourier || !Number.isFinite(order.createdAt)) return false;
-  const eta = getStore(order.storeId)?.eta.match(/\d+/g);
-  const etaLimitMinutes = eta?.length ? Number(eta[eta.length - 1]) : NaN;
-  const elapsedMs = deliveredAt - order.createdAt;
-
+  // Same clock the customer sees: the promised time (getOnTimeDeadline in
+  // data.ts) instead of the store's fixed "15-25 min" text.
   return (
     order.delayed !== true &&
-    Number.isFinite(etaLimitMinutes) &&
-    etaLimitMinutes > 0 &&
-    elapsedMs >= 0 &&
-    elapsedMs <= etaLimitMinutes * 60_000
+    deliveredAt >= order.createdAt &&
+    deliveredAt <= getOnTimeDeadline(order)
   );
 }
 

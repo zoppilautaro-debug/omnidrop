@@ -58,6 +58,7 @@ import {
   getPrepTimeLabel,
   STORES,
   decodeItems,
+  getOnTimeDeadline,
   getPrepEstimate,
   type Order,
   type Product,
@@ -82,12 +83,6 @@ const MERCHANT_TABS: {
 
 const INTERMEDIATE_DELIVERIES = 10;
 const ADVANCED_DELIVERIES = 50;
-
-function getEtaLimitMinutes(eta: string): number | undefined {
-  const values = eta.match(/\d+/g);
-  const limit = values ? Number(values[values.length - 1]) : NaN;
-  return Number.isFinite(limit) && limit > 0 ? limit : undefined;
-}
 
 function orderProductName(
   product: Product,
@@ -553,14 +548,17 @@ export function MerchantView() {
       incident.orderId &&
       inStoreOrders.some((order) => order.id === incident.orderId),
   ).length;
-  const etaLimitMinutes = getEtaLimitMinutes(activeStore?.eta ?? "");
-  const delayedOrderCount = inStoreOrders.filter(
-    (order) =>
-      order.delayed === true ||
-      (etaLimitMinutes !== undefined &&
-        order.status !== "delivered" &&
-        clockNow - order.createdAt > etaLimitMinutes * 60_000),
-  ).length;
+  // Same clock as the customer's promise and the on-time reward
+  // (getOnTimeDeadline): delivered late, still open past the promise, or
+  // marked delayed by a rider release. Cancelled orders do not count.
+  const delayedOrderCount = inStoreOrders.filter((order) => {
+    if (order.status === "cancelled") return false;
+    if (order.delayed === true) return true;
+    const deadline = getOnTimeDeadline(order);
+    return order.status === "delivered"
+      ? (order.deliveredAt ?? order.createdAt) > deadline
+      : clockNow > deadline;
+  }).length;
   const deliveredCount = deliveredOrders.length;
   const partnerLevel =
     deliveredCount >= ADVANCED_DELIVERIES
