@@ -131,6 +131,55 @@ No mostrar ni enviar secretos.
 
 ---
 
+## 4.1 Registro de avance
+
+Actualizado: 29/11/2026. Rama main, commits locales, sin push.
+La sección 4 queda como foto histórica del 28/11/2026.
+Todo lo de abajo sigue siendo demo local (localStorage);
+no hay pagos, liquidación ni seguridad real.
+
+### Bloques terminados
+| Bloque | Resultado | Commit |
+|---|---|---|
+| Fase 0 | Checkpoints locales en Git antes de cada bloque. | varios |
+| Fase 1 | CLAUDE.md y .claude/commands/ejecutar-plan.md. | cc17efa |
+| 2A Persistencia | Se conservan pickupQrToken y claimedByRiderId al restaurar. | cc17efa |
+| 2B Retiro obligatorio | Retiro exige PIN o token correcto en el estado central. | bb3fc71 |
+| 2C Asignación y custodia | Historial de riders previos; no se libera después del retiro. | b64fc86 |
+| Ayuda rider y reinicio demo | Selector de ayuda del rider y botón de reinicio. | 5c10177 |
+| Inicio vacío por defecto | La demo arranca con 0 pedidos; los ejemplos se cargan a pedido. | 86a22df |
+| 2D Recorrido compartido | Admin suma solo entregados; no se cancela tras el retiro; envío gratis lo absorbe la plataforma; entrega valida rider asignado y bono de ese rider. | ccd4814 |
+| Seguimiento y PIN de entrega | Mapa simulado en Cliente; PIN de entrega obligatorio para pedidos nuevos. | 8122a9f |
+| Pantalla inicial Rider y turnos | Sin turno por defecto; turnos con zona; pausa 10/20/30 min; simulación de horario y alta demanda (demo); GPS sigue al turno; Comenzar (alta demanda) separado de Comenzar este turno. | 0196df5 |
+| Build TS, roles Admin y accesibilidad Express | next.config.mjs ya no ignora errores de TypeScript en build; barra inferior de Admin con espacio inferior y pestaña Equipo; Comisiones y Equipo solo para Propietario (ocultas y bloqueadas para Soporte); banner Mandados Express usable con teclado. | commit de este bloque ("checkpoint: validacion build TS, roles admin y accesibilidad express") |
+
+Fase 2 (2A, 2B, 2C, 2D) completa.
+Comprobación en cada bloque: TypeScript sin errores.
+No hay tests automáticos ni build ejecutado.
+
+### Fase 3 y Fase 4: estado
+- Hecho: el build valida tipos (ESLint sigue ignorado en build
+  porque no está instalado).
+- Hecho: navegación Admin, roles Propietario/Soporte en la vista,
+  barra inferior sin tapar contenido, banner Express accesible.
+- Los roles de Admin se aplican en la vista de la demo;
+  no son autorización real de servidor (Fase 5).
+- Pendiente Fase 3: pruebas reproducibles, lint y build planificado.
+
+### Pendientes conocidos
+- Fase 3: pruebas reproducibles de las reglas críticas, lint y build planificado.
+- Cliente ausente y prueba de entrega sin PIN (Fase 7).
+- Turno único compartido por todos los riders demo; zona sin geocerca.
+- Mandados con cupón de envío gratis: falta registrar el subsidio de plataforma.
+- Comercio ve "comisión" negativa en pedidos con envío gratis.
+- Link "Ruta GPS" a Google Maps quedó fuera al quitar el cartel del mapa.
+- Textos nuevos de Rider escritos en la vista, no en lib/i18n.tsx.
+
+### Próximo bloque
+A definir por el fundador.
+
+---
+
 ## 5. Principios de arquitectura acordados
 
 1. Pedido, asignación al rider, custodia y pago son conceptos distintos.
@@ -289,6 +338,10 @@ Acciones:
 No dividir todas las vistas de golpe.
 Extraer componentes cuando una tarea concreta lo justifique,
 preservando comportamiento.
+
+Backlog del fundador (definido, sin implementar):
+- Vista dedicada al tocar "Repartiendo" en Rider, en lugar del
+  menú desplegable simple actual (pausas y fin de turno).
 
 Criterio de salida:
 el fundador puede repetir el recorrido completo sin trucos ocultos.
@@ -466,6 +519,14 @@ Después:
 - Moderadores comunitarios.
 - Refuerzos más complejos.
 - Optimización de recompensas.
+
+Backlog del fundador (definido, sin implementar):
+- Cupos dinámicos de turnos según la demanda esperada por día y
+  franja horaria. Ejemplo: muchos cupos viernes a domingo de noche,
+  pocos cupos lunes a la mañana. Requiere datos de demanda reales
+  o estimados; no inventar cifras sin fuente.
+- Grupos de actividad y puntaje de riders para priorizar turnos
+  (anotado en el bloque de turnos; fuera de alcance por ahora).
 
 $OMNI se trata inicialmente como puntos promocionales.
 No prometer conversión futura a token.

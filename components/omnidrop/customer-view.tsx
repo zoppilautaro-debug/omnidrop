@@ -1258,30 +1258,31 @@ export function CustomerView() {
             />
           </label>
 
-          {/* Mandados Express banner horizontal compacto */}
-          <article
-            className="mt-4 rounded-2xl border border-[#FBB44A]/60 bg-[#FFF9ED] px-4 py-3 shadow-sm"
-            role="button"
+          {/* Mandados Express banner: a real button, so Tab, Enter and Space work. */}
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            className="mt-4 block w-full rounded-2xl border border-[#FBB44A]/60 bg-[#FFF9ED] px-4 py-3 text-left shadow-sm transition-colors hover:bg-[#FFF3D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#593B8B]"
             onClick={() => {
               setCourierError(null);
               setCourierOpen(true);
             }}
           >
-            <div className="flex items-center gap-3">
+            <span className="flex items-center gap-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#FBB44A]/20 text-[#704A00]">
                 <Truck className="size-5" aria-hidden="true" />
               </span>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-bold text-[#593B8B]">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-[#593B8B]">
                   {t("customer.courier.title")}
-                </h3>
-                <p className="text-xs text-[#704A00]/80">
+                </span>
+                <span className="block text-xs text-[#704A00]/80">
                   {t("customer.courier.subtitle")}
-                </p>
-              </div>
+                </span>
+              </span>
               <ChevronRight className="size-4 shrink-0 text-[#704A00]" aria-hidden="true" />
-            </div>
-          </article>
+            </span>
+          </button>
         </header>
       )}
 

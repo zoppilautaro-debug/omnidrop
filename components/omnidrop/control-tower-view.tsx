@@ -667,6 +667,11 @@ export function ControlTowerView() {
     );
   }, [orders, config, products]);
   const isSupport = adminPreviewMode === "support";
+  /** Commissions and Team (support account setup) are for the Owner only. */
+  const isOwnerOnlySection = (id: AdminSection) =>
+    id === "finance" || id === "team";
+  const canSeeSection = (id: AdminSection) =>
+    !isSupport || !isOwnerOnlySection(id);
   const canSwitchAdminView =
     previewAccess?.module !== "admin" ||
     previewAccess.accessLevel !== "support";
@@ -752,7 +757,8 @@ export function ControlTowerView() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-5">
+    // pb-24 keeps the fixed bottom navigation from covering the last content.
+    <div className="mx-auto flex w-full max-w-md flex-col gap-5 pb-24">
       {activeSection === "dashboard" ? (
         <>
           <header className="flex items-start justify-between gap-3">
@@ -816,7 +822,7 @@ export function ControlTowerView() {
 
           <nav aria-label={t("admin.dashboardTitle")} className="grid grid-cols-2 gap-3">
             {sectionCards
-              .filter(({ id }) => !isSupport || id !== "finance")
+              .filter(({ id }) => canSeeSection(id))
               .map(({ id, titleKey, descriptionKey, Icon }) => (
                 <button
                   key={id}
@@ -851,7 +857,7 @@ export function ControlTowerView() {
             <h2 className="mt-1 text-xl font-bold">{t(sectionTitleKey)}</h2>
           </header>
 
-      {activeSection === "team" && (
+      {activeSection === "team" && !isSupport && (
       <section
         aria-labelledby="admin-team"
         className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm"
@@ -1252,17 +1258,28 @@ export function ControlTowerView() {
         aria-label="Admin Navigation"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
       >
-        <ul className="mx-auto grid grid-cols-4 gap-1 px-2 py-1.5 max-w-md">
-          {[
-            { id: "dashboard", label: "Tablero", Icon: Activity },
-            { id: "finance", label: "Comisiones", Icon: CircleDollarSign },
-            { id: "actors", label: "Actores", Icon: Building2 },
-            { id: "audit", label: "Auditoría", Icon: Search },
-          ].map(({ id, label, Icon }) => (
+        <ul
+          className={`mx-auto grid gap-1 px-2 py-1.5 max-w-md ${
+            isSupport ? "grid-cols-3" : "grid-cols-5"
+          }`}
+        >
+          {(
+            [
+              { id: "dashboard", label: "Tablero", Icon: Activity },
+              { id: "finance", label: "Comisiones", Icon: CircleDollarSign },
+              { id: "actors", label: "Actores", Icon: Building2 },
+              { id: "audit", label: "Auditoría", Icon: Search },
+              { id: "team", label: "Equipo", Icon: UserPlus },
+            ] satisfies { id: AdminSection; label: string; Icon: typeof Activity }[]
+          )
+            // Support sees neither Commissions nor Team, same as the dashboard cards.
+            .filter(({ id }) => canSeeSection(id))
+            .map(({ id, label, Icon }) => (
             <li key={id}>
               <button
                 type="button"
-                onClick={() => setActiveSection(id as AdminSection)}
+                aria-current={activeSection === id ? "page" : undefined}
+                onClick={() => setActiveSection(id)}
                 className={`flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${
                   activeSection === id ? "bg-[#593B8B] text-white" : "text-muted-foreground hover:bg-[#F3EFF8]"
                 }`}

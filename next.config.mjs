@@ -4,7 +4,8 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   typescript: {
-    ignoreBuildErrors: true,
+    // The build must fail on type errors (Phase 3).
+    ignoreBuildErrors: false,
   },
   images: {
     unoptimized: true,
