@@ -2253,9 +2253,10 @@ export function ControlTowerView() {
         }}
       >
         <SheetContent
-          side="right"
+          side="bottom"
           closeLabel="Cerrar ficha"
-          className="w-full gap-0 overflow-y-auto p-0 sm:max-w-md"
+          // Centered at the same phone width as Admin, also on desktop.
+          className="mx-auto h-[90dvh] w-full max-w-md gap-0 overflow-y-auto rounded-t-3xl p-0"
         >
           {selectedActor && (
             <>

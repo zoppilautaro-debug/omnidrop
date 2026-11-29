@@ -37,6 +37,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useOmnidrop } from "@/lib/omnidrop/store";
+import { OrderChatThread } from "@/components/omnidrop/order-card";
 import {
   DEMO_RIDERS,
   RIDER_QUICK_MESSAGES,
@@ -614,8 +615,6 @@ export function RiderView() {
   const [pickupPinInputs, setPickupPinInputs] = useState<Record<string, string>>({});
   const [deliveryPinInputs, setDeliveryPinInputs] = useState<Record<string, string>>({});
   const [actionNotice, setActionNotice] = useState<string | null>(null);
-  /** Order whose quick-message list is open in the delivery card. */
-  const [contactMenuOrderId, setContactMenuOrderId] = useState<string | null>(null);
   const [contactNotice, setContactNotice] = useState<{ orderId: string; text: string } | null>(
     null,
   );
@@ -1425,8 +1424,9 @@ export function RiderView() {
     return true;
   }
 
+  /** A quick message is logged as a contact attempt and shown in the chat. */
   function sendQuickMessage(order: Order, message: string) {
-    if (recordContact(order, "message", message)) setContactMenuOrderId(null);
+    recordContact(order, "message", message);
   }
 
   /** Opens the phone dialer when the order has a number; demo simulates it. */
@@ -1441,72 +1441,78 @@ export function RiderView() {
     }
   }
 
-  /** Delivery stage: message or call the customer; each try is logged on the order. */
+  /**
+   * Delivery stage: two-way chat with the customer (quick messages above the
+   * free text field) and the call button. Every rider message and call is
+   * logged on the order as a contact attempt.
+   */
   function renderContactPanel(order: Order) {
-    const attempts = getRiderContactAttempts(order);
+    const calls = getRiderContactAttempts(order).filter((attempt) => attempt.channel === "call");
     const canCall = Boolean(order.customerPhone) || previewMode;
-    const menuOpen = contactMenuOrderId === order.id;
     return (
       <div className="mt-3 flex flex-col gap-2 rounded-xl border border-violet-200 bg-violet-50/70 p-3 dark:border-violet-800 dark:bg-violet-950/40">
         <p className="text-xs font-semibold text-violet-900 dark:text-violet-100">
           {tx("Contactar al cliente", "Contact the customer")}
         </p>
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-expanded={menuOpen}
-            onClick={() => setContactMenuOrderId(menuOpen ? null : order.id)}
-            className="rounded-xl border-violet-300 bg-white text-violet-800 hover:bg-violet-100 dark:bg-violet-950 dark:text-violet-100"
-          >
-            <MessageSquare className="size-4" aria-hidden="true" />
-            {tx("Mensaje al cliente", "Message customer")}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            disabled={!canCall}
-            onClick={() => callCustomer(order)}
-            className="rounded-xl bg-violet-600 text-white hover:bg-violet-700"
-          >
-            <Phone className="size-4" aria-hidden="true" />
-            {order.customerPhone || !previewMode
-              ? tx("Llamar al cliente", "Call customer")
-              : tx("Llamar (Demo)", "Call (Demo)")}
-          </Button>
-        </div>
-        {!canCall && (
-          <p className="text-[11px] text-muted-foreground">
-            {tx(
-              "Este pedido no tiene teléfono cargado. Usá el mensaje en la app.",
-              "This order has no phone number. Use the in-app message.",
-            )}
-          </p>
-        )}
-        {menuOpen && (
-          <ul className="flex flex-col gap-1.5" aria-label={tx("Mensajes rápidos", "Quick messages")}>
-            {RIDER_QUICK_MESSAGES.map((message) => (
-              <li key={message}>
+        <OrderChatThread
+          order={order}
+          viewer="rider"
+          onSent={() =>
+            setContactNotice({
+              orderId: order.id,
+              text: tx(
+                `Mensaje enviado y registrado a las ${formatContactTime(Date.now())}.`,
+                `Message sent and recorded at ${formatContactTime(Date.now())}.`,
+              ),
+            })
+          }
+          beforeInput={
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="group"
+              aria-label={tx("Mensajes rápidos", "Quick messages")}
+            >
+              {RIDER_QUICK_MESSAGES.map((message) => (
                 <button
+                  key={message}
                   type="button"
                   onClick={() => sendQuickMessage(order, message)}
-                  className="w-full rounded-xl border border-violet-200 bg-white px-3 py-2 text-left text-sm text-violet-900 hover:bg-violet-100 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-100"
+                  className="rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-left text-xs font-medium text-violet-900 hover:bg-violet-100 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-100"
                 >
                   {message}
                 </button>
-              </li>
-            ))}
-          </ul>
+              ))}
+            </div>
+          }
+        />
+        <Button
+          type="button"
+          size="sm"
+          disabled={!canCall}
+          onClick={() => callCustomer(order)}
+          className="rounded-xl bg-violet-600 text-white hover:bg-violet-700"
+        >
+          <Phone className="size-4" aria-hidden="true" />
+          {order.customerPhone || !previewMode
+            ? tx("Llamar al cliente", "Call customer")
+            : tx("Llamar (Demo)", "Call (Demo)")}
+        </Button>
+        {!canCall && (
+          <p className="text-[11px] text-muted-foreground">
+            {tx(
+              "Este pedido no tiene teléfono cargado. Usá el chat.",
+              "This order has no phone number. Use the chat.",
+            )}
+          </p>
         )}
         {contactNotice?.orderId === order.id && (
           <p role="status" className="text-xs font-semibold text-violet-800 dark:text-violet-200">
             {contactNotice.text}
           </p>
         )}
-        {attempts.length > 0 && (
+        {calls.length > 0 && (
           <ol className="flex flex-col gap-1 border-t border-violet-200 pt-2 text-[11px] text-muted-foreground dark:border-violet-800">
-            {attempts.slice(-4).map((attempt) => (
+            {calls.slice(-4).map((attempt) => (
               <li key={`${attempt.at}-${attempt.channel}`}>
                 <span className="font-semibold tabular-nums">{formatContactTime(attempt.at)}</span>
                 {" · "}

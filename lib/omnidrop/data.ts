@@ -96,6 +96,8 @@ export interface Order {
   /** Rider currently assigned. Cleared on release; past riders live in previousRiderAssignments. */
   claimedByRiderId?: string;
   previousRiderAssignments?: RiderAssignmentRecord[];
+  /** Rider–customer chat during delivery, oldest first. Demo data in the order. */
+  chatMessages?: OrderChatMessage[];
   split_merchant_pi?: number;
   split_rider_pi?: number;
   split_admin_pi?: number;
@@ -358,6 +360,34 @@ export function getStore(id: string): Store | undefined {
  * point until pickup, then almost at the customer's door so the delivery PIN
  * can be used right away in demos.
  */
+export type OrderChatSender = "rider" | "customer";
+
+export interface OrderChatMessage {
+  id: string;
+  sender: OrderChatSender;
+  text: string;
+  /** ISO date-time. */
+  timestamp: string;
+}
+
+export const ORDER_CHAT_MAX_LENGTH = 300;
+/** Oldest messages are dropped beyond this, so saved data stays small. */
+export const ORDER_CHAT_MAX_MESSAGES = 100;
+
+/**
+ * The chat is open while the order is on the way: picked up, not delivered or
+ * cancelled, with an assigned rider.
+ */
+export function isOrderChatOpen(order: Order): boolean {
+  return (
+    order.status === "ready" &&
+    order.claimed &&
+    order.pickedUp === true &&
+    typeof order.riderId === "string" &&
+    order.riderId.length > 0
+  );
+}
+
 /** How the rider tried to reach the customer during delivery. */
 export type RiderContactChannel = "message" | "call";
 

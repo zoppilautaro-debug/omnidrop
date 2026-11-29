@@ -26,10 +26,15 @@ import {
   formatPi,
   getDemoCoordinatesForAddress,
   getProduct,
+  isOrderChatOpen,
   isValidCustomerPhone,
+  ORDER_CHAT_MAX_LENGTH,
+  ORDER_CHAT_MAX_MESSAGES,
   RIDER_CONTACT_EVENT_STATUS,
   type Coordinates,
   type Order,
+  type OrderChatMessage,
+  type OrderChatSender,
   type OrderEvent,
   type OrderStatus,
   type RiderAssignmentRecord,
@@ -230,7 +235,9 @@ type Action =
       actor: string;
       note: string;
       at: number;
+      chatMessage?: OrderChatMessage;
     }
+  | { type: "customerChat"; orderId: string; message: OrderChatMessage }
   | { type: "topUp" };
 
 /** Starts with zero orders; the 8 sample orders load only when asked for. */
@@ -262,6 +269,10 @@ function emptyOmniBenefits(): OmniBenefits {
 
 function createId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function appendChatMessage(order: Order, message: OrderChatMessage): OrderChatMessage[] {
+  return [...(order.chatMessages ?? []), message].slice(-ORDER_CHAT_MAX_MESSAGES);
 }
 
 function appendOrderEvent(
@@ -735,6 +746,7 @@ function reducer(state: DomainState, action: Action): DomainState {
       // Only during delivery: picked up, not delivered, with its assigned rider.
       const order = state.orders.find((item) => item.id === action.orderId);
       if (!order || !isDeliveryAuthorized(order)) return state;
+      const chatMessage = action.chatMessage;
       return {
         ...state,
         orders: state.orders.map((item) =>
@@ -748,7 +760,23 @@ function reducer(state: DomainState, action: Action): DomainState {
                   action.at,
                   action.note,
                 ),
+                // A rider message is also shown in the order chat.
+                ...(chatMessage
+                  ? { chatMessages: appendChatMessage(item, chatMessage) }
+                  : {}),
               }
+            : item,
+        ),
+      };
+    }
+    case "customerChat": {
+      const order = state.orders.find((item) => item.id === action.orderId);
+      if (!order || !order.mine || !isOrderChatOpen(order)) return state;
+      return {
+        ...state,
+        orders: state.orders.map((item) =>
+          item.id === action.orderId
+            ? { ...item, chatMessages: appendChatMessage(item, action.message) }
             : item,
         ),
       };
@@ -819,6 +847,32 @@ function parseCoordinates(value: unknown): Coordinates | undefined {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseOrderChat(value: unknown): OrderChatMessage[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const messages: OrderChatMessage[] = [];
+  for (const entry of value.slice(-ORDER_CHAT_MAX_MESSAGES)) {
+    if (
+      !isRecord(entry) ||
+      typeof entry.id !== "string" ||
+      !entry.id ||
+      (entry.sender !== "rider" && entry.sender !== "customer") ||
+      typeof entry.text !== "string" ||
+      !entry.text.trim() ||
+      typeof entry.timestamp !== "string" ||
+      !Number.isFinite(Date.parse(entry.timestamp))
+    ) {
+      continue;
+    }
+    messages.push({
+      id: entry.id,
+      sender: entry.sender,
+      text: entry.text.slice(0, ORDER_CHAT_MAX_LENGTH),
+      timestamp: entry.timestamp,
+    });
+  }
+  return messages;
 }
 
 function parseOrderEvents(value: unknown): OrderEvent[] | undefined {
@@ -1050,6 +1104,7 @@ function parseSaved(
     const pickupCoordinates = parseCoordinates(o.pickupCoordinates);
     const deliveryCoordinates = parseCoordinates(o.deliveryCoordinates);
     const events = parseOrderEvents(o.events);
+    const chatMessages = parseOrderChat(o.chatMessages);
     const previousRiderAssignments = parseRiderAssignments(
       o.previousRiderAssignments,
       o.id,
@@ -1112,6 +1167,7 @@ function parseSaved(
         ? { riderPriorityPassApplied: true }
         : {}),
       ...(events ? { events } : {}),
+      ...(chatMessages && chatMessages.length > 0 ? { chatMessages } : {}),
       ...(pickupCoordinates ? { pickupCoordinates } : {}),
       ...(deliveryCoordinates ? { deliveryCoordinates } : {}),
       ...(typeof o.distanceKm === "number" && Number.isFinite(o.distanceKm)
@@ -1267,6 +1323,16 @@ interface OmnidropContextValue {
     orderId: string,
     channel: RiderContactChannel,
     note?: string,
+  ) => OmniActionResult;
+  /**
+   * Order chat while it is on the way (picked up, not delivered). The customer
+   * writes only on their own order; a rider message also counts as a recorded
+   * contact attempt. Messages stay in the order (demo data), nothing leaves the app.
+   */
+  sendOrderChatMessage: (
+    orderId: string,
+    sender: OrderChatSender,
+    text: string,
   ) => OmniActionResult;
   createCourierOrder: (
     input: CreateCourierOrderInput,
@@ -1454,6 +1520,60 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<OmnidropContextValue>(() => {
     const cartCount = Object.values(state.cart).reduce((a, b) => a + b, 0);
+
+    /**
+     * Records a rider contact on the order. A message with text is also added
+     * to the order chat as sent by the rider.
+     */
+    const recordRiderContact = (
+      orderId: string,
+      channel: RiderContactChannel,
+      note: string | undefined,
+    ): OmniActionResult => {
+      if (channel !== "message" && channel !== "call") {
+        return { ok: false, message: "Invalid contact channel." };
+      }
+      const order = latest.current.orders.find((item) => item.id === orderId);
+      if (!order) {
+        return { ok: false, message: "Order not found." };
+      }
+      if (!isDeliveryAuthorized(order) || !order.riderId) {
+        return {
+          ok: false,
+          message: "Contact is recorded only for a picked-up order with its assigned rider.",
+        };
+      }
+      const detail = (note ?? "").trim().slice(0, ORDER_CHAT_MAX_LENGTH);
+      const at = Date.now();
+      const action: Action = {
+        type: "riderContact",
+        orderId,
+        channel,
+        actor: `rider_${order.riderId}`,
+        note:
+          channel === "call"
+            ? detail
+              ? `Intento de llamada registrado · ${detail}`
+              : "Intento de llamada registrado"
+            : detail
+              ? `Mensaje enviado: "${detail}"`
+              : "Mensaje enviado al cliente",
+        at,
+        ...(channel === "message" && detail
+          ? {
+              chatMessage: {
+                id: createId("MSG"),
+                sender: "rider" as const,
+                text: detail,
+                timestamp: new Date(at).toISOString(),
+              },
+            }
+          : {}),
+      };
+      act(action);
+      latest.current = reducer(latest.current, action);
+      return { ok: true };
+    };
 
     return {
       role,
@@ -2073,35 +2193,36 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         });
         return { ok: true, amountDeducted };
       },
-      logRiderContactAttempt: (orderId, channel, note) => {
-        if (channel !== "message" && channel !== "call") {
-          return { ok: false, message: "Invalid contact channel." };
-        }
-        const order = latest.current.orders.find((item) => item.id === orderId);
-        if (!order) {
-          return { ok: false, message: "Order not found." };
-        }
-        if (!isDeliveryAuthorized(order) || !order.riderId) {
+      logRiderContactAttempt: (orderId, channel, note) =>
+        recordRiderContact(orderId, channel, note),
+      sendOrderChatMessage: (orderId, sender, text) => {
+        const body = text.trim();
+        if (!body) return { ok: false, message: "Write a message first." };
+        if (body.length > ORDER_CHAT_MAX_LENGTH) {
           return {
             ok: false,
-            message: "Contact is recorded only for a picked-up order with its assigned rider.",
+            message: `Messages are limited to ${ORDER_CHAT_MAX_LENGTH} characters.`,
           };
         }
-        const detail = (note ?? "").trim().slice(0, 200);
+        if (sender === "rider") return recordRiderContact(orderId, "message", body);
+        if (sender !== "customer") return { ok: false, message: "Invalid sender." };
+        const order = latest.current.orders.find((item) => item.id === orderId);
+        if (!order) return { ok: false, message: "Order not found." };
+        if (!order.mine) {
+          return { ok: false, message: "Only the customer of this order can reply." };
+        }
+        if (!isOrderChatOpen(order)) {
+          return { ok: false, message: "The chat is open only while the order is on the way." };
+        }
         const action: Action = {
-          type: "riderContact",
+          type: "customerChat",
           orderId,
-          channel,
-          actor: `rider_${order.riderId}`,
-          note:
-            channel === "call"
-              ? detail
-                ? `Intento de llamada registrado · ${detail}`
-                : "Intento de llamada registrado"
-              : detail
-                ? `Mensaje enviado: "${detail}"`
-                : "Mensaje enviado al cliente",
-          at: Date.now(),
+          message: {
+            id: createId("MSG"),
+            sender: "customer",
+            text: body,
+            timestamp: new Date().toISOString(),
+          },
         };
         act(action);
         latest.current = reducer(latest.current, action);

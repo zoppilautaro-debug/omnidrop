@@ -1,13 +1,17 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { BadgeCheck, Clock, KeyRound, MapPin, User } from "lucide-react";
+import { BadgeCheck, Clock, KeyRound, MapPin, MessageSquare, Send, User } from "lucide-react";
 import {
   decodeItems,
   DEMO_RIDERS,
   formatPi,
   getDemoRiderPosition,
+  isOrderChatOpen,
+  ORDER_CHAT_MAX_LENGTH,
   type Order,
+  type OrderChatSender,
 } from "@/lib/omnidrop/data";
+import { useOmnidrop } from "@/lib/omnidrop/store";
 
 // Leaflet needs the browser, so the map loads only on the client.
 const TrackingMap = dynamic(
@@ -31,6 +35,156 @@ function timeAgo(timestamp: number, t: (key: string) => string): string {
   if (minutes < 60) return t("orders.minutesAgo").replace("{count}", String(minutes));
   const hours = Math.round(minutes / 60);
   return t("orders.hoursAgo").replace("{count}", String(hours));
+}
+
+/**
+ * Rider–customer chat of an order on the way. The viewer's own messages sit
+ * on the right in violet; the other side's on the left. `beforeInput` lets
+ * the rider keep quick messages above the text field.
+ */
+export function OrderChatThread({
+  order,
+  viewer,
+  beforeInput,
+  onSent,
+}: {
+  order: Order;
+  viewer: OrderChatSender;
+  beforeInput?: ReactNode;
+  onSent?: () => void;
+}) {
+  const { sendOrderChatMessage } = useOmnidrop();
+  const { language } = useTranslation();
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const listRef = useRef<HTMLOListElement | null>(null);
+  const messages = order.chatMessages ?? [];
+  const open = isOrderChatOpen(order);
+  const es = language === "es";
+
+  // Keep the newest message in view.
+  useEffect(() => {
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [messages.length]);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const result = sendOrderChatMessage(order.id, viewer, draft);
+    if (!result.ok) {
+      setError(
+        es
+          ? "No se pudo enviar: el chat está abierto solo mientras el pedido está en camino."
+          : result.message ?? "Could not send the message.",
+      );
+      return;
+    }
+    setDraft("");
+    setError(null);
+    onSent?.();
+  }
+
+  const otherName = viewer === "rider" ? (es ? "Cliente" : "Customer") : es ? "Rider" : "Rider";
+
+  return (
+    <section
+      aria-label={es ? "Chat del pedido" : "Order chat"}
+      className="flex flex-col gap-2 rounded-xl border border-violet-200 bg-white p-3 dark:border-violet-800 dark:bg-violet-950/40"
+    >
+      <p className="flex items-center gap-1.5 text-xs font-semibold text-violet-900 dark:text-violet-100">
+        <MessageSquare className="size-3.5" aria-hidden="true" />
+        {viewer === "rider"
+          ? es
+            ? "Chat con el cliente"
+            : "Chat with the customer"
+          : es
+            ? "Chat con tu rider"
+            : "Chat with your rider"}
+      </p>
+      {messages.length === 0 ? (
+        <p className="text-[11px] text-muted-foreground">
+          {es ? "Todavía no hay mensajes." : "No messages yet."}
+        </p>
+      ) : (
+        <ol
+          ref={listRef}
+          aria-live="polite"
+          className="flex max-h-52 flex-col gap-1.5 overflow-y-auto overscroll-contain pr-1"
+        >
+          {messages.map((message) => {
+            const mine = message.sender === viewer;
+            return (
+              <li key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                <div
+                  className={`max-w-[85%] rounded-2xl px-3 py-1.5 text-sm ${
+                    mine
+                      ? "rounded-br-sm bg-violet-600 text-white"
+                      : "rounded-bl-sm bg-secondary text-foreground"
+                  }`}
+                >
+                  <span className="sr-only">
+                    {mine ? (es ? "Vos" : "You") : otherName}:{" "}
+                  </span>
+                  <p className="whitespace-pre-wrap break-words">{message.text}</p>
+                  <p
+                    className={`mt-0.5 text-right text-[10px] tabular-nums ${
+                      mine ? "text-violet-100" : "text-muted-foreground"
+                    }`}
+                  >
+                    {!mine && `${otherName} · `}
+                    {new Date(message.timestamp).toLocaleTimeString(es ? "es-AR" : "en-US", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {open ? (
+        <>
+          {beforeInput}
+          <form onSubmit={submit} className="flex items-center gap-2">
+            <label className="sr-only" htmlFor={`chat-${viewer}-${order.id}`}>
+              {es ? "Escribí un mensaje" : "Write a message"}
+            </label>
+            <input
+              id={`chat-${viewer}-${order.id}`}
+              value={draft}
+              maxLength={ORDER_CHAT_MAX_LENGTH}
+              autoComplete="off"
+              onChange={(event) => {
+                setDraft(event.target.value);
+                setError(null);
+              }}
+              placeholder={es ? "Escribí un mensaje…" : "Write a message…"}
+              className="min-w-0 flex-1 rounded-full border border-input bg-background px-3 py-2 text-sm"
+            />
+            <button
+              type="submit"
+              disabled={!draft.trim()}
+              aria-label={es ? "Enviar" : "Send"}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-violet-600 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+            >
+              <Send className="size-3.5" aria-hidden="true" />
+              {es ? "Enviar" : "Send"}
+            </button>
+          </form>
+          {error && (
+            <p role="alert" className="text-[11px] text-destructive">
+              {error}
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="text-[11px] text-muted-foreground">
+          {es ? "El chat se cerró con la entrega." : "The chat closed with the delivery."}
+        </p>
+      )}
+    </section>
+  );
 }
 
 export function OrderCard({
@@ -177,6 +331,7 @@ export function OrderCard({
                   </span>
                 </div>
               )}
+              {order.mine && <OrderChatThread order={order} viewer="customer" />}
               <div>
                 <div className="relative isolate h-44 overflow-hidden rounded-xl border border-border">
                   <TrackingMap
