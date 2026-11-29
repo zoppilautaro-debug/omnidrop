@@ -6,15 +6,15 @@ import { AppWrapper } from "@/components/app-wrapper";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "OmniDrop",
-  description: "Hyperlocal delivery from local stores, with Test-Pi checkout",
-    generator: 'v0.app'
+  title: "OmniDrop π — Delivery hiperlocal y mandados en Pi Network",
+  description:
+    "Delivery hiperlocal, compras rápidas y mandados de comercios locales en el ecosistema Pi Network. Piloto en Mar del Plata.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#2a8a8f",
+  themeColor: "#7c3aed",
 };
 
 export default function RootLayout({
@@ -23,7 +23,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="bg-background">
+    <html lang="es" className="bg-background">
       <head>
         <style>{`
 html {

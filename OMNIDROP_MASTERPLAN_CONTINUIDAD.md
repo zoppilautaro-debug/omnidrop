@@ -153,6 +153,8 @@ no hay pagos, liquidación ni seguridad real.
 | Pantalla inicial Rider y turnos | Sin turno por defecto; turnos con zona; pausa 10/20/30 min; simulación de horario y alta demanda (demo); GPS sigue al turno; Comenzar (alta demanda) separado de Comenzar este turno. | 0196df5 |
 | Build TS, roles Admin y accesibilidad Express | next.config.mjs ya no ignora errores de TypeScript en build; barra inferior de Admin con espacio inferior y pestaña Equipo; Comisiones y Equipo solo para Propietario (ocultas y bloqueadas para Soporte); banner Mandados Express usable con teclado. | commit de este bloque ("checkpoint: validacion build TS, roles admin y accesibilidad express") |
 
+| Requisitos de publicación | Páginas públicas /privacy y /terms (abren sin login Pi ni SDK); layout en español con metadatos limpios y themeColor violeta; .env.example con PI_API_KEY solo de servidor. | pendiente de commit |
+
 Fase 2 (2A, 2B, 2C, 2D) completa.
 Comprobación en cada bloque: TypeScript sin errores.
 No hay tests automáticos ni build ejecutado.
@@ -174,6 +176,20 @@ No hay tests automáticos ni build ejecutado.
 - Comercio ve "comisión" negativa en pedidos con envío gratis.
 - Link "Ruta GPS" a Google Maps quedó fuera al quitar el cartel del mapa.
 - Textos nuevos de Rider escritos en la vista, no en lib/i18n.tsx.
+
+### Decisión de pagos (fundador, 29/11/2026)
+- Se usará Pi.createPayment (User-to-App) con backend propio:
+  rutas de servidor para aprobar y completar pagos, clave PI_API_KEY
+  solo en servidor y recuperación de pagos incompletos.
+- Va en la Fase 6, después de completar el backend compartido
+  en Supabase (Fase 5): sin backend compartido, un pago real
+  no llega al comercio ni al rider.
+- Antes de integrar, verificar el flujo con la documentación
+  oficial de Pi (línea paralela, sección 11).
+- No modificar lib/pi.ts, Pi.init ni Pi.authenticate sin
+  autorización explícita del fundador.
+- Textos legales: falta publicar un canal oficial de contacto
+  y la revisión legal antes del lanzamiento abierto.
 
 ### Próximo bloque
 A definir por el fundador.

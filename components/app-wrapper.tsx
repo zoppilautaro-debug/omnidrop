@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { PiAuthProvider, usePiAuth } from "@/contexts/pi-auth-context";
 import { AuthLoadingScreen } from "./auth-loading-screen";
 import { I18nProvider } from "@/lib/i18n";
@@ -16,7 +17,17 @@ function AppContent({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/**
+ * Legal pages must open for anyone, including reviewers in a normal browser:
+ * no Pi login screen, no Pi SDK and no app providers.
+ */
+const PUBLIC_ROUTES = new Set(["/privacy", "/terms"]);
+
 export function AppWrapper({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  if (pathname !== null && PUBLIC_ROUTES.has(pathname.replace(/\/$/, ""))) {
+    return <>{children}</>;
+  }
   return (
     <PiAuthProvider>
       <I18nProvider>
