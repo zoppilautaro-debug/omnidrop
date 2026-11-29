@@ -26,8 +26,13 @@ import {
   formatPi,
   getDemoCoordinatesForAddress,
   getProduct,
+  DEFAULT_PREP_TIME_MINUTES,
   isOrderChatOpen,
+  isPrepTimeOption,
   isValidCustomerPhone,
+  MAX_PREP_DELAY_MINUTES,
+  PREP_DELAY_EVENT_STATUS,
+  PREP_DELAY_STEP_MINUTES,
   ORDER_CHAT_MAX_LENGTH,
   ORDER_CHAT_MAX_MESSAGES,
   RIDER_CONTACT_EVENT_STATUS,
@@ -172,7 +177,8 @@ type Action =
       freeDeliveryCouponsUsed: number;
       merchantDiscountsUsed: string[];
     }
-  | { type: "accept"; orderId: string; actor: string; at: number }
+  | { type: "accept"; orderId: string; actor: string; at: number; prepTimeMinutes: number }
+  | { type: "prepDelay"; orderId: string; actor: string; at: number }
   | { type: "setStatus"; orderId: string; status: OrderStatus; actor: string; at: number }
   | { type: "claim"; orderId: string; riderId: string; at: number }
   | {
@@ -443,15 +449,39 @@ function reducer(state: DomainState, action: Action): DomainState {
             ? {
                 ...o,
                 status: "preparing",
+                prepTimeMinutes: action.prepTimeMinutes,
                 events: appendOrderEvent(
                   o,
                   "preparing",
                   action.actor,
                   action.at,
+                  `Tiempo estimado de preparación: ${action.prepTimeMinutes} min`,
                 ),
               }
             : o,
         ),
+      };
+    case "prepDelay":
+      return {
+        ...state,
+        orders: state.orders.map((o) => {
+          if (o.id !== action.orderId || o.status !== "preparing") return o;
+          const delay = (o.prepDelayMinutes ?? 0) + PREP_DELAY_STEP_MINUTES;
+          if (delay > MAX_PREP_DELAY_MINUTES) return o;
+          const base = o.prepTimeMinutes ?? DEFAULT_PREP_TIME_MINUTES;
+          return {
+            ...o,
+            prepTimeMinutes: base,
+            prepDelayMinutes: delay,
+            events: appendOrderEvent(
+              o,
+              PREP_DELAY_EVENT_STATUS,
+              action.actor,
+              action.at,
+              `Demora en cocina: +${PREP_DELAY_STEP_MINUTES} min. Nuevo estimado: ${base + delay} min`,
+            ),
+          };
+        }),
       };
     case "setStatus":
       return {
@@ -1168,6 +1198,18 @@ function parseSaved(
         : {}),
       ...(events ? { events } : {}),
       ...(chatMessages && chatMessages.length > 0 ? { chatMessages } : {}),
+      ...(typeof o.prepTimeMinutes === "number" &&
+      Number.isInteger(o.prepTimeMinutes) &&
+      o.prepTimeMinutes > 0 &&
+      o.prepTimeMinutes <= 120
+        ? { prepTimeMinutes: o.prepTimeMinutes }
+        : {}),
+      ...(typeof o.prepDelayMinutes === "number" &&
+      Number.isInteger(o.prepDelayMinutes) &&
+      o.prepDelayMinutes > 0 &&
+      o.prepDelayMinutes <= MAX_PREP_DELAY_MINUTES
+        ? { prepDelayMinutes: o.prepDelayMinutes }
+        : {}),
       ...(pickupCoordinates ? { pickupCoordinates } : {}),
       ...(deliveryCoordinates ? { deliveryCoordinates } : {}),
       ...(typeof o.distanceKm === "number" && Number.isFinite(o.distanceKm)
@@ -1279,7 +1321,13 @@ interface OmnidropContextValue {
     options?: CheckoutOptions,
   ) => CheckoutResult;
   markReady: (orderId: string) => void;
-  acceptOrder: (orderId: string) => void;
+  /** Accepts a new order with a preparation estimate (15/20/25/40, default 20 min). */
+  acceptOrder: (orderId: string, prepTimeMinutes?: number) => void;
+  /**
+   * Kitchen delay: adds 10 minutes to the estimate of an order being prepared
+   * and records it in the order history. Capped at 60 extra minutes.
+   */
+  addPrepDelay: (orderId: string, actor: string) => OmniActionResult;
   claimOrder: (orderId: string, riderId?: string) => boolean;
   /** Returns false, without changing the order, when pickup is not authorized. */
   confirmPickup: (orderId: string, credentials?: PickupCredentials) => boolean;
@@ -1647,6 +1695,13 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           if (!isActorActive(storeId)) {
             return { ok: false, message: "A store in your cart is currently paused." };
           }
+          // The store's own saturation pause also blocks new orders.
+          if (merchantOperations.isStorePaused(storeId)) {
+            return {
+              ok: false,
+              message: "A store in your cart is temporarily paused and not taking orders.",
+            };
+          }
         }
 
         const storeEntries = [...byStore.entries()];
@@ -1874,13 +1929,38 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         });
         return { ok: true };
       },
-      acceptOrder: (orderId) =>
+      acceptOrder: (orderId, prepTimeMinutes) =>
         act({
           type: "accept",
           orderId,
           actor: "merchant",
           at: Date.now(),
+          prepTimeMinutes: isPrepTimeOption(prepTimeMinutes)
+            ? prepTimeMinutes
+            : DEFAULT_PREP_TIME_MINUTES,
         }),
+      addPrepDelay: (orderId, actor) => {
+        const order = latest.current.orders.find((item) => item.id === orderId);
+        if (!order) return { ok: false, message: "Order not found." };
+        if (order.status !== "preparing") {
+          return { ok: false, message: "A delay can only be reported while preparing." };
+        }
+        if ((order.prepDelayMinutes ?? 0) + PREP_DELAY_STEP_MINUTES > MAX_PREP_DELAY_MINUTES) {
+          return {
+            ok: false,
+            message: `The kitchen delay is limited to ${MAX_PREP_DELAY_MINUTES} minutes.`,
+          };
+        }
+        const action: Action = {
+          type: "prepDelay",
+          orderId,
+          actor: actor.trim() || "merchant",
+          at: Date.now(),
+        };
+        act(action);
+        latest.current = reducer(latest.current, action);
+        return { ok: true };
+      },
       markReady: (orderId) =>
         act({
           type: "setStatus",
@@ -2427,6 +2507,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
     isActorActive,
     merchantOperations.getStoreDetails,
     merchantOperations.isProductInStock,
+    merchantOperations.isStorePaused,
     merchantOperations.products,
     merchantOperations.ready,
     resetDemoShiftState,

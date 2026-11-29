@@ -37,7 +37,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useOmnidrop } from "@/lib/omnidrop/store";
-import { OrderChatThread } from "@/components/omnidrop/order-card";
+import { OrderChatThread, PrepEstimateNotice } from "@/components/omnidrop/order-card";
 import {
   DEMO_RIDERS,
   RIDER_QUICK_MESSAGES,
@@ -679,6 +679,9 @@ export function RiderView() {
       belongsToSelectedRider(order),
   );
   const available = orders.filter((order) => order.status === "ready" && !order.claimed);
+  const preparingOrders = orders.filter(
+    (order) => order.status === "preparing" && !order.isCourier,
+  );
   const completedOrders = orders.filter(
     (order) =>
       order.status === "delivered" &&
@@ -2801,6 +2804,43 @@ export function RiderView() {
                     }
                   />
                 ))}
+              </section>
+            )}
+
+            {/* Read-only: orders still in the kitchen, with the store's estimate. */}
+            {isDelivering && preparingOrders.length > 0 && (
+              <section aria-labelledby="rider-preparing" className="flex flex-col gap-2">
+                <h2
+                  id="rider-preparing"
+                  className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
+                >
+                  {language === "es" ? "En preparación" : "Being prepared"} ({preparingOrders.length})
+                </h2>
+                <ul className="flex flex-col gap-2">
+                  {preparingOrders.map((order) => (
+                    <li
+                      key={order.id}
+                      className="rounded-xl border border-border bg-card p-3"
+                    >
+                      <p className="text-sm font-semibold">
+                        {getStore(order.storeId)?.name ?? order.storeId}
+                        <span className="font-normal text-muted-foreground"> · {order.id}</span>
+                      </p>
+                      {order.prepTimeMinutes === undefined ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {language === "es" ? "Sin tiempo estimado." : "No estimate yet."}
+                        </p>
+                      ) : (
+                        <PrepEstimateNotice order={order} compact />
+                      )}
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        {language === "es"
+                          ? "Se puede tomar cuando el comercio lo marque listo."
+                          : "You can take it once the store marks it ready."}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
 

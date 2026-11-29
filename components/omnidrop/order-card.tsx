@@ -6,6 +6,7 @@ import {
   DEMO_RIDERS,
   formatPi,
   getDemoRiderPosition,
+  getPrepEstimate,
   isOrderChatOpen,
   ORDER_CHAT_MAX_LENGTH,
   type Order,
@@ -35,6 +36,52 @@ function timeAgo(timestamp: number, t: (key: string) => string): string {
   if (minutes < 60) return t("orders.minutesAgo").replace("{count}", String(minutes));
   const hours = Math.round(minutes / 60);
   return t("orders.hoursAgo").replace("{count}", String(hours));
+}
+
+/**
+ * Store's preparation estimate and, if reported, the kitchen delay. Shared by
+ * the customer tracking and the rider's "in preparation" list.
+ */
+export function PrepEstimateNotice({
+  order,
+  compact = false,
+}: {
+  order: Order;
+  compact?: boolean;
+}) {
+  const { language } = useTranslation();
+  const estimate = getPrepEstimate(order);
+  if (!estimate) return null;
+  const es = language === "es";
+  const readyAt = new Date(estimate.readyAt).toLocaleTimeString(es ? "es-AR" : "en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const delayed = estimate.delayMinutes > 0;
+  return (
+    <div
+      role="status"
+      className={`${compact ? "mt-1" : "mt-3"} rounded-xl border px-3 py-2 text-xs ${
+        delayed
+          ? "border-[#E5A000] bg-[#FFF3D9] text-[#704A00]"
+          : "border-border bg-background text-foreground"
+      }`}
+    >
+      <p className="flex items-center gap-1.5 font-semibold">
+        <Clock className="size-3.5" aria-hidden="true" />
+        {es
+          ? `Preparación estimada: ${estimate.totalMinutes} min · listo aprox. ${readyAt}`
+          : `Estimated preparation: ${estimate.totalMinutes} min · ready approx. ${readyAt}`}
+      </p>
+      {delayed && (
+        <p className="mt-0.5">
+          {es
+            ? `⚠️ El comercio avisó demora en cocina (+${estimate.delayMinutes} min).`
+            : `⚠️ The store reported a kitchen delay (+${estimate.delayMinutes} min).`}
+        </p>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -307,6 +354,8 @@ export function OrderCard({
                 : "Order ready; waiting for rider pickup."}
             </p>
           )}
+
+          {order.status === "preparing" && <PrepEstimateNotice order={order} />}
 
           {onTheWay && (
             <div className="mt-3 flex flex-col gap-3">

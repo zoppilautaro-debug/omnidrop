@@ -35,11 +35,27 @@ export interface MerchantPromotion {
 
 type StoreDetails = Partial<Pick<Store, (typeof STORE_FIELDS)[number]>>;
 
+/**
+ * The merchant's own temporary pause (kitchen saturation). It is separate
+ * from the Admin suspension in platform config. `until: null` = until resumed.
+ */
+export interface StorePause {
+  since: number;
+  until: number | null;
+}
+
+export type StorePauseMinutes = 15 | 30 | null;
+
 interface MerchantOperationsState {
   customProducts: Product[];
   stockStatus: Record<string, boolean>;
   promotions: MerchantPromotion[];
   storeDetails: Record<string, StoreDetails>;
+  storePauses: Record<string, StorePause>;
+}
+
+function isPauseActive(pause: StorePause | undefined, now: number): pause is StorePause {
+  return pause !== undefined && (pause.until === null || pause.until > now);
 }
 
 interface MerchantOperationsContextValue {
@@ -61,6 +77,12 @@ interface MerchantOperationsContextValue {
   updateStoreDetails: (storeId: string, patch: StoreDetails) => void;
   /** Promociones con approval === "approved", listas para mostrarse al Cliente. */
   getApprovedPromotions: () => MerchantPromotion[];
+  /** Active saturation pause of a store, or null when it takes orders. */
+  getStorePause: (storeId: string) => StorePause | null;
+  isStorePaused: (storeId: string) => boolean;
+  /** Pauses new orders for 15 or 30 minutes, or until resumed (null). */
+  pauseStore: (storeId: string, minutes: StorePauseMinutes) => void;
+  resumeStore: (storeId: string) => void;
 }
 
 const EMPTY_STATE: MerchantOperationsState = {
@@ -68,6 +90,7 @@ const EMPTY_STATE: MerchantOperationsState = {
   stockStatus: {},
   promotions: [],
   storeDetails: {},
+  storePauses: {},
 };
 
 const MerchantOperationsContext =
@@ -200,7 +223,21 @@ function parseState(serialized: string): MerchantOperationsState {
     }
   }
 
-  return { customProducts, stockStatus, promotions, storeDetails };
+  // Lenient: an invalid or expired pause is dropped, the store just reopens.
+  const storePauses: Record<string, StorePause> = {};
+  if (isRecord(parsed.storePauses)) {
+    const now = Date.now();
+    for (const [storeId, rawPause] of Object.entries(parsed.storePauses)) {
+      if (!STORES.some((store) => store.id === storeId) || !isRecord(rawPause)) continue;
+      const { since, until } = rawPause;
+      if (typeof since !== "number" || !Number.isFinite(since)) continue;
+      if (until !== null && (typeof until !== "number" || !Number.isFinite(until))) continue;
+      const pause: StorePause = { since, until };
+      if (isPauseActive(pause, now)) storePauses[storeId] = pause;
+    }
+  }
+
+  return { customProducts, stockStatus, promotions, storeDetails, storePauses };
 }
 
 export function MerchantOperationsProvider({
@@ -395,6 +432,69 @@ export function MerchantOperationsProvider({
     [state.promotions],
   );
 
+  const getStorePause = useCallback(
+    (storeId: string) => {
+      const pause = state.storePauses[storeId];
+      return isPauseActive(pause, Date.now()) ? pause : null;
+    },
+    [state.storePauses],
+  );
+
+  const isStorePaused = useCallback(
+    (storeId: string) => getStorePause(storeId) !== null,
+    [getStorePause],
+  );
+
+  const pauseStore = useCallback((storeId: string, minutes: StorePauseMinutes) => {
+    if (!getStore(storeId)) throw new Error("The selected store does not exist.");
+    if (minutes !== 15 && minutes !== 30 && minutes !== null) {
+      throw new Error("Pause length is invalid.");
+    }
+    const now = Date.now();
+    setState((current) => ({
+      ...current,
+      storePauses: {
+        ...current.storePauses,
+        [storeId]: { since: now, until: minutes === null ? null : now + minutes * 60_000 },
+      },
+    }));
+  }, []);
+
+  const resumeStore = useCallback((storeId: string) => {
+    setState((current) => {
+      if (!current.storePauses[storeId]) return current;
+      const storePauses = { ...current.storePauses };
+      delete storePauses[storeId];
+      return { ...current, storePauses };
+    });
+  }, []);
+
+  // A timed pause ends by itself: drop it when its time is up.
+  useEffect(() => {
+    const now = Date.now();
+    const ends = Object.values(state.storePauses)
+      .map((pause) => pause.until)
+      .filter((until): until is number => until !== null);
+    if (ends.length === 0) return;
+    const clearExpired = () =>
+      setState((current) => {
+        const at = Date.now();
+        const kept = Object.fromEntries(
+          Object.entries(current.storePauses).filter(([, pause]) => isPauseActive(pause, at)),
+        );
+        return Object.keys(kept).length === Object.keys(current.storePauses).length
+          ? current
+          : { ...current, storePauses: kept };
+      });
+    const nextEnd = Math.min(...ends);
+    if (nextEnd <= now) {
+      clearExpired();
+      return;
+    }
+    const timeoutId = window.setTimeout(clearExpired, nextEnd - now + 50);
+    return () => window.clearTimeout(timeoutId);
+  }, [state.storePauses]);
+
   const value = useMemo<MerchantOperationsContextValue>(
     () => ({
       ready,
@@ -409,8 +509,16 @@ export function MerchantOperationsProvider({
       setPromotionApproval,
       updateStoreDetails,
       getApprovedPromotions,
+      getStorePause,
+      isStorePaused,
+      pauseStore,
+      resumeStore,
     }),
     [
+      getStorePause,
+      isStorePaused,
+      pauseStore,
+      resumeStore,
       addProduct,
       addPromotion,
       getStoreDetails,

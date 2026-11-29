@@ -94,7 +94,7 @@ export function CartSheet({
     topUp,
   } = useOmnidrop();
   const { config, ready: configReady } = usePlatformConfig();
-  const { products, getStoreDetails, isProductInStock } = useMerchantOperations();
+  const { products, getStoreDetails, isProductInStock, isStorePaused } = useMerchantOperations();
   const { t, language } = useTranslation();
   const [error, setError] = useState<string | null>(null);
   const [rateLock, setRateLock] = useState<RateLock | null>(null);
@@ -148,6 +148,10 @@ export function CartSheet({
     return product ? [{ product, qty }] : [];
   });
 
+  // Sold-out products or a store paused by saturation block paying.
+  const blockedLines = lines.filter(
+    ({ product }) => !isProductInStock(product.id) || isStorePaused(product.storeId),
+  );
   const storeIds = Array.from(new Set(lines.map((l) => l.product.storeId)));
   const subtotal = lines.reduce((sum, l) => sum + l.product.price * l.qty, 0);
   const feePerStore = calculateRiderFee(DEMO_DISTANCE_KM, config);
@@ -420,7 +424,16 @@ export function CartSheet({
                       </p>
                       <Price amount={product.price * qty} className="text-sm" />
                       {!isProductInStock(product.id) && (
-                        <p className="text-xs text-destructive">{t("product.outOfStock")}</p>
+                        <p className="text-xs font-bold text-destructive">
+                          {language === "es" ? "Agotado" : "Sold out"}
+                        </p>
+                      )}
+                      {isStorePaused(product.storeId) && (
+                        <p className="text-xs font-semibold text-[#704A00]">
+                          {language === "es"
+                            ? "Local pausado temporalmente (no recibe pedidos)"
+                            : "Store temporarily paused (not taking orders)"}
+                        </p>
                       )}
                     </div>
                     <div className="flex items-center gap-1">
@@ -558,6 +571,14 @@ export function CartSheet({
               </div>
             </div>
 
+            {blockedLines.length > 0 && (
+              <p role="alert" className="rounded-lg border border-[#E5A000] bg-[#FFF3D9] px-3 py-2 text-xs font-semibold text-[#704A00]">
+                {language === "es"
+                  ? "Hay productos agotados o de un local pausado. Quitalos para poder pagar."
+                  : "Some items are sold out or from a paused store. Remove them to pay."}
+              </p>
+            )}
+
             <div className="flex gap-2">
               <Button
                 variant="outline"
@@ -576,7 +597,7 @@ export function CartSheet({
               ) : (
                 <Button
                   onClick={handleCheckout}
-                  disabled={!configReady || !rateLock}
+                  disabled={!configReady || !rateLock || blockedLines.length > 0}
                   className="flex-[2] bg-[#593B8B] text-white hover:bg-[#4b3075]"
                 >
                   {t("cart.pay")} <Price amount={total} /> Test-Pi
@@ -659,7 +680,13 @@ export function CartSheet({
             )}
             <Button
               type="button"
-              disabled={!allSplitParticipantsPaid || shortfall || !configReady || !rateLock}
+              disabled={
+                !allSplitParticipantsPaid ||
+                shortfall ||
+                !configReady ||
+                !rateLock ||
+                blockedLines.length > 0
+              }
               onClick={confirmSplitCheckout}
               className="bg-[#593B8B] text-white hover:bg-[#4b3075]"
             >

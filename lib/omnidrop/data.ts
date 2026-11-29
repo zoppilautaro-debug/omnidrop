@@ -96,6 +96,10 @@ export interface Order {
   /** Rider currently assigned. Cleared on release; past riders live in previousRiderAssignments. */
   claimedByRiderId?: string;
   previousRiderAssignments?: RiderAssignmentRecord[];
+  /** Preparation estimate chosen by the store when accepting (minutes). */
+  prepTimeMinutes?: number;
+  /** Kitchen delay reported by the store while preparing, added to the estimate. */
+  prepDelayMinutes?: number;
   /** Rider–customer chat during delivery, oldest first. Demo data in the order. */
   chatMessages?: OrderChatMessage[];
   split_merchant_pi?: number;
@@ -360,6 +364,48 @@ export function getStore(id: string): Store | undefined {
  * point until pickup, then almost at the customer's door so the delivery PIN
  * can be used right away in demos.
  */
+/** Preparation times a store can pick when accepting an order. */
+export const PREP_TIME_OPTIONS = [15, 20, 25, 40] as const;
+export const DEFAULT_PREP_TIME_MINUTES = 20;
+/** Each "kitchen delay" report adds this much. */
+export const PREP_DELAY_STEP_MINUTES = 10;
+export const MAX_PREP_DELAY_MINUTES = 60;
+/** Order event status of a kitchen delay report. */
+export const PREP_DELAY_EVENT_STATUS = "prep_delay";
+
+export function isPrepTimeOption(value: unknown): value is (typeof PREP_TIME_OPTIONS)[number] {
+  return PREP_TIME_OPTIONS.some((option) => option === value);
+}
+
+export interface PrepEstimate {
+  baseMinutes: number;
+  delayMinutes: number;
+  totalMinutes: number;
+  /** When preparation began (the store accepted). */
+  startedAt: number;
+  /** Expected time the order is ready for pickup. */
+  readyAt: number;
+}
+
+/** Current preparation estimate, or null when the store set none. */
+export function getPrepEstimate(order: Order): PrepEstimate | null {
+  if (typeof order.prepTimeMinutes !== "number") return null;
+  const acceptEvent = [...(order.events ?? [])]
+    .reverse()
+    .find((event) => event.status === "preparing");
+  const acceptedAt = acceptEvent ? Date.parse(acceptEvent.timestamp) : Number.NaN;
+  const startedAt = Number.isFinite(acceptedAt) ? acceptedAt : order.createdAt;
+  const delayMinutes = order.prepDelayMinutes ?? 0;
+  const totalMinutes = order.prepTimeMinutes + delayMinutes;
+  return {
+    baseMinutes: order.prepTimeMinutes,
+    delayMinutes,
+    totalMinutes,
+    startedAt,
+    readyAt: startedAt + totalMinutes * 60_000,
+  };
+}
+
 export type OrderChatSender = "rider" | "customer";
 
 export interface OrderChatMessage {

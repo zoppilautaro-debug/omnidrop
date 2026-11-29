@@ -258,7 +258,7 @@ export function CustomerView() {
   const { user } = usePiAuth();
   const { language, t } = useTranslation();
   const { config, ready: configReady, isActorActive } = usePlatformConfig();
-  const { products, promotions, getStoreDetails, getApprovedPromotions } =
+  const { products, promotions, getStoreDetails, getApprovedPromotions, isStorePaused } =
     useMerchantOperations();
   const [tab, setTab] = useState<CustomerTab>("home");
   const [activeStore, setActiveStore] = useState<Store | null>(null);
@@ -606,6 +606,13 @@ export function CustomerView() {
                       </span>
                       <span>{t("customer.browse.items").replace("{count}", String(itemCount))}</span>
                     </span>
+                    {isStorePaused(store.id) && (
+                      <span className="mt-1 w-fit rounded-full bg-[#FFF3D9] px-2 py-0.5 text-[11px] font-bold text-[#704A00]">
+                        {language === "es"
+                          ? "⏸ Pausado temporalmente (no recibe pedidos)"
+                          : "⏸ Temporarily paused (not taking orders)"}
+                      </span>
+                    )}
                     {showDeliveryFee && (
                       <span className="mt-1 text-xs text-[#593B8B]">
                         {t("customer.browse.delivery")} <Price amount={deliveryFee} />
@@ -676,7 +683,7 @@ export function CustomerView() {
                   <Button
                     type="button"
                     size="sm"
-                    disabled={!isActorActive(store.id)}
+                    disabled={!isActorActive(store.id) || isStorePaused(store.id)}
                     aria-pressed={isSelected}
                     onClick={() => {
                       setSelectedPromotionId(promotion.id);

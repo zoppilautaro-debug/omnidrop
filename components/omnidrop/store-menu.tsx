@@ -13,9 +13,11 @@ import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 export function StoreMenu({ store, onBack }: { store: Store; onBack: () => void }) {
   const { cart, setQty } = useOmnidrop();
   const { isActorActive } = usePlatformConfig();
-  const { products: catalogProducts, isProductInStock } = useMerchantOperations();
-  const { t } = useTranslation();
-  const merchantActive = isActorActive(store.id);
+  const { products: catalogProducts, isProductInStock, isStorePaused } = useMerchantOperations();
+  const { t, language } = useTranslation();
+  // Admin suspension or the store's own saturation pause: no new items.
+  const temporarilyPaused = isStorePaused(store.id);
+  const merchantActive = isActorActive(store.id) && !temporarilyPaused;
   const products = catalogProducts.filter((product) => product.storeId === store.id);
 
   return (
@@ -38,10 +40,21 @@ export function StoreMenu({ store, onBack }: { store: Store; onBack: () => void 
         </div>
       </div>
 
-      {!merchantActive && (
-        <p role="status" className="rounded-xl bg-secondary px-4 py-3 text-sm">
-          {t("customer.browse.paused")}
+      {temporarilyPaused ? (
+        <p
+          role="status"
+          className="rounded-xl border border-[#E5A000] bg-[#FFF3D9] px-4 py-3 text-sm font-semibold text-[#704A00]"
+        >
+          {language === "es"
+            ? "⏸ Pausado temporalmente (no recibe pedidos)"
+            : "⏸ Temporarily paused (not taking orders)"}
         </p>
+      ) : (
+        !merchantActive && (
+          <p role="status" className="rounded-xl bg-secondary px-4 py-3 text-sm">
+            {t("customer.browse.paused")}
+          </p>
+        )
       )}
 
       <ul className="flex flex-col gap-3">
@@ -64,9 +77,9 @@ export function StoreMenu({ store, onBack }: { store: Store; onBack: () => void 
                 <p className="text-sm text-muted-foreground">{productUnit}</p>
                 <Price amount={product.price} className="text-sm text-[#593B8B]" />
                 {!inStock && (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {t("merchant.outOfStock")}
-                  </p>
+                  <span className="mt-1 inline-block rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-bold text-destructive">
+                    {language === "es" ? "Agotado" : "Sold out"}
+                  </span>
                 )}
               </div>
 

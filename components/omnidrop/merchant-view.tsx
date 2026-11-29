@@ -50,8 +50,13 @@ import { useRiderOperations } from "@/contexts/rider-operations-context";
 import { useSubAccounts } from "@/contexts/subaccount-context";
 import { useTranslation } from "@/lib/i18n";
 import {
+  DEFAULT_PREP_TIME_MINUTES,
+  MAX_PREP_DELAY_MINUTES,
+  PREP_DELAY_STEP_MINUTES,
+  PREP_TIME_OPTIONS,
   STORES,
   decodeItems,
+  getPrepEstimate,
   type Order,
   type Product,
   type Store as StoreModel,
@@ -97,6 +102,7 @@ function MerchantOrderCard({
   store,
   onAccept,
   onMarkReady,
+  onAddDelay,
   onCancel,
   counterMode,
   language,
@@ -105,8 +111,10 @@ function MerchantOrderCard({
   order: Order;
   products: Product[];
   store: StoreModel;
-  onAccept: () => void;
+  onAccept: (prepTimeMinutes: number) => void;
   onMarkReady: () => void;
+  /** Reports a +10 min kitchen delay; returns an error text or null. */
+  onAddDelay: () => string | null;
   onCancel: (reason: string) => string | null;
   counterMode: boolean;
   language: "es" | "en";
@@ -114,6 +122,16 @@ function MerchantOrderCard({
 }) {
   const [cancelReason, setCancelReason] = useState("");
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [prepChoice, setPrepChoice] = useState<number>(DEFAULT_PREP_TIME_MINUTES);
+  const [delayError, setDelayError] = useState<string | null>(null);
+  const prepEstimate = getPrepEstimate(order);
+  const delayAtLimit =
+    (order.prepDelayMinutes ?? 0) + PREP_DELAY_STEP_MINUTES > MAX_PREP_DELAY_MINUTES;
+  const formatClock = (at: number) =>
+    new Date(at).toLocaleTimeString(language === "es" ? "es-AR" : "en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   const lines = decodeItems(order.items, products);
   const isReady = order.status === "ready";
   const pickupPin = order.pickupPin;
@@ -200,16 +218,88 @@ function MerchantOrderCard({
       {!counterMode && <OrderSettlement order={order} role="merchant" />}
 
       {order.status === "new" && (
-        <Button type="button" onClick={onAccept} className="w-full">
-          <Check className="size-4" aria-hidden="true" />
-          {t("merchant.accept")}
-        </Button>
+        <div className="flex flex-col gap-2">
+          <p className="text-xs font-semibold text-muted-foreground">
+            {language === "es" ? "Tiempo estimado de preparación" : "Estimated preparation time"}
+          </p>
+          <div
+            className="grid grid-cols-4 gap-1.5"
+            role="radiogroup"
+            aria-label={language === "es" ? "Tiempo de preparación" : "Preparation time"}
+          >
+            {PREP_TIME_OPTIONS.map((minutes) => (
+              <button
+                key={minutes}
+                type="button"
+                role="radio"
+                aria-checked={prepChoice === minutes}
+                onClick={() => setPrepChoice(minutes)}
+                className={`rounded-xl py-2 text-sm font-bold tabular-nums ${
+                  prepChoice === minutes
+                    ? "bg-[#593B8B] text-white"
+                    : "border border-border bg-background text-foreground"
+                }`}
+              >
+                {minutes} min
+              </button>
+            ))}
+          </div>
+          <Button type="button" onClick={() => onAccept(prepChoice)} className="w-full">
+            <Check className="size-4" aria-hidden="true" />
+            {t("merchant.accept")} · {prepChoice} min
+          </Button>
+        </div>
       )}
       {order.status === "preparing" && (
-        <Button type="button" onClick={onMarkReady} className="w-full">
-          <PackageCheck className="size-4" aria-hidden="true" />
-          {t("merchant.markReady")}
-        </Button>
+        <div className="flex flex-col gap-2">
+          {prepEstimate && (
+            <div
+              className={`rounded-xl border px-3 py-2 text-sm ${
+                prepEstimate.delayMinutes > 0
+                  ? "border-[#E5A000] bg-[#FFF3D9] text-[#704A00]"
+                  : "border-border bg-secondary/50"
+              }`}
+            >
+              <p className="flex items-center gap-1.5 font-semibold">
+                <AlarmClock className="size-4" aria-hidden="true" />
+                {language === "es"
+                  ? `Listo aprox. ${formatClock(prepEstimate.readyAt)} · ${prepEstimate.totalMinutes} min`
+                  : `Ready approx. ${formatClock(prepEstimate.readyAt)} · ${prepEstimate.totalMinutes} min`}
+              </p>
+              {prepEstimate.delayMinutes > 0 && (
+                <p className="text-xs">
+                  {language === "es"
+                    ? `Incluye demora en cocina de +${prepEstimate.delayMinutes} min.`
+                    : `Includes a +${prepEstimate.delayMinutes} min kitchen delay.`}
+                </p>
+              )}
+            </div>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={delayAtLimit}
+            onClick={() => setDelayError(onAddDelay())}
+            className="w-full border-[#E5A000] text-[#704A00] hover:bg-[#FFF3D9]"
+          >
+            <Clock3 className="size-4" aria-hidden="true" />
+            {language === "es"
+              ? `+${PREP_DELAY_STEP_MINUTES} min Demora`
+              : `+${PREP_DELAY_STEP_MINUTES} min Delay`}
+          </Button>
+          {(delayError || delayAtLimit) && (
+            <p role={delayError ? "alert" : "status"} className="text-xs text-muted-foreground">
+              {delayError ??
+                (language === "es"
+                  ? `Llegaste al máximo de ${MAX_PREP_DELAY_MINUTES} min de demora.`
+                  : `Maximum delay of ${MAX_PREP_DELAY_MINUTES} min reached.`)}
+            </p>
+          )}
+          <Button type="button" onClick={onMarkReady} className="w-full">
+            <PackageCheck className="size-4" aria-hidden="true" />
+            {t("merchant.markReady")}
+          </Button>
+        </div>
       )}
       {(order.status === "new" || order.status === "preparing") && (
         <div className="flex flex-col gap-2">
@@ -289,6 +379,7 @@ export function MerchantView() {
   const {
     orders,
     acceptOrder,
+    addPrepDelay,
     markReady,
     cancelOrder,
     omni,
@@ -307,12 +398,13 @@ export function MerchantView() {
     updateStoreDetails,
     getStoreDetails,
     isProductInStock,
+    getStorePause,
+    pauseStore,
+    resumeStore,
   } = useMerchantOperations();
   const {
     config,
-    ready: configReady,
     isActorActive,
-    setActorActive,
     storageError: configStorageError,
   } = usePlatformConfig();
   const { incidents } = useRiderOperations();
@@ -658,6 +750,14 @@ export function MerchantView() {
     setTab(view === "counter" ? "orders" : "dashboard");
   }
 
+  function reportKitchenDelay(orderId: string) {
+    const result = addPrepDelay(orderId, `merchant_${storeId}`);
+    if (result.ok) return null;
+    return language === "es"
+      ? "No se pudo registrar la demora (solo mientras se prepara, hasta 60 min)."
+      : result.message ?? "Could not record the delay.";
+  }
+
   function renderOrderSection(
     titleKey: string,
     sectionOrders: Order[],
@@ -680,7 +780,8 @@ export function MerchantView() {
               order={order}
               products={products}
               store={activeStore}
-              onAccept={() => acceptOrder(order.id)}
+              onAccept={(minutes) => acceptOrder(order.id, minutes)}
+              onAddDelay={() => reportKitchenDelay(order.id)}
               onMarkReady={() => markReady(order.id)}
               onCancel={(reason) => {
                 const result = cancelOrder(
@@ -800,30 +901,69 @@ export function MerchantView() {
             </Button>
           </div>
         )}
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isActorActive(storeId)}
-          disabled={!configReady}
-          onClick={() => setActorActive(storeId, !isActorActive(storeId))}
-          className="flex items-center justify-between rounded-2xl border border-border bg-card px-4 py-3 text-left shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <span className="font-semibold">
-            {isActorActive(storeId) ? t("merchant.storeOpen") : t("merchant.storePaused")}
-          </span>
-          <span
-            aria-hidden="true"
-            className={`relative h-6 w-11 rounded-full transition-colors ${
-              isActorActive(storeId) ? "bg-[#593B8B]" : "bg-muted"
-            }`}
-          >
-            <span
-              className={`absolute top-1 size-4 rounded-full bg-white transition-transform ${
-                isActorActive(storeId) ? "translate-x-6" : "translate-x-1"
-              }`}
-            />
-          </span>
-        </button>
+        {(() => {
+          // The store's own saturation pause. The Admin suspension (closedNotice
+          // above) is separate and only the Admin can lift it.
+          const pause = getStorePause(storeId);
+          const es = language === "es";
+          if (pause) {
+            return (
+              <div
+                role="status"
+                className="flex flex-col gap-2 rounded-2xl border border-[#E5A000] bg-[#FFF3D9] px-4 py-3 text-[#704A00]"
+              >
+                <p className="font-semibold">
+                  {es ? "⏸ Local pausado por saturación" : "⏸ Store paused (saturation)"}
+                </p>
+                <p className="text-xs">
+                  {pause.until === null
+                    ? es
+                      ? "No recibís pedidos nuevos hasta que reanudes."
+                      : "No new orders until you resume."
+                    : es
+                      ? `No recibís pedidos nuevos hasta las ${new Date(pause.until).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}.`
+                      : `No new orders until ${new Date(pause.until).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}.`}
+                  {es
+                    ? " Los pedidos ya aceptados siguen su curso."
+                    : " Orders already accepted continue."}
+                </p>
+                <Button
+                  type="button"
+                  disabled={!operationsReady}
+                  onClick={() => resumeStore(storeId)}
+                  className="w-full bg-[#593B8B] text-white hover:bg-[#4b3075]"
+                >
+                  {es ? "Reanudar recepción de pedidos" : "Resume taking orders"}
+                </Button>
+              </div>
+            );
+          }
+          return (
+            <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card px-4 py-3 shadow-sm">
+              <p className="font-semibold">{es ? "Pausar local (saturación)" : "Pause store (saturation)"}</p>
+              <p className="text-xs text-muted-foreground">
+                {es
+                  ? "Dejá de recibir pedidos nuevos un rato, sin cerrar el local."
+                  : "Stop new orders for a while without closing the store."}
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {([15, 30, null] as const).map((minutes) => (
+                  <Button
+                    key={String(minutes)}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!operationsReady}
+                    onClick={() => pauseStore(storeId, minutes)}
+                    className="rounded-xl"
+                  >
+                    {minutes === null ? (es ? "Manual" : "Manual") : `${minutes} min`}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
         {merchantView === "owner" && helpResult && (
           <p
             role={helpResult === "sent" ? "status" : "alert"}
@@ -922,7 +1062,8 @@ export function MerchantView() {
                             order={order}
                             products={products}
                             store={activeStore}
-                            onAccept={() => acceptOrder(order.id)}
+                            onAccept={(minutes) => acceptOrder(order.id, minutes)}
+                            onAddDelay={() => reportKitchenDelay(order.id)}
                             onMarkReady={() => markReady(order.id)}
                             onCancel={(reason) => {
                               const result = cancelOrder(
@@ -984,16 +1125,32 @@ export function MerchantView() {
                       <p className="text-sm text-muted-foreground">{product.unit}</p>
                       <Price amount={product.price} className="text-sm" />
                     </div>
-                    <Button
+                    {/* Quick "Agotado" switch: on = sold out, hidden from new carts. */}
+                    <button
                       type="button"
-                      size="sm"
-                      variant={inStock ? "default" : "outline"}
-                      aria-pressed={inStock}
+                      role="switch"
+                      aria-checked={!inStock}
+                      aria-label={`${language === "es" ? "Agotado" : "Sold out"}: ${name}`}
                       disabled={!operationsReady}
                       onClick={() => setProductInStock(product.id, !inStock)}
+                      className="flex shrink-0 items-center gap-2 rounded-full px-1 py-1 text-xs font-semibold disabled:opacity-60"
                     >
-                      {inStock ? t("merchant.inStock") : t("merchant.paused")}
-                    </Button>
+                      <span className={inStock ? "text-muted-foreground" : "text-destructive"}>
+                        {language === "es" ? "Agotado" : "Sold out"}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`relative h-6 w-11 rounded-full transition-colors ${
+                          inStock ? "bg-muted" : "bg-destructive"
+                        }`}
+                      >
+                        <span
+                          className={`absolute top-1 size-4 rounded-full bg-white transition-transform ${
+                            inStock ? "translate-x-1" : "translate-x-6"
+                          }`}
+                        />
+                      </span>
+                    </button>
                   </li>
                 );
               })}
