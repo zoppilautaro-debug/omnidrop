@@ -42,6 +42,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { DeliveryEstimateNotice } from "@/components/omnidrop/order-card";
+import { SupportTicketList } from "@/components/omnidrop/support-ticket-list";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
 import { StatusBadge } from "@/components/omnidrop/status-badge";
@@ -79,6 +80,45 @@ const MERCHANT_TABS: {
   { id: "promos", labelKey: "merchant.tabs.promos", Icon: Megaphone },
   { id: "dashboard", labelKey: "merchant.tabs.dashboard", Icon: LayoutDashboard },
   { id: "store", labelKey: "merchant.tabs.store", Icon: Store },
+];
+
+/** Store help categories; each becomes a ticket in /admin. */
+type MerchantHelpCategoryId = "order" | "rider" | "payments" | "app";
+const MERCHANT_HELP_CATEGORIES: {
+  id: MerchantHelpCategoryId;
+  label: string;
+  labelEn: string;
+  issue: string;
+  details: string;
+}[] = [
+  {
+    id: "order",
+    label: "Pedido",
+    labelEn: "Order",
+    issue: "Problema con un pedido",
+    details: "El comercio reporta un problema con un pedido.",
+  },
+  {
+    id: "rider",
+    label: "Rider",
+    labelEn: "Rider",
+    issue: "Problema con un rider",
+    details: "El comercio reporta un problema con un rider (retiro, trato o demora).",
+  },
+  {
+    id: "payments",
+    label: "Pagos",
+    labelEn: "Payments",
+    issue: "Consulta de pagos o comisiones",
+    details: "El comercio consulta sobre pagos en Pi, comisiones o $OMNI.",
+  },
+  {
+    id: "app",
+    label: "App",
+    labelEn: "App",
+    issue: "Falla en la app",
+    details: "El comercio reporta una falla en la app.",
+  },
 ];
 
 const INTERMEDIATE_DELIVERIES = 10;
@@ -450,6 +490,7 @@ export function MerchantView() {
     getOmniBalance,
     redeemOmniTokens,
     createSupportTicket,
+    supportTickets,
   } = useOmnidrop();
   const {
     products,
@@ -501,6 +542,9 @@ export function MerchantView() {
   const [storeFormError, setStoreFormError] = useState(false);
   const [storeSaved, setStoreSaved] = useState(false);
   const [helpResult, setHelpResult] = useState<"sent" | "failed" | null>(null);
+  const [merchantHelpOpen, setMerchantHelpOpen] = useState(false);
+  const [merchantHelpOrderId, setMerchantHelpOrderId] = useState("");
+  const [merchantHelpDetails, setMerchantHelpDetails] = useState("");
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [employeeUsername, setEmployeeUsername] = useState("");
   const [employeeSaveResult, setEmployeeSaveResult] = useState<
@@ -525,6 +569,10 @@ export function MerchantView() {
       .filter((order) => order.storeId === storeId)
       .sort((a, b) => b.createdAt - a.createdAt),
     [orders, storeId],
+  );
+  // "Mis reclamos": tickets this store sent to Support.
+  const merchantTickets = supportTickets.filter(
+    (ticket) => ticket.source === "merchant" && ticket.storeId === storeId,
   );
   const newOrders = inStoreOrders.filter((order) => order.status === "new");
   // New orders waiting to be accepted, per store, for the selector badge and
@@ -774,15 +822,24 @@ export function MerchantView() {
     }
   }
 
-  function requestMerchantHelp() {
+  /** Sends a categorized ticket (Pedido, Rider, Pagos, App) for this store. */
+  function requestMerchantHelp(categoryId: MerchantHelpCategoryId) {
+    const category = MERCHANT_HELP_CATEGORIES.find((item) => item.id === categoryId);
+    if (!category) return;
+    const extra = merchantHelpDetails.trim();
     const result = createSupportTicket({
       source: "merchant",
-      category: "merchant.helpTicketCategory",
-      issue: "merchant.helpTicketIssue",
-      details: t("merchant.helpTicketDetails"),
+      category: category.label,
+      issue: category.issue,
+      details: (extra ? `${category.details} · Comercio: ${extra}` : category.details).slice(0, 500),
       storeId,
+      ...(merchantHelpOrderId ? { orderId: merchantHelpOrderId } : {}),
     });
     setHelpResult(result.ok ? "sent" : "failed");
+    if (result.ok) {
+      setMerchantHelpDetails("");
+      setMerchantHelpOrderId("");
+    }
   }
 
   function redeemMerchantReward(
@@ -992,7 +1049,11 @@ export function MerchantView() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={requestMerchantHelp}
+              onClick={() => {
+                setMerchantHelpOpen((open) => !open);
+                setHelpResult(null);
+              }}
+              aria-expanded={merchantHelpOpen}
               className="shrink-0 gap-1.5 rounded-xl px-2.5"
             >
               <CircleHelp className="size-4 text-[#593B8B]" aria-hidden="true" />
@@ -1101,15 +1162,89 @@ export function MerchantView() {
             </div>
           );
         })()}
-        {merchantView === "owner" && helpResult && (
-          <p
-            role={helpResult === "sent" ? "status" : "alert"}
-            className={`text-sm ${
-              helpResult === "sent" ? "text-muted-foreground" : "text-destructive"
-            }`}
+        {merchantView === "owner" && merchantHelpOpen && (
+          <section
+            aria-labelledby="merchant-help-title"
+            className="flex flex-col gap-3 rounded-2xl border border-[#593B8B]/30 bg-card p-4"
           >
-            {t(helpResult === "sent" ? "merchant.helpSent" : "merchant.helpFailed")}
-          </p>
+            <div className="flex items-start justify-between gap-2">
+              <h3 id="merchant-help-title" className="text-sm font-bold text-[#593B8B]">
+                {language === "es" ? "Ayuda para tu local" : "Help for your store"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setMerchantHelpOpen(false)}
+                className="text-xs font-semibold text-muted-foreground underline underline-offset-2"
+              >
+                {language === "es" ? "Cerrar" : "Close"}
+              </button>
+            </div>
+            {inStoreOrders.length > 0 && (
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                {language === "es" ? "Pedido relacionado (opcional)" : "Related order (optional)"}
+                <select
+                  value={merchantHelpOrderId}
+                  onChange={(event) => setMerchantHelpOrderId(event.target.value)}
+                  className="rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal"
+                >
+                  <option value="">{language === "es" ? "Sin pedido" : "No order"}</option>
+                  {inStoreOrders.slice(0, 15).map((order) => (
+                    <option key={order.id} value={order.id}>
+                      {order.id} · {t(`status.${order.status}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label className="flex flex-col gap-1 text-xs font-semibold">
+              {language === "es" ? "Contanos más (opcional)" : "Tell us more (optional)"}
+              <textarea
+                value={merchantHelpDetails}
+                maxLength={300}
+                rows={2}
+                onChange={(event) => setMerchantHelpDetails(event.target.value)}
+                className="rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {MERCHANT_HELP_CATEGORIES.map((category) => (
+                <Button
+                  key={category.id}
+                  type="button"
+                  variant="outline"
+                  onClick={() => requestMerchantHelp(category.id)}
+                  className="h-auto flex-col items-start gap-0.5 whitespace-normal rounded-xl py-2 text-left"
+                >
+                  <span className="text-sm font-bold">
+                    {language === "es" ? category.label : category.labelEn}
+                  </span>
+                  <span className="text-[11px] font-normal text-muted-foreground">
+                    {category.issue}
+                  </span>
+                </Button>
+              ))}
+            </div>
+            {helpResult && (
+              <p
+                role={helpResult === "sent" ? "status" : "alert"}
+                className={`text-sm ${
+                  helpResult === "sent" ? "text-[#593B8B]" : "text-destructive"
+                }`}
+              >
+                {helpResult === "sent"
+                  ? language === "es"
+                    ? "Reclamo enviado a Soporte. Seguilo en \"Mis reclamos\"."
+                    : "Request sent to Support. Follow it in \"My requests\"."
+                  : t("merchant.helpFailed")}
+              </p>
+            )}
+            <div className="flex flex-col gap-2 border-t border-border pt-3">
+              <h4 className="text-sm font-semibold">
+                {language === "es" ? "Mis reclamos" : "My requests"} ({merchantTickets.length})
+              </h4>
+              <SupportTicketList tickets={merchantTickets} />
+            </div>
+          </section>
         )}
       </header>
 

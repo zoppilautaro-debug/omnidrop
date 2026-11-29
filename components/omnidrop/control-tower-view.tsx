@@ -1569,7 +1569,11 @@ function SupportTicketAudit({
       )}
       {sortedTickets.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
-          {t("admin.noSupportTickets")}
+          {filter === "critical"
+            ? "Sin urgentes ni apelaciones pendientes. Usá \"Todos\" para ver el resto."
+            : filter === "pending"
+              ? "No hay tickets sin resolver."
+              : t("admin.noSupportTickets")}
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -1642,7 +1646,7 @@ function SupportTicketAudit({
                 ) : (
                   <div className="flex flex-col gap-2">
                     <label className="sr-only" htmlFor={`reply-${ticket.id}`}>
-                      Respuesta al rider
+                      Respuesta para quien abrió el ticket
                     </label>
                     <textarea
                       id={`reply-${ticket.id}`}
@@ -1651,7 +1655,7 @@ function SupportTicketAudit({
                       onChange={(event) =>
                         setDrafts((current) => ({ ...current, [ticket.id]: event.target.value }))
                       }
-                      placeholder="Escribí una respuesta (la ve en Mis Tickets)…"
+                      placeholder="Escribí una respuesta (la ve quien abrió el ticket, en Mis reclamos o Mis Tickets)…"
                       rows={2}
                       className="rounded-lg border border-input bg-background px-2 py-1.5 text-sm"
                     />
@@ -2066,6 +2070,12 @@ export function ControlTowerView() {
     getOmniBalance,
     ready: omnidropReady,
   } = useOmnidrop();
+  // Dashboard alert: emergencies, custody handovers and appeals still open.
+  const criticalOpenTickets = supportTickets.filter(
+    (ticket) =>
+      (ticket.priority === "urgent" || ticket.appeal === true) &&
+      getSupportTicketStatus(ticket) !== "resolved",
+  ).length;
   const {
     products,
     promotions,
@@ -2335,6 +2345,22 @@ export function ControlTowerView() {
           <OperationalFunnel orders={orders} />
 
           <StaleReadyOrders orders={orders} role={adminPreviewMode} />
+
+          {criticalOpenTickets > 0 && (
+            <button
+              type="button"
+              onClick={() => setActiveSection("audit")}
+              className="flex items-center justify-between gap-3 rounded-2xl border-2 border-destructive/50 bg-destructive/10 p-4 text-left text-destructive focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <span>
+                <span className="block text-base font-bold">
+                  🚨 {criticalOpenTickets} {criticalOpenTickets === 1 ? "urgente o apelación sin resolver" : "urgentes o apelaciones sin resolver"}
+                </span>
+                <span className="block text-xs">Emergencias, relevos de custodia y apelaciones de pausas o grupos. Tocá para ir a Auditoría.</span>
+              </span>
+              <ArrowLeft className="size-5 shrink-0 rotate-180" aria-hidden="true" />
+            </button>
+          )}
 
           <nav aria-label={t("admin.dashboardTitle")} className="grid grid-cols-2 gap-3">
             {sectionCards

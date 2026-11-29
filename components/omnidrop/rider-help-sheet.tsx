@@ -16,6 +16,7 @@ import {
   UserX,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SupportTicketList } from "@/components/omnidrop/support-ticket-list";
 import {
   Sheet,
   SheetContent,
@@ -433,61 +434,11 @@ export function RiderHelpSheet({
   }
 
   function renderTickets() {
-    const statusLabel = {
-      open: tx("Abierto", "Open"),
-      in_review: tx("En revisión", "In review"),
-      resolved: tx("Resuelto", "Resolved"),
-    } as const;
-    const statusStyle = {
-      open: "bg-[#FFF3D9] text-[#704A00]",
-      in_review: "bg-[#593B8B]/10 text-[#593B8B]",
-      resolved: "bg-secondary text-muted-foreground",
-    } as const;
-    return myTickets.length === 0 ? (
-      <p className="rounded-2xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-        {tx("Todavía no enviaste tickets.", "You have not sent tickets yet.")}
-      </p>
-    ) : (
-      <ul className="flex flex-col gap-2">
-        {myTickets.map((ticket) => {
-          const status = getSupportTicketStatus(ticket);
-          return (
-            <li key={ticket.id} className="flex flex-col gap-1.5 rounded-2xl border border-border bg-card p-3">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold">{ticket.issue}</p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {ticket.id}
-                    {ticket.orderId ? ` · ${ticket.orderId}` : ""} ·{" "}
-                    {new Date(ticket.createdAt).toLocaleString(es ? "es-AR" : "en-US", {
-                      dateStyle: "short",
-                      timeStyle: "short",
-                    })}
-                  </p>
-                </div>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${statusStyle[status]}`}>
-                  {statusLabel[status]}
-                </span>
-              </div>
-              {ticket.priority === "urgent" && (
-                <span className="w-fit rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-bold text-destructive">
-                  {tx("Urgente", "Urgent")}
-                </span>
-              )}
-              {(ticket.replies ?? []).map((reply) => (
-                <p key={reply.id} className="rounded-xl bg-[#593B8B]/5 p-2 text-xs">
-                  <span className="font-semibold text-[#593B8B]">{reply.author}:</span> {reply.text}
-                </p>
-              ))}
-              {status !== "resolved" && (ticket.replies ?? []).length === 0 && (
-                <p className="text-[11px] text-muted-foreground">
-                  {tx("Esperando respuesta de Soporte.", "Waiting for Support.")}
-                </p>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+    return (
+      <SupportTicketList
+        tickets={myTickets}
+        emptyText={tx("Todavía no enviaste tickets.", "You have not sent tickets yet.")}
+      />
     );
   }
 

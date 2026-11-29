@@ -39,6 +39,7 @@ import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
 import { StoreIcon } from "@/components/omnidrop/store-icon";
 import { StoreMenu } from "@/components/omnidrop/store-menu";
+import { SupportTicketList } from "@/components/omnidrop/support-ticket-list";
 import {
   Sheet,
   SheetContent,
@@ -253,8 +254,11 @@ export function CustomerView() {
     cancelOrder,
     createCourierOrder,
     createSupportTicket,
+    supportTickets,
     redeemOmniTokens,
   } = useOmnidrop();
+  // Demo: one customer per browser, so every customer ticket here is theirs.
+  const customerTickets = supportTickets.filter((ticket) => ticket.source === "customer");
   const { user } = usePiAuth();
   const { language, t } = useTranslation();
   const { config, ready: configReady, isActorActive } = usePlatformConfig();
@@ -817,6 +821,17 @@ export function CustomerView() {
                 {supportMessage}
               </p>
             )}
+            <section aria-labelledby="customer-my-requests" className="mt-2 flex flex-col gap-2">
+              <h3 id="customer-my-requests" className="font-semibold">
+                {language === "es" ? "Mis reclamos" : "My requests"} ({customerTickets.length})
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                {language === "es"
+                  ? "Estado de lo que enviaste y respuestas de Soporte."
+                  : "Status of what you sent and answers from Support."}
+              </p>
+              <SupportTicketList tickets={customerTickets} />
+            </section>
             <button
               type="button"
               onClick={() => openProfilePage("notifications")}
