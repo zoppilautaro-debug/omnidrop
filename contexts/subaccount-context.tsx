@@ -12,7 +12,8 @@ import {
 
 const STORAGE_KEY = "omnidrop_subaccounts";
 
-export type AdminPreviewMode = "owner" | "support";
+/** Admin roles: Owner (everything), Main Moderator and Support (no global finances). */
+export type AdminPreviewMode = "owner" | "moderator" | "support";
 export type MerchantPreviewMode = "owner" | "counter";
 export type PreviewModule = "merchant" | "rider" | "admin";
 export type PreviewAccessLevel = "owner" | "employee" | "support";

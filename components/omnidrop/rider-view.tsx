@@ -76,6 +76,7 @@ import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { useTranslation } from "@/lib/i18n";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { RiderStatusSheet, type RiderStatusView } from "@/components/omnidrop/rider-status-sheet";
+import { RiderHelpSheet } from "@/components/omnidrop/rider-help-sheet";
 import {
   RiderHubSheet,
   getExternalRouteUrl,
@@ -143,6 +144,7 @@ type RiderMenuEntry =
   | "opportunities"
   | "performance"
   | "group"
+  | "help"
   | "settings";
 
 const RIDER_MENU_CARDS: {
@@ -167,6 +169,7 @@ const RIDER_MENU_LINKS: {
   { id: "opportunities", icon: Gift, es: "Oportunidades (Extras)", en: "Opportunities (Extras)" },
   { id: "performance", icon: TrendingUp, es: "Rendimiento", en: "Performance" },
   { id: "group", icon: Trophy, es: "Grupo semanal", en: "Weekly group" },
+  { id: "help", icon: Headphones, es: "Centro de Ayuda", en: "Help Center" },
   { id: "settings", icon: Settings, es: "Configuración", en: "Settings" },
 ];
 
@@ -529,6 +532,8 @@ export function RiderView() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPage, setMenuPage] = useState<RiderMenuPage>("home");
   const [helpOpen, setHelpOpen] = useState(false);
+  // Help Center (headphones icon and side menu).
+  const [helpCenterOpen, setHelpCenterOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   // Status and operations profile sheet, opened from the top pill.
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
@@ -943,6 +948,7 @@ export function RiderView() {
     setMenuOpen(false);
     if (entry === "hours") openStatusSheet("status");
     else if (entry === "group") openStatusSheet("group");
+    else if (entry === "help") setHelpCenterOpen(true);
     else {
       setHubView(entry);
       setHubOpen(true);
@@ -1135,6 +1141,7 @@ export function RiderView() {
     const orderId = selectedRouteOrder?.id;
     const result = createSupportTicket({
       source: "rider",
+      riderId: selectedRiderId,
       category: option.categoryKey,
       issue: option.issueKey,
       details: t(option.protocolKey),
@@ -1160,6 +1167,36 @@ export function RiderView() {
         : `Categorized ticket ${result.ticketId} sent to Admin.`,
     );
     return result;
+  }
+
+  /**
+   * Help Center: store delay release without penalty, under the same rule as
+   * before (arrived at the store and waited 4 minutes, not picked up). The
+   * Help Center already sent the ticket and the store incident.
+   */
+  function releaseFromHelpCenter(): string {
+    if (!selectedRouteOrder || !canReassignForStoreDelay) {
+      return language === "es"
+        ? "Confirmá la llegada al local y completá 4 minutos de espera."
+        : "Confirm arrival at the store and complete the 4-minute wait.";
+    }
+    const note =
+      language === "es"
+        ? "Demora del comercio: pedido no listo tras 4 minutos."
+        : "Store delay: order not ready after 4 minutes.";
+    const released = releaseOrder(selectedRouteOrder.id, selectedRiderId, note, true);
+    if (!released.ok) {
+      return language === "es"
+        ? "No se pudo liberar el pedido."
+        : released.message ?? "Could not release the order.";
+    }
+    recordRiderMetric(selectedRiderId, "ticket", selectedRouteOrder.id, note);
+    const text =
+      language === "es"
+        ? "Pedido liberado sin penalidad. La demora quedó registrada para el comercio."
+        : "Order released without penalty. The store delay was recorded.";
+    setActionNotice(text);
+    return text;
   }
 
   function completeReassignment(reason: "store_delay" | "own_problem") {
@@ -2331,11 +2368,8 @@ export function RiderView() {
             size="icon"
             aria-label={t("rider.helpLabel")}
             onClick={() => {
-              setIncidentReported(false);
-              setHelpReason(null);
-              setHelpSelection(null);
               setActionNotice(null);
-              setHelpOpen(true);
+              setHelpCenterOpen(true);
             }}
             className="size-11 rounded-full border-border/70 bg-card/95 shadow-lg backdrop-blur"
           >
@@ -2890,6 +2924,34 @@ export function RiderView() {
           {renderScheduleBody()}
         </SheetContent>
       </Sheet>
+
+      <RiderHelpSheet
+        open={helpCenterOpen}
+        onOpenChange={setHelpCenterOpen}
+        riderId={selectedRiderId}
+        language={language}
+        activeOrder={selectedRouteOrder}
+        isPaused={isPaused}
+        storeWait={{
+          arrived: Boolean(storeWaitForSelectedOrder && storeWait.arrivedAt !== null),
+          remainingLabel: `${Math.floor(storeWaitRemainingMs / 60_000)}:${String(
+            Math.ceil((storeWaitRemainingMs % 60_000) / 1000) % 60,
+          ).padStart(2, "0")}`,
+          canRelease: canReassignForStoreDelay,
+        }}
+        demoMode={previewMode}
+        onConfirmArrival={confirmArrivalAtStore}
+        onSimulateWait={simulateFourMinuteWait}
+        onReleaseStoreDelay={releaseFromHelpCenter}
+        onOpenReassignment={() => {
+          setHelpCenterOpen(false);
+          setIncidentReported(false);
+          setHelpReason("own_problem");
+          setHelpSelection(null);
+          setHelpOpen(true);
+        }}
+        onNotice={setActionNotice}
+      />
 
       <RiderHubSheet
         open={hubOpen}

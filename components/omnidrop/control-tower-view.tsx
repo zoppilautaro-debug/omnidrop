@@ -17,6 +17,7 @@ import {
   Play,
   Plus,
   RotateCcw,
+  Scale,
   Search,
   ShieldCheck,
   Tag,
@@ -47,7 +48,11 @@ import {
   type RiderZoneId,
 } from "@/lib/omnidrop/data";
 import { useOmnidrop } from "@/lib/omnidrop/store";
-import type { SupportTicket } from "@/lib/omnidrop/store";
+import {
+  SUPPORT_REPLY_MAX_LENGTH,
+  getSupportTicketStatus,
+  type SupportTicket,
+} from "@/lib/omnidrop/store";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import {
@@ -1212,6 +1217,86 @@ function PromotionReview({
   );
 }
 
+/** Proposed split of the platform commission (Owner view, design only). */
+const BOOTSTRAP_FUND_SPLIT = [
+  { label: "Fondo de Soporte y Moderación", percent: 40, hint: "Paga por ticket o turno a moderadores y soporte, sin nómina fija." },
+  { label: "Infraestructura y operación", percent: 30, hint: "Servidores, mapas, notificaciones y herramientas." },
+  { label: "Reserva y crecimiento", percent: 30, hint: "Colchón para incidentes, promociones y expansión del piloto." },
+] as const;
+
+/**
+ * Owner only: how the per-order commission would fund support and moderation
+ * without an initial fixed payroll. Local calculation over delivered orders.
+ */
+function BootstrapFundCard({
+  orders,
+  getFinancials,
+}: {
+  orders: Order[];
+  getFinancials: (order: Order) => OrderFinancials;
+}) {
+  const delivered = orders.filter((order) => order.status === "delivered");
+  const commission = delivered.reduce(
+    (sum, order) => sum + getFinancials(order).platformCommissionPi,
+    0,
+  );
+  const perOrder = delivered.length > 0 ? commission / delivered.length : 0;
+  return (
+    <section
+      aria-labelledby="admin-bootstrap-fund"
+      className="flex flex-col gap-3 rounded-2xl border border-[#593B8B]/30 bg-[#593B8B]/5 p-4"
+    >
+      <div>
+        <h3 id="admin-bootstrap-fund" className="text-base font-bold text-[#593B8B]">
+          Modelo Autosustentable (Bootstrap Pi)
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          La comisión de cada pedido entregado alimenta el Fondo de Soporte y Moderación: el
+          equipo cobra según la actividad real, sin nómina fija al arrancar.
+        </p>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <StatTile label="Comisión acumulada" value={`π ${formatPi(commission)}`} hint={`${delivered.length} pedidos entregados`} />
+        <StatTile label="Comisión promedio" value={`π ${formatPi(perOrder)}`} hint="por pedido entregado" />
+      </div>
+      <ul className="flex flex-col gap-2">
+        {BOOTSTRAP_FUND_SPLIT.map((item) => (
+          <li key={item.label} className="rounded-xl border border-border bg-card p-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-semibold">
+                {item.label} · {item.percent}%
+              </span>
+              <span className="text-sm font-bold tabular-nums">
+                π {formatPi((commission * item.percent) / 100)}
+              </span>
+            </div>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
+              <div className="h-full rounded-full bg-[#593B8B]" style={{ width: `${item.percent}%` }} />
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">{item.hint}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="text-[11px] text-muted-foreground">
+        Modelo propuesto y cálculo local de la demo: no es una liquidación ni un fondo real en
+        Mainnet. Los porcentajes se definen antes del piloto.
+      </p>
+    </section>
+  );
+}
+
+const ADMIN_ROLE_LABELS: Record<AdminPreviewMode, string> = {
+  owner: "Propietario",
+  moderator: "Moderador Principal",
+  support: "Soporte",
+};
+
+/**
+ * Ticket inbox shared by the three Admin roles. Everyone can take a ticket
+ * for review and reply (the rider sees it in "Mis Tickets"). Urgent tickets
+ * (emergency, custody handover) and appeals can only be closed by the Main
+ * Moderator or the Owner; Support closes the operational ones.
+ */
 function SupportTicketAudit({
   tickets,
   resolveSupportTicket,
@@ -1219,6 +1304,7 @@ function SupportTicketAudit({
   language,
   t,
   ready,
+  role,
 }: {
   tickets: SupportTicket[];
   resolveSupportTicket: ReturnType<typeof useOmnidrop>["resolveSupportTicket"];
@@ -1226,11 +1312,16 @@ function SupportTicketAudit({
   language: "es" | "en";
   t: (key: string) => string;
   ready: boolean;
+  role: AdminPreviewMode;
 }) {
+  const { reviewSupportTicket, replySupportTicket } = useOmnidrop();
   const [error, setError] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [filter, setFilter] = useState<"all" | "critical" | "pending">(
+    role === "moderator" ? "critical" : "all",
+  );
 
-  function resolve(ticketId: string) {
-    const result = resolveSupportTicket(ticketId);
+  function report(result: { ok: boolean; message?: string }) {
     setError(
       result.ok
         ? null
@@ -1238,11 +1329,40 @@ function SupportTicketAudit({
           ? t("admin.ticketResolveError")
           : result.message ?? t("admin.ticketResolveError"),
     );
+    return result.ok;
   }
 
-  const sortedTickets = [...tickets].sort(
-    (a, b) => b.createdAt - a.createdAt,
-  );
+  const isCritical = (ticket: SupportTicket) =>
+    ticket.priority === "urgent" || ticket.appeal === true;
+  const canClose = (ticket: SupportTicket) => role !== "support" || !isCritical(ticket);
+
+  const sortedTickets = [...tickets]
+    .filter((ticket) =>
+      filter === "critical"
+        ? isCritical(ticket)
+        : filter === "pending"
+          ? getSupportTicketStatus(ticket) !== "resolved"
+          : true,
+    )
+    .sort(
+      (a, b) =>
+        Number(getSupportTicketStatus(a) === "resolved") -
+          Number(getSupportTicketStatus(b) === "resolved") ||
+        Number(isCritical(b)) - Number(isCritical(a)) ||
+        b.createdAt - a.createdAt,
+    );
+  const statusStyles = {
+    open: "bg-warning/20 text-warning-foreground",
+    in_review: "bg-[#593B8B]/10 text-[#593B8B]",
+    resolved: "bg-primary/10 text-primary",
+  } as const;
+  const statusLabels = {
+    open: t("admin.ticketOpen"),
+    in_review: language === "es" ? "En revisión" : "In review",
+    resolved: t("admin.ticketResolved"),
+  } as const;
+  const formatTime = (at: number) =>
+    new Date(at).toLocaleString(language === "es" ? "es-AR" : "en-US");
 
   return (
     <section aria-labelledby="admin-support-ticket-audit" className="flex flex-col gap-3">
@@ -1251,8 +1371,35 @@ function SupportTicketAudit({
           {t("admin.supportTicketsTitle")}
         </h3>
         <p className="text-xs text-muted-foreground">
-          {t("admin.supportTicketsDescription")}
+          {t("admin.supportTicketsDescription")} Atendés como {ADMIN_ROLE_LABELS[role]}.
+          {role === "support" &&
+            " Urgentes y apelaciones: podés responder, las cierra el Moderador Principal."}
         </p>
+      </div>
+      <div
+        role="group"
+        aria-label="Filtrar tickets"
+        className="grid grid-cols-3 gap-1 rounded-xl bg-secondary p-1 text-xs"
+      >
+        {(
+          [
+            ["all", "Todos"],
+            ["critical", "Urgentes y apelaciones"],
+            ["pending", "Sin resolver"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={filter === id}
+            onClick={() => setFilter(id)}
+            className={`rounded-lg px-1 py-1.5 font-semibold ${
+              filter === id ? "bg-card text-[#593B8B] shadow-sm" : "text-muted-foreground"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
       {error && (
         <p role="alert" className="rounded-lg bg-destructive/10 p-2 text-sm text-destructive">
@@ -1265,72 +1412,133 @@ function SupportTicketAudit({
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {sortedTickets.map((ticket) => (
-            <li
-              key={ticket.id}
-              className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-                    {t(`admin.ticketSources.${ticket.source}`)}
-                    {" · "}
-                    {t(ticket.category)}
-                  </p>
-                  <p className="font-semibold">{t(ticket.issue)}</p>
+          {sortedTickets.map((ticket) => {
+            const status = getSupportTicketStatus(ticket);
+            const draft = drafts[ticket.id] ?? "";
+            return (
+              <li
+                key={ticket.id}
+                className={`flex flex-col gap-2 rounded-xl border bg-card p-3 ${
+                  ticket.priority === "urgent" && status !== "resolved"
+                    ? "border-destructive/50"
+                    : "border-border"
+                }`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                      {t(`admin.ticketSources.${ticket.source}`)}
+                      {ticket.riderId ? ` · ${ticket.riderId}` : ""}
+                      {" · "}
+                      {t(ticket.category)}
+                    </p>
+                    <p className="font-semibold">{t(ticket.issue)}</p>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {ticket.priority === "urgent" && (
+                        <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-bold text-destructive">
+                          URGENTE
+                        </span>
+                      )}
+                      {ticket.appeal && (
+                        <span className="rounded-full bg-[#FFF3D9] px-2 py-0.5 text-[10px] font-bold text-[#704A00]">
+                          APELACIÓN
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${statusStyles[status]}`}>
+                    {statusLabels[status]}
+                  </span>
                 </div>
-                <span
-                  className={`rounded-full px-2 py-1 text-[10px] font-bold ${
-                    ticket.resolvedAt === undefined
-                      ? "bg-warning/20 text-warning-foreground"
-                      : "bg-primary/10 text-primary"
-                  }`}
-                >
-                  {t(
-                    ticket.resolvedAt === undefined
-                      ? "admin.ticketOpen"
-                      : "admin.ticketResolved",
-                  )}
-                </span>
-              </div>
-              <p className="text-sm text-muted-foreground">{ticket.details}</p>
-              {(ticket.storeId || ticket.orderId) && (
-                <p className="text-xs text-muted-foreground">
-                  {ticket.storeId &&
-                    getStoreDetails(ticket.storeId)?.name}
-                  {ticket.storeId && ticket.orderId ? " · " : ""}
-                  {ticket.orderId &&
-                    t("admin.incidentOrder").replace("{id}", ticket.orderId)}
-                </p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                {new Date(ticket.createdAt).toLocaleString(
-                  language === "es" ? "es-AR" : "en-US",
+                <p className="text-sm text-muted-foreground">{ticket.details}</p>
+                {(ticket.storeId || ticket.orderId) && (
+                  <p className="text-xs text-muted-foreground">
+                    {ticket.storeId && getStoreDetails(ticket.storeId)?.name}
+                    {ticket.storeId && ticket.orderId ? " · " : ""}
+                    {ticket.orderId &&
+                      t("admin.incidentOrder").replace("{id}", ticket.orderId)}
+                  </p>
                 )}
-              </p>
-              {ticket.resolvedAt === undefined ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={!ready}
-                  onClick={() => resolve(ticket.id)}
-                >
-                  <Check className="size-4" aria-hidden="true" />
-                  {t("admin.resolveTicket")}
-                </Button>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  {t("admin.ticketResolvedAt").replace(
-                    "{date}",
-                    new Date(ticket.resolvedAt).toLocaleString(
-                      language === "es" ? "es-AR" : "en-US",
-                    ),
-                  )}
-                </p>
-              )}
-            </li>
-          ))}
+                <p className="text-xs text-muted-foreground">{formatTime(ticket.createdAt)}</p>
+                {(ticket.replies ?? []).length > 0 && (
+                  <ul className="flex flex-col gap-1 rounded-lg bg-secondary/60 p-2 text-xs">
+                    {(ticket.replies ?? []).map((reply) => (
+                      <li key={reply.id}>
+                        <span className="font-semibold">{reply.author}</span>
+                        <span className="text-muted-foreground"> · {formatTime(reply.at)}</span>
+                        <p>{reply.text}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {status === "resolved" ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t("admin.ticketResolvedAt").replace(
+                      "{date}",
+                      formatTime(ticket.resolvedAt ?? ticket.createdAt),
+                    )}
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    <label className="sr-only" htmlFor={`reply-${ticket.id}`}>
+                      Respuesta al rider
+                    </label>
+                    <textarea
+                      id={`reply-${ticket.id}`}
+                      value={draft}
+                      maxLength={SUPPORT_REPLY_MAX_LENGTH}
+                      onChange={(event) =>
+                        setDrafts((current) => ({ ...current, [ticket.id]: event.target.value }))
+                      }
+                      placeholder="Escribí una respuesta (la ve en Mis Tickets)…"
+                      rows={2}
+                      className="rounded-lg border border-input bg-background px-2 py-1.5 text-sm"
+                    />
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={!ready || status !== "open"}
+                        onClick={() => report(reviewSupportTicket(ticket.id))}
+                      >
+                        En revisión
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={!ready || !draft.trim()}
+                        onClick={() => {
+                          if (report(replySupportTicket(ticket.id, ADMIN_ROLE_LABELS[role], draft))) {
+                            setDrafts((current) => ({ ...current, [ticket.id]: "" }));
+                          }
+                        }}
+                      >
+                        <MessageSquare className="size-4" aria-hidden="true" />
+                        Responder
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={!ready || !canClose(ticket)}
+                        title={
+                          canClose(ticket)
+                            ? undefined
+                            : "Urgentes y apelaciones: los cierra el Moderador Principal o el Propietario."
+                        }
+                        onClick={() => report(resolveSupportTicket(ticket.id))}
+                      >
+                        <Check className="size-4" aria-hidden="true" />
+                        Resuelto
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
@@ -1448,28 +1656,48 @@ function AdminViewSwitcher({
     <div
       role="group"
       aria-label={t("admin.previewView")}
-      className="grid grid-cols-2 gap-2"
+      className="flex flex-col gap-2"
     >
-      <Button
-        type="button"
-        size="sm"
-        variant={mode === "owner" ? "default" : "outline"}
-        onClick={() => onChange("owner")}
-      >
-        <ShieldCheck className="size-4" aria-hidden="true" />
-        {t("admin.ownerView")}
-      </Button>
-      <Button
-        type="button"
-        size="sm"
-        variant={mode === "support" ? "default" : "outline"}
-        onClick={() => onChange("support")}
-      >
-        <LifeBuoy className="size-4" aria-hidden="true" />
-        {supportUsername
-          ? `${t("admin.supportView")} (${supportUsername})`
-          : t("admin.supportView")}
-      </Button>
+      <div className="grid grid-cols-3 gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant={mode === "owner" ? "default" : "outline"}
+          onClick={() => onChange("owner")}
+          className="h-auto flex-col gap-1 py-2 text-[11px]"
+        >
+          <ShieldCheck className="size-4" aria-hidden="true" />
+          {ADMIN_ROLE_LABELS.owner}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={mode === "moderator" ? "default" : "outline"}
+          onClick={() => onChange("moderator")}
+          className="h-auto flex-col gap-1 py-2 text-[11px]"
+        >
+          <Scale className="size-4" aria-hidden="true" />
+          {ADMIN_ROLE_LABELS.moderator}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={mode === "support" ? "default" : "outline"}
+          onClick={() => onChange("support")}
+          className="h-auto flex-col gap-1 py-2 text-[11px]"
+        >
+          <LifeBuoy className="size-4" aria-hidden="true" />
+          {supportUsername ? `${ADMIN_ROLE_LABELS.support} (${supportUsername})` : ADMIN_ROLE_LABELS.support}
+        </Button>
+      </div>
+      <p className="text-[11px] text-muted-foreground">
+        {mode === "owner"
+          ? "Propietario: acceso total y finanzas globales."
+          : mode === "moderator"
+            ? "Moderador Principal: incidentes críticos, apelaciones de grupos y pausas, y supervisión de tickets. Sin finanzas globales."
+            : "Soporte: atiende y responde tickets operativos. Sin finanzas globales."}
+        {" "}Roles de la demo: no son autorización real de servidor.
+      </p>
     </div>
   );
 }
@@ -1487,6 +1715,7 @@ function SupportPreview({
   supportTicketsReady,
   setPromotionApproval,
   promotionsReady,
+  role,
 }: {
   incidents: ReturnType<typeof useRiderOperations>["incidents"];
   promotions: ReturnType<typeof useMerchantOperations>["promotions"];
@@ -1500,15 +1729,18 @@ function SupportPreview({
   supportTicketsReady: boolean;
   setPromotionApproval: ReturnType<typeof useMerchantOperations>["setPromotionApproval"];
   promotionsReady: boolean;
+  role: AdminPreviewMode;
 }) {
   return (
     <div className="flex flex-col gap-5">
       <header className="rounded-2xl border border-border bg-card p-4">
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-primary">
           <LifeBuoy className="size-4" aria-hidden="true" />
-          {t("admin.supportView")}
+          {ADMIN_ROLE_LABELS[role]}
         </p>
-        <h2 className="mt-1 text-xl font-bold">{t("admin.supportTitle")}</h2>
+        <h2 className="mt-1 text-xl font-bold">
+          {role === "moderator" ? "Centro de moderación" : t("admin.supportTitle")}
+        </h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("admin.supportDescription")}
         </p>
@@ -1565,6 +1797,7 @@ function SupportPreview({
         language={language}
         t={t}
         ready={supportTicketsReady}
+        role={role}
       />
 
       <OrderEventAudit
@@ -1743,7 +1976,8 @@ export function ControlTowerView() {
       { gmv: 0, commission: 0 },
     );
   }, [orders, config, products]);
-  const isSupport = adminPreviewMode === "support";
+  // Main Moderator and Support never see global finances; only the Owner does.
+  const isSupport = adminPreviewMode !== "owner";
   /** Commissions, Team (support account setup) and rider slots are for the Owner only. */
   const isOwnerOnlySection = (id: AdminSection) =>
     id === "finance" || id === "team" || id === "shifts";
@@ -2020,6 +2254,8 @@ export function ControlTowerView() {
 
       {activeSection === "finance" && !isSupport && (
         <>
+      <BootstrapFundCard orders={orders} getFinancials={getFinancials} />
+
       {storageError && (
         <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {storageError}
@@ -2247,6 +2483,7 @@ export function ControlTowerView() {
             supportTicketsReady={omnidropReady}
             setPromotionApproval={setPromotionApproval}
             promotionsReady={merchantOperationsReady}
+            role={adminPreviewMode}
           />
         ) : (
           <>
@@ -2345,6 +2582,7 @@ export function ControlTowerView() {
             language={language}
             t={t}
             ready={omnidropReady}
+            role={adminPreviewMode}
           />
 
           <OrderEventAudit

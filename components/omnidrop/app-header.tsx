@@ -25,7 +25,7 @@ export function AppHeader() {
   const { currency, rate, setCurrency, setRate, formatLocal } = useCurrency();
   const connected = user !== null;
   const hideFinancialData =
-    (adminPreviewMode === "support" &&
+    (adminPreviewMode !== "owner" &&
       (role === "admin" || previewAccess?.module === "admin")) ||
     (previewAccess?.module === "admin" &&
       previewAccess.accessLevel === "support");

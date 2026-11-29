@@ -90,7 +90,39 @@ export interface SupportTicket {
   orderId?: string;
   storeId?: string;
   resolvedAt?: number;
+  /** Rider who sent it (rider tickets created from the Help Center). */
+  riderId?: string;
+  /** Urgent: emergencies and custody handover; needs Moderator or Owner to close. */
+  priority?: "urgent";
+  /** Appeal of an automatic pause or group; needs Moderator or Owner to close. */
+  appeal?: boolean;
+  /** When an Admin role took it for review. */
+  reviewStartedAt?: number;
+  /** Answers from Support, Moderator or Owner, oldest first. */
+  replies?: SupportTicketReply[];
 }
+
+export interface SupportTicketReply {
+  id: string;
+  /** Role label shown to the rider, e.g. "Soporte". */
+  author: string;
+  text: string;
+  at: number;
+}
+
+export type SupportTicketStatus = "open" | "in_review" | "resolved";
+
+/** Abierto / En revisión / Resuelto, derived from the ticket fields. */
+export function getSupportTicketStatus(ticket: SupportTicket): SupportTicketStatus {
+  if (ticket.resolvedAt !== undefined) return "resolved";
+  if (ticket.reviewStartedAt !== undefined || (ticket.replies?.length ?? 0) > 0) {
+    return "in_review";
+  }
+  return "open";
+}
+
+export const SUPPORT_REPLY_MAX_LENGTH = 500;
+const SUPPORT_REPLY_MAX_COUNT = 20;
 
 export interface CreateSupportTicketInput {
   source: SupportTicketSource;
@@ -99,6 +131,9 @@ export interface CreateSupportTicketInput {
   details: string;
   orderId?: string;
   storeId?: string;
+  riderId?: string;
+  priority?: "urgent";
+  appeal?: boolean;
 }
 
 export interface CreateCourierOrderInput {
@@ -210,6 +245,8 @@ type Action =
     }
   | { type: "createSupportTicket"; ticket: SupportTicket }
   | { type: "resolveSupportTicket"; ticketId: string; resolvedAt: number }
+  | { type: "reviewSupportTicket"; ticketId: string; at: number }
+  | { type: "replySupportTicket"; ticketId: string; reply: SupportTicketReply }
   | {
       type: "createCourier";
       order: Order;
@@ -659,6 +696,32 @@ function reducer(state: DomainState, action: Action): DomainState {
             : ticket,
         ),
       };
+    case "reviewSupportTicket":
+      return {
+        ...state,
+        supportTickets: state.supportTickets.map((ticket) =>
+          ticket.id === action.ticketId &&
+          ticket.resolvedAt === undefined &&
+          ticket.reviewStartedAt === undefined
+            ? { ...ticket, reviewStartedAt: action.at }
+            : ticket,
+        ),
+      };
+    case "replySupportTicket":
+      return {
+        ...state,
+        supportTickets: state.supportTickets.map((ticket) =>
+          ticket.id === action.ticketId && ticket.resolvedAt === undefined
+            ? {
+                ...ticket,
+                reviewStartedAt: ticket.reviewStartedAt ?? action.reply.at,
+                replies: [...(ticket.replies ?? []), action.reply].slice(
+                  -SUPPORT_REPLY_MAX_COUNT,
+                ),
+              }
+            : ticket,
+        ),
+      };
     case "createCourier": {
       if (
         state.orders.some((order) => order.id === action.order.id) ||
@@ -998,6 +1061,31 @@ function parseSupportTickets(value: unknown): SupportTicket[] {
       ...(typeof entry.storeId === "string" ? { storeId: entry.storeId } : {}),
       ...(typeof entry.resolvedAt === "number"
         ? { resolvedAt: entry.resolvedAt }
+        : {}),
+      // Fields added later; tickets saved before them still load.
+      ...(typeof entry.riderId === "string" && entry.riderId
+        ? { riderId: entry.riderId }
+        : {}),
+      ...(entry.priority === "urgent" ? { priority: "urgent" as const } : {}),
+      ...(entry.appeal === true ? { appeal: true } : {}),
+      ...(typeof entry.reviewStartedAt === "number" && Number.isFinite(entry.reviewStartedAt)
+        ? { reviewStartedAt: entry.reviewStartedAt }
+        : {}),
+      ...(Array.isArray(entry.replies)
+        ? {
+            replies: entry.replies
+              .flatMap((reply): SupportTicketReply[] =>
+                isRecord(reply) &&
+                typeof reply.id === "string" &&
+                typeof reply.author === "string" &&
+                typeof reply.text === "string" &&
+                typeof reply.at === "number" &&
+                Number.isFinite(reply.at)
+                  ? [{ id: reply.id, author: reply.author, text: reply.text, at: reply.at }]
+                  : [],
+              )
+              .slice(-SUPPORT_REPLY_MAX_COUNT),
+          }
         : {}),
     }];
   });
@@ -1354,6 +1442,10 @@ interface OmnidropContextValue {
     input: CreateSupportTicketInput,
   ) => { ok: boolean; message?: string; ticketId?: string };
   resolveSupportTicket: (ticketId: string) => OmniActionResult;
+  /** Marks an open ticket "En revisión". */
+  reviewSupportTicket: (ticketId: string) => OmniActionResult;
+  /** Adds an answer the rider sees in "Mis Tickets"; also puts it in review. */
+  replySupportTicket: (ticketId: string, author: string, text: string) => OmniActionResult;
   releaseOrder: (
     orderId: string,
     riderId: string,
@@ -2193,6 +2285,9 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           createdAt: Date.now(),
           ...(input.orderId ? { orderId: input.orderId } : {}),
           ...(input.storeId ? { storeId: input.storeId } : {}),
+          ...(input.riderId?.trim() ? { riderId: input.riderId.trim() } : {}),
+          ...(input.priority === "urgent" ? { priority: "urgent" as const } : {}),
+          ...(input.appeal === true ? { appeal: true } : {}),
         };
         act({ type: "createSupportTicket", ticket });
         return { ok: true, ticketId: ticket.id };
@@ -2211,6 +2306,44 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           type: "resolveSupportTicket",
           ticketId,
           resolvedAt: Date.now(),
+        });
+        return { ok: true };
+      },
+      reviewSupportTicket: (ticketId) => {
+        const ticket = latest.current.supportTickets.find((item) => item.id === ticketId);
+        if (!ticket) return { ok: false, message: "Support ticket not found." };
+        if (ticket.resolvedAt !== undefined) {
+          return { ok: false, message: "Support ticket is already resolved." };
+        }
+        if (ticket.reviewStartedAt !== undefined) return { ok: true };
+        act({ type: "reviewSupportTicket", ticketId, at: Date.now() });
+        return { ok: true };
+      },
+      replySupportTicket: (ticketId, author, text) => {
+        const ticket = latest.current.supportTickets.find((item) => item.id === ticketId);
+        const normalizedText = text.trim();
+        const normalizedAuthor = author.trim();
+        if (!ticket) return { ok: false, message: "Support ticket not found." };
+        if (ticket.resolvedAt !== undefined) {
+          return { ok: false, message: "Support ticket is already resolved." };
+        }
+        if (
+          !normalizedText ||
+          normalizedText.length > SUPPORT_REPLY_MAX_LENGTH ||
+          !normalizedAuthor ||
+          normalizedAuthor.length > 60
+        ) {
+          return { ok: false, message: "A reply text and author are required." };
+        }
+        act({
+          type: "replySupportTicket",
+          ticketId,
+          reply: {
+            id: createId("REPLY"),
+            author: normalizedAuthor,
+            text: normalizedText,
+            at: Date.now(),
+          },
         });
         return { ok: true };
       },
