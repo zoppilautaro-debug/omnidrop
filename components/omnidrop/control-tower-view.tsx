@@ -21,9 +21,17 @@ import {
   ShieldCheck,
   Tag,
   UserPlus,
+  Users,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { OrderCard } from "@/components/omnidrop/order-card";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import {
@@ -34,6 +42,8 @@ import {
   SHIFT_BANDS,
   SHIFT_WEEK_DAYS,
   STORES,
+  type Coordinates,
+  type Order,
   type RiderZoneId,
 } from "@/lib/omnidrop/data";
 import { useOmnidrop } from "@/lib/omnidrop/store";
@@ -62,7 +72,14 @@ type SupportActor = {
   Icon: typeof Activity;
 };
 
-type AdminSection = "dashboard" | "finance" | "actors" | "audit" | "team" | "shifts";
+type AdminSection =
+  | "dashboard"
+  | "finance"
+  | "actors"
+  | "audit"
+  | "team"
+  | "shifts"
+  | "audience";
 
 const WEEKEND_NIGHT_DAYS = [5, 6, 0];
 const WEEKEND_NIGHT_BOOST = 2;
@@ -331,6 +348,653 @@ function ShiftCapacityPanel() {
         })}
       </ul>
     </section>
+  );
+}
+
+/**
+ * Approximate centres of the pilot zones in Mar del Plata, used only to group
+ * locations into zones. A point farther than ZONE_RADIUS_KM from every centre
+ * counts as "outside the pilot zones".
+ */
+const ZONE_CENTERS: Record<RiderZoneId, Coordinates> = {
+  centro: { latitude: -37.999, longitude: -57.547 },
+  guemes: { latitude: -38.014, longitude: -57.542 },
+  playa_grande: { latitude: -38.027, longitude: -57.532 },
+};
+const ZONE_RADIUS_KM = 1.5;
+
+function distanceBetweenKm(a: Coordinates, b: Coordinates) {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(b.latitude - a.latitude);
+  const dLon = toRad(b.longitude - a.longitude);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+}
+
+/** Nearest pilot zone, or null when the point is outside every zone. */
+function getPilotZone(coordinates: Coordinates | undefined): RiderZoneId | null {
+  if (!coordinates) return null;
+  let best: { zone: RiderZoneId; km: number } | null = null;
+  for (const zone of RIDER_ZONES) {
+    const km = distanceBetweenKm(coordinates, ZONE_CENTERS[zone.id]);
+    if (!best || km < best.km) best = { zone: zone.id, km };
+  }
+  return best && best.km <= ZONE_RADIUS_KM ? best.zone : null;
+}
+
+/** Rider in charge of an order, with the same fallback the store uses. */
+function getOrderRiderId(order: Order): string | undefined {
+  return (
+    order.riderId ??
+    order.claimedByRiderId ??
+    (order.claimed ? DEMO_RIDERS[0].id : undefined)
+  );
+}
+
+function isToday(timestamp: number | undefined, now: number) {
+  if (timestamp === undefined) return false;
+  const day = new Date(now);
+  day.setHours(0, 0, 0, 0);
+  return timestamp >= day.getTime() && timestamp < day.getTime() + 24 * 60 * 60_000;
+}
+
+/** When an order was cancelled, from its event log (falls back to creation). */
+function getCancelledAt(order: Order) {
+  const event = [...(order.events ?? [])].reverse().find((item) => item.status === "cancelled");
+  const parsed = event ? Date.parse(event.timestamp) : Number.NaN;
+  return Number.isFinite(parsed) ? parsed : order.createdAt;
+}
+
+function formatDateTime(timestamp: number, language: string) {
+  return new Date(timestamp).toLocaleString(language === "es" ? "es-AR" : "en-US", {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+}
+
+type OrderFinancials = ReturnType<typeof calculateOrderFinancials>;
+
+function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-3">
+      <p className="text-lg font-bold tabular-nums">{value}</p>
+      <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
+      {hint && <p className="mt-0.5 text-[10px] text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}
+
+function ShareBar({ label, count, total }: { label: string; count: number; total: number }) {
+  const percent = total > 0 ? Math.round((count / total) * 100) : 0;
+  return (
+    <li className="flex flex-col gap-1">
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-medium">{label}</span>
+        <span className="tabular-nums text-muted-foreground">
+          {count} · {percent}%
+        </span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-violet-100 dark:bg-violet-950" aria-hidden="true">
+        <div className="h-full rounded-full bg-violet-600" style={{ width: `${percent}%` }} />
+      </div>
+    </li>
+  );
+}
+
+/** Live funnel: orders in each stage now; delivered and cancelled count today only. */
+function OperationalFunnel({ orders }: { orders: Order[] }) {
+  const now = Date.now();
+  const stages = [
+    { label: "Nuevos", count: orders.filter((order) => order.status === "new").length },
+    { label: "Preparando", count: orders.filter((order) => order.status === "preparing").length },
+    {
+      label: "Listos sin rider",
+      count: orders.filter((order) => order.status === "ready" && !order.claimed).length,
+    },
+    {
+      label: "En camino",
+      count: orders.filter((order) => order.status === "ready" && order.claimed).length,
+    },
+    {
+      label: "Entregados hoy",
+      count: orders.filter(
+        (order) =>
+          order.status === "delivered" && isToday(order.deliveredAt ?? order.createdAt, now),
+      ).length,
+    },
+    {
+      label: "Cancelados hoy",
+      count: orders.filter(
+        (order) => order.status === "cancelled" && isToday(getCancelledAt(order), now),
+      ).length,
+    },
+  ];
+  return (
+    <section aria-labelledby="admin-funnel" className="flex flex-col gap-2">
+      <div>
+        <h3 id="admin-funnel" className="flex items-center gap-2 text-base font-bold">
+          <Activity className="size-4 text-primary" aria-hidden="true" />
+          Embudo Operativo en Vivo
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          Pedidos en cada etapa ahora. &quot;En camino&quot; incluye al rider que va a retirar.
+        </p>
+      </div>
+      <ol className="grid grid-cols-3 gap-2">
+        {stages.map((stage) => (
+          <li
+            key={stage.label}
+            className={`rounded-xl border p-3 ${
+              stage.label === "Listos sin rider" && stage.count > 0
+                ? "border-[#E5A000] bg-[#FFF3D9] text-[#704A00]"
+                : "border-border bg-card"
+            }`}
+          >
+            <p className="text-xl font-bold tabular-nums">{stage.count}</p>
+            <p className="text-[11px] font-medium leading-tight">{stage.label}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+const DEMAND_HOUR_BANDS = [
+  { label: "Mañana (06–12)", from: 6, to: 12 },
+  { label: "Mediodía (12–16)", from: 12, to: 16 },
+  { label: "Tarde (16–20)", from: 16, to: 20 },
+  { label: "Noche (20–06)", from: 20, to: 30 },
+];
+
+/**
+ * Customer audience and demand, aggregated only: no names, addresses or
+ * individual orders are shown, just counts and shares.
+ */
+function AudienceInsights({
+  orders,
+  omni,
+  getFinancials,
+}: {
+  orders: Order[];
+  omni: ReturnType<typeof useOmnidrop>["omni"];
+  getFinancials: (order: Order) => OrderFinancials;
+}) {
+  const now = Date.now();
+  const placed = orders.filter((order) => order.status !== "cancelled");
+  const delivered = orders.filter((order) => order.status === "delivered");
+
+  // Customers are counted by an internal key that is never displayed.
+  const customers = new Map<string, { count: number; lastAt: number }>();
+  for (const order of placed) {
+    const entry = customers.get(order.customer) ?? { count: 0, lastAt: 0 };
+    entry.count += 1;
+    entry.lastAt = Math.max(entry.lastAt, order.createdAt);
+    customers.set(order.customer, entry);
+  }
+  const activeCustomers = [...customers.values()].filter(
+    (entry) => now - entry.lastAt <= 30 * 24 * 60 * 60_000,
+  ).length;
+  const recurringCustomers = [...customers.values()].filter((entry) => entry.count >= 2).length;
+  const averageTicket =
+    delivered.length > 0
+      ? delivered.reduce((sum, order) => sum + getFinancials(order).productSubtotal, 0) /
+        delivered.length
+      : 0;
+
+  const zoneCounts = new Map<string, number>();
+  for (const order of placed) {
+    const zone = getPilotZone(order.deliveryCoordinates);
+    const key = order.deliveryCoordinates ? zone ?? "other" : "unknown";
+    zoneCounts.set(key, (zoneCounts.get(key) ?? 0) + 1);
+  }
+  const zoneRows = [
+    ...RIDER_ZONES.map((zone) => ({ label: zone.name, count: zoneCounts.get(zone.id) ?? 0 })),
+    { label: "Fuera de las zonas piloto", count: zoneCounts.get("other") ?? 0 },
+    ...((zoneCounts.get("unknown") ?? 0) > 0
+      ? [{ label: "Sin ubicación", count: zoneCounts.get("unknown") ?? 0 }]
+      : []),
+  ];
+
+  const bandRows = DEMAND_HOUR_BANDS.map((band) => ({
+    label: band.label,
+    count: placed.filter((order) => {
+      const hour = new Date(order.createdAt).getHours();
+      const shifted = hour < 6 ? hour + 24 : hour;
+      return shifted >= band.from && shifted < band.to;
+    }).length,
+  }));
+  const peak = bandRows.reduce<(typeof bandRows)[number] | null>(
+    (best, row) => (row.count > 0 && (!best || row.count > best.count) ? row : best),
+    null,
+  );
+
+  const promoOrders = placed.filter(
+    (order) => (order.promoDiscountPi ?? 0) > 0 || order.freeDelivery || Boolean(order.promoLabel),
+  ).length;
+  const customerRedemptions = omni.redemptions.filter((item) => item.roleKey === "customer");
+  const customerOmniEarned = omni.events
+    .filter((event) => event.roleKey === "customer" && event.kind === "earned")
+    .reduce((sum, event) => sum + event.amount, 0);
+
+  return (
+    <section aria-labelledby="admin-audience" className="flex flex-col gap-4">
+      <div>
+        <h3 id="admin-audience" className="flex items-center gap-2 text-base font-bold">
+          <Users className="size-4 text-primary" aria-hidden="true" />
+          Audiencia y Demanda (Privacidad protegida)
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          Solo totales y porcentajes: no se muestran nombres, domicilios ni pedidos individuales.
+          La zona se estima por cercanía a cada barrio piloto.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <StatTile label="Clientes únicos" value={String(customers.size)} />
+        <StatTile label="Activos (30 días)" value={String(activeCustomers)} />
+        <StatTile
+          label="Recurrentes"
+          value={String(recurringCustomers)}
+          hint="2 pedidos o más"
+        />
+        <StatTile
+          label="Ticket promedio"
+          value={`π ${formatPi(averageTicket)}`}
+          hint="Productos, pedidos entregados"
+        />
+      </div>
+
+      <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
+        <p className="text-sm font-bold">Pedidos por zona de Mar del Plata</p>
+        {placed.length === 0 ? (
+          <p className="text-xs text-muted-foreground">Todavía no hay pedidos.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {zoneRows.map((row) => (
+              <ShareBar key={row.label} label={row.label} count={row.count} total={placed.length} />
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
+        <p className="text-sm font-bold">Franjas horarias pico</p>
+        {placed.length === 0 ? (
+          <p className="text-xs text-muted-foreground">Todavía no hay pedidos.</p>
+        ) : (
+          <>
+            <ul className="flex flex-col gap-2">
+              {bandRows.map((row) => (
+                <ShareBar key={row.label} label={row.label} count={row.count} total={placed.length} />
+              ))}
+            </ul>
+            {peak && (
+              <p className="text-xs font-semibold text-violet-700 dark:text-violet-300">
+                Pico: {peak.label}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <StatTile
+          label="Pedidos con promoción"
+          value={placed.length > 0 ? `${Math.round((promoOrders / placed.length) * 100)}%` : "0%"}
+          hint={`${promoOrders} de ${placed.length}`}
+        />
+        <StatTile
+          label="Canjes $OMNI de clientes"
+          value={String(customerRedemptions.length)}
+          hint={`${customerOmniEarned} $OMNI ganados en total`}
+        />
+      </div>
+      <p className="text-[11px] text-muted-foreground">
+        Cancelados excluidos de estas cifras. Datos de la demo en este navegador.
+      </p>
+    </section>
+  );
+}
+
+function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-3 py-1.5 text-sm">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-right font-medium">{value}</dd>
+    </div>
+  );
+}
+
+function DetailBlock({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-4">
+      <h4 className="text-sm font-bold">{title}</h4>
+      {children}
+    </section>
+  );
+}
+
+/** Store sheet. Support sees operations and open tickets, never money figures. */
+function MerchantDetail({
+  storeId,
+  orders,
+  supportTickets,
+  promotions,
+  getStoreDetails,
+  getFinancials,
+  active,
+  isSupport,
+  language,
+}: {
+  storeId: string;
+  orders: Order[];
+  supportTickets: SupportTicket[];
+  promotions: ReturnType<typeof useMerchantOperations>["promotions"];
+  getStoreDetails: ReturnType<typeof useMerchantOperations>["getStoreDetails"];
+  getFinancials: (order: Order) => OrderFinancials;
+  active: boolean;
+  isSupport: boolean;
+  language: string;
+}) {
+  const store = getStoreDetails(storeId);
+  if (!store) return <p className="text-sm text-muted-foreground">Comercio no encontrado.</p>;
+  const storeOrders = orders.filter((order) => order.storeId === storeId);
+  const delivered = storeOrders.filter((order) => order.status === "delivered");
+  const cancelled = storeOrders.filter((order) => order.status === "cancelled");
+  const inProgress = storeOrders.length - delivered.length - cancelled.length;
+  const money = delivered.reduce(
+    (sum, order) => {
+      const row = getFinancials(order);
+      sum.gmv += row.productSubtotal;
+      sum.commission += row.platformCommissionPi;
+      sum.merchantNet += row.merchantNetPi;
+      return sum;
+    },
+    { gmv: 0, commission: 0, merchantNet: 0 },
+  );
+  const zone = getPilotZone(store.coordinates);
+  const storePromotions = promotions.filter((promotion) => promotion.storeId === storeId);
+  const activePromotions = storePromotions.filter((promotion) => promotion.approval === "approved");
+  const pendingPromotions = storePromotions.filter((promotion) => promotion.approval === "pending");
+  const orderIds = new Set(storeOrders.map((order) => order.id));
+  const tickets = supportTickets
+    .filter(
+      (ticket) =>
+        ticket.storeId === storeId || (ticket.orderId !== undefined && orderIds.has(ticket.orderId)),
+    )
+    .filter((ticket) => !isSupport || ticket.resolvedAt === undefined)
+    .sort((a, b) => b.createdAt - a.createdAt);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <DetailBlock title="Local">
+        <dl className="divide-y divide-border">
+          <DetailRow label="Dirección del local" value={store.address} />
+          <DetailRow
+            label="Zona"
+            value={zone ? getRiderZoneName(zone) : "Fuera de las zonas piloto"}
+          />
+          <DetailRow label="Rubro" value={store.category} />
+          <DetailRow
+            label="Estado"
+            value={
+              <span className={active ? "text-primary" : "text-muted-foreground"}>
+                {active ? "Activo" : "Pausado"}
+              </span>
+            }
+          />
+          <DetailRow label="KYC" value={store.kycVerified ? "Verificado" : "Pendiente"} />
+        </dl>
+      </DetailBlock>
+
+      <div className="grid grid-cols-3 gap-2">
+        <StatTile label="Entregados" value={String(delivered.length)} />
+        <StatTile label="Cancelados" value={String(cancelled.length)} />
+        <StatTile label="En curso" value={String(inProgress)} />
+      </div>
+
+      {!isSupport && (
+        <div className="grid grid-cols-2 gap-2">
+          <StatTile label="GMV total (productos)" value={`π ${formatPi(money.gmv)}`} />
+          <StatTile label="Comisiones generadas" value={`π ${formatPi(money.commission)}`} />
+          <StatTile label="Neto al comercio" value={`π ${formatPi(money.merchantNet)}`} hint="Cálculo local, sin liquidar" />
+        </div>
+      )}
+
+      <DetailBlock title={`Promociones vigentes (${activePromotions.length})`}>
+        {activePromotions.length === 0 ? (
+          <p className="text-xs text-muted-foreground">Sin promociones aprobadas.</p>
+        ) : (
+          <ul className="flex flex-col gap-1 text-sm">
+            {activePromotions.map((promotion) => (
+              <li key={promotion.id}>
+                {promotion.title}
+                <span className="text-xs text-muted-foreground">
+                  {" · "}
+                  {promotion.kind === "discount"
+                    ? `${promotion.discountPercent ?? 0}% de descuento`
+                    : "Envío gratis"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {pendingPromotions.length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {pendingPromotions.length} pendiente(s) de revisión.
+          </p>
+        )}
+      </DetailBlock>
+
+      <DetailBlock title={`${isSupport ? "Reclamos abiertos" : "Reclamos y tickets"} (${tickets.length})`}>
+        {tickets.length === 0 ? (
+          <p className="text-xs text-muted-foreground">Sin reclamos vinculados.</p>
+        ) : (
+          <ul className="flex flex-col gap-2 text-sm">
+            {tickets.map((ticket) => (
+              <li key={ticket.id} className="flex flex-col">
+                <span className="font-medium">{ticket.issue}</span>
+                <span className="text-xs text-muted-foreground">
+                  {ticket.category}
+                  {ticket.orderId ? ` · Pedido ${ticket.orderId}` : ""}
+                  {" · "}
+                  {formatDateTime(ticket.createdAt, language)}
+                  {" · "}
+                  {ticket.resolvedAt === undefined ? "Abierto" : "Resuelto"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </DetailBlock>
+    </div>
+  );
+}
+
+/**
+ * Rider sheet. The demo keeps a single shift state on this device, shared by
+ * the test riders, so the shift block says so. Incidents carry no rider id:
+ * only those tied to one of this rider's orders are attributed.
+ */
+function RiderDetail({
+  riderId,
+  orders,
+  omni,
+  getOmniBalance,
+  getFinancials,
+  active,
+  isSupport,
+  language,
+}: {
+  riderId: string;
+  orders: Order[];
+  omni: ReturnType<typeof useOmnidrop>["omni"];
+  getOmniBalance: (roleKey: string) => number;
+  getFinancials: (order: Order) => OrderFinancials;
+  active: boolean;
+  isSupport: boolean;
+  language: string;
+}) {
+  const {
+    riderProfiles,
+    incidents,
+    isOnline,
+    pausedUntil,
+    bookings,
+    activeBooking,
+  } = useRiderOperations();
+  const rider = DEMO_RIDERS.find((item) => item.id === riderId);
+  if (!rider) return <p className="text-sm text-muted-foreground">Repartidor no encontrado.</p>;
+  const profile = riderProfiles[riderId];
+  const mine = orders.filter((order) => getOrderRiderId(order) === riderId);
+  const delivered = mine.filter((order) => order.status === "delivered");
+  const current = mine.filter((order) => order.status === "ready" && order.claimed);
+  const releases = orders
+    .flatMap((order) =>
+      (order.previousRiderAssignments ?? [])
+        .filter((record) => record.riderId === riderId)
+        .map((record) => ({ orderId: order.id, ...record })),
+    )
+    .sort((a, b) => b.releasedAt - a.releasedAt);
+  const relatedOrderIds = new Set([...mine.map((order) => order.id), ...releases.map((item) => item.orderId)]);
+  const riderIncidents = incidents.filter(
+    (incident) => incident.orderId !== undefined && relatedOrderIds.has(incident.orderId),
+  );
+  const unattributed = incidents.filter((incident) => incident.orderId === undefined).length;
+  const roleKey = `rider_${riderId}`;
+  const omniEarned = omni.events
+    .filter((event) => event.roleKey === roleKey && event.kind === "earned")
+    .reduce((sum, event) => sum + event.amount, 0);
+  const omniPenalties = omni.events
+    .filter((event) => event.roleKey === roleKey && event.kind === "penalty")
+    .reduce((sum, event) => sum + Math.abs(event.amount), 0);
+  const earnings = delivered.reduce(
+    (sum, order) => sum + getFinancials(order).riderFeePi + (order.riderPerformanceBonusPi ?? 0),
+    0,
+  );
+  const paused = pausedUntil !== null && pausedUntil > Date.now();
+  const activeZone = activeBooking
+    ? bookings.find((booking) => booking.id === activeBooking.bookingId)?.zone
+    : undefined;
+  const verified = Boolean(
+    profile && profile.agreementAcceptedAt !== null && profile.insurancePolicyNumber.trim(),
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      <DetailBlock title="Perfil">
+        <dl className="divide-y divide-border">
+          <DetailRow label="ID" value={<span className="font-mono text-xs">{rider.id}</span>} />
+          <DetailRow
+            label="Estado en plataforma"
+            value={
+              <span className={active ? "text-primary" : "text-muted-foreground"}>
+                {active ? "Activo" : "Pausado"}
+              </span>
+            }
+          />
+          <DetailRow
+            label="Vehículo"
+            value={
+              profile
+                ? { bike: "Bicicleta", motorcycle: "Moto", car: "Auto" }[profile.vehicle]
+                : "Sin cargar"
+            }
+          />
+          <DetailRow label="KYC" value={rider.kycVerified ? "Verificado" : "Pendiente"} />
+          <DetailRow
+            label="Seguro y acuerdo"
+            value={verified ? "Póliza cargada y acuerdo firmado" : "Pendiente"}
+          />
+        </dl>
+      </DetailBlock>
+
+      <DetailBlock title="Turno y zona (demo compartida)">
+        <dl className="divide-y divide-border">
+          <DetailRow
+            label="Estado"
+            value={isOnline ? (paused ? "En pausa" : "En turno") : "Sin turno"}
+          />
+          <DetailRow
+            label="Zona actual"
+            value={activeZone ? getRiderZoneName(activeZone) : isOnline ? "Reparto libre" : "—"}
+          />
+          <DetailRow label="Horarios agendados" value={String(bookings.length)} />
+        </dl>
+        <p className="text-[11px] text-muted-foreground">
+          La demo guarda un solo turno en este navegador, compartido por los riders de prueba.
+        </p>
+      </DetailBlock>
+
+      <div className="grid grid-cols-3 gap-2">
+        <StatTile label="Entregas" value={String(delivered.length)} />
+        <StatTile label="En curso" value={String(current.length)} />
+        <StatTile label="Liberados" value={String(releases.length)} />
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <StatTile
+          label="$OMNI acumulados"
+          value={String(omniEarned)}
+          hint={`Saldo actual ${getOmniBalance(roleKey)}${omniPenalties > 0 ? ` · penalidades ${omniPenalties}` : ""}`}
+        />
+        {!isSupport && (
+          <StatTile
+            label="Ganancias de reparto"
+            value={`π ${formatPi(earnings)}`}
+            hint="Tarifa + bono, cálculo local"
+          />
+        )}
+      </div>
+
+      <DetailBlock title={`Pedidos liberados (${releases.length})`}>
+        {releases.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No liberó pedidos.</p>
+        ) : (
+          <ul className="flex flex-col gap-2 text-sm">
+            {releases.map((item) => (
+              <li key={`${item.orderId}-${item.releasedAt}`} className="flex flex-col">
+                <span className="font-medium">Pedido {item.orderId}</span>
+                <span className="text-xs text-muted-foreground">
+                  {formatDateTime(item.releasedAt, language)} · {item.reason}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </DetailBlock>
+
+      <DetailBlock title={`Incidentes reportados (${riderIncidents.length})`}>
+        {riderIncidents.length === 0 ? (
+          <p className="text-xs text-muted-foreground">Sin incidentes en sus pedidos.</p>
+        ) : (
+          <ul className="flex flex-col gap-2 text-sm">
+            {riderIncidents.map((incident) => (
+              <li key={incident.id} className="flex flex-col">
+                <span className="font-medium">
+                  {{
+                    cancellation: "Cancelación",
+                    store_problem: "Problema en el comercio",
+                    safety: "Seguridad",
+                    merchant_help: "Ayuda a comercio",
+                  }[incident.type]}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  Pedido {incident.orderId} · {formatDateTime(incident.createdAt, language)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {unattributed > 0 && (
+          <p className="text-[11px] text-muted-foreground">
+            {unattributed} incidente(s) sin pedido no se pueden atribuir a un rider.
+          </p>
+        )}
+      </DetailBlock>
+    </div>
   );
 }
 
@@ -862,6 +1526,8 @@ export function ControlTowerView() {
     orders,
     supportTickets,
     resolveSupportTicket,
+    omni,
+    getOmniBalance,
     ready: omnidropReady,
   } = useOmnidrop();
   const {
@@ -893,6 +1559,7 @@ export function ControlTowerView() {
   } = usePlatformConfig();
   const [query, setQuery] = useState("");
   const [activeSection, setActiveSection] = useState<AdminSection>("dashboard");
+  const [selectedActor, setSelectedActor] = useState<SupportActor | null>(null);
   const [supportUsernameInput, setSupportUsernameInput] = useState("");
   const [supportAccountSaved, setSupportAccountSaved] = useState<
     "saved" | "failed" | null
@@ -906,7 +1573,10 @@ export function ControlTowerView() {
 
   useEffect(() => {
     setActiveSection("dashboard");
+    setSelectedActor(null);
   }, [adminPreviewMode]);
+
+  const getFinancials = (order: Order) => calculateOrderFinancials(order, config, products);
 
   // Financial totals count delivered orders only: cancelled or in-progress
   // orders must not inflate GMV, commissions or settlements.
@@ -991,6 +1661,15 @@ export function ControlTowerView() {
       title: t("admin.sectionTeam"),
       description: t("admin.sectionTeamDescription"),
       Icon: UserPlus,
+    },
+    {
+      id: "audience",
+      title: language === "es" ? "Audiencia y Demanda" : "Audience and demand",
+      description:
+        language === "es"
+          ? "Clientes y demanda en totales, sin datos personales."
+          : "Customers and demand as totals, no personal data.",
+      Icon: Users,
     },
     {
       id: "shifts",
@@ -1116,6 +1795,8 @@ export function ControlTowerView() {
             </div>
           )}
 
+          <OperationalFunnel orders={orders} />
+
           <nav aria-label={t("admin.dashboardTitle")} className="grid grid-cols-2 gap-3">
             {sectionCards
               .filter(({ id }) => canSeeSection(id))
@@ -1154,6 +1835,10 @@ export function ControlTowerView() {
           </header>
 
       {activeSection === "shifts" && !isSupport && <ShiftCapacityPanel />}
+
+      {activeSection === "audience" && (
+        <AudienceInsights orders={orders} omni={omni} getFinancials={getFinancials} />
+      )}
 
       {activeSection === "team" && !isSupport && (
       <section
@@ -1370,9 +2055,15 @@ export function ControlTowerView() {
                 key={id}
                 className="flex items-center gap-3 rounded-xl border border-border bg-card p-3"
               >
-                <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => setSelectedActor({ id, name, type, Icon })}
+                  aria-label={`Ver ficha de ${name}`}
+                  className="flex min-w-0 flex-1 items-start gap-3 rounded-lg text-left hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{name}</span>
+                  <span className="block truncate text-sm font-semibold underline-offset-2 hover:underline">{name}</span>
                   <span className="text-xs text-muted-foreground">{type}</span>
                   {type === "Repartidor" && (
                     <span className="mt-1 block text-xs text-muted-foreground">
@@ -1390,7 +2081,11 @@ export function ControlTowerView() {
                       )}
                     </span>
                   )}
+                  <span className="mt-1 block text-[11px] font-semibold text-primary">
+                    Ver ficha
+                  </span>
                 </span>
+                </button>
                 <span className={active ? "text-xs text-primary" : "text-xs text-muted-foreground"}>
                   {active ? "Activo" : "Pausado"}
                 </span>
@@ -1550,6 +2245,57 @@ export function ControlTowerView() {
       )}
         </>
       )}
+
+      <Sheet
+        open={selectedActor !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelectedActor(null);
+        }}
+      >
+        <SheetContent
+          side="right"
+          closeLabel="Cerrar ficha"
+          className="w-full gap-0 overflow-y-auto p-0 sm:max-w-md"
+        >
+          {selectedActor && (
+            <>
+              <SheetHeader className="border-b border-border p-5 pr-14 text-left">
+                <SheetTitle className="text-xl font-bold">{selectedActor.name}</SheetTitle>
+                <SheetDescription>
+                  {selectedActor.type === "Comercio" ? "Ficha del comercio" : "Ficha del repartidor"}
+                  {isSupport ? " · vista Soporte (sin cifras de dinero)" : ""}
+                </SheetDescription>
+              </SheetHeader>
+              <div className="p-4 pb-10">
+                {selectedActor.type === "Comercio" ? (
+                  <MerchantDetail
+                    storeId={selectedActor.id}
+                    orders={orders}
+                    supportTickets={supportTickets}
+                    promotions={promotions}
+                    getStoreDetails={getStoreDetails}
+                    getFinancials={getFinancials}
+                    active={isActorActive(selectedActor.id)}
+                    isSupport={isSupport}
+                    language={language}
+                  />
+                ) : (
+                  <RiderDetail
+                    riderId={selectedActor.id}
+                    orders={orders}
+                    omni={omni}
+                    getOmniBalance={getOmniBalance}
+                    getFinancials={getFinancials}
+                    active={isActorActive(selectedActor.id)}
+                    isSupport={isSupport}
+                    language={language}
+                  />
+                )}
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
 
       {/* Nueva barra de navegación inferior */}
       <nav
