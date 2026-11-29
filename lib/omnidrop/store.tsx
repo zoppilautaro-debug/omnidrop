@@ -219,10 +219,11 @@ type Action =
     }
   | { type: "topUp" };
 
-function initialState(): DomainState {
+/** Starts with zero orders; the 8 sample orders load only when asked for. */
+function initialState(withSamples = false): DomainState {
   return {
     cart: {},
-    orders: buildSeedOrders(),
+    orders: withSamples ? buildSeedOrders() : [],
     supportTickets: [],
     balance: STARTING_BALANCE,
     omniBalances: {},
@@ -1172,11 +1173,11 @@ interface OmnidropContextValue {
   ) => OmniActionResult;
   /**
    * Preview only. Resets the demo order data (orders, cart, balance, tickets,
-   * $OMNI). `empty: true` starts with zero orders instead of the 8 seed orders.
+   * $OMNI) to zero orders. `withSamples: true` loads the 8 sample orders instead.
    * Stores, catalog, riders and platform configuration live in other providers
    * and are not touched.
    */
-  resetPreviewDemo: (options?: { empty?: boolean }) => void;
+  resetPreviewDemo: (options?: { withSamples?: boolean }) => void;
   topUp: () => void;
 }
 
@@ -1190,7 +1191,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
     ready: platformConfigReady,
     isActorActive,
   } = usePlatformConfig();
-  const [state, dispatch] = useReducer(reducer, undefined, initialState);
+  const [state, dispatch] = useReducer(reducer, false, initialState);
   const [role, setRole] = useState<Role>("customer");
   const [ready, setReady] = useState(false);
   const [sync, setSync] = useState<SyncState>("saved");
@@ -2083,9 +2084,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       },
       resetPreviewDemo: (options = {}) => {
         if (!previewModeRef.current) return;
-        const resetState: DomainState = options.empty
-          ? { ...initialState(), orders: [] }
-          : initialState();
+        const resetState = initialState(options.withSamples === true);
         const serialized = JSON.stringify(serialize(resetState));
         if (timer.current) clearTimeout(timer.current);
         dirty.current = false;

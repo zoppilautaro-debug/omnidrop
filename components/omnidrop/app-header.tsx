@@ -170,14 +170,14 @@ export function AppHeader() {
                   onClick={() => setPendingReset("empty")}
                   className="rounded-md border border-border bg-background px-2 py-0.5 font-semibold text-foreground hover:bg-secondary"
                 >
-                  {language === "es" ? "Demo limpia (0 pedidos)" : "Clean demo (0 orders)"}
+                  {language === "es" ? "Reiniciar demo (0 pedidos)" : "Reset demo (0 orders)"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPendingReset("seed")}
                   className="rounded-md border border-border bg-background px-2 py-0.5 font-semibold text-foreground hover:bg-secondary"
                 >
-                  {language === "es" ? "Restaurar demo" : "Restore demo"}
+                  {language === "es" ? "Cargar ejemplos" : "Load samples"}
                 </button>
               </>
             ) : (
@@ -188,13 +188,13 @@ export function AppHeader() {
                       ? "¿Borrar todos los pedidos, carrito, saldo y $OMNI de la demo?"
                       : "Delete all demo orders, cart, balance and $OMNI?"
                     : language === "es"
-                      ? "¿Volver a los 8 pedidos de ejemplo? Se borran los datos actuales."
-                      : "Go back to the 8 sample orders? Current data is deleted."}
+                      ? "¿Cargar los 8 pedidos de ejemplo? Se borran los datos actuales."
+                      : "Load the 8 sample orders? Current data is deleted."}
                 </span>
                 <button
                   type="button"
                   onClick={() => {
-                    resetPreviewDemo({ empty: pendingReset === "empty" });
+                    resetPreviewDemo({ withSamples: pendingReset === "seed" });
                     setPendingReset(null);
                   }}
                   className="rounded-md bg-destructive px-2 py-0.5 font-semibold text-white"
