@@ -566,6 +566,10 @@ export function RiderView() {
     updatePreferences,
   } = useRiderOperations();
   const { language, setLanguage, t } = useTranslation();
+  const pickedUpReleaseNotice =
+    language === "es"
+      ? "El pedido ya fue retirado del comercio y no se puede liberar. Reportá un incidente o pedí un relevo."
+      : "This order was already picked up from the store and cannot be released. Report an incident or request a handover.";
 
   const [selectedRouteOrderId, setSelectedRouteOrderId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1025,6 +1029,10 @@ export function RiderView() {
 
   function completeReassignment(reason: "store_delay" | "own_problem") {
     if (!selectedRouteOrder) return;
+    if (selectedRouteOrder.pickedUp) {
+      setActionNotice(pickedUpReleaseNotice);
+      return;
+    }
     if (reason === "store_delay" && !canReassignForStoreDelay) {
       setActionNotice(
         language === "es"
@@ -2226,7 +2234,7 @@ export function RiderView() {
                       )}
                     <Button
                       type="button"
-                      disabled={!canReassignForStoreDelay}
+                      disabled={!canReassignForStoreDelay || selectedRouteOrder.pickedUp}
                       onClick={() => completeReassignment("store_delay")}
                     >
                       {t("rider.help.releaseWithoutPenalty")}
@@ -2242,13 +2250,20 @@ export function RiderView() {
                         )?.protocolKey ?? "rider.help.protocols.vehicleMechanical",
                       )}
                     </p>
-                        <p className="text-sm text-muted-foreground">
-                          {language === "es"
-                            ? `Se liberará el pedido y se descontarán hasta ${RIDER_ISSUE_OMNI_PENALTY} $OMNI y ${RIDER_ISSUE_POINT_PENALTY} puntos.`
-                            : `The order will be released and up to ${RIDER_ISSUE_OMNI_PENALTY} $OMNI and ${RIDER_ISSUE_POINT_PENALTY} points will be deducted.`}
-                        </p>
+                        {selectedRouteOrder.pickedUp ? (
+                          <p role="alert" className="text-sm font-semibold text-destructive">
+                            {pickedUpReleaseNotice}
+                          </p>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">
+                            {language === "es"
+                              ? `Se liberará el pedido y se descontarán hasta ${RIDER_ISSUE_OMNI_PENALTY} $OMNI y ${RIDER_ISSUE_POINT_PENALTY} puntos.`
+                              : `The order will be released and up to ${RIDER_ISSUE_OMNI_PENALTY} $OMNI and ${RIDER_ISSUE_POINT_PENALTY} points will be deducted.`}
+                          </p>
+                        )}
                         <Button
                           type="button"
+                          disabled={selectedRouteOrder.pickedUp}
                           onClick={() => completeReassignment("own_problem")}
                         >
                           {t("rider.help.confirmPenalty")}

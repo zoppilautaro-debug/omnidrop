@@ -45,6 +45,14 @@ export interface Product {
   price: number;
 }
 
+/** A rider who was assigned to an order and released it before pickup. */
+export interface RiderAssignmentRecord {
+  riderId: string;
+  claimedAt?: number;
+  releasedAt: number;
+  reason: string;
+}
+
 export interface Order {
   id: string;
   storeId: string;
@@ -81,7 +89,9 @@ export interface Order {
   pi_rate_locked?: number;
   pickupPin?: string;
   pickupQrToken?: string;
+  /** Rider currently assigned. Cleared on release; past riders live in previousRiderAssignments. */
   claimedByRiderId?: string;
+  previousRiderAssignments?: RiderAssignmentRecord[];
   split_merchant_pi?: number;
   split_rider_pi?: number;
   split_admin_pi?: number;

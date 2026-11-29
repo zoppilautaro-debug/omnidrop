@@ -28,6 +28,7 @@ import {
   type Order,
   type OrderEvent,
   type OrderStatus,
+  type RiderAssignmentRecord,
 } from "@/lib/omnidrop/data";
 import {
   calculateOmniTokenRewards,
@@ -633,15 +634,24 @@ function reducer(state: DomainState, action: Action): DomainState {
       };
     }
     case "release": {
+      // Normal release is only valid before pickup: once picked up, the goods
+      // are in the rider's custody and need an incident or handover instead.
       const order = state.orders.find(
         (item) =>
           item.id === action.orderId &&
           item.status === "ready" &&
           item.claimed &&
+          !item.pickedUp &&
           (item.riderId === action.riderId ||
             (!item.riderId && action.riderId === DEMO_RIDERS[0].id)),
       );
       if (!order) return state;
+      const previousAssignment: RiderAssignmentRecord = {
+        riderId: order.riderId ?? action.riderId,
+        ...(order.claimedAt !== undefined ? { claimedAt: order.claimedAt } : {}),
+        releasedAt: action.at,
+        reason: action.note,
+      };
       return {
         ...state,
         orders: state.orders.map((item) =>
@@ -650,9 +660,13 @@ function reducer(state: DomainState, action: Action): DomainState {
                 ...item,
                 claimed: false,
                 riderId: undefined,
+                claimedByRiderId: undefined,
                 claimedAt: undefined,
-                pickedUp: false,
                 riderPriorityPassApplied: false,
+                previousRiderAssignments: [
+                  ...(item.previousRiderAssignments ?? []),
+                  previousAssignment,
+                ],
                 ...(action.merchantDelayed ? { delayed: true } : {}),
                 events: appendOrderEvent(
                   item,
@@ -755,6 +769,40 @@ function parseOrderEvents(value: unknown): OrderEvent[] | undefined {
     });
   }
   return events;
+}
+
+function parseRiderAssignments(
+  value: unknown,
+  orderId: string,
+): RiderAssignmentRecord[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) {
+    console.warn(`Order ${orderId}: invalid previousRiderAssignments; field omitted.`);
+    return undefined;
+  }
+  const records: RiderAssignmentRecord[] = [];
+  for (const entry of value) {
+    if (
+      !isRecord(entry) ||
+      typeof entry.riderId !== "string" ||
+      entry.riderId.length === 0 ||
+      typeof entry.releasedAt !== "number" ||
+      !Number.isFinite(entry.releasedAt) ||
+      typeof entry.reason !== "string" ||
+      (entry.claimedAt !== undefined &&
+        (typeof entry.claimedAt !== "number" || !Number.isFinite(entry.claimedAt)))
+    ) {
+      console.warn(`Order ${orderId}: invalid previousRiderAssignments entry; entry omitted.`);
+      continue;
+    }
+    records.push({
+      riderId: entry.riderId,
+      ...(typeof entry.claimedAt === "number" ? { claimedAt: entry.claimedAt } : {}),
+      releasedAt: entry.releasedAt,
+      reason: entry.reason,
+    });
+  }
+  return records;
 }
 
 function parseSupportTickets(value: unknown): SupportTicket[] {
@@ -929,6 +977,10 @@ function parseSaved(
     const pickupCoordinates = parseCoordinates(o.pickupCoordinates);
     const deliveryCoordinates = parseCoordinates(o.deliveryCoordinates);
     const events = parseOrderEvents(o.events);
+    const previousRiderAssignments = parseRiderAssignments(
+      o.previousRiderAssignments,
+      o.id,
+    );
     for (const field of ["pickupQrToken", "claimedByRiderId"] as const) {
       const value = o[field];
       if (value !== undefined && !(typeof value === "string" && value.length > 0)) {
@@ -1009,6 +1061,7 @@ function parseSaved(
       ...(typeof o.claimedByRiderId === "string" && o.claimedByRiderId.length > 0
         ? { claimedByRiderId: o.claimedByRiderId }
         : {}),
+      ...(previousRiderAssignments ? { previousRiderAssignments } : {}),
       ...(typeof o.split_merchant_pi === "number" &&
       Number.isFinite(o.split_merchant_pi)
         ? { split_merchant_pi: o.split_merchant_pi }
@@ -1794,11 +1847,19 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       releaseOrder: (orderId, riderId, reason, merchantDelayed = false) => {
         const normalizedActor = `rider_${riderId.trim()}`;
         const normalizedReason = reason.trim();
+        if (latest.current.orders.some((item) => item.id === orderId && item.pickedUp)) {
+          return {
+            ok: false,
+            message:
+              "This order was already picked up and cannot be released. Report an incident or request a handover.",
+          };
+        }
         const order = latest.current.orders.find(
           (item) =>
             item.id === orderId &&
             item.status === "ready" &&
             item.claimed &&
+            !item.pickedUp &&
             (item.riderId === riderId ||
               (!item.riderId && riderId === DEMO_RIDERS[0].id)),
         );
