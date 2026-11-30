@@ -716,7 +716,7 @@ export function CustomerView() {
         type="button"
         onClick={onClick}
         disabled={disabled}
-        className="group relative block aspect-[2/1] w-full overflow-hidden rounded-3xl text-left shadow-lg transition-transform active:scale-[0.98] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-pi-violet-700"
+        className="group relative block aspect-[2/1] w-full overflow-hidden rounded-3xl text-left shadow-lg transition-transform active:scale-[0.98] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-pi-gold-400"
       >
         <span className="absolute inset-0">
           <FoodPhoto
@@ -1621,15 +1621,15 @@ export function CustomerView() {
           </section>
         ) : (
           <>
-            {/* Promos first, right under Mandados Express. A soft violet plane
+            {/* Promos first, right under Mandados Express. A deep brand-violet plane
                 comes from the right edge to ~96% of the width and wraps the
                 whole carousel (12 px visible above, below and on the curved
                 side). Only true offers: approved store promotions, a merienda
                 suggestion (no price claim) and the real $OMNI rule. */}
             <section aria-labelledby="customer-cravings-title" className="-mx-4">
-              <div className="ml-[4%] flex flex-col gap-2 rounded-l-[2rem] border-y border-l border-pi-violet-700/15 bg-pi-violet-100 py-3 pl-3">
+              <div className="ml-[4%] flex flex-col gap-2 rounded-l-[2rem] border-y border-l border-pi-gold-400/35 bg-pi-violet-900 py-3 pl-3 text-white shadow-md">
                 <div className="flex items-center justify-between gap-3 pl-1 pr-4">
-                  <h2 id="customer-cravings-title" className="text-lg font-extrabold text-pi-violet-900">
+                  <h2 id="customer-cravings-title" className="text-lg font-extrabold text-white">
                     {language === "es" ? "Promos y antojos Pi" : "Pi deals and cravings"}
                   </h2>
                   <div className="flex shrink-0 gap-2">
@@ -1646,7 +1646,7 @@ export function CustomerView() {
                               : language === "es" ? "Siguiente promoción" : "Next promotion"
                           }
                           onClick={() => scrollPromoRail(direction)}
-                          className="flex size-8 items-center justify-center rounded-full border border-pi-gold-400 bg-pi-violet-900 text-pi-gold-400 shadow-sm transition-colors hover:bg-pi-violet-700 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-violet-700"
+                          className="flex size-8 items-center justify-center rounded-full border border-pi-gold-400 bg-white/10 text-pi-gold-400 shadow-sm transition-colors hover:bg-white/20 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-gold-400"
                         >
                           <ArrowIcon className="size-4" aria-hidden="true" />
                         </button>
@@ -1779,12 +1779,12 @@ export function CustomerView() {
               </div>
             </section>
 
-            {/* Supermercados: a soft violet plane from the left edge to ~96% of
+            {/* Supermercados: a light refined-gold plane from the left edge to ~96% of
                 the width wraps the whole banner (12 px visible above, below
                 and on the curved side). */}
             {HOME_CATEGORIES.filter((category) => category.id === "supermarket").map((category) => (
               <section key={category.id} aria-label={t(category.labelKey)} className="-mx-4">
-                <div className="mr-[4%] rounded-r-[2rem] border-y border-r border-pi-violet-700/15 bg-pi-violet-100 py-3 pl-4 pr-3">
+                <div className="mr-[4%] rounded-r-[2rem] border-y border-r border-pi-gold-400/50 bg-pi-gold-100 py-3 pl-4 pr-3 shadow-sm">
                   {renderCategoryTile(category, "block h-28 w-full")}
                 </div>
               </section>
