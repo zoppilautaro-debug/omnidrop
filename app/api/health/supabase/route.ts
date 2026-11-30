@@ -1,0 +1,86 @@
+import { NextResponse } from "next/server";
+import {
+  OMNIDROP_TABLES,
+  getSupabaseAdminClient,
+  getSupabaseEnvStatus,
+  type OmnidropTable,
+} from "@/lib/supabase/server";
+
+/**
+ * GET /api/health/supabase — diagnostic only (Fase 5, bloque 1).
+ * Reports whether the variables are set, whether Supabase answers and which
+ * OmniDrop tables exist. It never returns keys or table rows.
+ */
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+type TableState = "ok" | "missing" | "error";
+
+interface TableReport {
+  state: TableState;
+  code?: string;
+}
+
+// PostgREST "table not in schema cache" and Postgres "undefined_table".
+const MISSING_TABLE_CODES = new Set(["PGRST205", "42P01"]);
+const TIMEOUT_MS = 8000;
+
+export async function GET() {
+  const env = getSupabaseEnvStatus();
+  const headers = { "Cache-Control": "no-store" };
+  const client = getSupabaseAdminClient();
+
+  if (!client) {
+    return NextResponse.json(
+      {
+        ok: false,
+        env,
+        connected: false,
+        tables: {},
+        message: "Faltan variables de Supabase en el servidor. La demo local sigue funcionando.",
+      },
+      { status: 503, headers },
+    );
+  }
+
+  const entries = await Promise.all(
+    OMNIDROP_TABLES.map(async (table): Promise<[OmnidropTable, TableReport]> => {
+      try {
+        const { error, status } = await client
+          .from(table)
+          .select("*", { head: true })
+          .limit(1)
+          .abortSignal(AbortSignal.timeout(TIMEOUT_MS));
+        if (!error) return [table, { state: "ok" }];
+        // status 0 = no HTTP answer (DNS, network or timeout).
+        const code = error.code || (status === 0 ? "NETWORK" : `HTTP_${status}`);
+        return [table, { state: code && MISSING_TABLE_CODES.has(code) ? "missing" : "error", code }];
+      } catch {
+        return [table, { state: "error", code: "NETWORK" }];
+      }
+    }),
+  );
+
+  const tables = Object.fromEntries(entries) as Record<OmnidropTable, TableReport>;
+  const states = entries.map(([, report]) => report.state);
+  // "missing" means Supabase answered (connection works) but schema.sql was not run yet.
+  const connected = states.some((state) => state === "ok" || state === "missing");
+  const allTablesReady = states.every((state) => state === "ok");
+
+  return NextResponse.json(
+    {
+      ok: connected && allTablesReady,
+      env,
+      connected,
+      allTablesReady,
+      tables,
+      message: !connected
+        ? "No se pudo conectar con Supabase (revisar URL, clave o red)."
+        : allTablesReady
+          ? "Conexión correcta y tablas creadas."
+          : "Conexión correcta. Faltan tablas: ejecutar supabase/schema.sql en el SQL Editor.",
+    },
+    { status: connected ? 200 : 502, headers },
+  );
+}

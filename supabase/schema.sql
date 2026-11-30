@@ -1,0 +1,288 @@
+-- =====================================================================
+-- OmniDrop π — Esquema inicial de Supabase (Fase 5, bloque 1)
+-- Copiar y pegar completo en Supabase > SQL Editor > Run.
+-- Idempotente: se puede ejecutar más de una vez sin duplicar nada.
+--
+-- Seguridad (RLS):
+--   * Todas las tablas tienen Row Level Security activado y NINGUNA
+--     política para "anon" ni "authenticated": con la clave pública
+--     no se puede leer ni escribir nada.
+--   * Solo el servidor (Route Handlers con SUPABASE_SERVICE_ROLE_KEY)
+--     accede a los datos; esa clave salta RLS por diseño de Supabase.
+--   * Las políticas por actor (cliente, comercio, rider, admin) se
+--     agregan cuando exista identidad verificada en servidor (Pi).
+--   * Realtime queda habilitado para pedidos y ubicaciones, pero los
+--     navegadores no reciben eventos hasta que existan esas políticas.
+--
+-- Aclaraciones:
+--   * Montos en Pi y el tipo de cambio fijado (Rate Lock) se guardan
+--     tal como los calcula la app. El reparto comercio/rider/plataforma
+--     es informativo: NO es una liquidación ni un escrow.
+--   * Los PIN de retiro/entrega NO se guardan aquí todavía (requieren
+--     diseño con hash en un bloque posterior).
+--   * De los documentos de identidad solo se guarda la versión
+--     enmascarada; los archivos no se suben a esta base.
+--   * "create table if not exists" no modifica tablas ya existentes:
+--     los cambios de columnas futuros irán en migraciones aparte.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- Función común: mantener updated_at
+-- ---------------------------------------------------------------------
+create or replace function public.omnidrop_set_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+-- ---------------------------------------------------------------------
+-- 1. Pedidos y mandados
+-- ---------------------------------------------------------------------
+create table if not exists public.omnidrop_orders (
+  id                          text primary key,
+  store_id                    text,                          -- null en mandados
+  customer_username           text not null,
+  customer_phone              text,
+  status                      text not null default 'new'
+                              check (status in ('new', 'preparing', 'ready', 'delivered', 'cancelled')),
+  is_courier                  boolean not null default false, -- mandado
+  items                       jsonb not null default '[]'::jsonb,
+  description                 text,
+  address                     text not null,
+  pickup_address              text,
+  pickup_latitude             double precision check (pickup_latitude between -90 and 90),
+  pickup_longitude            double precision check (pickup_longitude between -180 and 180),
+  delivery_latitude           double precision check (delivery_latitude between -90 and 90),
+  delivery_longitude          double precision check (delivery_longitude between -180 and 180),
+  distance_km                 numeric(8, 3) check (distance_km >= 0),
+  -- Montos en Pi y Rate Lock (moneda local fijada al crear el pedido)
+  total_pi                    numeric(20, 7) not null check (total_pi >= 0),
+  promo_discount_pi           numeric(20, 7) check (promo_discount_pi >= 0),
+  promo_label                 text,
+  free_delivery               boolean not null default false,
+  rider_fee_pi                numeric(20, 7) check (rider_fee_pi >= 0),
+  platform_commission_percent numeric(5, 2) check (platform_commission_percent between 0 and 100),
+  platform_commission_pi      numeric(20, 7),
+  local_currency              text,
+  pi_rate_locked              numeric(20, 7) check (pi_rate_locked > 0),
+  -- Reparto informativo (no es liquidación)
+  split_merchant_pi           numeric(20, 7),
+  split_rider_pi              numeric(20, 7),
+  split_admin_pi              numeric(20, 7),
+  -- Asignación y custodia
+  claimed_by_rider_id         text,
+  claimed_at                  timestamptz,
+  picked_up                   boolean not null default false,
+  delivered_at                timestamptz,
+  previous_rider_assignments  jsonb not null default '[]'::jsonb,
+  -- Preparación
+  prep_time_minutes           integer check (prep_time_minutes >= 0),
+  prep_delay_minutes          integer not null default 0 check (prep_delay_minutes >= 0),
+  delayed                     boolean not null default false,
+  -- Historial
+  events                      jsonb not null default '[]'::jsonb,
+  created_at                  timestamptz not null default now(),
+  updated_at                  timestamptz not null default now()
+);
+
+create index if not exists omnidrop_orders_status_idx     on public.omnidrop_orders (status);
+create index if not exists omnidrop_orders_store_idx      on public.omnidrop_orders (store_id);
+create index if not exists omnidrop_orders_rider_idx      on public.omnidrop_orders (claimed_by_rider_id);
+create index if not exists omnidrop_orders_created_at_idx on public.omnidrop_orders (created_at desc);
+
+-- ---------------------------------------------------------------------
+-- 2. Última ubicación conocida de cada rider
+-- ---------------------------------------------------------------------
+create table if not exists public.omnidrop_rider_locations (
+  rider_id    text primary key,
+  order_id    text references public.omnidrop_orders (id) on delete set null,
+  latitude    double precision not null check (latitude between -90 and 90),
+  longitude   double precision not null check (longitude between -180 and 180),
+  accuracy_m  numeric(8, 2) check (accuracy_m >= 0),
+  heading_deg numeric(5, 2) check (heading_deg >= 0 and heading_deg < 360),
+  speed_kmh   numeric(6, 2) check (speed_kmh >= 0),
+  updated_at  timestamptz not null default now()
+);
+
+create index if not exists omnidrop_rider_locations_order_idx on public.omnidrop_rider_locations (order_id);
+
+-- ---------------------------------------------------------------------
+-- 3. Tickets de soporte
+-- ---------------------------------------------------------------------
+create table if not exists public.omnidrop_support_tickets (
+  id                 text primary key,
+  source             text not null check (source in ('customer', 'merchant', 'rider')),
+  category           text not null,
+  issue              text not null,
+  details            text not null default '',
+  order_id           text references public.omnidrop_orders (id) on delete set null,
+  store_id           text,
+  rider_id           text,
+  priority           text check (priority is null or priority = 'urgent'),
+  appeal             boolean not null default false,
+  status             text not null default 'open' check (status in ('open', 'in_review', 'resolved')),
+  replies            jsonb not null default '[]'::jsonb,
+  review_started_at  timestamptz,
+  resolved_at        timestamptz,
+  created_at         timestamptz not null default now(),
+  updated_at         timestamptz not null default now()
+);
+
+create index if not exists omnidrop_support_tickets_status_idx on public.omnidrop_support_tickets (status);
+create index if not exists omnidrop_support_tickets_order_idx  on public.omnidrop_support_tickets (order_id);
+create index if not exists omnidrop_support_tickets_rider_idx  on public.omnidrop_support_tickets (rider_id);
+
+-- ---------------------------------------------------------------------
+-- 4. Solicitudes de alta de comercios
+-- ---------------------------------------------------------------------
+create table if not exists public.omnidrop_merchant_applications (
+  id                  text primary key,
+  store_name          text not null,
+  category            text not null,
+  address             text not null,
+  city                text not null,
+  owner_name          text not null,
+  pi_username         text not null,
+  contact             text not null,
+  commission_percent  numeric(5, 2) not null check (commission_percent between 0 and 100),
+  terms_accepted_at   timestamptz not null,
+  contract_version    text,
+  signature_name      text,
+  signed_at           timestamptz,
+  status              text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  reviewed_at         timestamptz,
+  reviewed_by         text,
+  submitted_at        timestamptz not null default now(),
+  updated_at          timestamptz not null default now()
+);
+
+create index if not exists omnidrop_merchant_applications_status_idx on public.omnidrop_merchant_applications (status);
+create index if not exists omnidrop_merchant_applications_user_idx   on public.omnidrop_merchant_applications (pi_username);
+
+-- ---------------------------------------------------------------------
+-- 5. Altas contractuales de riders
+-- ---------------------------------------------------------------------
+create table if not exists public.omnidrop_rider_registrations (
+  id                       text primary key,
+  rider_id                 text not null unique,
+  full_name                text not null,
+  pi_username              text not null,
+  vehicle                  text not null check (vehicle in ('bike', 'motorcycle', 'car')),
+  document_type            text check (document_type in ('dni', 'nin', 'aadhaar', 'nric', 'rrn', 'passport', 'license')),
+  document_masked          text not null,                  -- nunca el número completo
+  license_confirmed        boolean not null default false,
+  insurance_policy_number  text not null default '',
+  emergency_contact_name   text not null,
+  emergency_contact_phone  text not null,
+  contract_version         text not null,
+  safety_accepted_at       timestamptz not null,
+  signature_name           text not null,
+  signed_at                timestamptz not null,
+  -- Documentación de moto/auto: solo metadatos (nombre, tipo, tamaño)
+  documents                jsonb not null default '[]'::jsonb,
+  documents_status         text not null default 'not_required'
+                           check (documents_status in ('not_required', 'pending_review', 'verified')),
+  documents_verified_at    timestamptz,
+  documents_verified_by    text,
+  status                   text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  reviewed_at              timestamptz,
+  reviewed_by              text,
+  submitted_at             timestamptz not null default now(),
+  updated_at               timestamptz not null default now()
+);
+
+create index if not exists omnidrop_rider_registrations_status_idx on public.omnidrop_rider_registrations (status);
+create index if not exists omnidrop_rider_registrations_user_idx   on public.omnidrop_rider_registrations (pi_username);
+
+-- ---------------------------------------------------------------------
+-- Triggers de updated_at
+-- ---------------------------------------------------------------------
+drop trigger if exists omnidrop_orders_updated_at on public.omnidrop_orders;
+create trigger omnidrop_orders_updated_at
+  before update on public.omnidrop_orders
+  for each row execute function public.omnidrop_set_updated_at();
+
+drop trigger if exists omnidrop_rider_locations_updated_at on public.omnidrop_rider_locations;
+create trigger omnidrop_rider_locations_updated_at
+  before update on public.omnidrop_rider_locations
+  for each row execute function public.omnidrop_set_updated_at();
+
+drop trigger if exists omnidrop_support_tickets_updated_at on public.omnidrop_support_tickets;
+create trigger omnidrop_support_tickets_updated_at
+  before update on public.omnidrop_support_tickets
+  for each row execute function public.omnidrop_set_updated_at();
+
+drop trigger if exists omnidrop_merchant_applications_updated_at on public.omnidrop_merchant_applications;
+create trigger omnidrop_merchant_applications_updated_at
+  before update on public.omnidrop_merchant_applications
+  for each row execute function public.omnidrop_set_updated_at();
+
+drop trigger if exists omnidrop_rider_registrations_updated_at on public.omnidrop_rider_registrations;
+create trigger omnidrop_rider_registrations_updated_at
+  before update on public.omnidrop_rider_registrations
+  for each row execute function public.omnidrop_set_updated_at();
+
+-- ---------------------------------------------------------------------
+-- RLS limpio: activar en todas las tablas y borrar cualquier política
+-- previa sobre ellas (punto de partida "denegar todo" para la clave
+-- pública). El servidor usa la service role key, que salta RLS.
+-- ---------------------------------------------------------------------
+alter table public.omnidrop_orders                enable row level security;
+alter table public.omnidrop_rider_locations       enable row level security;
+alter table public.omnidrop_support_tickets       enable row level security;
+alter table public.omnidrop_merchant_applications enable row level security;
+alter table public.omnidrop_rider_registrations   enable row level security;
+
+do $$
+declare
+  existing record;
+begin
+  for existing in
+    select schemaname, tablename, policyname
+    from pg_policies
+    where schemaname = 'public'
+      and tablename in (
+        'omnidrop_orders',
+        'omnidrop_rider_locations',
+        'omnidrop_support_tickets',
+        'omnidrop_merchant_applications',
+        'omnidrop_rider_registrations'
+      )
+  loop
+    execute format('drop policy if exists %I on %I.%I',
+                   existing.policyname, existing.schemaname, existing.tablename);
+  end loop;
+end;
+$$;
+
+-- ---------------------------------------------------------------------
+-- Realtime para pedidos y ubicaciones de riders
+-- ---------------------------------------------------------------------
+do $$
+begin
+  if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    create publication supabase_realtime;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'omnidrop_orders'
+  ) then
+    alter publication supabase_realtime add table public.omnidrop_orders;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'omnidrop_rider_locations'
+  ) then
+    alter publication supabase_realtime add table public.omnidrop_rider_locations;
+  end if;
+end;
+$$;
+
+-- Fin del esquema. Verificar desde la app: GET /api/health/supabase
