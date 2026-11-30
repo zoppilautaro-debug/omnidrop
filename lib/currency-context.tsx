@@ -4,11 +4,23 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useState,
   type ReactNode,
 } from "react";
+import { ACTIVE_CITY, CITIES, type CityCurrency } from "@/lib/omnidrop/cities";
 
-export type CurrencyCode = "USD" | "ARS" | "EUR" | "BRL" | "MXN";
+export type CurrencyCode =
+  | "USD"
+  | "ARS"
+  | "EUR"
+  | "BRL"
+  | "MXN"
+  | "NGN"
+  | "INR"
+  | "SGD"
+  | "KRW"
+  | "GBP";
 
 export interface CurrencyContextType {
   currency: CurrencyCode;
@@ -18,12 +30,23 @@ export interface CurrencyContextType {
   formatLocal: (piAmount: number) => string;
 }
 
+/** Demo estimate of local currency per Pi for a city currency (cities.ts). */
+function getCityRate(code: CityCurrency): number {
+  return CITIES.find((city) => city.currency === code)?.piRateEstimate ?? 1;
+}
+
 const DEFAULT_RATES: Record<CurrencyCode, number> = {
   USD: 1,
   ARS: 1200,
   EUR: 0.92,
   BRL: 5.2,
   MXN: 17,
+  // Demo estimates per city (lib/omnidrop/cities.ts), not market prices.
+  NGN: getCityRate("NGN"),
+  INR: getCityRate("INR"),
+  SGD: getCityRate("SGD"),
+  KRW: getCityRate("KRW"),
+  GBP: getCityRate("GBP"),
 };
 
 const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
@@ -32,6 +55,11 @@ const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
   EUR: "€",
   BRL: "R$",
   MXN: "$",
+  NGN: "₦",
+  INR: "₹",
+  SGD: "S$",
+  KRW: "₩",
+  GBP: "£",
 };
 
 const CURRENCY_LABELS: Record<CurrencyCode, string> = {
@@ -40,6 +68,11 @@ const CURRENCY_LABELS: Record<CurrencyCode, string> = {
   EUR: "EUR",
   BRL: "BRL",
   MXN: "MXN",
+  NGN: "NGN",
+  INR: "INR",
+  SGD: "SGD",
+  KRW: "KRW",
+  GBP: "GBP",
 };
 
 interface CurrencyProviderProps {
@@ -62,6 +95,12 @@ export function CurrencyProvider({
   }));
 
   const currentRate = rates[currency] ?? DEFAULT_RATES[currency] ?? 1;
+
+  // The active city's reference currency, applied after mount so the server
+  // render (default city) and the first client render match.
+  useEffect(() => {
+    setCurrencyState(ACTIVE_CITY.currency);
+  }, []);
 
   const setCurrency = useCallback((code: CurrencyCode) => {
     setCurrencyState(code);
@@ -108,7 +147,18 @@ export function useCurrency() {
   return context;
 }
 
-const CURRENCY_CODES: CurrencyCode[] = ["USD", "ARS", "EUR", "BRL", "MXN"];
+const CURRENCY_CODES: CurrencyCode[] = [
+  "USD",
+  "ARS",
+  "EUR",
+  "BRL",
+  "MXN",
+  "NGN",
+  "INR",
+  "SGD",
+  "KRW",
+  "GBP",
+];
 
 const currencyCodes: CurrencyCode[] = CURRENCY_CODES;
 const currencyLabels = CURRENCY_LABELS;

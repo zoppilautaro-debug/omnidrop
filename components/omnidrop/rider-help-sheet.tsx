@@ -30,6 +30,7 @@ import {
   type RiderVehicle,
 } from "@/contexts/rider-operations-context";
 import { RIDER_ZONES, type Order, type RiderZoneId } from "@/lib/omnidrop/data";
+import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
 import {
   getSupportTicketStatus,
   useOmnidrop,
@@ -177,8 +178,8 @@ export function RiderHelpSheet({
       if (ticketId) {
         onNotice(
           tx(
-            `🚨 Ticket urgente ${ticketId} enviado. ${paused ? `Pausa de seguridad de ${SAFETY_PAUSE_MINUTES} min activada.` : ""} Si estás en peligro, llamá al 911.`,
-            `🚨 Urgent ticket ${ticketId} sent. ${paused ? `Safety pause of ${SAFETY_PAUSE_MINUTES} min started.` : ""} If you are in danger, call 911.`,
+            `🚨 Ticket urgente ${ticketId} enviado. ${paused ? `Pausa de seguridad de ${SAFETY_PAUSE_MINUTES} min activada.` : ""} Si estás en peligro, llamá al ${ACTIVE_CITY.emergency.primary} (${ACTIVE_CITY.name}).`,
+            `🚨 Urgent ticket ${ticketId} sent. ${paused ? `Safety pause of ${SAFETY_PAUSE_MINUTES} min started.` : ""} If you are in danger, call ${ACTIVE_CITY.emergency.primary} (${ACTIVE_CITY.name}).`,
           ),
         );
       }
@@ -423,10 +424,30 @@ export function RiderHelpSheet({
             ))}
           </ul>
         </nav>
+        <a
+          href={`tel:${ACTIVE_CITY.emergency.primary}`}
+          className="flex items-center justify-between gap-3 rounded-2xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-destructive"
+        >
+          <span>
+            <span className="block text-sm font-bold">
+              {tx(
+                `Emergencia en ${ACTIVE_CITY.name}: llamar al ${ACTIVE_CITY.emergency.primary}`,
+                `Emergency in ${ACTIVE_CITY.name}: call ${ACTIVE_CITY.emergency.primary}`,
+              )}
+            </span>
+            <span className="block text-[11px]">
+              {tx(
+                `Contacto con servicios de emergencia locales · ${ACTIVE_CITY.emergency.detail}`,
+                `Local emergency services · ${ACTIVE_CITY.emergency.detail}`,
+              )}
+            </span>
+          </span>
+          <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
+        </a>
         <p className="text-[11px] text-muted-foreground">
           {tx(
-            "OmniDrop opera 100% en Pi: no hay efectivo ni bancos. Emergencias reales: llamá al 911.",
-            "OmniDrop runs 100% on Pi: no cash and no banks. Real emergencies: call 911.",
+            "OmniDrop opera 100% en Pi: no hay efectivo ni bancos.",
+            "OmniDrop runs 100% on Pi: no cash and no banks.",
           )}
         </p>
       </div>

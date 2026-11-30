@@ -1,7 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { Wallet } from "lucide-react";
+import { useEffect, useState } from "react";
+import { MapPin, Wallet } from "lucide-react";
+import {
+  ACTIVE_CITY,
+  CITIES,
+  DEFAULT_CITY_ID,
+  REGULATORY_LABELS,
+  getCity,
+  isCityId,
+  saveActiveCityId,
+  type CityId,
+} from "@/lib/omnidrop/cities";
+
+/** Customer's saved delivery address (customer-view); cleared on city switch. */
+const DELIVERY_ADDRESS_STORAGE_KEY = "omnidrop_delivery_address";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import { Price } from "@/components/omnidrop/price";
@@ -31,6 +44,30 @@ export function AppHeader() {
       previewAccess.accessLevel === "support");
 
   const syncText = SYNC_LABEL[sync][language];
+
+  // Active city, read after mount so the server render (default city) matches.
+  const [cityId, setCityId] = useState<CityId>(DEFAULT_CITY_ID);
+  const [pendingCity, setPendingCity] = useState<CityId | null>(null);
+  useEffect(() => {
+    setCityId(ACTIVE_CITY.id);
+  }, []);
+  const city = getCity(cityId);
+
+  /**
+   * One city per demo session: reset the demo orders (their coordinates belong
+   * to the old city), forget the old delivery address, save and reload so
+   * stores, zones, map and currency are built for the new city.
+   */
+  function switchCity(next: CityId) {
+    resetPreviewDemo({ withSamples: false });
+    saveActiveCityId(next);
+    try {
+      window.localStorage.removeItem(DELIVERY_ADDRESS_STORAGE_KEY);
+    } catch {
+      // The customer can edit the address by hand.
+    }
+    window.location.reload();
+  }
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
@@ -153,6 +190,69 @@ export function AppHeader() {
                 className="w-16 rounded-md border border-border bg-background px-1.5 py-0.5 text-center font-mono text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-[#593B8B]"
                 aria-label="Tasa de cambio"
               />
+            </div>
+          )}
+        </div>
+
+        {/* Market / city: one city per demo session */}
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2 text-xs">
+          <MapPin className="size-3.5 text-[#593B8B]" aria-hidden="true" />
+          <label className="sr-only" htmlFor="omnidrop-city">
+            {language === "es" ? "Ciudad" : "City"}
+          </label>
+          {previewMode ? (
+            <select
+              id="omnidrop-city"
+              value={pendingCity ?? cityId}
+              onChange={(event) => {
+                const next = event.target.value;
+                if (isCityId(next) && next !== cityId) setPendingCity(next);
+              }}
+              className="rounded-md border border-border bg-background px-1.5 py-0.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-[#593B8B]"
+            >
+              {CITIES.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name} · {item.country}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span id="omnidrop-city" className="font-semibold">
+              {city.name} · {city.country}
+            </span>
+          )}
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 text-[10px] font-semibold",
+              city.regulatoryStatus === "pilot_active"
+                ? "bg-[#593B8B] text-white"
+                : "bg-[#FFF3D9] text-[#704A00]",
+            )}
+          >
+            {REGULATORY_LABELS[city.regulatoryStatus][language]}
+          </span>
+          <span className="text-[10px] text-muted-foreground">{city.marketLabel}</span>
+          {pendingCity && (
+            <div role="alert" className="flex w-full flex-wrap items-center gap-1.5 pt-1">
+              <span className="font-semibold text-destructive">
+                {language === "es"
+                  ? `¿Cambiar a ${getCity(pendingCity).name}? Se reinician los pedidos demo y la página se recarga.`
+                  : `Switch to ${getCity(pendingCity).name}? Demo orders are reset and the page reloads.`}
+              </span>
+              <button
+                type="button"
+                onClick={() => switchCity(pendingCity)}
+                className="rounded-md bg-[#593B8B] px-2 py-0.5 font-semibold text-white"
+              >
+                {language === "es" ? "Sí, cambiar" : "Yes, switch"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingCity(null)}
+                className="rounded-md border border-border bg-background px-2 py-0.5 font-semibold text-foreground"
+              >
+                {language === "es" ? "Cancelar" : "Cancel"}
+              </button>
             </div>
           )}
         </div>

@@ -1,3 +1,10 @@
+import {
+  ACTIVE_CITY,
+  PILOT_CITY,
+  moveFromPilot,
+  nearestPilotZoneIndex,
+} from "@/lib/omnidrop/cities";
+
 export type OrderStatus =
   | "new"
   | "preparing"
@@ -120,7 +127,8 @@ export const DEMO_DISTANCE_KM = 1;
 export const STARTING_BALANCE = 40;
 export const TOP_UP_AMOUNT = 25;
 
-export const STORES: Store[] = [
+/** Demo stores as authored in the pilot city (Mar del Plata). */
+const PILOT_STORES: Store[] = [
   {
     id: "greenleaf",
     name: "Greenleaf Grocers",
@@ -178,14 +186,40 @@ export const STORES: Store[] = [
   },
 ];
 
-/** Pilot delivery zones in Mar del Plata used by scheduled rider shifts. */
-export type RiderZoneId = "centro" | "guemes" | "playa_grande";
+/**
+ * Demo stores for the active city: same chains, moved to the equivalent
+ * neighborhood (lib/omnidrop/cities.ts). Mar del Plata keeps the originals.
+ */
+export const STORES: Store[] = PILOT_STORES.map((store) =>
+  ACTIVE_CITY.id === PILOT_CITY.id
+    ? store
+    : {
+        ...store,
+        coordinates: moveFromPilot(store.coordinates),
+        address: `${ACTIVE_CITY.zones[nearestPilotZoneIndex(store.coordinates)].name}, ${ACTIVE_CITY.name}, ${ACTIVE_CITY.country}`,
+      },
+);
 
-export const RIDER_ZONES: { id: RiderZoneId; name: string }[] = [
-  { id: "centro", name: "Centro" },
-  { id: "guemes", name: "Güemes" },
-  { id: "playa_grande", name: "Playa Grande" },
-];
+/**
+ * Four delivery zones of the active city used by scheduled rider shifts. The
+ * ids are internal and stable (bookings keep working); names and centers come
+ * from the active city, in the same order.
+ */
+export type RiderZoneId = "centro" | "guemes" | "playa_grande" | "constitucion";
+
+const RIDER_ZONE_IDS: RiderZoneId[] = ["centro", "guemes", "playa_grande", "constitucion"];
+
+export const RIDER_ZONES: { id: RiderZoneId; name: string }[] = RIDER_ZONE_IDS.map(
+  (id, index) => ({ id, name: ACTIVE_CITY.zones[index].name }),
+);
+
+/** Approximate center of each zone in the active city. */
+export const RIDER_ZONE_CENTERS: Record<RiderZoneId, Coordinates> = {
+  centro: ACTIVE_CITY.zones[0].center,
+  guemes: ACTIVE_CITY.zones[1].center,
+  playa_grande: ACTIVE_CITY.zones[2].center,
+  constitucion: ACTIVE_CITY.zones[3].center,
+};
 
 export const DEFAULT_RIDER_ZONE: RiderZoneId = "centro";
 
@@ -299,7 +333,8 @@ export const PRODUCTS: Product[] = [
   { id: "sg-4", storeId: "sparkgear", name: "AA batteries", unit: "8 pack", price: 3.6 },
 ];
 
-const DEMO_DELIVERY_POINTS: Coordinates[] = [
+/** Demo delivery points as authored in Mar del Plata. */
+const PILOT_DELIVERY_POINTS: Coordinates[] = [
   { latitude: -38.0055, longitude: -57.5426 },
   { latitude: -38.0159, longitude: -57.5412 },
   { latitude: -38.0264, longitude: -57.5308 },
@@ -309,6 +344,11 @@ const DEMO_DELIVERY_POINTS: Coordinates[] = [
   { latitude: -38.0192, longitude: -57.5357 },
   { latitude: -37.9969, longitude: -57.5482 },
 ];
+
+/** The same points moved to the active city. */
+const DEMO_DELIVERY_POINTS: Coordinates[] = PILOT_DELIVERY_POINTS.map((point) =>
+  moveFromPilot(point),
+);
 
 export function getDemoDeliveryCoordinates(seed: number): Coordinates {
   const index = Math.abs(Math.trunc(seed)) % DEMO_DELIVERY_POINTS.length;
@@ -324,20 +364,15 @@ export function getDemoCoordinatesForAddress(
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-  if (normalizedAddress.includes("playa grande")) {
-    return { latitude: -38.0256, longitude: -57.5314 };
+  const normalize = (text: string) =>
+    text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+  // A zone name of the active city in the address places it in that zone.
+  for (const zone of ACTIVE_CITY.zones) {
+    if (normalizedAddress.includes(normalize(zone.name))) return zone.center;
   }
-  if (normalizedAddress.includes("constitucion")) {
-    return { latitude: -37.9622, longitude: -57.5485 };
-  }
-  if (normalizedAddress.includes("puerto")) {
+  if (ACTIVE_CITY.id === PILOT_CITY.id && normalizedAddress.includes("puerto")) {
     return { latitude: -38.047, longitude: -57.535 };
-  }
-  if (normalizedAddress.includes("guemes")) {
-    return { latitude: -38.0152, longitude: -57.5418 };
-  }
-  if (normalizedAddress.includes("centro")) {
-    return { latitude: -37.9998, longitude: -57.5455 };
   }
 
   return getDemoDeliveryCoordinates(seed);
@@ -683,7 +718,11 @@ function seedOrder(
     id: `OD-${1000 + n}`,
     storeId,
     customer,
-    address,
+    // Outside the pilot, sample addresses name the zone of their delivery point.
+    address:
+      ACTIVE_CITY.id === PILOT_CITY.id
+        ? address
+        : `${ACTIVE_CITY.zones[nearestPilotZoneIndex(PILOT_DELIVERY_POINTS[(n - 1) % PILOT_DELIVERY_POINTS.length])].name}, ${ACTIVE_CITY.name}`,
     items: encodeItems(priced),
     total: Math.round((subtotal + DELIVERY_FEE) * 100) / 100,
     status,

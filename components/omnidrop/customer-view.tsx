@@ -39,6 +39,7 @@ import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
 import { StoreIcon } from "@/components/omnidrop/store-icon";
 import { StoreMenu } from "@/components/omnidrop/store-menu";
+import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
 import { SupportTicketList } from "@/components/omnidrop/support-ticket-list";
 import {
   Sheet,
@@ -137,7 +138,8 @@ const CUSTOMER_HELP_ISSUES: {
 const ADDRESS_KEY = "omnidrop_delivery_address";
 const FAVORITES_KEY = "omnidrop_customer_favorites";
 const NOTIFICATIONS_KEY = "omnidrop_customer_notifications";
-const DEFAULT_ADDRESS = "Güemes, Mar del Plata, Argentina";
+// Demo address of the active city (lib/omnidrop/cities.ts).
+const DEFAULT_ADDRESS = ACTIVE_CITY.demoAddresses[0];
 const DEFAULT_COURIER_DISTANCE_KM = 3;
 const STORE_RATINGS: Record<string, string> = {
   greenleaf: "4.9",
@@ -1233,6 +1235,11 @@ export function CustomerView() {
               <span className="min-w-0">
                 <span className="block text-[11px] text-white/75">{t("customer.home.deliveryTo")}</span>
                 <span className="block max-w-48 truncate text-sm font-semibold">{deliveryAddress}</span>
+                <span className="block text-[10px] text-white/70">
+                  {language === "es"
+                    ? `${ACTIVE_CITY.name} · cobertura hasta ${ACTIVE_CITY.maxRadiusKm} km del centro`
+                    : `${ACTIVE_CITY.name} · coverage up to ${ACTIVE_CITY.maxRadiusKm} km from the center`}
+                </span>
               </span>
               <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
             </button>
@@ -1525,7 +1532,7 @@ export function CustomerView() {
                 value={courierPickupAddress}
                 onChange={(event) => setCourierPickupAddress(event.target.value)}
                 maxLength={160}
-                placeholder={t("customer.courier.pickupPlaceholder")}
+                placeholder={`${language === "es" ? "Ej." : "e.g."} ${ACTIVE_CITY.zones[1].name}, ${ACTIVE_CITY.name}`}
                 className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3"
               />
             </label>
@@ -1535,7 +1542,7 @@ export function CustomerView() {
                 value={courierDropoffAddress}
                 onChange={(event) => setCourierDropoffAddress(event.target.value)}
                 maxLength={160}
-                placeholder={t("customer.courier.dropoffPlaceholder")}
+                placeholder={`${language === "es" ? "Ej." : "e.g."} ${ACTIVE_CITY.zones[0].name}, ${ACTIVE_CITY.name}`}
                 className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3"
               />
             </label>

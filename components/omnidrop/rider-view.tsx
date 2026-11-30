@@ -77,6 +77,7 @@ import { useTranslation } from "@/lib/i18n";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { RiderStatusSheet, type RiderStatusView } from "@/components/omnidrop/rider-status-sheet";
 import { RiderHelpSheet } from "@/components/omnidrop/rider-help-sheet";
+import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
 import {
   RiderHubSheet,
   getExternalRouteUrl,
@@ -90,8 +91,8 @@ const RiderMap = dynamic(
   { ssr: false, loading: () => <div className="absolute inset-0 animate-pulse bg-secondary" /> },
 );
 
-/** Demo rider location in central Mar del Plata, used when live GPS is unavailable. */
-const DEMO_RIDER_START: Coordinates = { latitude: -38.0055, longitude: -57.5426 };
+/** Demo rider location in the active city center, used when live GPS is unavailable. */
+const DEMO_RIDER_START: Coordinates = ACTIVE_CITY.center;
 
 const WEEKDAYS = [
   "sunday",

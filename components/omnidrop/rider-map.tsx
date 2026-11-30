@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import L, { type LatLngTuple } from "leaflet";
 import {
+  Circle,
   CircleMarker,
   MapContainer,
   Marker,
   Polyline,
   Popup,
   TileLayer,
+  Tooltip,
   useMap,
 } from "react-leaflet";
 import {
@@ -18,9 +20,13 @@ import {
   type Order,
 } from "@/lib/omnidrop/data";
 import { useTranslation } from "@/lib/i18n";
+import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
 import { Button } from "@/components/ui/button";
 
-const DEFAULT_CENTER: LatLngTuple = [-38.0055, -57.5426];
+// Active city center (lib/omnidrop/cities.ts).
+const DEFAULT_CENTER: LatLngTuple = [ACTIVE_CITY.center.latitude, ACTIVE_CITY.center.longitude];
+/** Wider view for big cities so the coverage perimeter fits. */
+const DEFAULT_ZOOM = ACTIVE_CITY.maxRadiusKm > 12 ? 11 : 12;
 const DEFAULT_COORDINATES: Coordinates = {
   latitude: DEFAULT_CENTER[0],
   longitude: DEFAULT_CENTER[1],
@@ -54,7 +60,7 @@ function FocusRoute({ points }: { points: LatLngTuple[] }) {
     if (points.length > 1) {
       map.fitBounds(points, { padding: [36, 36], maxZoom: 15 });
     } else {
-      map.setView(points[0] ?? DEFAULT_CENTER, points.length ? 15 : 12);
+      map.setView(points[0] ?? DEFAULT_CENTER, points.length ? 15 : DEFAULT_ZOOM);
     }
   }, [map, points]);
 
@@ -165,7 +171,7 @@ export function RiderMap({
         { enableHighAccuracy: true, maximumAge: 5_000, timeout: 12_000 },
       );
     } catch (error) {
-      console.warn("Could not activate device geolocation; using Mar del Plata demo location.", error);
+      console.warn("Could not activate device geolocation; using the demo location of the active city.", error);
       setRiderLocation(DEFAULT_COORDINATES);
       setGpsStatus("fallback");
       onLocationChange?.(DEFAULT_COORDINATES, false);
@@ -179,7 +185,7 @@ export function RiderMap({
     <div className="absolute inset-0 bg-secondary/30">
       <MapContainer
         center={DEFAULT_CENTER}
-        zoom={12}
+        zoom={DEFAULT_ZOOM}
         scrollWheelZoom={scrollWheelZoom}
         className="rider-leaflet-map h-full w-full"
       >
@@ -188,6 +194,28 @@ export function RiderMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <FocusRoute points={focusPoints} />
+        {/* Operating perimeter of the active city and its four zones. */}
+        <Circle
+          center={DEFAULT_CENTER}
+          radius={ACTIVE_CITY.maxRadiusKm * 1000}
+          pathOptions={{ color: "#593B8B", weight: 2, dashArray: "6 8", fillOpacity: 0.03 }}
+        >
+          <Tooltip>
+            {language === "es"
+              ? `Cobertura ${ACTIVE_CITY.name}: ${ACTIVE_CITY.maxRadiusKm} km`
+              : `${ACTIVE_CITY.name} coverage: ${ACTIVE_CITY.maxRadiusKm} km`}
+          </Tooltip>
+        </Circle>
+        {ACTIVE_CITY.zones.map((zone) => (
+          <CircleMarker
+            key={zone.name}
+            center={[zone.center.latitude, zone.center.longitude]}
+            radius={5}
+            pathOptions={{ color: "#593B8B", fillColor: "#ffffff", fillOpacity: 0.9, weight: 2 }}
+          >
+            <Tooltip>{zone.name}</Tooltip>
+          </CircleMarker>
+        ))}
         {order && (
           <Marker position={pickupPoint} icon={storeIcon} title={storeName}>
             <Popup>
@@ -287,8 +315,8 @@ export function RiderMap({
                   : "GPS active"
                 : gpsStatus === "fallback"
                   ? language === "es"
-                    ? "Ubicación demo · Mar del Plata"
-                    : "Demo location · Mar del Plata"
+                    ? `Ubicación demo · ${ACTIVE_CITY.name}`
+                    : `Demo location · ${ACTIVE_CITY.name}`
                   : language === "es"
                     ? "GPS desactivado"
                     : "GPS off"}

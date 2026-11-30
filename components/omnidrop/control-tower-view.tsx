@@ -41,6 +41,7 @@ import {
   getRiderZoneName,
   getStore,
   RIDER_ZONES,
+  RIDER_ZONE_CENTERS,
   SHIFT_BANDS,
   SHIFT_WEEK_DAYS,
   STORES,
@@ -358,15 +359,12 @@ function ShiftCapacityPanel() {
 }
 
 /**
- * Approximate centres of the pilot zones in Mar del Plata, used only to group
+ * Approximate centres of the active city zones, used only to group
  * locations into zones. A point farther than ZONE_RADIUS_KM from every centre
  * counts as "outside the pilot zones".
  */
-const ZONE_CENTERS: Record<RiderZoneId, Coordinates> = {
-  centro: { latitude: -37.999, longitude: -57.547 },
-  guemes: { latitude: -38.014, longitude: -57.542 },
-  playa_grande: { latitude: -38.027, longitude: -57.532 },
-};
+// Zone centers of the active city (lib/omnidrop/cities.ts via data.ts).
+const ZONE_CENTERS: Record<RiderZoneId, Coordinates> = RIDER_ZONE_CENTERS;
 const ZONE_RADIUS_KM = 1.5;
 
 function distanceBetweenKm(a: Coordinates, b: Coordinates) {

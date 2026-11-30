@@ -54,6 +54,15 @@ export default function TermsPage() {
           mandados, dentro del ecosistema de Pi Network. El piloto funciona en
           Mar del Plata, Argentina.
         </p>
+        <p>
+          <strong>Cumplimiento jurisdiccional.</strong> OmniDrop π opera
+          exclusivamente en jurisdicciones donde los pagos en Pi están
+          permitidos por la normativa local y por los Términos de Pi Network.
+          No opera en regiones sancionadas ni donde los pagos digitales en Pi
+          estén prohibidos o restringidos. Fuera del piloto de Mar del Plata,
+          las demás ciudades que muestra la app son mercados en evaluación y
+          solo se habilitarán después de una revisión legal en cada país.
+        </p>
       </LegalSection>
 
       <LegalSection title="3. Roles">

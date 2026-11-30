@@ -48,6 +48,7 @@ import {
   type RiderAssignmentRecord,
   type RiderContactChannel,
 } from "@/lib/omnidrop/data";
+import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
 import {
   calculateOmniTokenRewards,
   calculateRiderFee,
@@ -1771,7 +1772,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             };
           }
         }
-        if (!address) address = "Güemes, Mar del Plata, Argentina";
+        if (!address) address = ACTIVE_CITY.demoAddresses[0];
 
         const current = latest.current;
         const byStore = new Map<string, { productId: string; qty: number; price: number }[]>();
