@@ -36,8 +36,14 @@ import { OrderCard } from "@/components/omnidrop/order-card";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
 import { StoreIcon } from "@/components/omnidrop/store-icon";
-import { StoreMenu } from "@/components/omnidrop/store-menu";
-import { CATEGORY_THEMES, getStoreTheme, type CategoryThemeId } from "@/lib/omnidrop/category-theme";
+import { FoodPhoto, StoreMenu } from "@/components/omnidrop/store-menu";
+import {
+  CATEGORY_THEMES,
+  CRAVING_PHOTOS,
+  getStoreCoverPhoto,
+  getStoreTheme,
+  type CategoryThemeId,
+} from "@/lib/omnidrop/category-theme";
 import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
 import { SupportTicketList } from "@/components/omnidrop/support-ticket-list";
 import {
@@ -595,9 +601,21 @@ export function CustomerView() {
               key={store.id}
               className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm"
             >
-              {/* Category banner strip with the store's emoji and badges. */}
-              <div className={`relative flex h-20 items-start justify-between gap-2 px-3 pt-3 ${look.gradient}`}>
-                <span className="flex flex-wrap items-center gap-1.5">
+              {/* Cover photo with a soft violet overlay, badges and favorite. */}
+              <div className="relative h-32">
+                <FoodPhoto
+                  photo={getStoreCoverPhoto(store.id, store.icon)}
+                  theme={look}
+                  width={700}
+                  height={320}
+                  className="absolute inset-0"
+                  iconClassName="size-10"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-linear-to-t from-pi-violet-900/60 via-transparent to-pi-violet-900/20"
+                />
+                <span className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
                   {isFeatured && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-pi-gold-400 bg-pi-violet-900 px-2 py-0.5 text-[11px] font-bold text-pi-gold-400">
                       <Star className="size-3 fill-current" aria-hidden="true" />
@@ -610,9 +628,6 @@ export function CustomerView() {
                       {language === "es" ? "Verificado KYC" : "KYC verified"}
                     </span>
                   )}
-                </span>
-                <span aria-hidden="true" className="text-5xl leading-none drop-shadow-sm">
-                  {look.emoji}
                 </span>
                 <button
                   type="button"
@@ -1384,57 +1399,150 @@ export function CustomerView() {
                   <p className="text-sm text-muted-foreground">{t("customer.home.categoriesSubtitle")}</p>
                 </div>
               </div>
-              {/* Featured categories: large tiles with their own gradient and emoji. */}
+              {/* Featured categories: large photo tiles with a violet overlay. */}
               <div className="grid grid-cols-2 gap-3">
                 {HOME_CATEGORIES.filter((category) => category.featured).map(({ id, labelKey, theme }) => {
                   const look = CATEGORY_THEMES[theme];
-                  const Icon = look.Icon;
                   return (
                     <button
                       key={id}
                       type="button"
                       onClick={() => openCategory(id)}
-                      className={`relative flex min-h-36 flex-col items-start justify-between overflow-hidden rounded-3xl border p-4 text-left shadow-sm transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-pi-violet-700 ${look.gradient} ${look.border}`}
+                      className="relative flex min-h-40 flex-col justify-end overflow-hidden rounded-3xl border border-pi-gold-400/40 text-left shadow-sm transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-pi-violet-700"
                     >
+                      <FoodPhoto
+                        photo={look.photo}
+                        theme={look}
+                        width={500}
+                        height={500}
+                        className="absolute inset-0"
+                        iconClassName="size-10"
+                      />
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute -bottom-3 -right-2 text-7xl opacity-90 drop-shadow-sm"
-                      >
-                        {look.emoji}
-                      </span>
-                      <span className={`flex size-11 items-center justify-center rounded-2xl bg-white/90 shadow-xs ${look.ink}`}>
-                        <Icon className="size-6" aria-hidden="true" />
-                      </span>
-                      <span className={`relative max-w-[70%] text-lg font-extrabold leading-tight ${look.ink}`}>
+                        className="pointer-events-none absolute inset-0 bg-linear-to-t from-pi-violet-900/85 via-pi-violet-900/20 to-transparent"
+                      />
+                      <span className="relative p-3 text-lg font-extrabold leading-tight text-white drop-shadow">
                         {t(labelKey)}
                       </span>
                     </button>
                   );
                 })}
               </div>
-              {/* The other categories: compact cards with tint, icon and emoji. */}
+              {/* The other categories: compact cards with a square photo. */}
               <div className="grid grid-cols-2 gap-3">
                 {HOME_CATEGORIES.filter((category) => !category.featured).map(({ id, labelKey, theme }) => {
                   const look = CATEGORY_THEMES[theme];
-                  const Icon = look.Icon;
                   return (
                     <button
                       key={id}
                       type="button"
                       onClick={() => openCategory(id)}
-                      className={`flex min-h-20 items-center gap-3 rounded-2xl border bg-card p-3 text-left shadow-sm transition-colors hover:bg-pi-violet-50 focus-visible:outline-2 focus-visible:outline-pi-violet-700 ${look.border}`}
+                      className={`flex min-h-20 items-center gap-3 rounded-2xl border bg-card p-2 text-left shadow-sm transition-colors hover:bg-pi-violet-50 focus-visible:outline-2 focus-visible:outline-pi-violet-700 ${look.border}`}
                     >
-                      <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${look.tint} ${look.ink}`}>
-                        <Icon className="size-5" aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0 flex-1 font-semibold leading-tight">{t(labelKey)}</span>
-                      <span aria-hidden="true" className="text-2xl">
-                        {look.emoji}
-                      </span>
+                      <FoodPhoto
+                        photo={look.photo}
+                        theme={look}
+                        width={160}
+                        height={160}
+                        className="size-14 shrink-0 rounded-xl"
+                        iconClassName="size-6"
+                      />
+                      <span className={`min-w-0 flex-1 font-bold leading-tight ${look.ink}`}>{t(labelKey)}</span>
                     </button>
                   );
                 })}
               </div>
+            </section>
+
+            {/* "Antojos y Promociones Pi": approved store promotions (real) and
+                cravings that open a category, with the real base $OMNI reward. */}
+            <section aria-labelledby="customer-cravings-title" className="flex flex-col gap-2">
+              <h2 id="customer-cravings-title" className="text-lg font-bold text-pi-violet-700">
+                {language === "es" ? "Antojos y Promociones Pi" : "Cravings and Pi Deals"}
+              </h2>
+              <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2">
+                {approvedPromotions.map((promotion: MerchantPromotion) => {
+                  const promoStore = getStoreDetails(promotion.storeId);
+                  if (!promoStore) return null;
+                  const look = getStoreTheme(promoStore.icon);
+                  return (
+                    <li key={promotion.id} className="w-56 shrink-0 snap-start">
+                      <button
+                        type="button"
+                        disabled={!isActorActive(promoStore.id) || isStorePaused(promoStore.id)}
+                        onClick={() => {
+                          setSelectedPromotionId(promotion.id);
+                          setHomeCategory(null);
+                          setHomeQuery("");
+                          setActiveStore(promoStore);
+                        }}
+                        className="relative flex h-40 w-full flex-col justify-end overflow-hidden rounded-3xl border border-pi-gold-400/60 text-left shadow-sm disabled:opacity-60"
+                      >
+                        <FoodPhoto
+                          photo={getStoreCoverPhoto(promoStore.id, promoStore.icon)}
+                          theme={look}
+                          width={500}
+                          height={340}
+                          className="absolute inset-0"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-linear-to-t from-pi-violet-900/90 via-pi-violet-900/30 to-transparent"
+                        />
+                        <span className="absolute right-2 top-2 rounded-full border border-pi-gold-400 bg-pi-violet-900 px-2.5 py-1 text-xs font-extrabold text-pi-gold-400">
+                          {promotion.kind === "discount"
+                            ? language === "es"
+                              ? `-${promotion.discountPercent}% en Pi`
+                              : `-${promotion.discountPercent}% in Pi`
+                            : t("customer.promotions.freeDelivery")}
+                        </span>
+                        <span className="relative p-3">
+                          <span className="block text-xs text-white/80">{promoStore.name}</span>
+                          <span className="block font-bold leading-tight text-white">{promotion.title}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+                {CRAVING_PHOTOS.map((craving) => {
+                  const look = CATEGORY_THEMES[craving.category];
+                  const category = HOME_CATEGORIES.find((item) => item.theme === craving.category);
+                  if (!category) return null;
+                  return (
+                    <li key={craving.photo} className="w-44 shrink-0 snap-start">
+                      <button
+                        type="button"
+                        onClick={() => openCategory(category.id)}
+                        className="relative flex h-40 w-full flex-col justify-end overflow-hidden rounded-3xl border border-pi-gold-400/40 text-left shadow-sm"
+                      >
+                        <FoodPhoto
+                          photo={craving.photo}
+                          theme={look}
+                          width={400}
+                          height={360}
+                          className="absolute inset-0"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-linear-to-t from-pi-violet-900/85 via-transparent to-transparent"
+                        />
+                        <span className="absolute right-2 top-2 rounded-full border border-pi-gold-400 bg-pi-violet-900 px-2 py-0.5 text-[11px] font-bold text-pi-gold-400">
+                          +5 $OMNI
+                        </span>
+                        <span className="relative p-3 font-bold leading-tight text-white">
+                          {t(category.labelKey)}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="text-[11px] text-muted-foreground">
+                {language === "es"
+                  ? "+5 $OMNI por cada pedido entregado. Los descuentos son las promociones aprobadas de cada comercio."
+                  : "+5 $OMNI for every delivered order. Discounts are each store's approved promotions."}
+              </p>
             </section>
             {/* Promotions: deep violet with a thin refined-gold border. */}
             <button

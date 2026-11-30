@@ -1,7 +1,9 @@
 /**
  * Visual identity per category (rubro) inside the Pi brand: tint background,
  * ink text (contrast >= 5.5:1, see app/globals.css), soft gradient, icon and
- * emoji thumbnails for products. Presentation only: no business logic.
+ * real photos (Unsplash, each one checked by eye). Presentation only: no
+ * business logic. If a photo cannot load (e.g. offline), FoodPhoto shows the
+ * brand gradient and the category icon instead.
  */
 import {
   Bike,
@@ -38,7 +40,8 @@ export interface CategoryTheme {
   /** Thin accent border. */
   border: string;
   Icon: LucideIcon;
-  emoji: string;
+  /** Real photo (Unsplash id, checked by eye); see getPhotoUrl. */
+  photo: string;
 }
 
 export const CATEGORY_THEMES: Record<CategoryThemeId, CategoryTheme> = {
@@ -48,7 +51,7 @@ export const CATEGORY_THEMES: Record<CategoryThemeId, CategoryTheme> = {
     gradient: "bg-linear-to-br from-cat-cafe-tint via-white to-pi-gold-100",
     border: "border-cat-cafe-ink/20",
     Icon: Coffee,
-    emoji: "☕",
+    photo: "1509042239860-f550ce710b93",
   },
   greengrocer: {
     tint: "bg-cat-greengrocer-tint",
@@ -56,7 +59,7 @@ export const CATEGORY_THEMES: Record<CategoryThemeId, CategoryTheme> = {
     gradient: "bg-linear-to-br from-cat-greengrocer-tint via-white to-cat-greengrocer-tint",
     border: "border-cat-greengrocer-ink/20",
     Icon: Leaf,
-    emoji: "🥬",
+    photo: "1542838132-92c53300491e",
   },
   icecream: {
     tint: "bg-cat-icecream-tint",
@@ -64,7 +67,7 @@ export const CATEGORY_THEMES: Record<CategoryThemeId, CategoryTheme> = {
     gradient: "bg-linear-to-br from-cat-icecream-tint via-white to-cat-icecream-pink",
     border: "border-cat-icecream-ink/20",
     Icon: IceCreamCone,
-    emoji: "🍦",
+    photo: "1501443762994-82bd5dace89a",
   },
   bakery: {
     tint: "bg-cat-bakery-tint",
@@ -72,7 +75,7 @@ export const CATEGORY_THEMES: Record<CategoryThemeId, CategoryTheme> = {
     gradient: "bg-linear-to-br from-cat-bakery-tint via-white to-pi-gold-100",
     border: "border-cat-bakery-ink/20",
     Icon: Croissant,
-    emoji: "🥐",
+    photo: "1568901346375-23c9450c58cd",
   },
   drinks: {
     tint: "bg-cat-drinks-tint",
@@ -80,7 +83,7 @@ export const CATEGORY_THEMES: Record<CategoryThemeId, CategoryTheme> = {
     gradient: "bg-linear-to-br from-cat-drinks-tint via-white to-cat-drinks-tint",
     border: "border-cat-drinks-ink/20",
     Icon: CupSoda,
-    emoji: "🥤",
+    photo: "1513558161293-cdaf765ed2fd",
   },
   pharmacy: {
     tint: "bg-cat-pharmacy-tint",
@@ -88,7 +91,7 @@ export const CATEGORY_THEMES: Record<CategoryThemeId, CategoryTheme> = {
     gradient: "bg-linear-to-br from-cat-pharmacy-tint via-white to-cat-pharmacy-tint",
     border: "border-cat-pharmacy-ink/20",
     Icon: Pill,
-    emoji: "💊",
+    photo: "1587854692152-cbe660dbde88",
   },
   pet: {
     tint: "bg-cat-pet-tint",
@@ -96,7 +99,7 @@ export const CATEGORY_THEMES: Record<CategoryThemeId, CategoryTheme> = {
     gradient: "bg-linear-to-br from-cat-pet-tint via-white to-cat-pet-tint",
     border: "border-cat-pet-ink/20",
     Icon: PawPrint,
-    emoji: "🐾",
+    photo: "1589924691995-400dc9ecc119",
   },
   gadget: {
     tint: "bg-cat-gadget-tint",
@@ -104,7 +107,7 @@ export const CATEGORY_THEMES: Record<CategoryThemeId, CategoryTheme> = {
     gradient: "bg-linear-to-br from-cat-gadget-tint via-white to-cat-gadget-tint",
     border: "border-cat-gadget-ink/20",
     Icon: Plug,
-    emoji: "🔌",
+    photo: "1583394838336-acd977736f90",
   },
   errands: {
     tint: "bg-pi-violet-100",
@@ -112,7 +115,7 @@ export const CATEGORY_THEMES: Record<CategoryThemeId, CategoryTheme> = {
     gradient: "bg-linear-to-br from-pi-violet-100 via-white to-pi-gold-100",
     border: "border-pi-gold-400",
     Icon: Bike,
-    emoji: "📦",
+    photo: "1580674285054-bed31e145f59",
   },
 };
 
@@ -130,39 +133,67 @@ export function getStoreTheme(icon: StoreIcon): CategoryTheme {
   return CATEGORY_THEMES[STORE_ICON_THEME[icon]];
 }
 
-/** Illustrated thumbnail per demo product (emoji on the category tint). */
-export const PRODUCT_EMOJI: Record<string, string> = {
-  "gl-1": "🍌",
-  "gl-2": "🥛",
-  "gl-3": "🥚",
-  "gl-4": "🍞",
-  "gl-5": "🥬",
-  "rx-1": "💊",
-  "rx-2": "🍊",
-  "rx-3": "🩹",
-  "rx-4": "🧴",
-  "rx-5": "🍯",
-  "rb-1": "🥐",
-  "rb-2": "☕",
-  "rb-3": "🌀",
-  "rb-4": "🧁",
-  "rb-5": "🧊",
-  "pp-1": "🦴",
-  "pp-2": "🐟",
-  "pp-3": "🧶",
-  "pp-4": "🐈",
-  "sg-1": "🔌",
-  "sg-2": "⚡",
-  "sg-3": "🎧",
-  "sg-4": "🔋",
-  "ic-1": "🍨",
-  "ic-2": "🍓",
-  "ic-3": "🍦",
-  "ic-4": "🧊",
-  "ic-5": "☕",
+/**
+ * Unsplash image URL (free Unsplash License, no attribution required). Sized
+ * and cropped on their CDN so phones download small files.
+ */
+export function getPhotoUrl(photoId: string, width: number, height?: number): string {
+  const size = height ? `&h=${height}&fit=crop` : "";
+  return `https://images.unsplash.com/photo-${photoId}?w=${width}${size}&q=80&auto=format`;
+}
+
+/** Cover photo of each demo store. */
+export const STORE_COVER_PHOTO: Record<string, string> = {
+  greenleaf: "1542838132-92c53300491e",
+  cornerrx: "1631549916768-4119b2e5f926",
+  risebake: "1555507036-ab1f4038808a",
+  pawsome: "1589924691995-400dc9ecc119",
+  sparkgear: "1583394838336-acd977736f90",
+  polarscoop: "1501443762994-82bd5dace89a",
 };
 
-/** Emoji for a product: its own, else the store category emoji. */
-export function getProductEmoji(productId: string, storeIcon: StoreIcon): string {
-  return PRODUCT_EMOJI[productId] ?? getStoreTheme(storeIcon).emoji;
+/** Store cover: its own photo, else its category photo. */
+export function getStoreCoverPhoto(storeId: string, icon: StoreIcon): string {
+  return STORE_COVER_PHOTO[storeId] ?? getStoreTheme(icon).photo;
 }
+
+/**
+ * Product photos checked by eye. Products without one use their store cover
+ * (still a real photo of the same kind of store).
+ */
+export const PRODUCT_PHOTO: Record<string, string> = {
+  "gl-1": "1603833665858-e61d17a86224",
+  "gl-3": "1506976785307-8732e854ad03",
+  "gl-4": "1509440159596-0249088772ff",
+  "gl-5": "1576045057995-568f588f82fb",
+  "rx-1": "1587854692152-cbe660dbde88",
+  "rx-2": "1610832958506-aa56368176cf",
+  "rb-1": "1555507036-ab1f4038808a",
+  "rb-2": "1509042239860-f550ce710b93",
+  "rb-4": "1607958996333-41aef7caefaa",
+  "rb-5": "1461023058943-07fcbe16d735",
+  "pp-1": "1589924691995-400dc9ecc119",
+  "pp-2": "1514888286974-6c03e2ca1dba",
+  "sg-3": "1583394838336-acd977736f90",
+  "ic-1": "1563805042-7684c019e1cb",
+  "ic-2": "1488900128323-21503983a07e",
+  "ic-3": "1497034825429-c343d7c6a68f",
+  "ic-4": "1501443762994-82bd5dace89a",
+};
+
+export function getProductPhoto(productId: string, storeId: string, icon: StoreIcon): string {
+  return PRODUCT_PHOTO[productId] ?? getStoreCoverPhoto(storeId, icon);
+}
+
+/**
+ * "Antojos" carousel in Customer home: appetizing photos that open a
+ * category. The reward tag is the real base $OMNI per delivered order.
+ */
+export const CRAVING_PHOTOS: { photo: string; category: CategoryThemeId }[] = [
+  { photo: "1568901346375-23c9450c58cd", category: "bakery" },
+  { photo: "1563805042-7684c019e1cb", category: "icecream" },
+  { photo: "1495474472287-4d71bcdd2085", category: "cafe" },
+  { photo: "1551024601-bec78aea704b", category: "bakery" },
+  { photo: "1610832958506-aa56368176cf", category: "greengrocer" },
+];
+

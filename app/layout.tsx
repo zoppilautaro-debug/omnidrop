@@ -3,13 +3,25 @@ import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { AppWrapper } from "@/components/app-wrapper";
+import { SplashScreen } from "@/components/omnidrop/splash-screen";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "OmniDrop π — Hyperlocal delivery and errands on Pi Network",
   description:
     "Hyperlocal delivery, quick commerce and errands from local stores in the Pi Network ecosystem. Founding pilot in Mar del Plata, Argentina; more cities under evaluation, only where Pi payments are allowed.",
+  icons: {
+    icon: "/logo-omnidrop.png",
+    apple: "/logo-omnidrop.png",
+  },
 };
+
+/**
+ * Before first paint: if the splash was already shown in this session (same
+ * key as components/omnidrop/splash-screen.tsx), hide it with no flash.
+ */
+const SPLASH_BOOT_SCRIPT =
+  'try{if(sessionStorage.getItem("omnidrop_splash_seen"))document.documentElement.setAttribute("data-splash-seen","1")}catch(e){}';
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -23,7 +35,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className="bg-background">
+    <html lang="es" className="bg-background" suppressHydrationWarning>
       <head>
         <style>{`
 html {
@@ -31,9 +43,14 @@ html {
   --font-sans: ${GeistSans.variable};
   --font-mono: ${GeistMono.variable};
 }
+html[data-splash-seen] .omni-splash {
+  display: none;
+}
         `}</style>
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_BOOT_SCRIPT }} />
       </head>
       <body>
+        <SplashScreen />
         <AppWrapper>{children}</AppWrapper>
       </body>
     </html>

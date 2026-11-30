@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ChevronLeft, Clock, MapPin, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getDeliveryEstimate, type Store } from "@/lib/omnidrop/data";
@@ -9,7 +10,56 @@ import { StoreIcon } from "@/components/omnidrop/store-icon";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useTranslation } from "@/lib/i18n";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
-import { getProductEmoji, getStoreTheme } from "@/lib/omnidrop/category-theme";
+import {
+  getPhotoUrl,
+  getProductPhoto,
+  getStoreCoverPhoto,
+  getStoreTheme,
+  type CategoryTheme,
+} from "@/lib/omnidrop/category-theme";
+
+/**
+ * Real photo with a safe fallback: while loading, or if it fails (offline in
+ * Pi Browser, blocked network), the brand gradient and the category icon show
+ * instead, never a broken-image icon. No referrer is sent to the photo CDN.
+ */
+export function FoodPhoto({
+  photo,
+  theme,
+  width,
+  height,
+  className = "",
+  iconClassName = "size-8",
+}: {
+  photo: string;
+  theme: CategoryTheme;
+  width: number;
+  height?: number;
+  className?: string;
+  iconClassName?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  const Icon = theme.Icon;
+  return (
+    <span className={`relative block overflow-hidden ${theme.gradient} ${className}`} aria-hidden="true">
+      <span className={`absolute inset-0 flex items-center justify-center ${theme.ink}`}>
+        <Icon className={iconClassName} />
+      </span>
+      {!failed && (
+        // eslint-disable-next-line @next/next/no-img-element -- external CDN photo with fallback
+        <img
+          src={getPhotoUrl(photo, width, height)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="absolute inset-0 size-full object-cover"
+        />
+      )}
+    </span>
+  );
+}
 
 export function StoreMenu({
   store,
@@ -39,33 +89,39 @@ export function StoreMenu({
         {t("customer.browse.back")}
       </Button>
 
-      {/* Themed header: category gradient, large emoji, store identity and chips. */}
-      <header className={`relative overflow-hidden rounded-3xl border p-4 shadow-sm ${look.gradient} ${look.border}`}>
+      {/* Photo banner with a violet overlay, store identity and chips. */}
+      <header className={`relative overflow-hidden rounded-3xl border shadow-sm ${look.border}`}>
+        <FoodPhoto
+          photo={getStoreCoverPhoto(store.id, store.icon)}
+          theme={look}
+          width={800}
+          height={360}
+          className="h-40 w-full"
+          iconClassName="size-12"
+        />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -right-2 -top-2 text-8xl opacity-90 drop-shadow-sm"
-        >
-          {look.emoji}
-        </span>
-        <div className="relative flex items-center gap-3">
-          <StoreIcon icon={store.icon} className="size-16 rounded-2xl border-2 border-white shadow-sm" />
-          <div className="min-w-0 pr-16">
-            <h2 id="store-title" className="text-xl font-extrabold text-balance text-pi-violet-900">
+          className="pointer-events-none absolute inset-0 bg-linear-to-t from-pi-violet-900/90 via-pi-violet-900/30 to-transparent"
+        />
+        <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 p-4">
+          <StoreIcon icon={store.icon} className="size-14 rounded-2xl border-2 border-pi-gold-400 shadow-md" />
+          <div className="min-w-0">
+            <h2 id="store-title" className="text-xl font-extrabold text-balance text-white drop-shadow">
               {store.name}
             </h2>
-            <p className={`text-sm font-medium ${look.ink}`}>{store.tagline}</p>
+            <p className="truncate text-sm font-medium text-white/90">{store.tagline}</p>
           </div>
         </div>
-        <div className="relative mt-3 flex flex-wrap gap-1.5 text-xs font-semibold">
-          <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-pi-violet-900">
+      </header>
+      <div className="-mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
+          <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">
             <Clock className="size-3.5" aria-hidden="true" />~{estimate.totalMinutes} min
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-pi-violet-900">
+          <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">
             <MapPin className="size-3.5" aria-hidden="true" />
             {estimate.distanceKm} km
           </span>
         </div>
-      </header>
 
       {temporarilyPaused ? (
         <p
@@ -101,13 +157,15 @@ export function StoreMenu({
                 qty > 0 ? "border-pi-violet-700/40 bg-pi-violet-50" : "border-border"
               } ${inStock ? "" : "opacity-70"}`}
             >
-              {/* Illustrated thumbnail: emoji on the category tint. */}
-              <span
-                aria-hidden="true"
-                className={`flex size-16 shrink-0 items-center justify-center rounded-2xl text-4xl ${look.tint}`}
-              >
-                {getProductEmoji(product.id, store.icon)}
-              </span>
+              {/* Square photo thumbnail with rounded corners. */}
+              <FoodPhoto
+                photo={getProductPhoto(product.id, store.id, store.icon)}
+                theme={look}
+                width={200}
+                height={200}
+                className="size-20 shrink-0 rounded-2xl"
+                iconClassName="size-7"
+              />
 
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold text-pi-violet-900">{productName}</p>

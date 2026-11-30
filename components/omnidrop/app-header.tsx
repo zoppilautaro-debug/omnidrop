@@ -78,13 +78,23 @@ export function AppHeader() {
       <div className="mx-auto max-w-md px-4 py-2.5">
         {/* Top row: Brand & Wallet status */}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex flex-col">
-            <h1 className="text-lg font-bold leading-none tracking-tight text-pi-violet-700">
-              {t("app.name")}
-            </h1>
-            <p className="mt-1 text-[11px] text-muted-foreground" role="status">
-              {syncText}
-            </p>
+          <div className="flex items-center gap-2">
+            {/* eslint-disable-next-line @next/next/no-img-element -- local static logo */}
+            <img
+              src="/logo-omnidrop.png"
+              alt=""
+              width={36}
+              height={36}
+              className="size-9 shrink-0 rounded-xl shadow-sm ring-1 ring-pi-gold-400/50"
+            />
+            <div className="flex flex-col">
+              <h1 className="text-lg font-bold leading-none tracking-tight text-pi-violet-700">
+                {t("app.name")}
+              </h1>
+              <p className="mt-1 text-[11px] text-muted-foreground" role="status">
+                {syncText}
+              </p>
+            </div>
           </div>
 
           <div
