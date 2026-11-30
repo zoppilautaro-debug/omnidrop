@@ -24,7 +24,12 @@ import {
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useRiderOperations, type RiderVehicle } from "@/contexts/rider-operations-context";
 import { useTranslation } from "@/lib/i18n";
-import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
+import {
+  ACTIVE_CITY,
+  DIAL_CODES,
+  type DialCode,
+  type DocumentTypeId,
+} from "@/lib/omnidrop/cities";
 import type { StoreCategoryId } from "@/lib/omnidrop/data";
 
 const STORAGE_KEY = "omnidrop_onboarding_applications";
@@ -70,6 +75,8 @@ export interface RiderApplication {
   vehicle: RiderVehicle;
   /** Only the last characters are kept (privacy); never the full number. */
   documentMasked: string;
+  /** Official document type (missing in sign-ups sent before this field). */
+  documentType?: DocumentTypeId;
   /** Declared for motorcycle and car; not required for bike. */
   licenseConfirmed: boolean;
   insurancePolicyNumber: string;
@@ -156,6 +163,8 @@ function parseState(serialized: string): OnboardingState {
       isText(item.piUsername) &&
       VEHICLES.includes(item.vehicle as RiderVehicle) &&
       isText(item.documentMasked) &&
+      (item.documentType === undefined ||
+        ["dni", "nin", "aadhaar", "nric", "rrn", "passport", "license"].includes(item.documentType as string)) &&
       typeof item.licenseConfirmed === "boolean" &&
       typeof item.insurancePolicyNumber === "string" &&
       isText(item.emergencyContactName) &&
@@ -188,10 +197,121 @@ function sameName(value: string): string {
   return value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
 }
 
-/** Keeps only the last 3 characters of an ID number. */
-function maskDocument(value: string): string {
-  const clean = value.replace(/\s+/g, "");
-  return `•••${clean.slice(-3)}`;
+/**
+ * Official ID document types. `pattern` checks the cleaned value (no spaces,
+ * dots or dashes, upper case) with the public format of each document; it does
+ * not verify that the document exists.
+ */
+const DOCUMENT_TYPES: {
+  id: DocumentTypeId;
+  short: string;
+  label: { es: string; en: string };
+  pattern: RegExp;
+}[] = [
+  {
+    id: "dni",
+    short: "DNI",
+    label: { es: "DNI (Argentina / España)", en: "DNI (Argentina / Spain)" },
+    // AR: 7-8 digits · ES: 8 digits + letter · NIE: X/Y/Z + 7 digits + letter.
+    pattern: /^(\d{7,8}|\d{8}[A-Z]|[XYZ]\d{7}[A-Z])$/,
+  },
+  { id: "nin", short: "NIN", label: { es: "NIN — National ID (Nigeria)", en: "NIN — National ID (Nigeria)" }, pattern: /^\d{11}$/ },
+  {
+    id: "aadhaar",
+    short: "Aadhaar/PAN",
+    label: { es: "Aadhaar / PAN (India)", en: "Aadhaar / PAN (India)" },
+    pattern: /^(\d{12}|[A-Z]{5}\d{4}[A-Z])$/,
+  },
+  { id: "nric", short: "NRIC/FIN", label: { es: "NRIC / FIN (Singapur)", en: "NRIC / FIN (Singapore)" }, pattern: /^[STFGM]\d{7}[A-Z]$/ },
+  { id: "rrn", short: "RRN/ARC", label: { es: "RRN / ARC (Corea del Sur)", en: "RRN / ARC (South Korea)" }, pattern: /^\d{13}$/ },
+  {
+    id: "passport",
+    short: "Passport",
+    label: { es: "Pasaporte (UK / Internacional)", en: "Passport (UK / International)" },
+    pattern: /^[A-Z0-9]{6,9}$/,
+  },
+  { id: "license", short: "Licencia", label: { es: "Licencia de conducir", en: "Driving licence" }, pattern: /^[A-Z0-9]{5,20}$/ },
+];
+
+/** Removes spaces, dots and dashes; upper case. */
+function cleanDocument(value: string): string {
+  return value.replace(/[\s.\-]/g, "").toUpperCase();
+}
+
+function isValidDocument(type: DocumentTypeId, value: string): boolean {
+  const entry = DOCUMENT_TYPES.find((item) => item.id === type);
+  return entry !== undefined && entry.pattern.test(cleanDocument(value));
+}
+
+/** Keeps only the document type and the last 3 characters of the number. */
+function maskDocument(type: DocumentTypeId, value: string): string {
+  const short = DOCUMENT_TYPES.find((item) => item.id === type)?.short ?? "ID";
+  return `${short} •••${cleanDocument(value).slice(-3)}`;
+}
+
+/** National phone number: digits only (spaces, dashes and brackets removed). */
+function cleanPhone(value: string): string {
+  return value.replace(/[\s()\-]/g, "");
+}
+
+/** 6 to 12 digits after the country prefix (E.164 allows 15 in total). */
+function isValidPhone(value: string): boolean {
+  return /^\d{6,12}$/.test(cleanPhone(value));
+}
+
+/** Prefix and number as saved: "+54 2235551234". */
+function formatPhone(dialCode: DialCode, value: string): string {
+  return `${dialCode} ${cleanPhone(value)}`;
+}
+
+/**
+ * Phone field: compact country prefix selector plus the national number.
+ * Each control has its own accessible name (one label cannot hold two).
+ */
+function PhoneField({
+  label,
+  dialLabel,
+  dialCode,
+  onDialCodeChange,
+  value,
+  onChange,
+}: {
+  label: string;
+  dialLabel: string;
+  dialCode: DialCode;
+  onDialCodeChange: (code: DialCode) => void;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5 text-sm font-medium">
+      <span aria-hidden="true">{label}</span>
+      <div className="flex gap-2">
+        <select
+          aria-label={`${label} · ${dialLabel}`}
+          value={dialCode}
+          onChange={(event) => onDialCodeChange(event.target.value as DialCode)}
+          className={`${INPUT_CLASS} w-[6.5rem] shrink-0 px-2`}
+        >
+          {DIAL_CODES.map(({ code, country }) => (
+            <option key={code} value={code}>
+              {code} {country}
+            </option>
+          ))}
+        </select>
+        <input
+          aria-label={label}
+          className={`${INPUT_CLASS} min-w-0 flex-1`}
+          maxLength={20}
+          inputMode="numeric"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          autoComplete="tel-national"
+          required
+        />
+      </div>
+    </div>
+  );
 }
 
 /** Shared store of onboarding applications (Merchant and Rider). */
@@ -344,7 +464,7 @@ const COPY = {
     address: "Dirección",
     cityHint: "Ciudad activa",
     ownerName: "Nombre del titular",
-    contact: "Contacto (teléfono o email)",
+    contact: "Teléfono de contacto",
     commissionTerms:
       "Leí y acepto el Acuerdo Marco de Comercio Adherido (versión {version}), incluida la comisión base de la plataforma de {percent}% por pedido entregado.",
     merchantSignature: "Firma digital: escribí el nombre completo del titular",
@@ -362,12 +482,16 @@ const COPY = {
     fullName: "Nombre completo",
     vehicle: "Vehículo",
     vehicles: { bike: "Bicicleta", motorcycle: "Moto", car: "Auto" },
-    document: "Número de documento / ID",
+    documentType: "Tipo de documento",
+    document: "Número de documento",
+    documentInvalid: "El número no coincide con el formato del tipo de documento elegido.",
     documentHint: "Solo se guardan los últimos 3 caracteres.",
     licenseConfirm: "Confirmo que tengo licencia de conducir vigente para este vehículo.",
     insurance: "Póliza de seguro de responsabilidad civil",
     emergencyName: "Contacto de emergencia (nombre)",
     emergencyPhone: "Teléfono de emergencia",
+    phoneInvalid: "Ingresá solo el número (6 a 12 dígitos), sin el prefijo del país.",
+    dialCode: "Prefijo del país",
     next: "Continuar",
     back: "Volver",
     acceptContract: "Leí completo y acepto el Contrato de Prestación Independiente y Seguridad Vial (versión {version}).",
@@ -395,7 +519,7 @@ const COPY = {
     address: "Address",
     cityHint: "Active city",
     ownerName: "Owner name",
-    contact: "Contact (phone or email)",
+    contact: "Contact phone",
     commissionTerms:
       "I have read and accept the Adherent Store Framework Agreement (version {version}), including the base platform commission of {percent}% per delivered order.",
     merchantSignature: "Digital signature: type the owner's full name",
@@ -412,12 +536,16 @@ const COPY = {
     fullName: "Full name",
     vehicle: "Vehicle",
     vehicles: { bike: "Bicycle", motorcycle: "Motorcycle", car: "Car" },
-    document: "ID / document number",
+    documentType: "Document type",
+    document: "Document number",
+    documentInvalid: "The number does not match the format of the selected document type.",
     documentHint: "Only the last 3 characters are kept.",
     licenseConfirm: "I confirm I hold a valid driving licence for this vehicle.",
     insurance: "Third-party liability insurance policy",
     emergencyName: "Emergency contact (name)",
     emergencyPhone: "Emergency phone",
+    phoneInvalid: "Enter only the phone number (6 to 12 digits), without the country prefix.",
+    dialCode: "Country prefix",
     next: "Continue",
     back: "Back",
     acceptContract: "I have read in full and accept the Independent Service and Road Safety Agreement (version {version}).",
@@ -909,6 +1037,8 @@ function MerchantOnboardingForm({
   const [ownerName, setOwnerName] = useState("");
   const [piUsername, setPiUsername] = useState("");
   const [contact, setContact] = useState("");
+  // Prefix of the active city (switching city reloads the page).
+  const [contactDial, setContactDial] = useState<DialCode>(ACTIVE_CITY.dialCode);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [signature, setSignature] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -922,6 +1052,10 @@ function MerchantOnboardingForm({
       !acceptedTerms
     ) {
       setError(copy.required);
+      return;
+    }
+    if (!isValidPhone(contact)) {
+      setError(copy.phoneInvalid);
       return;
     }
     if (sameName(signature) !== sameName(ownerName)) {
@@ -943,7 +1077,7 @@ function MerchantOnboardingForm({
       city: ACTIVE_CITY.name,
       ownerName: ownerName.trim().slice(0, 80),
       piUsername: `@${username}`,
-      contact: contact.trim().slice(0, 80),
+      contact: formatPhone(contactDial, contact),
       commissionPercent: config.platformCommissionPercent,
       termsAcceptedAt: Date.now(),
       contractVersion: MERCHANT_CONTRACT_VERSION,
@@ -1000,9 +1134,14 @@ function MerchantOnboardingForm({
       <Field label={copy.piUsername}>
         <input className={INPUT_CLASS} maxLength={31} value={piUsername} onChange={(event) => setPiUsername(event.target.value)} placeholder="@usuario" autoComplete="username" required />
       </Field>
-      <Field label={copy.contact}>
-        <input className={INPUT_CLASS} maxLength={80} value={contact} onChange={(event) => setContact(event.target.value)} required />
-      </Field>
+      <PhoneField
+        label={copy.contact}
+        dialLabel={copy.dialCode}
+        dialCode={contactDial}
+        onDialCodeChange={setContactDial}
+        value={contact}
+        onChange={setContact}
+      />
       {/* The agreement opens in a dedicated modal; signing and sending are
           enabled only after reading it to the end and accepting it. */}
       <ContractModal
@@ -1060,7 +1199,13 @@ function RiderOnboardingForm({
   const [fullName, setFullName] = useState("");
   const [piUsername, setPiUsername] = useState("");
   const [vehicle, setVehicle] = useState<RiderVehicle>("bike");
+  // Typical document and phone prefix of the active city (switching city
+  // reloads the page, so these follow it).
+  const [documentType, setDocumentType] = useState<DocumentTypeId>(ACTIVE_CITY.defaultDocType);
   const [documentNumber, setDocumentNumber] = useState("");
+  const [emergencyDial, setEmergencyDial] = useState<DialCode>(ACTIVE_CITY.dialCode);
+  const { language: uiLanguage } = useTranslation();
+  const docLang = uiLanguage === "es" ? "es" : "en";
   const [licenseConfirmed, setLicenseConfirmed] = useState(false);
   const [insurance, setInsurance] = useState("");
   const [emergencyName, setEmergencyName] = useState("");
@@ -1076,12 +1221,14 @@ function RiderOnboardingForm({
     if (
       fullName.trim().length < 3 ||
       emergencyName.trim().length < 2 ||
-      !/^[+\d][\d\s-]{5,19}$/.test(emergencyPhone.trim()) ||
-      !/^[A-Za-z0-9.\s-]{6,20}$/.test(documentNumber.trim()) ||
+      !documentNumber.trim() ||
+      !emergencyPhone.trim() ||
       (motorized && (!licenseConfirmed || insurance.trim().length < 4))
     ) {
       return copy.required;
     }
+    if (!isValidDocument(documentType, documentNumber)) return copy.documentInvalid;
+    if (!isValidPhone(emergencyPhone)) return copy.phoneInvalid;
     if (!/^[a-z0-9_]{3,30}$/.test(username)) return copy.usernameInvalid;
     if (isUsernameTaken(username)) return copy.usernameTaken;
     return null;
@@ -1119,11 +1266,12 @@ function RiderOnboardingForm({
       fullName: fullName.trim().slice(0, 80),
       piUsername: `@${username}`,
       vehicle,
-      documentMasked: maskDocument(documentNumber),
+      documentMasked: maskDocument(documentType, documentNumber),
+      documentType,
       licenseConfirmed: motorized && licenseConfirmed,
       insurancePolicyNumber: policy,
       emergencyContactName: emergencyName.trim().slice(0, 80),
-      emergencyContactPhone: emergencyPhone.trim().slice(0, 20),
+      emergencyContactPhone: formatPhone(emergencyDial, emergencyPhone),
       contractVersion: RIDER_CONTRACT_VERSION,
       safetyAcceptedAt: now,
       signatureName: signature.trim().slice(0, 80),
@@ -1206,6 +1354,19 @@ function RiderOnboardingForm({
             </div>
             <span className="text-xs text-muted-foreground">{copy.vehicleRequirements}</span>
           </fieldset>
+          <Field label={copy.documentType}>
+            <select
+              className={INPUT_CLASS}
+              value={documentType}
+              onChange={(event) => setDocumentType(event.target.value as DocumentTypeId)}
+            >
+              {DOCUMENT_TYPES.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label[docLang]}
+                </option>
+              ))}
+            </select>
+          </Field>
           <Field label={copy.document} hint={copy.documentHint}>
             <input className={INPUT_CLASS} maxLength={20} value={documentNumber} onChange={(event) => setDocumentNumber(event.target.value)} autoComplete="off" required />
           </Field>
@@ -1228,9 +1389,14 @@ function RiderOnboardingForm({
           <Field label={copy.emergencyName}>
             <input className={INPUT_CLASS} maxLength={80} value={emergencyName} onChange={(event) => setEmergencyName(event.target.value)} required />
           </Field>
-          <Field label={copy.emergencyPhone}>
-            <input className={INPUT_CLASS} maxLength={20} inputMode="tel" value={emergencyPhone} onChange={(event) => setEmergencyPhone(event.target.value)} autoComplete="tel" required />
-          </Field>
+          <PhoneField
+            label={copy.emergencyPhone}
+            dialLabel={copy.dialCode}
+            dialCode={emergencyDial}
+            onDialCodeChange={setEmergencyDial}
+            value={emergencyPhone}
+            onChange={setEmergencyPhone}
+          />
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

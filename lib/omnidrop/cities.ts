@@ -14,6 +14,24 @@ export type CityId = "mdp" | "los" | "blr" | "sin" | "sel" | "mad" | "bcn" | "lo
 
 export type CityRegulatoryStatus = "pilot_active" | "under_review";
 
+/** Official ID document types offered at sign-up (onboarding). */
+export type DocumentTypeId = "dni" | "nin" | "aadhaar" | "nric" | "rrn" | "passport" | "license";
+
+/** International dialing codes offered next to phone fields. */
+export type DialCode = "+54" | "+234" | "+91" | "+65" | "+82" | "+34" | "+44" | "+1";
+
+/** Dialing code selector options (country code shown next to the prefix). */
+export const DIAL_CODES: { code: DialCode; country: string }[] = [
+  { code: "+54", country: "AR" },
+  { code: "+234", country: "NG" },
+  { code: "+91", country: "IN" },
+  { code: "+65", country: "SG" },
+  { code: "+82", country: "KR" },
+  { code: "+34", country: "ES" },
+  { code: "+44", country: "UK" },
+  { code: "+1", country: "US" },
+];
+
 export interface CityPoint {
   latitude: number;
   longitude: number;
@@ -44,6 +62,10 @@ export interface CityConfig {
     detail: string;
   };
   regulatoryStatus: CityRegulatoryStatus;
+  /** Phone prefix preselected at sign-up. */
+  dialCode: DialCode;
+  /** Typical ID document preselected at sign-up. */
+  defaultDocType: DocumentTypeId;
 }
 
 export interface CityZone {
@@ -83,6 +105,8 @@ export const CITIES: CityConfig[] = [
     locale: "es-AR",
     emergency: { primary: "911", detail: "911 policía · 107 emergencias médicas · 100 bomberos" },
     regulatoryStatus: "pilot_active",
+    dialCode: "+54",
+    defaultDocType: "dni",
   },
   {
     id: "los",
@@ -103,6 +127,8 @@ export const CITIES: CityConfig[] = [
     locale: "en-NG",
     emergency: { primary: "112", detail: "112 línea nacional de emergencias · 199 alternativa" },
     regulatoryStatus: "under_review",
+    dialCode: "+234",
+    defaultDocType: "nin",
   },
   {
     id: "blr",
@@ -123,6 +149,8 @@ export const CITIES: CityConfig[] = [
     locale: "en-IN",
     emergency: { primary: "112", detail: "112 emergencias (policía, ambulancia y bomberos)" },
     regulatoryStatus: "under_review",
+    dialCode: "+91",
+    defaultDocType: "aadhaar",
   },
   {
     id: "sin",
@@ -143,6 +171,8 @@ export const CITIES: CityConfig[] = [
     locale: "en-SG",
     emergency: { primary: "999", detail: "999 policía · 995 ambulancia y bomberos" },
     regulatoryStatus: "under_review",
+    dialCode: "+65",
+    defaultDocType: "nric",
   },
   {
     id: "sel",
@@ -163,6 +193,8 @@ export const CITIES: CityConfig[] = [
     locale: "ko-KR",
     emergency: { primary: "112", detail: "112 policía · 119 bomberos y ambulancia" },
     regulatoryStatus: "under_review",
+    dialCode: "+82",
+    defaultDocType: "rrn",
   },
   {
     id: "mad",
@@ -183,6 +215,8 @@ export const CITIES: CityConfig[] = [
     locale: "es-ES",
     emergency: { primary: "112", detail: "112 emergencias en toda la UE" },
     regulatoryStatus: "under_review",
+    dialCode: "+34",
+    defaultDocType: "dni",
   },
   {
     id: "bcn",
@@ -203,6 +237,8 @@ export const CITIES: CityConfig[] = [
     locale: "es-ES",
     emergency: { primary: "112", detail: "112 emergencias en toda la UE" },
     regulatoryStatus: "under_review",
+    dialCode: "+34",
+    defaultDocType: "dni",
   },
   {
     id: "lon",
@@ -223,6 +259,8 @@ export const CITIES: CityConfig[] = [
     locale: "en-GB",
     emergency: { primary: "999", detail: "999 emergencias · 112 también funciona" },
     regulatoryStatus: "under_review",
+    dialCode: "+44",
+    defaultDocType: "passport",
   },
 ];
 
