@@ -716,14 +716,14 @@ export function CustomerView() {
         type="button"
         onClick={onClick}
         disabled={disabled}
-        className="group relative block aspect-[16/10] w-full overflow-hidden rounded-3xl text-left shadow-lg transition-transform active:scale-[0.98] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-pi-violet-700"
+        className="group relative block aspect-[2/1] w-full overflow-hidden rounded-3xl text-left shadow-lg transition-transform active:scale-[0.98] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-pi-violet-700"
       >
         <span className="absolute inset-0">
           <FoodPhoto
             photo={photo}
             theme={theme}
             width={720}
-            height={450}
+            height={360}
             className="size-full transition-transform duration-700 group-hover:scale-105"
             iconClassName="size-12"
           />
@@ -733,15 +733,59 @@ export function CustomerView() {
           className="pointer-events-none absolute inset-0 bg-linear-to-t from-pi-violet-900/90 via-pi-violet-900/25 to-transparent"
         />
         <span
-          className={`absolute left-3 top-3 rounded-full border border-pi-gold-400 bg-pi-violet-900/85 px-3 py-1 text-sm font-extrabold text-pi-gold-400 shadow-md backdrop-blur ${
+          className={`absolute left-3 top-3 rounded-full border border-pi-gold-400 bg-pi-violet-900/85 px-2.5 py-0.5 text-xs font-extrabold text-pi-gold-400 shadow-md backdrop-blur ${
             pulse ? "motion-safe:animate-pulse" : ""
           }`}
         >
           {badge}
         </span>
-        <span className="absolute inset-x-0 bottom-0 p-4">
-          <span className="block text-xl font-extrabold leading-tight text-white drop-shadow">{title}</span>
-          <span className="mt-0.5 block text-sm text-white/85">{subtitle}</span>
+        <span className="absolute inset-x-0 bottom-0 p-3">
+          <span className="line-clamp-2 text-lg font-extrabold leading-tight text-white drop-shadow">{title}</span>
+          <span className="mt-0.5 line-clamp-1 text-xs text-white/85">{subtitle}</span>
+        </span>
+      </button>
+    );
+  }
+
+  /**
+   * Home category photo tile. `layout` sets its span or size; the height of
+   * the food tiles comes from the grid row, so all of them stay even.
+   */
+  function renderCategoryTile(
+    { id, labelKey, theme }: (typeof HOME_CATEGORIES)[number],
+    layout: string,
+  ) {
+    const look = CATEGORY_THEMES[theme];
+    const wide = layout.includes("col-span-2") || layout.includes("w-full");
+    return (
+      <button
+        key={id}
+        type="button"
+        onClick={() => openCategory(id)}
+        className={`group relative overflow-hidden rounded-3xl border border-pi-gold-400/40 text-left shadow-md transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-pi-violet-700 ${layout}`}
+      >
+        {/* Positioned wrapper: the photo fills the whole tile. */}
+        <span className="absolute inset-0">
+          <FoodPhoto
+            photo={look.photo}
+            theme={look}
+            width={wide ? 900 : 480}
+            height={wide ? 340 : 400}
+            className="size-full transition-transform duration-500 group-hover:scale-105"
+            iconClassName="size-10"
+          />
+        </span>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/75 via-black/15 to-transparent"
+        />
+        <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
+          <span className={`font-extrabold leading-tight text-white drop-shadow ${wide ? "text-xl" : "text-base"}`}>
+            {t(labelKey)}
+          </span>
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-pi-gold-400 bg-pi-violet-900/80 text-pi-gold-400">
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </span>
         </span>
       </button>
     );
@@ -1577,7 +1621,150 @@ export function CustomerView() {
           </section>
         ) : (
           <>
-            {/* Food first: large photo tiles. Helados is the full-width hero. */}
+            {/* Promos first, right under Mandados Express. A soft violet plane
+                comes from the right edge to ~96% of the width and wraps the
+                whole carousel (12 px visible above, below and on the curved
+                side). Only true offers: approved store promotions, a merienda
+                suggestion (no price claim) and the real $OMNI rule. */}
+            <section aria-labelledby="customer-cravings-title" className="-mx-4">
+              <div className="ml-[4%] flex flex-col gap-2 rounded-l-[2rem] border-y border-l border-pi-violet-700/15 bg-pi-violet-100 py-3 pl-3">
+                <div className="flex items-center justify-between gap-3 pl-1 pr-4">
+                  <h2 id="customer-cravings-title" className="text-lg font-extrabold text-pi-violet-900">
+                    {language === "es" ? "Promos y antojos Pi" : "Pi deals and cravings"}
+                  </h2>
+                  <div className="flex shrink-0 gap-2">
+                    {([-1, 1] as const).map((direction) => {
+                      const ArrowIcon = direction === -1 ? ChevronLeft : ChevronRight;
+                      return (
+                        <button
+                          key={direction}
+                          type="button"
+                          aria-controls="customer-promo-rail"
+                          aria-label={
+                            direction === -1
+                              ? language === "es" ? "Promoción anterior" : "Previous promotion"
+                              : language === "es" ? "Siguiente promoción" : "Next promotion"
+                          }
+                          onClick={() => scrollPromoRail(direction)}
+                          className="flex size-8 items-center justify-center rounded-full border border-pi-gold-400 bg-pi-violet-900 text-pi-gold-400 shadow-sm transition-colors hover:bg-pi-violet-700 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-violet-700"
+                        >
+                          <ArrowIcon className="size-4" aria-hidden="true" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <ul
+                  id="customer-promo-rail"
+                  ref={promoRailRef}
+                  onPointerDown={handlePromoPointerDown}
+                  onPointerMove={handlePromoPointerMove}
+                  onPointerUp={handlePromoPointerEnd}
+                  onPointerCancel={handlePromoPointerEnd}
+                  onClickCapture={(event) => {
+                    if (!promoSuppressClick.current) return;
+                    promoSuppressClick.current = false;
+                    event.preventDefault();
+                    event.stopPropagation();
+                  }}
+                  onDragStart={(event) => event.preventDefault()}
+                  className="flex cursor-grab snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-1 pr-4 select-none [scrollbar-width:none]"
+                >
+                  {approvedPromotions.map((promotion: MerchantPromotion) => {
+                    const promoStore = getStoreDetails(promotion.storeId);
+                    if (!promoStore) return null;
+                    return (
+                      <li key={promotion.id} className="w-[82%] shrink-0 snap-start">
+                        {renderPromoCard({
+                          photo:
+                            DEMO_PROMOTION_PHOTO[promotion.id] ??
+                            getStoreCoverPhoto(promoStore.id, promoStore.icon),
+                          theme: getStoreTheme(promoStore.icon),
+                          badge:
+                            promotion.kind === "discount"
+                              ? `${promotion.discountPercent}% OFF`
+                              : t("customer.promotions.freeDelivery"),
+                          title: getPromotionTitle(promotion),
+                          subtitle: promoStore.name,
+                          disabled: !isActorActive(promoStore.id) || isStorePaused(promoStore.id),
+                          onClick: () => {
+                            setSelectedPromotionId(promotion.id);
+                            setHomeCategory(null);
+                            setHomeQuery("");
+                            setActiveStore(promoStore);
+                          },
+                        })}
+                      </li>
+                    );
+                  })}
+                  {(() => {
+                    const bakery = getStoreDetails("risebake");
+                    // An approved bakery promotion already covers the merienda.
+                    if (!bakery || approvedPromotions.some((promotion) => promotion.storeId === bakery.id)) {
+                      return null;
+                    }
+                    return (
+                      <li className="w-[82%] shrink-0 snap-start">
+                        {renderPromoCard({
+                          photo: PROMO_PHOTOS.merienda,
+                          theme: CATEGORY_THEMES.cafe,
+                          badge: language === "es" ? "Merienda" : "Afternoon snack",
+                          title: language === "es" ? "Café + croissant" : "Coffee + croissant",
+                          subtitle: bakery.name,
+                          disabled: !isActorActive(bakery.id) || isStorePaused(bakery.id),
+                          onClick: () => {
+                            setHomeCategory(null);
+                            setHomeQuery("");
+                            setActiveStore(bakery);
+                          },
+                        })}
+                      </li>
+                    );
+                  })()}
+                  <li className="w-[82%] shrink-0 snap-start">
+                    {renderPromoCard({
+                      photo: PROMO_PHOTOS.omniBonus,
+                      theme: CATEGORY_THEMES.icecream,
+                      badge: language === "es" ? "Hasta +15 $OMNI" : "Up to +15 $OMNI",
+                      title: language === "es" ? "Bono pagando con Pi" : "Bonus paying with Pi",
+                      subtitle:
+                        language === "es"
+                          ? "+5 por pedido entregado y +10 si supera 15 π o usás una promo"
+                          : "+5 per delivered order, +10 more above 15 π or with a promo",
+                      pulse: true,
+                      onClick: () => chooseTab("promotions"),
+                    })}
+                  </li>
+                  {[
+                    { photo: PROMO_PHOTOS.iceCream, category: "iceCream" as const, theme: CATEGORY_THEMES.icecream },
+                    { photo: PROMO_PHOTOS.burger, category: "bakery" as const, theme: CATEGORY_THEMES.bakery },
+                  ]
+                    // Skip a craving whose photo an approved demo promotion already shows.
+                    .filter(
+                      (craving) =>
+                        !approvedPromotions.some(
+                          (promotion) => DEMO_PROMOTION_PHOTO[promotion.id] === craving.photo,
+                        ),
+                    )
+                    .map((craving) => (
+                    <li key={craving.photo} className="w-[82%] shrink-0 snap-start">
+                      {renderPromoCard({
+                        photo: craving.photo,
+                        theme: craving.theme,
+                        badge: "+5 $OMNI",
+                        title: t(`customer.categories.${craving.category}`),
+                        subtitle: language === "es" ? "Antojo del día" : "Today's craving",
+                        onClick: () => openCategory(craving.category),
+                      })}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+
+            {/* Food categories with an even height: all five tiles share the
+                same row height (Helados is a thin panorama, not a giant
+                block). Supermercados follows as a thin panoramic banner. */}
             <section aria-labelledby="customer-categories-title" className="flex flex-col gap-3">
               <div>
                 <h2 id="customer-categories-title" className="text-xl font-extrabold text-pi-violet-900">
@@ -1585,207 +1772,23 @@ export function CustomerView() {
                 </h2>
                 <p className="text-sm text-muted-foreground">{t("customer.home.categoriesSubtitle")}</p>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                {HOME_CATEGORIES.filter((category) => category.featured).map(({ id, labelKey, theme }, index) => {
-                  const look = CATEGORY_THEMES[theme];
-                  const hero = index === 0;
-                  // Supermercados closes the grid as a wide tile.
-                  const wide = id === "supermarket";
-                  const tile = (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => openCategory(id)}
-                      className={`group relative overflow-hidden rounded-3xl border border-pi-gold-400/40 text-left shadow-md transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-pi-violet-700 ${
-                        hero ? "z-10 block aspect-[16/9] w-full" : wide ? "z-10 block aspect-[16/7] w-full" : "aspect-square"
-                      }`}
-                    >
-                      {/* Positioned wrapper: the photo fills the whole tile. */}
-                      <span className="absolute inset-0">
-                        <FoodPhoto
-                          photo={look.photo}
-                          theme={look}
-                          width={hero || wide ? 900 : 480}
-                          height={hero ? 506 : wide ? 394 : 480}
-                          className="size-full transition-transform duration-500 group-hover:scale-105"
-                          iconClassName="size-12"
-                        />
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/75 via-black/15 to-transparent"
-                      />
-                      <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
-                        <span
-                          className={`font-extrabold leading-tight text-white drop-shadow ${hero ? "text-2xl" : wide ? "text-xl" : "text-lg"}`}
-                        >
-                          {t(labelKey)}
-                        </span>
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-pi-gold-400 bg-pi-violet-900/80 text-pi-gold-400">
-                          <ChevronRight className="size-4" aria-hidden="true" />
-                        </span>
-                      </span>
-                    </button>
-                  );
-                  if (!hero && !wide) return tile;
-                  // Asymmetric curved violet plane behind the two wide tiles:
-                  // Helados from the right edge, Supermercados from the left.
-                  // It covers ~85% of the width and never reaches the other edge.
-                  return (
-                    <div key={id} className="relative isolate col-span-2 py-3">
-                      <span
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute inset-y-0 z-0 w-[85%] border-y border-pi-gold-400/50 shadow-inner ${
-                          hero
-                            ? "-right-4 rounded-l-[2rem] border-l bg-linear-to-l from-pi-violet-900 via-pi-violet-700 to-pi-violet-100"
-                            : "-left-4 rounded-r-[2rem] border-r bg-linear-to-r from-pi-violet-900 via-pi-violet-700 to-pi-violet-100"
-                        }`}
-                      />
-                      {tile}
-                    </div>
-                  );
-                })}
+              <div className="grid auto-rows-[8.5rem] grid-cols-2 gap-3">
+                {HOME_CATEGORIES.filter((category) => category.featured && category.id !== "supermarket").map(
+                  (category, index) => renderCategoryTile(category, index === 0 ? "col-span-2" : ""),
+                )}
               </div>
             </section>
 
-            {/* Wide promo carousel: full-bleed photos and floating gold badges.
-                Only true offers: approved store promotions, a merienda
-                suggestion (no price claim) and the real $OMNI rule. */}
-            <section aria-labelledby="customer-cravings-title" className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-3">
-                <h2 id="customer-cravings-title" className="text-xl font-extrabold text-pi-violet-900">
-                  {language === "es" ? "Promos y antojos Pi" : "Pi deals and cravings"}
-                </h2>
-                <div className="flex shrink-0 gap-2">
-                  {([-1, 1] as const).map((direction) => {
-                    const ArrowIcon = direction === -1 ? ChevronLeft : ChevronRight;
-                    return (
-                      <button
-                        key={direction}
-                        type="button"
-                        aria-controls="customer-promo-rail"
-                        aria-label={
-                          direction === -1
-                            ? language === "es" ? "Promoción anterior" : "Previous promotion"
-                            : language === "es" ? "Siguiente promoción" : "Next promotion"
-                        }
-                        onClick={() => scrollPromoRail(direction)}
-                        className="flex size-9 items-center justify-center rounded-full border border-pi-gold-400 bg-pi-violet-900 text-pi-gold-400 shadow-sm transition-colors hover:bg-pi-violet-700 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-violet-700"
-                      >
-                        <ArrowIcon className="size-5" aria-hidden="true" />
-                      </button>
-                    );
-                  })}
+            {/* Supermercados: a soft violet plane from the left edge to ~96% of
+                the width wraps the whole banner (12 px visible above, below
+                and on the curved side). */}
+            {HOME_CATEGORIES.filter((category) => category.id === "supermarket").map((category) => (
+              <section key={category.id} aria-label={t(category.labelKey)} className="-mx-4">
+                <div className="mr-[4%] rounded-r-[2rem] border-y border-r border-pi-violet-700/15 bg-pi-violet-100 py-3 pl-4 pr-3">
+                  {renderCategoryTile(category, "block h-28 w-full")}
                 </div>
-              </div>
-              <ul
-                id="customer-promo-rail"
-                ref={promoRailRef}
-                onPointerDown={handlePromoPointerDown}
-                onPointerMove={handlePromoPointerMove}
-                onPointerUp={handlePromoPointerEnd}
-                onPointerCancel={handlePromoPointerEnd}
-                onClickCapture={(event) => {
-                  if (!promoSuppressClick.current) return;
-                  promoSuppressClick.current = false;
-                  event.preventDefault();
-                  event.stopPropagation();
-                }}
-                onDragStart={(event) => event.preventDefault()}
-                className="-mx-4 flex cursor-grab snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-2 select-none [scrollbar-width:none]"
-              >
-                {approvedPromotions.map((promotion: MerchantPromotion) => {
-                  const promoStore = getStoreDetails(promotion.storeId);
-                  if (!promoStore) return null;
-                  return (
-                    <li key={promotion.id} className="w-[82%] shrink-0 snap-start">
-                      {renderPromoCard({
-                        photo:
-                          DEMO_PROMOTION_PHOTO[promotion.id] ??
-                          getStoreCoverPhoto(promoStore.id, promoStore.icon),
-                        theme: getStoreTheme(promoStore.icon),
-                        badge:
-                          promotion.kind === "discount"
-                            ? language === "es"
-                              ? `${promotion.discountPercent}% OFF en Pi`
-                              : `${promotion.discountPercent}% OFF in Pi`
-                            : t("customer.promotions.freeDelivery"),
-                        title: getPromotionTitle(promotion),
-                        subtitle: promoStore.name,
-                        disabled: !isActorActive(promoStore.id) || isStorePaused(promoStore.id),
-                        onClick: () => {
-                          setSelectedPromotionId(promotion.id);
-                          setHomeCategory(null);
-                          setHomeQuery("");
-                          setActiveStore(promoStore);
-                        },
-                      })}
-                    </li>
-                  );
-                })}
-                {(() => {
-                  const bakery = getStoreDetails("risebake");
-                  // An approved bakery promotion already covers the merienda.
-                  if (!bakery || approvedPromotions.some((promotion) => promotion.storeId === bakery.id)) {
-                    return null;
-                  }
-                  return (
-                    <li className="w-[82%] shrink-0 snap-start">
-                      {renderPromoCard({
-                        photo: PROMO_PHOTOS.merienda,
-                        theme: CATEGORY_THEMES.cafe,
-                        badge: language === "es" ? "Merienda" : "Afternoon snack",
-                        title: language === "es" ? "Café + croissant" : "Coffee + croissant",
-                        subtitle: bakery.name,
-                        disabled: !isActorActive(bakery.id) || isStorePaused(bakery.id),
-                        onClick: () => {
-                          setHomeCategory(null);
-                          setHomeQuery("");
-                          setActiveStore(bakery);
-                        },
-                      })}
-                    </li>
-                  );
-                })()}
-                <li className="w-[82%] shrink-0 snap-start">
-                  {renderPromoCard({
-                    photo: PROMO_PHOTOS.omniBonus,
-                    theme: CATEGORY_THEMES.icecream,
-                    badge: language === "es" ? "Hasta +15 $OMNI" : "Up to +15 $OMNI",
-                    title: language === "es" ? "Bono pagando con Pi" : "Bonus paying with Pi",
-                    subtitle:
-                      language === "es"
-                        ? "+5 por pedido entregado y +10 si supera 15 π o usás una promo"
-                        : "+5 per delivered order, +10 more above 15 π or with a promo",
-                    pulse: true,
-                    onClick: () => chooseTab("promotions"),
-                  })}
-                </li>
-                {[
-                  { photo: PROMO_PHOTOS.iceCream, category: "iceCream" as const, theme: CATEGORY_THEMES.icecream },
-                  { photo: PROMO_PHOTOS.burger, category: "bakery" as const, theme: CATEGORY_THEMES.bakery },
-                ]
-                  // Skip a craving whose photo an approved demo promotion already shows.
-                  .filter(
-                    (craving) =>
-                      !approvedPromotions.some(
-                        (promotion) => DEMO_PROMOTION_PHOTO[promotion.id] === craving.photo,
-                      ),
-                  )
-                  .map((craving) => (
-                  <li key={craving.photo} className="w-[82%] shrink-0 snap-start">
-                    {renderPromoCard({
-                      photo: craving.photo,
-                      theme: craving.theme,
-                      badge: "+5 $OMNI",
-                      title: t(`customer.categories.${craving.category}`),
-                      subtitle: language === "es" ? "Antojo del día" : "Today's craving",
-                      onClick: () => openCategory(craving.category),
-                    })}
-                  </li>
-                ))}
-              </ul>
-            </section>
+              </section>
+            ))}
 
             {/* Secondary access: pharmacy and errands, away from food. Violet
                 cards with a gold line mini-illustration (rings, spark, icon). */}
