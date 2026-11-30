@@ -62,11 +62,15 @@ import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import {
   MAX_SLOT_CAPACITY,
+  type RiderDocumentKind,
+  type RiderDocumentStatus,
+  type RiderVehicle,
   useRiderOperations,
   type ShiftActionResult,
 } from "@/contexts/rider-operations-context";
 import { useTranslation } from "@/lib/i18n";
 import {
+  formatFileSize,
   useOnboardingApplications,
   type OnboardingStatus,
   type RiderApplication,
@@ -2367,6 +2371,102 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
   );
 }
 
+const RIDER_DOCUMENT_STATUS_LABELS: Record<RiderDocumentStatus, string> = {
+  not_required: "No requerida · Bici",
+  pending_review: "Pendiente de revisión",
+  verified: "Documentación verificada ✓",
+};
+
+const RIDER_DOCUMENT_KIND_LABELS: Record<RiderDocumentKind, string> = {
+  license: "Licencia de conducir",
+  insurance: "Seguro y cédula del vehículo",
+};
+
+/**
+ * Vehicle document check in the Rider file. Owner and Lead Moderator verify
+ * pending documents; Support only reads. DEMO: only the file names, types and
+ * sizes were recorded; the files themselves were not uploaded.
+ */
+function RiderDocumentReview({
+  riderId,
+  role,
+  reviewer,
+  language,
+}: {
+  riderId: string;
+  role: AdminPreviewMode;
+  reviewer: string;
+  language: string;
+}) {
+  const { riderDocuments, verifyRiderDocuments } = useRiderOperations();
+  const record = riderDocuments[riderId];
+  if (!record) return null;
+  const canReview = role === "owner" || role === "moderator";
+  const tone =
+    record.status === "verified"
+      ? "bg-pi-violet-100 text-pi-violet-700"
+      : record.status === "pending_review"
+        ? "bg-pi-gold-100 text-pi-gold-700"
+        : "bg-muted text-muted-foreground";
+  return (
+    <DetailBlock title="Documentación vehicular">
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <span className="text-xs text-muted-foreground">{vehicleLabel(record.vehicle)}</span>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>
+          {RIDER_DOCUMENT_STATUS_LABELS[record.status]}
+        </span>
+      </div>
+      {record.documents.length > 0 && (
+        <dl className="divide-y divide-border">
+          {record.documents.map((document) => (
+            <DetailRow
+              key={`${document.kind}-${document.fileName}`}
+              label={RIDER_DOCUMENT_KIND_LABELS[document.kind]}
+              value={
+                <span className="break-all">
+                  {document.fileName}
+                  <span className="block text-xs font-normal text-muted-foreground">
+                    {formatFileSize(document.sizeBytes)} · {formatDateTime(document.attachedAt, language)}
+                  </span>
+                </span>
+              }
+            />
+          ))}
+        </dl>
+      )}
+      {record.status === "verified" && record.verifiedAt !== null && (
+        <p className="mt-1 text-xs text-muted-foreground">
+          Verificada por {record.verifiedBy ?? "—"} el {formatDateTime(record.verifiedAt, language)}
+        </p>
+      )}
+      {record.status === "pending_review" && canReview && (
+        <Button
+          type="button"
+          size="sm"
+          className="mt-2 w-full"
+          onClick={() => verifyRiderDocuments(riderId, reviewer)}
+        >
+          <CheckCircle2 className="size-4" aria-hidden="true" />
+          Verificar documentación
+        </Button>
+      )}
+      {record.status === "pending_review" && !canReview && (
+        <p className="mt-1 text-xs text-muted-foreground">
+          Solo Propietario o Moderador Principal pueden verificar la documentación.
+        </p>
+      )}
+      <p className="mt-2 text-xs text-muted-foreground">
+        Demo: solo se registraron el nombre, el tipo y el tamaño de cada archivo; los archivos no se subieron. En
+        producción la verificación se hace con Pi KYC y revisión documental.
+      </p>
+    </DetailBlock>
+  );
+}
+
+function vehicleLabel(vehicle: RiderVehicle): string {
+  return vehicle === "bike" ? "Bicicleta" : vehicle === "motorcycle" ? "Moto" : "Auto";
+}
+
 /** Sign-up documents and signed agreement, shown in the Rider file. */
 function RiderOnboardingFile({
   application,
@@ -3270,6 +3370,12 @@ export function ControlTowerView() {
                         <RiderOnboardingFile application={application} language={language} />
                       ) : null;
                     })()}
+                    <RiderDocumentReview
+                      riderId={selectedActor.id}
+                      role={adminPreviewMode}
+                      reviewer={onboardingReviewer}
+                      language={language}
+                    />
                     <RiderDetail
                       riderId={selectedActor.id}
                       orders={orders}

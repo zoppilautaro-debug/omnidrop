@@ -382,6 +382,32 @@ export interface RiderPreferences {
   shiftReminders: boolean;
 }
 
+/** Vehicle documents attached at sign-up (motorcycle and car). */
+export type RiderDocumentKind = "license" | "insurance";
+/** "not_required" for bike; motorcycle and car start "pending_review". */
+export type RiderDocumentStatus = "not_required" | "pending_review" | "verified";
+
+/**
+ * Metadata of an attached file. DEMO: only name, type and size are kept; the
+ * file itself is not uploaded or stored anywhere (no server yet).
+ */
+export interface RiderDocumentMeta {
+  kind: RiderDocumentKind;
+  fileName: string;
+  fileType: string;
+  sizeBytes: number;
+  attachedAt: number;
+}
+
+export interface RiderDocumentRecord {
+  vehicle: RiderVehicle;
+  status: RiderDocumentStatus;
+  documents: RiderDocumentMeta[];
+  submittedAt: number;
+  verifiedAt: number | null;
+  verifiedBy: string | null;
+}
+
 interface RiderOperationsState {
   isOnline: boolean;
   connectedSince: number | null;
@@ -398,6 +424,8 @@ interface RiderOperationsState {
   activeBooking: { bookingId: string; occurrenceStartsAt: number } | null;
   incidents: RiderIncident[];
   riderProfiles: Record<string, RiderProfile>;
+  /** Vehicle documents and their verification, by rider id. */
+  riderDocuments: Record<string, RiderDocumentRecord>;
   preferences: RiderPreferences;
   /** While set and in the future, the rider is on shift but takes no new orders. */
   pausedUntil: number | null;
@@ -480,6 +508,17 @@ interface RiderOperationsContextValue extends RiderOperationsState {
     patch: Partial<Pick<RiderProfile, "vehicle" | "insurancePolicyNumber">>,
   ) => void;
   signIndependentAgreement: (riderId: string) => boolean;
+  /**
+   * Records the vehicle documents of a sign-up. Bike: "not_required".
+   * Motorcycle and car need a license and an insurance file: "pending_review".
+   */
+  submitRiderDocuments: (
+    riderId: string,
+    vehicle: RiderVehicle,
+    documents: Omit<RiderDocumentMeta, "attachedAt">[],
+  ) => boolean;
+  /** Owner or Lead Moderator: marks pending documents as verified. */
+  verifyRiderDocuments: (riderId: string, reviewer: string) => boolean;
   updatePreferences: (patch: Partial<RiderPreferences>) => void;
 }
 
@@ -494,6 +533,7 @@ const DEFAULT_STATE: RiderOperationsState = {
   activeBooking: null,
   incidents: [],
   riderProfiles: {},
+  riderDocuments: {},
   preferences: {
     inAppOrderUpdates: true,
     shiftReminders: true,
@@ -714,6 +754,52 @@ function parseOperations(serialized: string): RiderOperationsState {
     }
   }
 
+  // Lenient: an invalid document record is dropped, not fatal.
+  const riderDocuments: Record<string, RiderDocumentRecord> = {};
+  if (isRecord(parsed.riderDocuments)) {
+    const finite = (value: unknown): value is number =>
+      typeof value === "number" && Number.isFinite(value);
+    for (const [riderId, value] of Object.entries(parsed.riderDocuments)) {
+      if (!riderId || !isRecord(value)) continue;
+      const { vehicle, status, documents, submittedAt, verifiedAt, verifiedBy } = value;
+      if (
+        (vehicle !== "bike" && vehicle !== "motorcycle" && vehicle !== "car") ||
+        (status !== "not_required" && status !== "pending_review" && status !== "verified") ||
+        !Array.isArray(documents) ||
+        !finite(submittedAt) ||
+        (verifiedAt !== null && !finite(verifiedAt)) ||
+        (verifiedBy !== null && typeof verifiedBy !== "string")
+      ) {
+        continue;
+      }
+      const metas: RiderDocumentMeta[] = [];
+      for (const raw of documents) {
+        if (!isRecord(raw)) continue;
+        const { kind, fileName, fileType, sizeBytes, attachedAt } = raw;
+        if (
+          (kind === "license" || kind === "insurance") &&
+          typeof fileName === "string" &&
+          fileName.length > 0 &&
+          fileName.length <= 200 &&
+          typeof fileType === "string" &&
+          finite(sizeBytes) &&
+          sizeBytes >= 0 &&
+          finite(attachedAt)
+        ) {
+          metas.push({ kind, fileName, fileType, sizeBytes, attachedAt });
+        }
+      }
+      riderDocuments[riderId] = {
+        vehicle,
+        status,
+        documents: metas,
+        submittedAt,
+        verifiedAt: verifiedAt as number | null,
+        verifiedBy: verifiedBy as string | null,
+      };
+    }
+  }
+
   let preferences = DEFAULT_RIDER_PREFERENCES;
   if (parsed.preferences !== undefined) {
     if (!isRecord(parsed.preferences)) {
@@ -760,6 +846,7 @@ function parseOperations(serialized: string): RiderOperationsState {
     activeBooking,
     incidents,
     riderProfiles,
+    riderDocuments,
     preferences,
     pausedUntil,
     pauseReason:
@@ -1782,6 +1869,63 @@ export function RiderOperationsProvider({
     [commit],
   );
 
+  const submitRiderDocuments = useCallback(
+    (
+      riderId: string,
+      vehicle: RiderVehicle,
+      documents: Omit<RiderDocumentMeta, "attachedAt">[],
+    ) => {
+      const motorized = vehicle !== "bike";
+      const kinds = new Set(documents.map((document) => document.kind));
+      if (!riderId.trim() || (motorized && (!kinds.has("license") || !kinds.has("insurance")))) {
+        setStorageError("Faltan la licencia o el seguro del vehículo.");
+        return false;
+      }
+      const now = Date.now();
+      return commit((current) => ({
+        ...current,
+        riderDocuments: {
+          ...current.riderDocuments,
+          [riderId]: {
+            vehicle,
+            status: motorized ? "pending_review" : "not_required",
+            documents: motorized
+              ? documents.map((document) => ({
+                  ...document,
+                  fileName: document.fileName.slice(0, 200),
+                  attachedAt: now,
+                }))
+              : [],
+            submittedAt: now,
+            verifiedAt: null,
+            verifiedBy: null,
+          },
+        },
+      }));
+    },
+    [commit],
+  );
+
+  const verifyRiderDocuments = useCallback(
+    (riderId: string, reviewer: string) => {
+      const record = stateRef.current.riderDocuments[riderId];
+      if (!record || record.status !== "pending_review") return false;
+      return commit((current) => ({
+        ...current,
+        riderDocuments: {
+          ...current.riderDocuments,
+          [riderId]: {
+            ...record,
+            status: "verified",
+            verifiedAt: Date.now(),
+            verifiedBy: reviewer.slice(0, 80),
+          },
+        },
+      }));
+    },
+    [commit],
+  );
+
   const updatePreferences = useCallback(
     (patch: Partial<RiderPreferences>) => {
       commit((current) => ({
@@ -1827,6 +1971,8 @@ export function RiderOperationsProvider({
         reportMerchantIncident,
         updateRiderProfile,
         signIndependentAgreement,
+        submitRiderDocuments,
+        verifyRiderDocuments,
         updatePreferences,
       }}
     >

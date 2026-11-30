@@ -264,6 +264,88 @@ function formatPhone(dialCode: DialCode, value: string): string {
   return `${dialCode} ${cleanPhone(value)}`;
 }
 
+/** Metadata of a chosen file (the content is never read or stored). */
+interface AttachedFile {
+  fileName: string;
+  fileType: string;
+  sizeBytes: number;
+}
+
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/**
+ * File picker for a vehicle document (image or PDF, up to 10 MB). Shows the
+ * attached file name and size as confirmation.
+ */
+function FileField({
+  label,
+  file,
+  copy,
+  onChange,
+  onError,
+}: {
+  label: string;
+  file: AttachedFile | null;
+  copy: Copy;
+  onChange: (file: AttachedFile | null) => void;
+  onError: (message: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5 text-sm font-medium">
+      <label className="flex flex-col gap-1.5">
+        {label}
+        <input
+          type="file"
+          accept="image/*,.pdf"
+          onChange={(event) => {
+            const chosen = event.target.files?.[0];
+            if (!chosen) return;
+            const isImageOrPdf =
+              chosen.type.startsWith("image/") ||
+              chosen.type === "application/pdf" ||
+              /\.pdf$/i.test(chosen.name);
+            if (!isImageOrPdf) {
+              event.target.value = "";
+              onChange(null);
+              onError(copy.fileTypeInvalid);
+              return;
+            }
+            if (chosen.size > MAX_FILE_BYTES) {
+              event.target.value = "";
+              onChange(null);
+              onError(copy.fileTooLarge);
+              return;
+            }
+            onChange({
+              fileName: chosen.name.slice(0, 200),
+              fileType: chosen.type || "application/pdf",
+              sizeBytes: chosen.size,
+            });
+          }}
+          className="text-xs font-normal file:mr-3 file:rounded-lg file:border file:border-pi-violet-700/30 file:bg-white file:px-3 file:py-2 file:text-xs file:font-semibold file:text-pi-violet-700 hover:file:bg-pi-violet-50"
+        />
+      </label>
+      {file && (
+        <p
+          role="status"
+          className="flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-pi-violet-700"
+        >
+          <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 truncate">
+            {copy.fileAttached}: {file.fileName} · {formatFileSize(file.sizeBytes)}
+          </span>
+        </p>
+      )}
+    </div>
+  );
+}
+
 /**
  * Phone field: compact country prefix selector plus the national number.
  * Each control has its own accessible name (one label cannot hold two).
@@ -504,6 +586,14 @@ const COPY = {
       "Tu documentación declarada y tu firma quedaron registradas y visibles en la ficha del repartidor en /admin, pendientes de verificación. Podés entrar en modo evaluación con el perfil Rider de demostración.",
     enterEvaluation: "Entrar en modo evaluación",
     vehicleRequirements: "Moto y Auto requieren licencia vigente y seguro de responsabilidad civil.",
+    licenseFile: "Licencia de conducir vigente (frente/dorso o PDF)",
+    insuranceFile: "Seguro de responsabilidad civil vigente y cédula/registro del vehículo",
+    fileAttached: "Adjuntado",
+    fileChange: "Cambiar archivo",
+    fileTypeInvalid: "Solo se aceptan imágenes o PDF.",
+    fileTooLarge: "El archivo supera los 10 MB.",
+    documentsRequired: "Con Moto o Auto tenés que adjuntar la licencia y el seguro para continuar.",
+    kycNote: "En producción estos documentos se validan con Pi KYC y una verificación documental. En esta demo el archivo no se sube ni se guarda: solo se registran su nombre, tipo y tamaño para la revisión en /admin.",
   },
   en: {
     demoNotice:
@@ -558,6 +648,14 @@ const COPY = {
       "Your declared documents and signature are recorded and visible in the rider file in /admin, pending verification. You can enter evaluation mode with the demo Rider profile.",
     enterEvaluation: "Enter evaluation mode",
     vehicleRequirements: "Motorcycle and Car require a valid licence and liability insurance.",
+    licenseFile: "Valid driving licence (front/back or PDF)",
+    insuranceFile: "Valid third-party liability insurance and vehicle registration",
+    fileAttached: "Attached",
+    fileChange: "Change file",
+    fileTypeInvalid: "Only images or PDF files are accepted.",
+    fileTooLarge: "The file is larger than 10 MB.",
+    documentsRequired: "With a motorcycle or car you must attach the licence and the insurance to continue.",
+    kycNote: "In production these documents are validated with Pi KYC and a document check. In this demo the file is not uploaded or stored: only its name, type and size are recorded for review in /admin.",
   },
 };
 
@@ -1193,7 +1291,7 @@ function RiderOnboardingForm({
   contract: ContractText;
   onEnterEvaluation: (username: string) => void;
 }) {
-  const { updateRiderProfile, signIndependentAgreement } = useRiderOperations();
+  const { updateRiderProfile, signIndependentAgreement, submitRiderDocuments } = useRiderOperations();
   const { ready, isUsernameTaken, submitRider } = useOnboardingApplications();
   const [step, setStep] = useState<1 | 2>(1);
   const [fullName, setFullName] = useState("");
@@ -1208,6 +1306,9 @@ function RiderOnboardingForm({
   const docLang = uiLanguage === "es" ? "es" : "en";
   const [licenseConfirmed, setLicenseConfirmed] = useState(false);
   const [insurance, setInsurance] = useState("");
+  // Vehicle documents (metadata only; the file is not uploaded in the demo).
+  const [licenseFile, setLicenseFile] = useState<AttachedFile | null>(null);
+  const [insuranceFile, setInsuranceFile] = useState<AttachedFile | null>(null);
   const [emergencyName, setEmergencyName] = useState("");
   const [emergencyPhone, setEmergencyPhone] = useState("");
   const [acceptedContract, setAcceptedContract] = useState(false);
@@ -1229,6 +1330,7 @@ function RiderOnboardingForm({
     }
     if (!isValidDocument(documentType, documentNumber)) return copy.documentInvalid;
     if (!isValidPhone(emergencyPhone)) return copy.phoneInvalid;
+    if (motorized && (!licenseFile || !insuranceFile)) return copy.documentsRequired;
     if (!/^[a-z0-9_]{3,30}$/.test(username)) return copy.usernameInvalid;
     if (isUsernameTaken(username)) return copy.usernameTaken;
     return null;
@@ -1287,6 +1389,18 @@ function RiderOnboardingForm({
     // application record above.
     updateRiderProfile(riderId, { vehicle, insurancePolicyNumber: policy });
     if (policy) signIndependentAgreement(riderId);
+    // Document verification state for /admin: bike "not_required",
+    // motorcycle and car "pending_review" with the attached file names.
+    submitRiderDocuments(
+      riderId,
+      vehicle,
+      motorized && licenseFile && insuranceFile
+        ? [
+            { kind: "license", ...licenseFile },
+            { kind: "insurance", ...insuranceFile },
+          ]
+        : [],
+    );
     setSentUsername(`@${username}`);
   }
 
@@ -1384,6 +1498,28 @@ function RiderOnboardingForm({
               <Field label={copy.insurance}>
                 <input className={INPUT_CLASS} maxLength={60} value={insurance} onChange={(event) => setInsurance(event.target.value)} autoComplete="off" required />
               </Field>
+              {/* Mandatory vehicle documents (motorcycle and car). */}
+              <FileField
+                label={copy.licenseFile}
+                file={licenseFile}
+                copy={copy}
+                onChange={(file) => {
+                  setLicenseFile(file);
+                  setError(null);
+                }}
+                onError={setError}
+              />
+              <FileField
+                label={copy.insuranceFile}
+                file={insuranceFile}
+                copy={copy}
+                onChange={(file) => {
+                  setInsuranceFile(file);
+                  setError(null);
+                }}
+                onError={setError}
+              />
+              <p className="text-xs text-muted-foreground">{copy.kycNote}</p>
             </div>
           )}
           <Field label={copy.emergencyName}>
