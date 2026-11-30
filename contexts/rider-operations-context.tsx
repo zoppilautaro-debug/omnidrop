@@ -24,6 +24,99 @@ import {
 } from "@/lib/omnidrop/data";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 
+// ---------------------------------------------------------------------------
+// Cloud sync for the multi-device test (Fase 5, bloque 2)
+// ---------------------------------------------------------------------------
+
+/** Where this device keeps the shared test key. */
+const SYNC_TOKEN_STORAGE_KEY = "omnidrop_sync_token";
+/** Header the /api/orders and /api/rider-location routes check. */
+export const SYNC_TOKEN_HEADER = "x-omnidrop-sync-token";
+
+/**
+ * Shared test key of this device, or null (local mode). Opening the app once
+ * with ?sync=KEY saves it and removes it from the address bar; ?sync=off
+ * forgets it.
+ */
+export function readCloudSyncToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const url = new URL(window.location.href);
+    const fromUrl = url.searchParams.get("sync");
+    if (fromUrl !== null) {
+      url.searchParams.delete("sync");
+      window.history.replaceState(window.history.state, "", url.toString());
+      const token = fromUrl.trim();
+      if (token && token !== "off") {
+        window.localStorage.setItem(SYNC_TOKEN_STORAGE_KEY, token);
+        return token;
+      }
+      window.localStorage.removeItem(SYNC_TOKEN_STORAGE_KEY);
+      return null;
+    }
+    return window.localStorage.getItem(SYNC_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Rider this device delivers as, and the order in progress (set by the order store). */
+export interface SharedLocationTarget {
+  riderId: string;
+  orderId: string | null;
+}
+
+/** Latest position of a rider as stored in Supabase. */
+export interface SharedRiderLocation {
+  riderId: string;
+  orderId: string | null;
+  latitude: number;
+  longitude: number;
+  accuracyM: number | null;
+  updatedAt: string;
+}
+
+/**
+ * off: no shared key, rider not on shift or no rider known on this device.
+ * waiting: waiting for the first GPS reading.
+ * sharing: real GPS position sent.
+ * no_gps: GPS unavailable (no permission, not https or no support).
+ * offline: the server could not be reached; the app keeps working locally.
+ */
+export type LocationSharingState = "off" | "waiting" | "sharing" | "no_gps" | "offline";
+
+const LOCATION_SEND_MIN_GAP_MS = 5_000;
+const LOCATION_READ_INTERVAL_MS = 5_000;
+const LOCATION_REQUEST_TIMEOUT_MS = 8_000;
+
+function parseSharedLocations(value: unknown): SharedRiderLocation[] {
+  if (typeof value !== "object" || value === null) return [];
+  const list = (value as { locations?: unknown }).locations;
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((entry): SharedRiderLocation[] => {
+    if (typeof entry !== "object" || entry === null) return [];
+    const item = entry as Record<string, unknown>;
+    if (
+      typeof item.riderId !== "string" ||
+      typeof item.latitude !== "number" ||
+      typeof item.longitude !== "number" ||
+      typeof item.updatedAt !== "string"
+    ) {
+      return [];
+    }
+    return [
+      {
+        riderId: item.riderId,
+        orderId: typeof item.orderId === "string" ? item.orderId : null,
+        latitude: item.latitude,
+        longitude: item.longitude,
+        accuracyM: typeof item.accuracyM === "number" ? item.accuracyM : null,
+        updatedAt: item.updatedAt,
+      },
+    ];
+  });
+}
+
 const STORAGE_KEY = "rider_operations";
 /** Acceptance metrics, streaks, account reviews and demo group per rider. */
 const METRICS_STORAGE_KEY = "rider_metrics";
@@ -579,6 +672,12 @@ interface RiderOperationsContextValue extends RiderOperationsState {
   /** Owner or Lead Moderator: marks pending documents as verified. */
   verifyRiderDocuments: (riderId: string, reviewer: string) => boolean;
   updatePreferences: (patch: Partial<RiderPreferences>) => void;
+  /** Latest rider positions shared through Supabase (empty in local mode). */
+  sharedRiderLocations: SharedRiderLocation[];
+  /** State of this device's GPS sharing. */
+  locationSharing: LocationSharingState;
+  /** Called by the order store: which rider this device is and its active order. */
+  setSharedLocationTarget: (target: SharedLocationTarget | null) => void;
 }
 
 const DEFAULT_STATE: RiderOperationsState = {
@@ -2002,6 +2101,120 @@ export function RiderOperationsProvider({
     [commit],
   );
 
+  // --- Shared rider GPS (Fase 5, bloque 2) --------------------------------
+  const [sharedLocationTarget, setSharedLocationTargetState] =
+    useState<SharedLocationTarget | null>(null);
+  const [sharedRiderLocations, setSharedRiderLocations] = useState<SharedRiderLocation[]>([]);
+  const [locationSharing, setLocationSharing] = useState<LocationSharingState>("off");
+
+  const setSharedLocationTarget = useCallback((target: SharedLocationTarget | null) => {
+    setSharedLocationTargetState((current) =>
+      current?.riderId === target?.riderId && current?.orderId === target?.orderId
+        ? current
+        : target,
+    );
+  }, []);
+
+  const sharingRiderId = sharedLocationTarget?.riderId ?? null;
+  const sharingOrderId = sharedLocationTarget?.orderId ?? null;
+  const riderOnShift = state.isOnline;
+
+  // Sends the device's real GPS while the rider is on shift.
+  useEffect(() => {
+    const token = readCloudSyncToken();
+    if (!token || !riderOnShift || !sharingRiderId) {
+      setLocationSharing("off");
+      return;
+    }
+    if (!window.isSecureContext || !navigator.geolocation) {
+      // Browsers only give GPS on https (or localhost).
+      setLocationSharing("no_gps");
+      return;
+    }
+    setLocationSharing("waiting");
+    let lastSentAt = 0;
+    let sending = false;
+    let stopped = false;
+
+    const send = async (position: GeolocationPosition) => {
+      const now = Date.now();
+      if (sending || now - lastSentAt < LOCATION_SEND_MIN_GAP_MS) return;
+      sending = true;
+      lastSentAt = now;
+      const { latitude, longitude, accuracy, heading, speed } = position.coords;
+      try {
+        const response = await fetch("/api/rider-location", {
+          method: "POST",
+          headers: { "content-type": "application/json", [SYNC_TOKEN_HEADER]: token },
+          body: JSON.stringify({
+            riderId: sharingRiderId,
+            orderId: sharingOrderId,
+            latitude,
+            longitude,
+            accuracyM: accuracy,
+            headingDeg: heading ?? undefined,
+            // GPS speed comes in m/s.
+            speedKmh: speed === null ? undefined : speed * 3.6,
+          }),
+          cache: "no-store",
+          signal: AbortSignal.timeout(LOCATION_REQUEST_TIMEOUT_MS),
+        });
+        if (!stopped) setLocationSharing(response.ok ? "sharing" : "offline");
+      } catch {
+        if (!stopped) setLocationSharing("offline");
+      } finally {
+        sending = false;
+      }
+    };
+
+    let watchId: number | null = null;
+    try {
+      watchId = navigator.geolocation.watchPosition(
+        (position) => void send(position),
+        () => {
+          if (!stopped) setLocationSharing("no_gps");
+        },
+        { enableHighAccuracy: true, maximumAge: 5_000, timeout: 15_000 },
+      );
+    } catch {
+      setLocationSharing("no_gps");
+    }
+    return () => {
+      stopped = true;
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    };
+  }, [riderOnShift, sharingOrderId, sharingRiderId]);
+
+  // Reads the positions shared by every rider, for the maps.
+  useEffect(() => {
+    const token = readCloudSyncToken();
+    if (!token) {
+      setSharedRiderLocations([]);
+      return;
+    }
+    let stopped = false;
+    const read = async () => {
+      try {
+        const response = await fetch("/api/rider-location", {
+          headers: { [SYNC_TOKEN_HEADER]: token },
+          cache: "no-store",
+          signal: AbortSignal.timeout(LOCATION_REQUEST_TIMEOUT_MS),
+        });
+        if (!response.ok || stopped) return;
+        const locations = parseSharedLocations(await response.json());
+        if (!stopped) setSharedRiderLocations(locations);
+      } catch {
+        // Offline: keep the last known positions; the app keeps working.
+      }
+    };
+    void read();
+    const interval = window.setInterval(() => void read(), LOCATION_READ_INTERVAL_MS);
+    return () => {
+      stopped = true;
+      window.clearInterval(interval);
+    };
+  }, []);
+
   return (
     <RiderOperationsContext.Provider
       value={{
@@ -2040,6 +2253,9 @@ export function RiderOperationsProvider({
         submitRiderDocuments,
         verifyRiderDocuments,
         updatePreferences,
+        sharedRiderLocations,
+        locationSharing,
+        setSharedLocationTarget,
       }}
     >
       {children}

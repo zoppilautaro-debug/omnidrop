@@ -18,8 +18,9 @@
 --   * Montos en Pi y el tipo de cambio fijado (Rate Lock) se guardan
 --     tal como los calcula la app. El reparto comercio/rider/plataforma
 --     es informativo: NO es una liquidación ni un escrow.
---   * Los PIN de retiro/entrega NO se guardan aquí todavía (requieren
---     diseño con hash en un bloque posterior).
+--   * Los PIN de retiro/entrega no tienen columna propia. Desde el
+--     bloque 2 viajan dentro de "payload" (pedido completo, modo demo);
+--     en producción deben validarse en servidor y guardarse con hash.
 --   * De los documentos de identidad solo se guarda la versión
 --     enmascarada; los archivos no se suben a esta base.
 --   * "create table if not exists" no modifica tablas ya existentes:
@@ -89,6 +90,11 @@ create table if not exists public.omnidrop_orders (
   created_at                  timestamptz not null default now(),
   updated_at                  timestamptz not null default now()
 );
+
+-- Fase 5, bloque 2 (decisión del fundador): pedido completo tal como lo usa
+-- la app, PINs incluidos, para la prueba entre dispositivos. MODO DEMO:
+-- quien tenga la clave de sincronización ve los PINs.
+alter table public.omnidrop_orders add column if not exists payload jsonb;
 
 create index if not exists omnidrop_orders_status_idx     on public.omnidrop_orders (status);
 create index if not exists omnidrop_orders_store_idx      on public.omnidrop_orders (store_id);

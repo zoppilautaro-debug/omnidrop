@@ -14,7 +14,11 @@ import { pi } from "@/lib/pi";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
-import { useRiderOperations } from "@/contexts/rider-operations-context";
+import {
+  SYNC_TOKEN_HEADER,
+  readCloudSyncToken,
+  useRiderOperations,
+} from "@/contexts/rider-operations-context";
 import {
   DEMO_RIDERS,
   DEMO_DISTANCE_KM,
@@ -64,6 +68,61 @@ const STORE_FEATURE_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type Role = "customer" | "merchant" | "rider" | "admin";
 export type SyncState = "saved" | "saving" | "offline";
+
+// ---------------------------------------------------------------------------
+// Cloud order sync (Fase 5, bloque 2). Only active on a device opened once
+// with ?sync=KEY. Local state stays the working copy: if /api/orders fails
+// the app keeps running locally and retries on the next round.
+// ---------------------------------------------------------------------------
+
+/**
+ * off: local mode (no shared key). connecting: first round in progress.
+ * online: last round reached Supabase. offline: last round failed (retrying).
+ * rejected: the server refused the key or sync is disabled there.
+ */
+export type CloudSyncState = "off" | "connecting" | "online" | "offline" | "rejected";
+const CLOUD_POLL_MS = 3500;
+const CLOUD_PUSH_DELAY_MS = 400;
+const CLOUD_REQUEST_TIMEOUT_MS = 8000;
+/** Rider this device last took an order as, so its GPS is tagged correctly. */
+const DEVICE_RIDER_STORAGE_KEY = "omnidrop_device_rider_id";
+
+interface CloudOrderRow {
+  id: string;
+  payload: unknown;
+  updatedAt: string;
+}
+
+function isCloudOrderRow(value: unknown): value is CloudOrderRow {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as CloudOrderRow).id === "string" &&
+    typeof (value as CloudOrderRow).updatedAt === "string"
+  );
+}
+
+/** JSON with sorted keys, so local and database copies compare reliably. */
+function stableStringify(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, item]) => item !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${stableStringify(item)}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+/** "mine" means "created on this device", so it never travels. */
+function sharedOrderFields(order: Order): Omit<Order, "mine"> {
+  const { mine: _mine, ...shared } = order;
+  return shared;
+}
+
+function sharedOrderKey(order: Order): string {
+  return stableStringify(sharedOrderFields(order));
+}
 export type OmniRewardType =
   | "free_delivery"
   | "commission_discount"
@@ -1399,6 +1458,8 @@ interface OmnidropContextValue {
   setRole: (role: Role) => void;
   ready: boolean;
   sync: SyncState;
+  /** Shared orders through Supabase (Fase 5): "off" means local mode only. */
+  cloudSync: CloudSyncState;
   cart: Record<string, number>;
   cartCount: number;
   orders: Order[];
@@ -1499,7 +1560,7 @@ const OmnidropContext = createContext<OmnidropContextValue | undefined>(undefine
 export function OmnidropProvider({ children }: { children: ReactNode }) {
   const { user, previewMode } = usePiAuth();
   const merchantOperations = useMerchantOperations();
-  const { resetDemoShiftState } = useRiderOperations();
+  const { resetDemoShiftState, setSharedLocationTarget } = useRiderOperations();
   const {
     config: platformConfig,
     ready: platformConfigReady,
@@ -1624,6 +1685,200 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", syncPreviewState);
   }, [previewMode]);
 
+  // --- Cloud order sync (Fase 5, bloque 2) ---------------------------------
+  const [cloudSync, setCloudSync] = useState<CloudSyncState>("off");
+  /** Per order: the shared copy this device last agreed on with the server. */
+  const cloudAgreed = useRef(new Map<string, string>());
+  /** Per order: server version (updated_at) of that agreed copy. */
+  const cloudVersions = useRef(new Map<string, string>());
+  const cloudKick = useRef<(() => void) | null>(null);
+  const deviceRiderId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!ready) return;
+    const token = readCloudSyncToken();
+    if (!token) {
+      setCloudSync("off");
+      return;
+    }
+    setCloudSync("connecting");
+    let stopped = false;
+    let busy = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const request = (method: "GET" | "POST" | "PATCH", body?: unknown) =>
+      fetch("/api/orders", {
+        method,
+        headers: { "content-type": "application/json", [SYNC_TOKEN_HEADER]: token },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        cache: "no-store",
+        signal: AbortSignal.timeout(CLOUD_REQUEST_TIMEOUT_MS),
+      });
+
+    const schedule = (delay: number) => {
+      if (stopped) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => void round(), delay);
+    };
+
+    /**
+     * Brings server copies into local state. A server copy replaces the local
+     * order unless this device changed it since the last agreement (then the
+     * next push decides, and the server answers 409 if both changed).
+     * `forced` ids come from a rejected push: the server copy always wins.
+     */
+    const applyRows = (rows: CloudOrderRow[], forced: Set<string>) => {
+      const current = latest.current;
+      const localById = new Map(current.orders.map((order) => [order.id, order]));
+      const incoming = new Map<string, Order>();
+      for (const row of rows) {
+        const parsed = parseSaved({ orders: [row.payload] }, productsRef.current)?.orders[0];
+        if (!parsed || parsed.id !== row.id) continue;
+        const remoteKey = sharedOrderKey(parsed);
+        const agreed = cloudAgreed.current.get(row.id);
+        const local = localById.get(row.id);
+        const localKey = local ? sharedOrderKey(local) : undefined;
+        if (localKey === remoteKey) {
+          cloudAgreed.current.set(row.id, remoteKey);
+          cloudVersions.current.set(row.id, row.updatedAt);
+          continue;
+        }
+        if (!forced.has(row.id) && agreed !== undefined) {
+          // Server copy unchanged since our agreement: our local change is pending.
+          if (remoteKey === agreed) continue;
+          // Both sides changed: keep the old version so the push gets a 409.
+          if (localKey !== undefined && localKey !== agreed) continue;
+        }
+        incoming.set(row.id, { ...parsed, mine: local?.mine ?? false });
+        cloudAgreed.current.set(row.id, remoteKey);
+        cloudVersions.current.set(row.id, row.updatedAt);
+      }
+      if (incoming.size === 0) return;
+      const merged = current.orders.map((order) => incoming.get(order.id) ?? order);
+      const added = [...incoming.values()]
+        .filter((order) => !localById.has(order.id))
+        .sort((a, b) => b.createdAt - a.createdAt);
+      const next: DomainState = { ...current, orders: [...added, ...merged] };
+      latest.current = next;
+      act({ type: "hydrate", state: next });
+    };
+
+    async function pushLocalChanges(rejected: CloudOrderRow[], forced: Set<string>) {
+      for (const order of latest.current.orders) {
+        const key = sharedOrderKey(order);
+        if (cloudAgreed.current.get(order.id) === key) continue;
+        const base = cloudVersions.current.get(order.id);
+        const response = await request(
+          base ? "PATCH" : "POST",
+          base
+            ? { order: sharedOrderFields(order), baseUpdatedAt: base }
+            : { order: sharedOrderFields(order) },
+        );
+        const data = (await response.json().catch(() => null)) as {
+          order?: unknown;
+          reason?: string;
+        } | null;
+        const row = data?.order;
+        if (response.ok && isCloudOrderRow(row)) {
+          cloudAgreed.current.set(order.id, key);
+          cloudVersions.current.set(order.id, row.updatedAt);
+        } else if ((response.status === 409 || response.status === 422) && isCloudOrderRow(row)) {
+          // Someone else changed it first, or the server refused the change.
+          rejected.push(row);
+          forced.add(order.id);
+        } else if (response.status === 422 || response.status === 404) {
+          // Invalid for the server and nothing to restore from: stop retrying it.
+          console.warn(`Order ${order.id} not synced: ${data?.reason ?? response.status}`);
+          cloudAgreed.current.set(order.id, key);
+        } else if (response.status === 401 || data?.reason === "sync_disabled") {
+          throw Object.assign(new Error("Sync key rejected"), { rejectedKey: true });
+        } else {
+          throw new Error(`Order sync failed (${response.status})`);
+        }
+      }
+    }
+
+    async function round() {
+      if (stopped) return;
+      if (busy) {
+        schedule(CLOUD_PUSH_DELAY_MS);
+        return;
+      }
+      busy = true;
+      try {
+        const rejected: CloudOrderRow[] = [];
+        const forced = new Set<string>();
+        await pushLocalChanges(rejected, forced);
+        const response = await request("GET");
+        const data = (await response.json().catch(() => null)) as {
+          orders?: unknown;
+          reason?: string;
+        } | null;
+        if (response.status === 401 || data?.reason === "sync_disabled") {
+          throw Object.assign(new Error("Sync key rejected"), { rejectedKey: true });
+        }
+        const rows = data?.orders;
+        if (!response.ok || !Array.isArray(rows)) {
+          throw new Error(`Order list failed (${response.status})`);
+        }
+        if (stopped) return;
+        applyRows([...rejected, ...rows.filter(isCloudOrderRow)], forced);
+        setCloudSync("online");
+      } catch (error) {
+        if (stopped) return;
+        if ((error as { rejectedKey?: boolean }).rejectedKey) {
+          // Wrong key or sync off on the server: stay local, stop polling.
+          console.warn("Cloud sync disabled: the server rejected the sync key.");
+          setCloudSync("rejected");
+          stopped = true;
+          return;
+        }
+        setCloudSync("offline");
+      } finally {
+        busy = false;
+        schedule(CLOUD_POLL_MS);
+      }
+    }
+
+    cloudKick.current = () => schedule(CLOUD_PUSH_DELAY_MS);
+    void round();
+    return () => {
+      stopped = true;
+      cloudKick.current = null;
+      if (timer) clearTimeout(timer);
+    };
+    // act only touches refs and stable setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
+  // Push soon after any local order change.
+  useEffect(() => {
+    cloudKick.current?.();
+  }, [state.orders]);
+
+  // Tag this device's GPS with the rider who took an order here.
+  useEffect(() => {
+    if (deviceRiderId.current === null) {
+      try {
+        deviceRiderId.current = window.localStorage.getItem(DEVICE_RIDER_STORAGE_KEY);
+      } catch {
+        deviceRiderId.current = null;
+      }
+    }
+    const riderId = deviceRiderId.current;
+    if (!riderId) {
+      setSharedLocationTarget(null);
+      return;
+    }
+    const activeOrder = state.orders.find(
+      (order) =>
+        order.claimedByRiderId === riderId &&
+        order.status !== "delivered" &&
+        order.status !== "cancelled",
+    );
+    setSharedLocationTarget({ riderId, orderId: activeOrder?.id ?? null });
+  }, [state.orders, setSharedLocationTarget]);
+
   function schedule(minDelay = SAVE_DELAY_MS) {
     if (timer.current) clearTimeout(timer.current);
     const wait = Math.max(minDelay, lastWrite.current + MIN_WRITE_GAP_MS - Date.now());
@@ -1724,6 +1979,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       setRole,
       ready,
       sync,
+      cloudSync,
       cart: state.cart,
       cartCount,
       orders: state.orders,
@@ -2089,6 +2345,13 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             !order.claimed,
         );
         if (!orderIsAvailable) return false;
+        // This device now delivers as this rider: its shared GPS uses this id.
+        deviceRiderId.current = riderId;
+        try {
+          window.localStorage.setItem(DEVICE_RIDER_STORAGE_KEY, riderId);
+        } catch {
+          // Without storage the id still applies for this session.
+        }
         act({ type: "claim", orderId, riderId, at: Date.now() });
         return true;
       },
@@ -2645,6 +2908,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
     role,
     ready,
     sync,
+    cloudSync,
     platformConfig,
     platformConfigReady,
     isActorActive,
