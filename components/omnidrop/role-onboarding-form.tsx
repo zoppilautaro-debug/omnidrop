@@ -11,9 +11,16 @@
  * store: the demo stores are fixed in lib/omnidrop/data.ts. A real sign-up
  * needs a backend, document checks and a contract reviewed by a lawyer.
  */
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, Bike, Car, CheckCircle2, FileSignature, ShieldCheck, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useRiderOperations, type RiderVehicle } from "@/contexts/rider-operations-context";
 import { useTranslation } from "@/lib/i18n";
@@ -24,7 +31,7 @@ const STORAGE_KEY = "omnidrop_onboarding_applications";
 /** Same-tab sync between components (storage events only reach other tabs). */
 const CHANGE_EVENT = "omnidrop-onboarding-change";
 /** Version of the demo operating agreement text shown in step 2. */
-export const RIDER_CONTRACT_VERSION = "OD-RIDER-2026.11-v2";
+export const RIDER_CONTRACT_VERSION = "OD-RIDER-2026.11-v3";
 /** Version of the merchant framework agreement shown at sign-up. */
 export const MERCHANT_CONTRACT_VERSION = "OD-COM-2026.11-v1";
 /** Demo usernames that already exist; a sign-up cannot take them. */
@@ -523,26 +530,29 @@ const CONTRACTS: Record<"es" | "en", { merchant: ContractText; rider: ContractTe
           ],
         },
         {
-          heading: "3. Protocolo estricto de custodia con PIN/QR",
+          heading: "3. Custodia estricta con PIN/QR y protocolo ante incidencias",
           items: [
-            "Retira el pedido solo validando el PIN/QR del comercio y lo entrega solo validando el PIN/QR del cliente.",
-            "No abre ni manipula empaques sellados y no entrega a terceros sin validación.",
-            "Ante cualquier problema (dirección, cliente ausente, empaque dañado), reporta la incidencia en la app antes de dejar el pedido.",
+            "Retira el pedido solo validando el PIN/QR del comercio y lo entrega solo validando el PIN/QR del cliente. La custodia va desde el retiro hasta la entrega.",
+            "No abre ni manipula empaques sellados, no entrega a terceros y no deja el pedido sin validación.",
+            "Protocolo ante incidencias: ante cualquier problema (dirección errónea, cliente ausente, empaque dañado, accidente) reporta la incidencia en la app antes de dejar el pedido y sigue las indicaciones de Soporte.",
+            "Una entrega confirmada sin PIN/QR o un pedido perdido por negligencia puede generar una revisión y las medidas de la cláusula 4.",
           ],
         },
         {
-          heading: "4. Métricas, pausas preventivas y emergencias",
+          heading: "4. Métricas, grupos semanales y pausas preventivas",
           items: [
-            "Se miden aceptación, puntualidad e incidencias para operar con calidad; el rider puede consultarlas en su panel.",
-            "Rechazos reiterados o incumplimientos pueden generar pausas preventivas temporales, siempre informadas y apelables.",
+            "Se miden aceptación, cumplimiento de turnos, puntualidad e incidencias para operar con calidad; el rider puede consultarlas en su panel.",
+            "Cada semana los riders se ubican en un grupo del 1 (mejor) al 6 según esas métricas; el grupo define cuándo se le abre la reserva de turnos. Sin historial se empieza en el grupo 4.",
+            "Rechazos reiterados o incumplimientos pueden generar pausas preventivas temporales, siempre informadas y apelables ante Soporte.",
             "En una emergencia la prioridad es la seguridad personal: usar la ayuda de la app y los números de emergencia locales. Ningún pedido justifica un riesgo.",
           ],
         },
         {
-          heading: "5. Cobertura y limitación de responsabilidad",
+          heading: "5. Responsabilidad civil y cumplimiento normativo local",
           items: [
-            "El rider mantiene vigentes los seguros que exige su vehículo. En esta etapa piloto OmniDrop no provee seguros.",
+            "El rider responde por los daños que cause a terceros durante la entrega y mantiene vigente el seguro obligatorio que exige su vehículo. En esta etapa piloto OmniDrop no provee seguros.",
             "OmniDrop no responde por daños causados por infracciones de tránsito o incumplimientos del rider, salvo lo que disponga la ley aplicable.",
+            "Cumple la normativa local de tránsito, impuestos y datos personales: usa los datos del cliente solo para completar la entrega y nunca los guarda ni comparte.",
             "Las ganancias se calculan con la tarifa vigente informada en la app. En esta demo no hay pagos reales: los montos son cálculos locales.",
           ],
         },
@@ -627,26 +637,29 @@ const CONTRACTS: Record<"es" | "en", { merchant: ContractText; rider: ContractTe
           ],
         },
         {
-          heading: "3. Strict PIN/QR custody protocol",
+          heading: "3. Strict PIN/QR order custody and incident protocol",
           items: [
-            "The rider picks up only after validating the store PIN/QR and delivers only after validating the customer PIN/QR.",
-            "Sealed packaging is never opened or handled, and orders are not handed to third parties without validation.",
-            "For any problem (address, absent customer, damaged packaging) the rider reports an incident in the app before leaving the order.",
+            "The rider picks up only after validating the store PIN/QR and delivers only after validating the customer PIN/QR. Custody runs from pickup to delivery.",
+            "Sealed packaging is never opened or handled, and orders are not handed to third parties or left unattended without validation.",
+            "Incident protocol: for any problem (wrong address, absent customer, damaged packaging, accident) the rider reports it in the app before leaving the order and follows Support's instructions.",
+            "A delivery confirmed without the PIN/QR, or a lost order through negligence, may lead to a review and to the measures in clause 4.",
           ],
         },
         {
-          heading: "4. Metrics, preventive pauses and emergencies",
+          heading: "4. Metrics, weekly groups and preventive pauses",
           items: [
-            "Acceptance, punctuality and incidents are measured to operate with quality; the rider can see them in their panel.",
-            "Repeated declines or breaches may lead to temporary preventive pauses, always notified and open to appeal.",
+            "Acceptance, shift compliance, punctuality and incidents are measured to operate with quality; the rider can see them in their panel.",
+            "Each week riders are placed in a group from 1 (best) to 6 based on those metrics; the group defines when shift booking opens for them. Without history they start in group 4.",
+            "Repeated declines or breaches may lead to temporary preventive pauses, always notified and open to appeal through Support.",
             "In an emergency personal safety comes first: use the in-app help and local emergency numbers. No order justifies a risk.",
           ],
         },
         {
-          heading: "5. Coverage and limitation of liability",
+          heading: "5. Civil liability and local compliance",
           items: [
-            "The rider keeps valid the insurance their vehicle requires. In this pilot stage OmniDrop does not provide insurance.",
+            "The rider is responsible for damage they cause to third parties while delivering and keeps valid the compulsory insurance their vehicle requires. In this pilot stage OmniDrop does not provide insurance.",
             "OmniDrop is not liable for damage caused by traffic violations or breaches by the rider, except as the applicable law provides.",
+            "The rider complies with local traffic, tax and personal data rules: customer data is used only to complete the delivery and is never kept or shared.",
             "Earnings are calculated with the current rate shown in the app. In this demo there are no real payments: amounts are local calculations.",
           ],
         },
@@ -657,45 +670,181 @@ const CONTRACTS: Record<"es" | "en", { merchant: ContractText; rider: ContractTe
   },
 };
 
-/** Full agreement in a scrollable, keyboard-focusable box. */
-function ContractDocument({
+const MODAL_COPY = {
+  es: {
+    open: "Leer y aceptar contrato completo",
+    pending: "Pendiente de lectura",
+    accepted: "Leído y aceptado ✓",
+    reread: "Volver a leer",
+    progress: "Lectura",
+    scrollHint: "Bajá hasta el final del contrato para habilitar la aceptación.",
+    accept: "He leído y acepto el contrato",
+    close: "Cerrar",
+  },
+  en: {
+    open: "Read and accept the full agreement",
+    pending: "Not read yet",
+    accepted: "Read and accepted ✓",
+    reread: "Read again",
+    progress: "Read",
+    scrollHint: "Scroll to the end of the agreement to enable acceptance.",
+    accept: "I have read and accept the agreement",
+    close: "Close",
+  },
+};
+
+/**
+ * Agreement opened in a dedicated modal (shared by Merchant and Rider). The
+ * accept button stays disabled until the reader scrolls to the end; if the
+ * whole text fits without scrolling it is enabled right away.
+ */
+function ContractModal({
   contract,
   version,
   percent,
+  accepted,
+  onAccept,
 }: {
   contract: ContractText;
   version: string;
   percent?: number;
+  accepted: boolean;
+  onAccept: () => void;
 }) {
+  const { language } = useTranslation();
+  const copy = MODAL_COPY[language === "es" ? "es" : "en"];
+  const [open, setOpen] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [reachedEnd, setReachedEnd] = useState(false);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
   const fill = (text: string) => (percent === undefined ? text : text.replace("{percent}", String(percent)));
+
+  const measure = useCallback(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const scrollable = body.scrollHeight - body.clientHeight;
+    // Fallback: text that fits without scrolling counts as fully read.
+    const ratio = scrollable <= 8 ? 1 : Math.min(1, body.scrollTop / scrollable);
+    setProgress(ratio);
+    if (scrollable <= 8 || body.scrollTop >= scrollable - 8) setReachedEnd(true);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    setProgress(0);
+    setReachedEnd(false);
+    // Measure once the modal content is laid out (it mounts in a portal).
+    const frame = window.requestAnimationFrame(() => window.requestAnimationFrame(measure));
+    window.addEventListener("resize", measure);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", measure);
+    };
+  }, [measure, open]);
+
   return (
-    <section
-      aria-label={contract.title}
-      className="rounded-xl border border-pi-violet-700/15 bg-pi-violet-50"
-    >
-      <header className="flex items-start gap-2 border-b border-pi-violet-700/15 p-3">
-        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-pi-violet-700" aria-hidden="true" />
-        <div>
-          <h3 className="text-sm font-bold text-pi-violet-900">{contract.title}</h3>
-          <p className="text-xs text-muted-foreground">v. {version}</p>
-        </div>
-      </header>
-      {/* Scrollable body; tabIndex lets keyboard users scroll it. */}
-      <div tabIndex={0} className="max-h-72 overflow-y-auto p-3 text-sm leading-relaxed focus-visible:outline-2 focus-visible:outline-pi-violet-700">
-        <p>{contract.preamble}</p>
-        {contract.clauses.map((clause) => (
-          <div key={clause.heading} className="mt-3">
-            <h4 className="font-semibold text-pi-violet-900">{clause.heading}</h4>
-            <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
-              {clause.items.map((item) => (
-                <li key={item}>{fill(item)}</li>
-              ))}
-            </ul>
+    <>
+      <div className="flex flex-col gap-2 rounded-xl border border-pi-violet-700/15 bg-pi-violet-50 p-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-start gap-2">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-pi-violet-700" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-pi-violet-900">{contract.title}</p>
+              <p className="text-xs text-muted-foreground">v. {version}</p>
+            </div>
           </div>
-        ))}
-        <p className="mt-3 text-xs text-muted-foreground">{contract.closing}</p>
+          <span
+            className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
+              accepted ? "bg-pi-violet-700 text-white" : "bg-pi-gold-100 text-pi-gold-700"
+            }`}
+          >
+            {accepted ? copy.accepted : copy.pending}
+          </span>
+        </div>
+        <Button
+          type="button"
+          variant={accepted ? "outline" : "default"}
+          className="w-full"
+          onClick={() => setOpen(true)}
+        >
+          <FileSignature className="size-4" aria-hidden="true" />
+          {accepted ? copy.reread : copy.open}
+        </Button>
       </div>
-    </section>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          showCloseButton={false}
+          className="flex max-h-[90dvh] max-w-[min(28rem,calc(100%-2rem))] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[min(28rem,calc(100%-2rem))]"
+        >
+          <DialogHeader className="border-b border-border p-4 text-left">
+            <DialogTitle className="text-base font-bold leading-snug text-pi-violet-900">
+              {contract.title}
+            </DialogTitle>
+            <DialogDescription className="text-xs">v. {version}</DialogDescription>
+            <div className="mt-1 flex items-center gap-2">
+              <div
+                role="progressbar"
+                aria-label={copy.progress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(progress * 100)}
+                className="h-1.5 flex-1 overflow-hidden rounded-full bg-pi-violet-100"
+              >
+                <div
+                  className="h-full rounded-full bg-pi-violet-700 transition-[width] duration-150"
+                  style={{ width: `${Math.round(progress * 100)}%` }}
+                />
+              </div>
+              <span className="w-10 text-right text-xs font-semibold tabular-nums text-pi-violet-700">
+                {Math.round(progress * 100)}%
+              </span>
+            </div>
+          </DialogHeader>
+          {/* Scrollable body; tabIndex lets keyboard users scroll it. */}
+          <div
+            ref={bodyRef}
+            tabIndex={0}
+            onScroll={measure}
+            className="min-h-0 flex-1 overflow-y-auto p-4 text-sm leading-relaxed focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pi-violet-700"
+          >
+            <p>{contract.preamble}</p>
+            {contract.clauses.map((clause) => (
+              <div key={clause.heading} className="mt-4">
+                <h3 className="font-semibold text-pi-violet-900">{clause.heading}</h3>
+                <ul className="mt-1 flex list-disc flex-col gap-1.5 pl-5">
+                  {clause.items.map((item) => (
+                    <li key={item}>{fill(item)}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <p className="mt-4 text-xs text-muted-foreground">{contract.closing}</p>
+          </div>
+          <div className="flex flex-col gap-2 border-t border-border p-4">
+            {!reachedEnd && (
+              <p role="status" className="text-center text-xs text-muted-foreground">
+                {copy.scrollHint}
+              </p>
+            )}
+            <Button
+              type="button"
+              disabled={!reachedEnd}
+              onClick={() => {
+                onAccept();
+                setOpen(false);
+              }}
+              className="w-full"
+            >
+              {copy.accept}
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
+              {copy.close}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -854,31 +1003,33 @@ function MerchantOnboardingForm({
       <Field label={copy.contact}>
         <input className={INPUT_CLASS} maxLength={80} value={contact} onChange={(event) => setContact(event.target.value)} required />
       </Field>
-      <ContractDocument
+      {/* The agreement opens in a dedicated modal; signing and sending are
+          enabled only after reading it to the end and accepting it. */}
+      <ContractModal
         contract={contract}
         version={MERCHANT_CONTRACT_VERSION}
         percent={config.platformCommissionPercent}
+        accepted={acceptedTerms}
+        onAccept={() => {
+          setAcceptedTerms(true);
+          setError(null);
+        }}
       />
-      <label className="flex items-start gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="mt-1 size-4 accent-pi-violet-700"
-          checked={acceptedTerms}
-          onChange={(event) => setAcceptedTerms(event.target.checked)}
-        />
-        <span>
+      {acceptedTerms && (
+        <p className="text-xs text-muted-foreground">
           {copy.commissionTerms
             .replace("{version}", MERCHANT_CONTRACT_VERSION)
             .replace("{percent}", String(config.platformCommissionPercent))}
-        </span>
-      </label>
+        </p>
+      )}
       <Field label={copy.merchantSignature} hint={copy.merchantSignatureHint}>
         <input
-          className={`${INPUT_CLASS} font-semibold italic`}
+          className={`${INPUT_CLASS} font-semibold italic disabled:opacity-60`}
           maxLength={80}
           value={signature}
           onChange={(event) => setSignature(event.target.value)}
           autoComplete="off"
+          disabled={!acceptedTerms}
           required
         />
       </Field>
@@ -887,7 +1038,7 @@ function MerchantOnboardingForm({
           {error}
         </p>
       )}
-      <Button type="submit" className="w-full" disabled={!ready}>
+      <Button type="submit" className="w-full" disabled={!ready || !acceptedTerms}>
         {copy.sendMerchant}
       </Button>
     </form>
@@ -1091,23 +1242,30 @@ function RiderOnboardingForm({
         </form>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-          <ContractDocument contract={contract} version={RIDER_CONTRACT_VERSION} />
-          <label className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="mt-1 size-4 accent-pi-violet-700"
-              checked={acceptedContract}
-              onChange={(event) => setAcceptedContract(event.target.checked)}
-            />
-            <span>{copy.acceptContract.replace("{version}", RIDER_CONTRACT_VERSION)}</span>
-          </label>
+          {/* The agreement opens in a dedicated modal; signing and sending
+              are enabled only after reading it to the end and accepting it. */}
+          <ContractModal
+            contract={contract}
+            version={RIDER_CONTRACT_VERSION}
+            accepted={acceptedContract}
+            onAccept={() => {
+              setAcceptedContract(true);
+              setError(null);
+            }}
+          />
+          {acceptedContract && (
+            <p className="text-xs text-muted-foreground">
+              {copy.acceptContract.replace("{version}", RIDER_CONTRACT_VERSION)}
+            </p>
+          )}
           <Field label={copy.signature} hint={copy.signatureHint}>
             <input
-              className={`${INPUT_CLASS} font-semibold italic`}
+              className={`${INPUT_CLASS} font-semibold italic disabled:opacity-60`}
               maxLength={80}
               value={signature}
               onChange={(event) => setSignature(event.target.value)}
               autoComplete="off"
+              disabled={!acceptedContract}
               required
             />
           </Field>
@@ -1128,7 +1286,7 @@ function RiderOnboardingForm({
               <ArrowLeft className="size-4" aria-hidden="true" />
               {copy.back}
             </Button>
-            <Button type="submit" disabled={!ready}>
+            <Button type="submit" disabled={!ready || !acceptedContract}>
               {copy.sendRider}
             </Button>
           </div>
