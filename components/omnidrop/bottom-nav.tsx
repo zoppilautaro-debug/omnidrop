@@ -32,7 +32,7 @@ export function BottomNav() {
       className="border-b border-border bg-card"
     >
       <div className="mx-auto max-w-md px-3 pb-1.5 pt-1">
-        <p className="mb-1 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           {t("nav.evaluatorLabel")}
         </p>
         <ul
@@ -53,10 +53,10 @@ export function BottomNav() {
                   }}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "min-h-8 w-full rounded-xl px-1 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#593B8B]",
+                    "min-h-9 w-full rounded-xl border px-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-pi-violet-700",
                     active
-                      ? "bg-[#593B8B] text-white shadow-sm"
-                      : "text-muted-foreground hover:bg-[#F3EFF8] hover:text-[#593B8B]",
+                      ? "border-pi-gold-400 bg-pi-violet-700 text-white shadow-sm"
+                      : "border-transparent text-muted-foreground hover:bg-pi-violet-100 hover:text-pi-violet-700",
                   )}
                 >
                   {labelKey ? t(labelKey) : label}

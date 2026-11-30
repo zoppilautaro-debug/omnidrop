@@ -323,7 +323,7 @@ export function RiderHelpSheet({
             const text = onReleaseStoreDelay();
             setResult({ ok: true, text });
           }}
-          className="rounded-xl bg-violet-600 text-white hover:bg-violet-700"
+          className="rounded-xl bg-pi-violet-700 text-white hover:bg-pi-violet-700"
         >
           {tx("Liberar sin penalización", "Release without penalty")}
         </Button>
@@ -347,7 +347,7 @@ export function RiderHelpSheet({
           <button
             type="button"
             onClick={onSimulateWait}
-            className="text-left text-xs font-semibold text-violet-700 underline underline-offset-2"
+            className="text-left text-xs font-semibold text-pi-violet-700 underline underline-offset-2"
           >
             {tx("Simular 4 min de espera (Demo)", "Simulate 4-minute wait (Demo)")}
           </button>
@@ -360,8 +360,8 @@ export function RiderHelpSheet({
     return (
       <div className="flex flex-col gap-4 p-4">
         {activeOrder && (
-          <section className="flex flex-col gap-2 rounded-2xl border-2 border-[#593B8B] bg-[#593B8B]/5 p-3">
-            <p className="text-sm font-bold text-[#593B8B]">
+          <section className="flex flex-col gap-2 rounded-2xl border-2 border-pi-violet-700 bg-pi-violet-700/5 p-3">
+            <p className="text-sm font-bold text-pi-violet-700">
               {tx(`Ayuda con pedido actual (#${activeOrder.id})`, `Help with current order (#${activeOrder.id})`)}
             </p>
             {quickActions.map(({ id, icon: Icon, title, hint }) => {
@@ -374,12 +374,12 @@ export function RiderHelpSheet({
                     className="flex items-start gap-3 text-left"
                   >
                     <Icon
-                      className={`mt-0.5 size-5 shrink-0 ${id === "emergency" ? "text-destructive" : "text-[#593B8B]"}`}
+                      className={`mt-0.5 size-5 shrink-0 ${id === "emergency" ? "text-destructive" : "text-pi-violet-700"}`}
                       aria-hidden="true"
                     />
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold">{title}</span>
-                      <span className="block text-[11px] text-muted-foreground">
+                      <span className="block text-xs text-muted-foreground">
                         {sent ? tx(`Enviado · ticket ${sent}`, `Sent · ticket ${sent}`) : hint}
                       </span>
                     </span>
@@ -413,10 +413,10 @@ export function RiderHelpSheet({
                   }}
                   className="flex w-full items-center gap-3 px-4 py-3 text-left"
                 >
-                  <Icon className="size-5 shrink-0 text-[#593B8B]" aria-hidden="true" />
+                  <Icon className="size-5 shrink-0 text-pi-violet-700" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold">{title}</span>
-                    <span className="block text-[11px] text-muted-foreground">{hint}</span>
+                    <span className="block text-xs text-muted-foreground">{hint}</span>
                   </span>
                   <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
                 </button>
@@ -435,7 +435,7 @@ export function RiderHelpSheet({
                 `Emergency in ${ACTIVE_CITY.name}: call ${ACTIVE_CITY.emergency.primary}`,
               )}
             </span>
-            <span className="block text-[11px]">
+            <span className="block text-xs">
               {tx(
                 `Contacto con servicios de emergencia locales · ${ACTIVE_CITY.emergency.detail}`,
                 `Local emergency services · ${ACTIVE_CITY.emergency.detail}`,
@@ -444,7 +444,7 @@ export function RiderHelpSheet({
           </span>
           <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
         </a>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {tx(
             "OmniDrop opera 100% en Pi: no hay efectivo ni bancos.",
             "OmniDrop runs 100% on Pi: no cash and no banks.",
@@ -587,7 +587,7 @@ export function RiderHelpSheet({
           issue: "Actualización de zona",
           details: `Zona solicitada: ${RIDER_ZONES.find((item) => item.id === zone)?.name ?? zone}.`,
         })}
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {tx(
             "Soporte revisa la solicitud (seguro y documentación) antes de aplicarla.",
             "Support reviews the request (insurance and documents) before applying it.",
@@ -634,7 +634,7 @@ export function RiderHelpSheet({
             : "El rider apela su grupo semanal.",
           appeal: true,
         }, undefined, "default")}
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {tx("Las apelaciones las resuelve el Moderador Principal.", "Appeals are decided by the Main Moderator.")}
         </p>
       </div>
@@ -669,14 +669,14 @@ export function RiderHelpSheet({
                 setView("home");
                 setResult(null);
               }}
-              className="w-fit justify-start px-0 text-[#593B8B]"
+              className="w-fit justify-start px-0 text-pi-violet-700"
             >
               <ArrowLeft className="size-4" aria-hidden="true" />
               {tx("Centro de Ayuda", "Help Center")}
             </Button>
           )}
           <SheetTitle className="flex items-center gap-2">
-            <LifeBuoy className="size-5 text-[#593B8B]" aria-hidden="true" />
+            <LifeBuoy className="size-5 text-pi-violet-700" aria-hidden="true" />
             {current ? current.title : tx("Centro de Ayuda", "Help Center")}
           </SheetTitle>
           <SheetDescription>
@@ -687,7 +687,7 @@ export function RiderHelpSheet({
           <p
             role="status"
             className={`mx-4 mt-4 rounded-xl p-3 text-xs ${
-              result.ok ? "bg-[#593B8B]/10 text-[#593B8B]" : "bg-destructive/10 text-destructive"
+              result.ok ? "bg-pi-violet-700/10 text-pi-violet-700" : "bg-destructive/10 text-destructive"
             }`}
           >
             {result.text}

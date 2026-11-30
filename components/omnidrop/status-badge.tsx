@@ -5,19 +5,19 @@ import { useTranslation } from "@/lib/i18n";
 
 const STATUS_STYLES: Record<OrderStatus, { className: string; Icon: typeof Check }> = {
   new: {
-    className: "border border-[#FBB44A]/60 bg-[#FBB44A]/25 text-[#30200A]",
+    className: "border border-pi-gold-400/60 bg-pi-gold-400/25 text-pi-violet-900",
     Icon: CircleDot,
   },
   preparing: {
-    className: "bg-[#F3EFF8] text-[#593B8B]",
+    className: "bg-pi-violet-100 text-pi-violet-700",
     Icon: Clock3,
   },
   ready: {
-    className: "bg-[#593B8B] text-white",
+    className: "bg-cat-greengrocer-ink text-white",
     Icon: PackageCheck,
   },
   delivered: {
-    className: "bg-[#F3EFF8] text-[#593B8B]",
+    className: "bg-secondary text-secondary-foreground",
     Icon: Check,
   },
   cancelled: {
@@ -38,12 +38,14 @@ export function StatusBadge({
   const className =
     accent === "pi"
       ? status === "new"
-        ? "bg-[#FBB44A] text-[#30200A]"
+        ? "bg-pi-gold-400 text-pi-violet-900"
         : status === "ready"
-          ? "bg-[#593B8B] text-white"
+          ? "bg-cat-greengrocer-ink text-white"
           : status === "cancelled"
             ? "bg-[#FEE2E2] text-[#991B1B]"
-            : "bg-[#F3EFF8] text-[#593B8B]"
+            : status === "delivered"
+              ? "bg-secondary text-secondary-foreground"
+              : "bg-pi-violet-100 text-pi-violet-700"
       : defaultClassName;
   return (
     <span

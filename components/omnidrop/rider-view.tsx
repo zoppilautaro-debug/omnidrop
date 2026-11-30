@@ -384,12 +384,12 @@ function RiderTaskCard({
             {t("orders.orderLabel").replace("{id}", order.id)}
           </p>
           {order.isCourier && (
-            <span className="mt-1 inline-flex rounded-full bg-[#FBB44A]/25 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+            <span className="mt-1 inline-flex rounded-full bg-pi-gold-400/25 px-2 py-0.5 text-xs font-bold text-amber-900">
               {language === "es" ? "MANDADO EXPRESS" : "EXPRESS ERRAND"}
             </span>
           )}
         </div>
-        <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-[11px] font-semibold">
+        <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold">
           {statusLabel}
         </span>
       </header>
@@ -419,15 +419,15 @@ function RiderTaskCard({
         <DeliveryEstimateNotice order={order} vehicle={estimateVehicle} compact />
       )}
 
-      <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-secondary/70 px-3 py-2">
+      <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-pi-gold-400/60 bg-pi-gold-100 px-3 py-2">
         <div className="min-w-0">
-          <p className="text-xs font-semibold">{t("rider.estimatedReward")}</p>
-          <p className="truncate text-[11px] text-muted-foreground">
+          <p className="text-xs font-semibold text-pi-gold-700">{t("rider.estimatedReward")}</p>
+          <p className="truncate text-xs text-muted-foreground">
             {t("rider.baseReward")} π {formatPi(financials.riderFeePi)} +{" "}
             {t("rider.performanceBonus")} π {formatPi(realizedBonus)}
           </p>
         </div>
-        <p className="shrink-0 text-base font-bold tabular-nums">
+        <p className="shrink-0 text-lg font-extrabold tabular-nums text-pi-violet-900">
           π {formatPi(earnings)}
         </p>
       </div>
@@ -441,7 +441,7 @@ function RiderTaskCard({
             variant={action.variant ?? "default"}
             onClick={action.onClick}
             disabled={action.disabled}
-            className="w-full"
+            className="h-12 w-full rounded-xl text-base font-bold"
           >
             <action.Icon className="size-4" aria-hidden="true" />
             {action.label}
@@ -451,7 +451,7 @@ function RiderTaskCard({
             variant="outline"
             onClick={secondaryAction.onClick}
             disabled={secondaryAction.disabled}
-            className="w-full"
+            className="h-12 w-full rounded-xl text-base font-bold"
           >
             <secondaryAction.Icon className="size-4" aria-hidden="true" />
             {secondaryAction.label}
@@ -463,7 +463,7 @@ function RiderTaskCard({
           variant={action.variant ?? "default"}
           onClick={action.onClick}
           disabled={action.disabled}
-          className="mt-3 w-full"
+          className="mt-3 h-12 w-full rounded-xl text-base font-bold"
         >
           <action.Icon className="size-4" aria-hidden="true" />
           {action.label}
@@ -920,7 +920,7 @@ export function RiderView() {
         href={getExternalRouteUrl(navigationPreference, destination, riderLocation)}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-[#593B8B]/40 bg-[#593B8B]/5 px-3 py-2.5 text-sm font-semibold text-[#593B8B] hover:bg-[#593B8B]/10"
+        className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-pi-violet-700/40 bg-pi-violet-700/5 px-3 py-2.5 text-sm font-semibold text-pi-violet-700 hover:bg-pi-violet-700/10"
       >
         <MapPinned className="size-4" aria-hidden="true" />
         {language === "es" ? "Abrir ruta GPS" : "Open GPS route"}
@@ -1425,8 +1425,8 @@ export function RiderView() {
     const calls = getRiderContactAttempts(order).filter((attempt) => attempt.channel === "call");
     const canCall = Boolean(order.customerPhone) || previewMode;
     return (
-      <div className="mt-3 flex flex-col gap-2 rounded-xl border border-violet-200 bg-violet-50/70 p-3 dark:border-violet-800 dark:bg-violet-950/40">
-        <p className="text-xs font-semibold text-violet-900 dark:text-violet-100">
+      <div className="mt-3 flex flex-col gap-2 rounded-xl border border-pi-violet-100 bg-pi-violet-50/70 p-3 dark:border-pi-violet-900 dark:bg-pi-violet-900/40">
+        <p className="text-xs font-semibold text-pi-violet-900 dark:text-pi-violet-100">
           {tx("Contactar al cliente", "Contact the customer")}
         </p>
         <OrderChatThread
@@ -1452,7 +1452,7 @@ export function RiderView() {
                   key={message}
                   type="button"
                   onClick={() => sendQuickMessage(order, message)}
-                  className="rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-left text-xs font-medium text-violet-900 hover:bg-violet-100 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-100"
+                  className="rounded-full border border-pi-violet-100 bg-pi-violet-50 px-3 py-1.5 text-left text-xs font-medium text-pi-violet-900 hover:bg-pi-violet-100 dark:border-pi-violet-900 dark:bg-pi-violet-900 dark:text-pi-violet-100"
                 >
                   {message}
                 </button>
@@ -1465,7 +1465,7 @@ export function RiderView() {
           size="sm"
           disabled={!canCall}
           onClick={() => callCustomer(order)}
-          className="rounded-xl bg-violet-600 text-white hover:bg-violet-700"
+          className="rounded-xl bg-pi-violet-700 text-white hover:bg-pi-violet-700"
         >
           <Phone className="size-4" aria-hidden="true" />
           {order.customerPhone || !previewMode
@@ -1473,7 +1473,7 @@ export function RiderView() {
             : tx("Llamar (Demo)", "Call (Demo)")}
         </Button>
         {!canCall && (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {tx(
               "Este pedido no tiene teléfono cargado. Usá el chat.",
               "This order has no phone number. Use the chat.",
@@ -1481,12 +1481,12 @@ export function RiderView() {
           </p>
         )}
         {contactNotice?.orderId === order.id && (
-          <p role="status" className="text-xs font-semibold text-violet-800 dark:text-violet-200">
+          <p role="status" className="text-xs font-semibold text-pi-violet-900 dark:text-pi-violet-100">
             {contactNotice.text}
           </p>
         )}
         {calls.length > 0 && (
-          <ol className="flex flex-col gap-1 border-t border-violet-200 pt-2 text-[11px] text-muted-foreground dark:border-violet-800">
+          <ol className="flex flex-col gap-1 border-t border-pi-violet-100 pt-2 text-xs text-muted-foreground dark:border-pi-violet-900">
             {calls.slice(-4).map((attempt) => (
               <li key={`${attempt.at}-${attempt.channel}`}>
                 <span className="font-semibold tabular-nums">{formatContactTime(attempt.at)}</span>
@@ -1525,11 +1525,11 @@ export function RiderView() {
             aria-label={day === "all" ? tx("Todos los días", "Every day") : dayName(day as number)}
             onClick={() => onChange(day)}
             className={`rounded-xl py-2 font-bold ${
-              day === "all" ? "text-[10px]" : "text-xs uppercase"
+              day === "all" ? "text-xs" : "text-xs uppercase"
             } ${
               value === day
-                ? "bg-violet-600 text-white"
-                : "bg-white text-violet-800 ring-1 ring-violet-200 dark:bg-violet-950 dark:text-violet-200 dark:ring-violet-800"
+                ? "bg-pi-violet-700 text-white"
+                : "bg-white text-pi-violet-900 ring-1 ring-pi-violet-100 dark:bg-pi-violet-900 dark:text-pi-violet-100 dark:ring-pi-violet-900"
             }`}
           >
             {day === "all" ? tx("Todos", "All") : dayShort(day as number)}
@@ -1554,8 +1554,8 @@ export function RiderView() {
             onClick={() => onChange(zone)}
             className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${
               value === zone
-                ? "bg-violet-700 text-white"
-                : "border border-violet-200 bg-white text-violet-800 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-200"
+                ? "bg-pi-violet-700 text-white"
+                : "border border-pi-violet-100 bg-white text-pi-violet-900 dark:border-pi-violet-900 dark:bg-pi-violet-900 dark:text-pi-violet-100"
             }`}
           >
             {zone === "all" ? tx("Todas", "All") : getRiderZoneName(zone)}
@@ -1574,17 +1574,17 @@ export function RiderView() {
     const swapOffers = bookings.filter((booking) => booking.offeredForSwap);
     const canSimulateShift = !isOnline && shiftWindow !== null && !shiftReady;
     return (
-      <details className="rounded-xl border border-dashed border-violet-300 bg-white/60 text-xs text-violet-900 dark:border-violet-700 dark:bg-violet-950/40 dark:text-violet-100">
+      <details className="rounded-xl border border-dashed border-pi-violet-700/30 bg-white/60 text-xs text-pi-violet-900 dark:border-pi-violet-700 dark:bg-pi-violet-900/40 dark:text-pi-violet-100">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 font-semibold">
           {tx("Herramientas de demo", "Demo tools")}
           <ChevronDown className="size-3.5" aria-hidden="true" />
         </summary>
-        <div className="flex flex-col gap-2 border-t border-dashed border-violet-300 px-3 py-2 dark:border-violet-700">
+        <div className="flex flex-col gap-2 border-t border-dashed border-pi-violet-700/30 px-3 py-2 dark:border-pi-violet-700">
           {canSimulateShift && (
             <button
               type="button"
               onClick={runShiftSimulation}
-              className="text-left font-semibold text-violet-700 underline underline-offset-2 dark:text-violet-200"
+              className="text-left font-semibold text-pi-violet-700 underline underline-offset-2 dark:text-pi-violet-100"
             >
               {tx("Simular inicio de turno (Demo)", "Simulate shift start (Demo)")}
             </button>
@@ -1599,7 +1599,7 @@ export function RiderView() {
             />
           </label>
           {swapOffers.length === 0 ? (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {tx(
                 "Ofrecé un turno en swap para simular que otro rider lo toma.",
                 "Offer a shift for swap to simulate another rider taking it.",
@@ -1624,7 +1624,7 @@ export function RiderView() {
                     setActionNotice(message);
                     setScheduleNotice(message);
                   }}
-                  className="text-left font-semibold text-violet-700 underline underline-offset-2 dark:text-violet-200"
+                  className="text-left font-semibold text-pi-violet-700 underline underline-offset-2 dark:text-pi-violet-100"
                 >
                   {tx(
                     "Simular que otro rider toma el swap (Demo)",
@@ -1679,7 +1679,7 @@ export function RiderView() {
         <div
           role="tablist"
           aria-label={tx("Horarios", "Shifts")}
-          className="grid grid-cols-3 gap-1 rounded-full bg-violet-100 p-1 dark:bg-violet-950"
+          className="grid grid-cols-3 gap-1 rounded-full bg-pi-violet-100 p-1 dark:bg-pi-violet-900"
         >
           {tabs.map((tab) => (
             <button
@@ -1691,10 +1691,10 @@ export function RiderView() {
                 setScheduleTab(tab.id);
                 setScheduleNotice(null);
               }}
-              className={`rounded-full px-2 py-2 text-[11px] font-semibold leading-tight ${
+              className={`rounded-full px-2 py-2 text-xs font-semibold leading-tight ${
                 scheduleTab === tab.id
-                  ? "bg-violet-600 text-white shadow-sm"
-                  : "text-violet-800 hover:bg-violet-200/70 dark:text-violet-200 dark:hover:bg-violet-900"
+                  ? "bg-pi-violet-700 text-white shadow-sm"
+                  : "text-pi-violet-900 hover:bg-pi-violet-100/70 dark:text-pi-violet-100 dark:hover:bg-pi-violet-900"
               }`}
             >
               {tab.label}
@@ -1703,7 +1703,7 @@ export function RiderView() {
         </div>
 
         {scheduleNotice && (
-          <p role="status" className="rounded-xl bg-violet-50 p-3 text-xs text-violet-800 dark:bg-violet-950 dark:text-violet-200">
+          <p role="status" className="rounded-xl bg-pi-violet-50 p-3 text-xs text-pi-violet-900 dark:bg-pi-violet-900 dark:text-pi-violet-100">
             {scheduleNotice}
           </p>
         )}
@@ -1713,14 +1713,14 @@ export function RiderView() {
             <div className="flex flex-col gap-3">
               {renderDayFilter(scheduleDay, setScheduleDay, false)}
               {renderZoneFilter(scheduleZone, setScheduleZone)}
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {tx(
                   `${dayName(scheduleDay)} · Cupos de demostración según la demanda esperada (el Propietario puede ajustarlos).`,
                   `${dayName(scheduleDay)} · Demo slots based on expected demand (the Owner can adjust them).`,
                 )}
               </p>
               {daySlots.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-violet-200 p-4 text-center text-sm text-muted-foreground">
+                <p className="rounded-2xl border border-dashed border-pi-violet-100 p-4 text-center text-sm text-muted-foreground">
                   {tx("No hay horarios ofertados para este filtro.", "No shifts offered for this filter.")}
                 </p>
               ) : (
@@ -1739,8 +1739,8 @@ export function RiderView() {
                         key={slot.id}
                         className={`flex items-center justify-between gap-3 rounded-2xl border p-3 ${
                           mine
-                            ? "border-violet-500 bg-violet-50 dark:bg-violet-900/40"
-                            : "border-violet-100 bg-white dark:border-violet-900 dark:bg-violet-950/50"
+                            ? "border-pi-violet-600 bg-pi-violet-50 dark:bg-pi-violet-900/40"
+                            : "border-pi-violet-100 bg-white dark:border-pi-violet-900 dark:bg-pi-violet-900/50"
                         }`}
                       >
                         <div className="min-w-0">
@@ -1756,7 +1756,7 @@ export function RiderView() {
                           <p className="mt-1 text-xs">
                             <span
                               className={`font-semibold ${
-                                full ? "text-muted-foreground" : "text-violet-700 dark:text-violet-300"
+                                full ? "text-muted-foreground" : "text-pi-violet-700 dark:text-pi-violet-100"
                               }`}
                             >
                               {full
@@ -1774,7 +1774,7 @@ export function RiderView() {
                           size="sm"
                           disabled={mine || full || bandTaken}
                           onClick={() => handleBookSlot(slot.id)}
-                          className="shrink-0 rounded-xl bg-violet-600 text-white hover:bg-violet-700 disabled:bg-violet-100 disabled:text-violet-500 disabled:opacity-100 dark:disabled:bg-violet-900 dark:disabled:text-violet-400"
+                          className="shrink-0 rounded-xl bg-pi-violet-700 text-white hover:bg-pi-violet-700 disabled:bg-pi-violet-100 disabled:text-pi-violet-600 disabled:opacity-100 dark:disabled:bg-pi-violet-900 dark:disabled:text-pi-violet-600"
                         >
                           {mine
                             ? tx("Agendado", "Booked")
@@ -1795,22 +1795,22 @@ export function RiderView() {
             {renderDayFilter(mineDay, setMineDay, true)}
             {renderZoneFilter(mineZone, setMineZone)}
             {bookings.length > 0 && myBookings.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-violet-200 p-4 text-center text-sm text-muted-foreground dark:border-violet-800">
+              <p className="rounded-2xl border border-dashed border-pi-violet-100 p-4 text-center text-sm text-muted-foreground dark:border-pi-violet-900">
                 {tx(
                   "No tenés horarios agendados para este filtro.",
                   "You have no shifts booked for this filter.",
                 )}
               </p>
             ) : myBookings.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-violet-200 px-4 py-8 text-center dark:border-violet-800">
-                <CalendarDays className="size-10 text-violet-400" aria-hidden="true" />
+              <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-pi-violet-100 px-4 py-8 text-center dark:border-pi-violet-900">
+                <CalendarDays className="size-10 text-pi-violet-600" aria-hidden="true" />
                 <p className="text-sm font-semibold">
                   {tx("Sin horarios de conexión agendados", "No connection shifts booked")}
                 </p>
                 <Button
                   type="button"
                   onClick={() => setScheduleTab("available")}
-                  className="rounded-xl bg-violet-600 text-white hover:bg-violet-700"
+                  className="rounded-xl bg-pi-violet-700 text-white hover:bg-pi-violet-700"
                 >
                   {tx("Agendar un horario ahora", "Book a shift now")}
                 </Button>
@@ -1822,7 +1822,7 @@ export function RiderView() {
                   return (
                     <li
                       key={booking.id}
-                      className="flex flex-col gap-2 rounded-2xl border border-violet-200 bg-white p-3 dark:border-violet-800 dark:bg-violet-950/50"
+                      className="flex flex-col gap-2 rounded-2xl border border-pi-violet-100 bg-white p-3 dark:border-pi-violet-900 dark:bg-pi-violet-900/50"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -1838,10 +1838,10 @@ export function RiderView() {
                           </p>
                         </div>
                         <span
-                          className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${
+                          className={`shrink-0 rounded-full px-2 py-1 text-xs font-bold ${
                             booking.offeredForSwap
-                              ? "bg-[#FFF3D9] text-[#704A00]"
-                              : "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200"
+                              ? "bg-pi-gold-100 text-pi-gold-700"
+                              : "bg-pi-violet-100 text-pi-violet-900 dark:bg-pi-violet-900 dark:text-pi-violet-100"
                           }`}
                         >
                           {booking.offeredForSwap
@@ -1851,7 +1851,7 @@ export function RiderView() {
                       </div>
                       {booking.offeredForSwap ? (
                         <>
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {tx(
                               "Sigue siendo tu turno hasta que otro rider lo tome.",
                               "It stays your shift until another rider takes it.",
@@ -1862,7 +1862,7 @@ export function RiderView() {
                             size="sm"
                             variant="outline"
                             onClick={() => handleSwap(booking.id, "cancel")}
-                            className="rounded-xl border-violet-300 text-violet-700 hover:bg-violet-100"
+                            className="rounded-xl border-pi-violet-700/30 text-pi-violet-700 hover:bg-pi-violet-100"
                           >
                             {tx("Cancelar swap (lo hago igual)", "Cancel swap (I'll do it)")}
                           </Button>
@@ -1873,7 +1873,7 @@ export function RiderView() {
                           size="sm"
                           variant="outline"
                           onClick={() => handleSwap(booking.id, "offer")}
-                          className="rounded-xl border-violet-300 text-violet-700 hover:bg-violet-100"
+                          className="rounded-xl border-pi-violet-700/30 text-pi-violet-700 hover:bg-pi-violet-100"
                         >
                           {tx("Swapear turno", "Swap shift")}
                         </Button>
@@ -1906,25 +1906,25 @@ export function RiderView() {
                 ].map((item) => (
                   <article
                     key={item.label}
-                    className="flex flex-col justify-between gap-1 rounded-2xl bg-violet-50 p-3 dark:bg-violet-950"
+                    className="flex flex-col justify-between gap-1 rounded-2xl bg-pi-violet-50 p-3 dark:bg-pi-violet-900"
                   >
-                    <span className="text-[10px] font-semibold leading-tight text-violet-800/80 dark:text-violet-200/80">
+                    <span className="text-xs font-semibold leading-tight text-pi-violet-900/80 dark:text-pi-violet-100/80">
                       {item.label}
                     </span>
-                    <span className="text-lg font-black tabular-nums text-violet-800 dark:text-violet-100">
+                    <span className="text-lg font-black tabular-nums text-pi-violet-900 dark:text-pi-violet-100">
                       {item.value}
                     </span>
                   </article>
                 ))}
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {tx("Semana del", "Week of")}{" "}
                 {new Date(history.weekStart).toLocaleDateString(
                   language === "es" ? "es-AR" : "en-US",
                   { day: "numeric", month: "short" },
                 )}
               </p>
-              <ul className="flex flex-col divide-y divide-violet-100 rounded-2xl border border-violet-100 bg-white dark:divide-violet-900 dark:border-violet-900 dark:bg-violet-950/50">
+              <ul className="flex flex-col divide-y divide-pi-violet-100 rounded-2xl border border-pi-violet-100 bg-white dark:divide-pi-violet-900 dark:border-pi-violet-900 dark:bg-pi-violet-900/50">
                 {history.days.map((day) => (
                   <li key={day.date} className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs">
                     <span className="font-semibold">
@@ -1948,7 +1948,7 @@ export function RiderView() {
                   </li>
                 ))}
               </ul>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {tx(
                   "NP = no prestación de servicio: un horario agendado que terminó sin conexión. Los turnos cedidos por swap no cuentan.",
                   "NS = no-show: a booked shift that ended without a connection. Shifts swapped away do not count.",
@@ -1963,7 +1963,7 @@ export function RiderView() {
 
   function renderOmniWallet() {
     return (
-      <section className="flex flex-col gap-3 rounded-2xl border border-[#FBB44A]/60 bg-card p-4">
+      <section className="flex flex-col gap-3 rounded-2xl border border-pi-gold-400/60 bg-card p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="font-bold">$OMNI · {language === "es" ? "Billetera Rider" : "Rider wallet"}</h3>
@@ -1972,7 +1972,7 @@ export function RiderView() {
             </p>
           </div>
           {selectedRider.kycVerified && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-[10px] font-semibold text-primary">
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">
               <BadgeCheck className="size-3.5" aria-hidden="true" />
               {language === "es" ? "Rider Verificado KYC" : "KYC-Verified Rider"}
             </span>
@@ -2043,13 +2043,13 @@ export function RiderView() {
       case "balance":
         return (
           <div className="flex flex-col gap-3">
-            <p className="rounded-2xl border border-[#593B8B]/30 bg-[#593B8B]/5 p-3 text-xs text-[#593B8B]">
+            <p className="rounded-2xl border border-pi-violet-700/30 bg-pi-violet-700/5 p-3 text-xs text-pi-violet-700">
               {language === "es"
                 ? "Sin efectivo en la calle: todo es 100% digital en Pi. Saldo calculado localmente (demo)."
                 : "No cash on the street: everything is 100% digital in Pi. Balance calculated locally (demo)."}
             </p>
             {renderOmniWallet()}
-            <article className="rounded-2xl bg-[#593B8B] p-4 text-white">
+            <article className="rounded-2xl bg-pi-violet-700 p-4 text-white">
               <p className="text-sm text-white/80">{t("rider.balance")}</p>
               <p className="mt-1 text-3xl font-bold tabular-nums">
                 π {formatPi(earnedBalancePi)}
@@ -2199,10 +2199,10 @@ export function RiderView() {
                 setMenuOpen(false);
                 openStatusSheet("group");
               }}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-[#593B8B]/30 bg-[#593B8B]/5 p-4 text-left focus-visible:outline-2 focus-visible:outline-primary"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-pi-violet-700/30 bg-pi-violet-700/5 p-4 text-left focus-visible:outline-2 focus-visible:outline-primary"
             >
               <span>
-                <span className="block text-sm font-bold text-[#593B8B]">
+                <span className="block text-sm font-bold text-pi-violet-700">
                   {language === "es" ? "Grupo y puntuación semanal" : "Weekly group and score"}
                 </span>
                 <span className="block text-xs text-muted-foreground">
@@ -2211,7 +2211,7 @@ export function RiderView() {
                     : `Group ${getRiderGroupSummary(selectedRiderId, clockNow).group} · when you book and account reviews`}
                 </span>
               </span>
-              <ChevronRight className="size-4 text-[#593B8B]" aria-hidden="true" />
+              <ChevronRight className="size-4 text-pi-violet-700" aria-hidden="true" />
             </button>
             {renderOmniWallet()}
             <article className="rounded-2xl border border-border bg-card p-4">
@@ -2267,7 +2267,7 @@ export function RiderView() {
                 className="mt-1 h-2 overflow-hidden rounded-full bg-secondary"
               >
                 <div
-                  className="h-full rounded-full bg-[#FBB44A]"
+                  className="h-full rounded-full bg-pi-gold-400"
                   style={{ width: `${performance.progressPercent}%` }}
                 />
               </div>
@@ -2347,10 +2347,12 @@ export function RiderView() {
             aria-expanded={statusMenuOpen}
             aria-live="polite"
             onClick={() => openStatusSheet("status")}
-            className={`flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold shadow-lg backdrop-blur focus-visible:outline-2 focus-visible:outline-primary ${
+            className={`flex min-h-11 items-center gap-1.5 rounded-full border-2 px-4 py-2 text-sm font-bold shadow-lg backdrop-blur focus-visible:outline-2 focus-visible:outline-primary ${
               isPaused
-                ? "border-[#FBB44A]/70 bg-[#FFF9ED]/95 text-[#593B8B]"
-                : "border-border/70 bg-card/95"
+                ? "border-pi-gold-400 bg-pi-gold-100 text-pi-gold-700"
+                : isOnline
+                  ? "border-pi-gold-400 bg-pi-violet-700 text-white"
+                  : "border-border bg-card text-pi-violet-900"
             }`}
           >
             {isPaused
@@ -2382,7 +2384,7 @@ export function RiderView() {
           className={`absolute inset-x-2 bottom-2 z-[1200] max-h-[58%] overflow-y-auto overscroll-contain scroll-smooth rounded-3xl border shadow-2xl backdrop-blur-md ${
             isOnline
               ? "border-border/70 bg-card/95"
-              : "border-violet-200 bg-violet-50/95 dark:border-violet-800 dark:bg-violet-950/90"
+              : "border-pi-violet-100 bg-pi-violet-50/95 dark:border-pi-violet-900 dark:bg-pi-violet-900/90"
           }`}
         >
           <div className="flex flex-col gap-3 p-3">
@@ -2398,7 +2400,7 @@ export function RiderView() {
                     type="button"
                     onClick={() => beginShift("high_demand")}
                     disabled={!shiftStatus.canStartHighDemand}
-                    className="h-12 rounded-xl bg-violet-600 font-semibold text-white shadow-sm hover:bg-violet-700 disabled:bg-violet-200 disabled:text-violet-700 disabled:opacity-100 dark:disabled:bg-violet-900 dark:disabled:text-violet-300"
+                    className="h-12 rounded-xl bg-pi-violet-700 font-semibold text-white shadow-sm hover:bg-pi-violet-700 disabled:bg-pi-violet-100 disabled:text-pi-violet-700 disabled:opacity-100 dark:disabled:bg-pi-violet-900 dark:disabled:text-pi-violet-100"
                   >
                     <Zap className="size-4" aria-hidden="true" />
                     {t("rider.startShift")}
@@ -2407,14 +2409,14 @@ export function RiderView() {
                     type="button"
                     variant="outline"
                     onClick={() => openSchedule("available")}
-                    className="h-12 rounded-xl border border-violet-300 bg-white font-semibold text-violet-700 hover:bg-violet-100 hover:text-violet-800 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-200 dark:hover:bg-violet-900"
+                    className="h-12 rounded-xl border border-pi-violet-700/30 bg-white font-semibold text-pi-violet-700 hover:bg-pi-violet-100 hover:text-pi-violet-900 dark:border-pi-violet-700 dark:bg-pi-violet-900 dark:text-pi-violet-100 dark:hover:bg-pi-violet-900"
                   >
                     <CalendarDays className="size-4" aria-hidden="true" />
                     {t("rider.schedule")}
                   </Button>
                 </div>
                 {shiftStartHint && (
-                  <p className="text-center text-xs text-violet-800/80 dark:text-violet-200/80">
+                  <p className="text-center text-xs text-pi-violet-900/80 dark:text-pi-violet-100/80">
                     {shiftStartHint}
                   </p>
                 )}
@@ -2423,18 +2425,18 @@ export function RiderView() {
                   <article
                     className={`rounded-2xl border p-3 ${
                       shiftReady
-                        ? "border-violet-500 bg-white dark:bg-violet-900/60"
-                        : "border-violet-200 bg-white/80 dark:border-violet-800 dark:bg-violet-950/60"
+                        ? "border-pi-violet-600 bg-white dark:bg-pi-violet-900/60"
+                        : "border-pi-violet-100 bg-white/80 dark:border-pi-violet-900 dark:bg-pi-violet-900/60"
                     }`}
                   >
                     {shiftReady ? (
-                      <p role="status" className="text-sm font-bold text-violet-700 dark:text-violet-200">
+                      <p role="status" className="text-sm font-bold text-pi-violet-700 dark:text-pi-violet-100">
                         {language === "es"
                           ? "✅ Estás listo para empezar el turno que agendaste"
                           : "✅ You're ready to start the shift you booked"}
                       </p>
                     ) : (
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-violet-700/80 dark:text-violet-300">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-pi-violet-700/80 dark:text-pi-violet-100">
                         {t("rider.nextShiftTitle")}
                       </p>
                     )}
@@ -2444,7 +2446,7 @@ export function RiderView() {
                       {language === "es" ? "Zona" : "Zone"} {shiftZoneName}
                     </p>
                     {shiftHighlight && (
-                      <p className="mt-2 text-xs font-semibold text-violet-700 dark:text-violet-200">
+                      <p className="mt-2 text-xs font-semibold text-pi-violet-700 dark:text-pi-violet-100">
                         {shiftHighlight}
                       </p>
                     )}
@@ -2452,13 +2454,13 @@ export function RiderView() {
                       type="button"
                       onClick={() => beginShift("scheduled")}
                       disabled={!shiftReady}
-                      className="mt-3 h-11 w-full rounded-xl bg-violet-600 font-semibold text-white shadow-sm hover:bg-violet-700 disabled:bg-violet-200 disabled:text-violet-700 disabled:opacity-100 dark:disabled:bg-violet-900 dark:disabled:text-violet-300"
+                      className="mt-3 h-11 w-full rounded-xl bg-pi-violet-700 font-semibold text-white shadow-sm hover:bg-pi-violet-700 disabled:bg-pi-violet-100 disabled:text-pi-violet-700 disabled:opacity-100 dark:disabled:bg-pi-violet-900 dark:disabled:text-pi-violet-100"
                     >
                       <Zap className="size-4" aria-hidden="true" />
                       {language === "es" ? "Comenzar este turno" : "Start this shift"}
                     </Button>
                     {!shiftReady && (
-                      <p className="mt-1 text-center text-[11px] text-violet-800/70 dark:text-violet-200/70">
+                      <p className="mt-1 text-center text-xs text-pi-violet-900/70 dark:text-pi-violet-100/70">
                         {language === "es"
                           ? "Se habilita 30 min antes del horario."
                           : "Opens 30 min before the start time."}
@@ -2472,7 +2474,7 @@ export function RiderView() {
             )}
 
             {isPaused && (
-              <p role="status" className="rounded-xl border border-[#FBB44A]/60 bg-[#FFF9ED] p-3 text-xs text-[#593B8B]">
+              <p role="status" className="rounded-xl border border-pi-gold-400/60 bg-pi-gold-100 p-3 text-xs text-pi-violet-700">
                 {pauseReason && (
                   <span className="block font-bold">
                     {language === "es" ? pauseReason : "Automatic pause after 3 rejections in a row"}
@@ -2615,7 +2617,7 @@ export function RiderView() {
                               className="rounded-lg border border-input bg-background px-3 py-2 font-mono text-lg tracking-[0.3em]"
                             />
                           </label>
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {language === "es"
                               ? "Pedile el código al cliente al entregar el pedido."
                               : "Ask the customer for the code when handing over the order."}
@@ -2674,7 +2676,7 @@ export function RiderView() {
                       ) : (
                         <PrepEstimateNotice order={order} compact />
                       )}
-                      <p className="mt-1 text-[11px] text-muted-foreground">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         {language === "es"
                           ? "Se puede tomar cuando el comercio lo marque listo."
                           : "You can take it once the store marks it ready."}
@@ -2804,7 +2806,7 @@ export function RiderView() {
                       onClick={() => openMenuEntry(id)}
                       className="relative flex aspect-square flex-col items-start justify-between rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary"
                     >
-                      <Icon className="size-6 text-[#593B8B]" aria-hidden="true" />
+                      <Icon className="size-6 text-pi-violet-700" aria-hidden="true" />
                       <span className="text-sm font-semibold">
                         {language === "es" ? es : en}
                       </span>
@@ -2812,8 +2814,8 @@ export function RiderView() {
                         <span
                           className="absolute right-3 top-3 min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-bold"
                           style={{
-                            backgroundColor: "#FBB44A",
-                            color: "#593B8B",
+                            backgroundColor: "#E0B25A",
+                            color: "#2A1A47",
                           }}
                           aria-label={`${t("rider.menuCards.messages")}: ${messages.length}`}
                         >
@@ -2832,7 +2834,7 @@ export function RiderView() {
                           onClick={() => openMenuEntry(id)}
                           className="flex w-full items-center gap-3 py-4 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary"
                         >
-                          <Icon className="size-5 text-[#593B8B]" aria-hidden="true" />
+                          <Icon className="size-5 text-pi-violet-700" aria-hidden="true" />
                           <span className="flex-1">
                             {language === "es" ? es : en}
                           </span>
@@ -2874,7 +2876,7 @@ export function RiderView() {
                   type="button"
                   variant="ghost"
                   onClick={() => setMenuPage("home")}
-                  className="w-fit justify-start px-0 text-[#593B8B]"
+                  className="w-fit justify-start px-0 text-pi-violet-700"
                 >
                   <ArrowLeft className="size-4" aria-hidden="true" />
                   {t("rider.back")}
@@ -2910,10 +2912,10 @@ export function RiderView() {
           side="bottom"
           closeLabel={t("rider.close")}
           // Same centered phone width as the Rider app, also on desktop.
-          className="mx-auto flex h-[88dvh] w-full max-w-md flex-col gap-3 rounded-t-3xl border-violet-200 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-violet-800 dark:bg-background"
+          className="mx-auto flex h-[88dvh] w-full max-w-md flex-col gap-3 rounded-t-3xl border-pi-violet-100 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-pi-violet-900 dark:bg-background"
         >
           <SheetHeader className="p-0 pr-8 text-left">
-            <SheetTitle className="text-violet-900 dark:text-violet-100">
+            <SheetTitle className="text-pi-violet-900 dark:text-pi-violet-100">
               {language === "es" ? "Horarios de conexión" : "Connection shifts"}
             </SheetTitle>
             <SheetDescription>
@@ -3050,7 +3052,7 @@ export function RiderView() {
                     open={categoryIndex === 0}
                     className="border-b border-border py-2"
                   >
-                    <summary className="cursor-pointer py-2 text-sm font-bold text-[#593B8B]">
+                    <summary className="cursor-pointer py-2 text-sm font-bold text-pi-violet-700">
                       {t(`rider.help.categories.${category}`)}
                     </summary>
                     <div className="mt-2 flex flex-col gap-2">
@@ -3210,7 +3212,7 @@ export function RiderView() {
                             contactAttempts.length > 0 && lastAttempt ? (
                               <p
                                 role="status"
-                                className="rounded-xl border border-violet-300 bg-violet-50 p-3 text-xs font-semibold text-violet-900 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-100"
+                                className="rounded-xl border border-pi-violet-700/30 bg-pi-violet-50 p-3 text-xs font-semibold text-pi-violet-900 dark:border-pi-violet-700 dark:bg-pi-violet-900 dark:text-pi-violet-100"
                               >
                                 {tx(
                                   `✅ Contacto previo registrado: ${contactAttempts.length} intento(s). Último a las ${formatContactTime(lastAttempt.at)} (${lastAttempt.channel === "call" ? "llamada" : "mensaje"}).`,
@@ -3220,7 +3222,7 @@ export function RiderView() {
                             ) : (
                               <p
                                 role="alert"
-                                className="rounded-xl border border-[#E5A000] bg-[#FFF3D9] p-3 text-xs font-semibold text-[#704A00]"
+                                className="rounded-xl border border-pi-gold-400 bg-pi-gold-100 p-3 text-xs font-semibold text-pi-gold-700"
                               >
                                 {tx(
                                   "⚠️ Sin intentos de contacto registrados. Antes de reportar cliente ausente, enviá un mensaje o llamá desde la tarjeta de entrega.",

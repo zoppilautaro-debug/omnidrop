@@ -25,8 +25,8 @@ export function SupportTicketList({
     resolved: es ? "Resuelto" : "Resolved",
   } as const;
   const statusStyle = {
-    open: "bg-[#FFF3D9] text-[#704A00]",
-    in_review: "bg-[#593B8B]/10 text-[#593B8B]",
+    open: "bg-pi-gold-100 text-pi-gold-700",
+    in_review: "bg-pi-violet-700/10 text-pi-violet-700",
     resolved: "bg-secondary text-muted-foreground",
   } as const;
   const formatDateTime = (at: number) =>
@@ -56,7 +56,7 @@ export function SupportTicketList({
                   {t(ticket.category)}
                 </p>
                 <p className="text-sm font-semibold">{t(ticket.issue)}</p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {ticket.id}
                   {ticket.orderId ? ` · ${ticket.orderId}` : ""} · {formatDateTime(ticket.createdAt)}
                 </p>
@@ -68,25 +68,25 @@ export function SupportTicketList({
               </span>
             </div>
             {ticket.priority === "urgent" && (
-              <span className="w-fit rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-bold text-destructive">
+              <span className="w-fit rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-bold text-destructive">
                 {es ? "Urgente" : "Urgent"}
               </span>
             )}
             {replies.map((reply) => (
-              <p key={reply.id} className="rounded-xl bg-[#593B8B]/5 p-2 text-xs">
-                <span className="font-semibold text-[#593B8B]">{reply.author}:</span> {reply.text}
-                <span className="block text-[10px] text-muted-foreground">
+              <p key={reply.id} className="rounded-xl bg-pi-violet-700/5 p-2 text-xs">
+                <span className="font-semibold text-pi-violet-700">{reply.author}:</span> {reply.text}
+                <span className="block text-xs text-muted-foreground">
                   {formatDateTime(reply.at)}
                 </span>
               </p>
             ))}
             {status !== "resolved" && replies.length === 0 && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {es ? "Esperando respuesta de Soporte." : "Waiting for Support."}
               </p>
             )}
             {status === "resolved" && ticket.resolvedAt !== undefined && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {es ? "Resuelto el" : "Resolved on"} {formatDateTime(ticket.resolvedAt)}
               </p>
             )}

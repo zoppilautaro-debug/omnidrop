@@ -201,7 +201,18 @@ function MerchantOrderCard({
   const pickupQrToken = order.pickupQrToken;
 
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+    <article
+      className={`flex flex-col gap-3 rounded-2xl border border-l-4 border-border bg-card p-4 shadow-sm ${
+        // Status edge: new (gold), preparing (violet), ready (green), others neutral.
+        order.status === "new"
+          ? "border-l-pi-gold-400"
+          : order.status === "preparing"
+            ? "border-l-pi-violet-700"
+            : order.status === "ready"
+              ? "border-l-cat-greengrocer-ink"
+              : "border-l-border"
+      }`}
+    >
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -237,7 +248,7 @@ function MerchantOrderCard({
       {(storeReports.length > 0 || order.delayed === true || releasedByRider) && (
         <div
           role="status"
-          className="flex flex-col gap-1 rounded-xl border border-[#E5A000] bg-[#FFF3D9] px-3 py-2 text-xs text-[#704A00]"
+          className="flex flex-col gap-1 rounded-xl border border-pi-gold-400 bg-pi-gold-100 px-3 py-2 text-xs text-pi-gold-700"
         >
           {storeReports.length > 0 && (
             <p className="font-semibold">
@@ -327,7 +338,7 @@ function MerchantOrderCard({
             {language === "es" ? "Tiempo estimado de preparación" : "Estimated preparation time"}
           </p>
           <div
-            className="grid grid-cols-3 gap-1.5"
+            className="grid grid-cols-3 gap-1 rounded-2xl bg-secondary p-1"
             role="radiogroup"
             aria-label={language === "es" ? "Tiempo de preparación" : "Preparation time"}
           >
@@ -338,10 +349,10 @@ function MerchantOrderCard({
                 role="radio"
                 aria-checked={prepChoice === minutes}
                 onClick={() => setPrepChoice(minutes)}
-                className={`rounded-xl px-1 py-2 text-sm font-bold leading-tight tabular-nums ${
+                className={`min-h-11 rounded-xl px-1 py-2 text-sm font-bold leading-tight tabular-nums transition-colors ${
                   prepChoice === minutes
-                    ? "bg-[#593B8B] text-white"
-                    : "border border-border bg-background text-foreground"
+                    ? "border border-pi-gold-400 bg-pi-violet-700 text-white shadow-sm"
+                    : "text-pi-violet-900 hover:bg-card"
                 }`}
               >
                 {getPrepTimeLabel(minutes, language)}
@@ -360,7 +371,7 @@ function MerchantOrderCard({
             <div
               className={`rounded-xl border px-3 py-2 text-sm ${
                 prepEstimate.delayMinutes > 0
-                  ? "border-[#E5A000] bg-[#FFF3D9] text-[#704A00]"
+                  ? "border-pi-gold-400 bg-pi-gold-100 text-pi-gold-700"
                   : "border-border bg-secondary/50"
               }`}
             >
@@ -384,7 +395,7 @@ function MerchantOrderCard({
             variant="outline"
             disabled={delayAtLimit}
             onClick={() => setDelayError(onAddDelay())}
-            className="w-full border-[#E5A000] text-[#704A00] hover:bg-[#FFF3D9]"
+            className="w-full border-pi-gold-400 text-pi-gold-700 hover:bg-pi-gold-100"
           >
             <Clock3 className="size-4" aria-hidden="true" />
             {language === "es"
@@ -469,12 +480,14 @@ function Metric({
   Icon: typeof Bell;
 }) {
   return (
-    <article className="rounded-2xl border border-border bg-card p-3 shadow-sm">
+    <article className="rounded-2xl border border-border border-t-4 border-t-pi-gold-400 bg-card p-3 shadow-sm">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <Icon className="size-4 shrink-0 text-[#593B8B]" aria-hidden="true" />
+        <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-pi-violet-100 text-pi-violet-700">
+          <Icon className="size-4" aria-hidden="true" />
+        </span>
       </div>
-      <p className="mt-2 text-lg font-bold tabular-nums">{value}</p>
+      <p className="mt-2 text-lg font-extrabold tabular-nums text-pi-violet-900">{value}</p>
     </article>
   );
 }
@@ -956,9 +969,9 @@ export function MerchantView() {
       {!isActorActive(storeId) && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-2xl border border-[#FBB44A]/60 bg-[#FFF4DE] px-3 py-2.5 text-sm text-[#30200A]"
+          className="flex items-center gap-2 rounded-2xl border border-pi-gold-400/60 bg-pi-gold-100 px-3 py-2.5 text-sm text-pi-violet-900"
         >
-          <Store className="size-4 shrink-0 text-[#593B8B]" aria-hidden="true" />
+          <Store className="size-4 shrink-0 text-pi-violet-700" aria-hidden="true" />
           <p>{t("merchant.closedNotice")}</p>
         </div>
       )}
@@ -967,9 +980,9 @@ export function MerchantView() {
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-col gap-2 rounded-2xl border border-[#593B8B]/30 bg-[#593B8B]/10 px-3 py-2.5 text-sm"
+          className="flex flex-col gap-2 rounded-2xl border border-pi-violet-700/30 bg-pi-violet-700/10 px-3 py-2.5 text-sm"
         >
-          <p className="flex items-center gap-2 font-semibold text-[#593B8B]">
+          <p className="flex items-center gap-2 font-semibold text-pi-violet-700">
             <Bell className="size-4 shrink-0 animate-pulse" aria-hidden="true" />
             {language === "es"
               ? "Hay pedidos nuevos en otro local"
@@ -989,7 +1002,7 @@ export function MerchantView() {
                 className="gap-1.5 rounded-xl"
               >
                 {language === "es" ? `Ver ${store.name}` : `Open ${store.name}`}
-                <span className="rounded-full bg-[#593B8B] px-1.5 text-[11px] font-bold text-white">
+                <span className="rounded-full bg-pi-violet-700 px-1.5 text-[11px] font-bold text-white">
                   {newOrderCountByStore[store.id]}
                 </span>
               </Button>
@@ -1000,7 +1013,7 @@ export function MerchantView() {
 
       <header className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
-          <Store className="size-5 text-[#593B8B]" aria-hidden="true" />
+          <Store className="size-5 text-pi-violet-700" aria-hidden="true" />
           <label className="sr-only" htmlFor="merchant-store-select">{t("merchant.activeStore")}</label>
           <select
             id="merchant-store-select"
@@ -1028,7 +1041,7 @@ export function MerchantView() {
           </select>
           {(newOrderCountByStore[storeId] ?? 0) > 0 && (
             <span
-              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#593B8B] text-xs font-bold text-white"
+              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-pi-violet-700 text-xs font-bold text-white"
               aria-label={
                 language === "es"
                   ? `${newOrderCountByStore[storeId]} pedidos nuevos en este local`
@@ -1039,8 +1052,8 @@ export function MerchantView() {
             </span>
           )}
           {activeStore.kycVerified && (
-            <span className="flex shrink-0 items-center gap-1 rounded-full border border-[#FBB44A]/60 bg-[#FBB44A]/20 px-2.5 py-1 text-[10px] font-semibold text-[#30200A]">
-              <BadgeCheck className="size-3.5 text-[#593B8B]" aria-hidden="true" />
+            <span className="flex shrink-0 items-center gap-1 rounded-full border border-pi-gold-400/60 bg-pi-gold-400/20 px-2.5 py-1 text-[10px] font-semibold text-pi-violet-900">
+              <BadgeCheck className="size-3.5 text-pi-violet-700" aria-hidden="true" />
               {language === "es" ? "Verificado KYC" : "KYC Verified"}
             </span>
           )}
@@ -1056,7 +1069,7 @@ export function MerchantView() {
               aria-expanded={merchantHelpOpen}
               className="shrink-0 gap-1.5 rounded-xl px-2.5"
             >
-              <CircleHelp className="size-4 text-[#593B8B]" aria-hidden="true" />
+              <CircleHelp className="size-4 text-pi-violet-700" aria-hidden="true" />
               {t("merchant.help")}
             </Button>
           )}
@@ -1074,7 +1087,7 @@ export function MerchantView() {
               onClick={() => switchMerchantView("owner")}
               className={
                 merchantView === "owner"
-                  ? "rounded-xl bg-[#593B8B] text-white hover:bg-[#4b3075]"
+                  ? "rounded-xl bg-pi-violet-700 text-white hover:bg-pi-violet-600"
                   : "rounded-xl"
               }
             >
@@ -1088,7 +1101,7 @@ export function MerchantView() {
               onClick={() => switchMerchantView("counter")}
               className={
                 merchantView === "counter"
-                  ? "rounded-xl bg-[#593B8B] text-white hover:bg-[#4b3075]"
+                  ? "rounded-xl bg-pi-violet-700 text-white hover:bg-pi-violet-600"
                   : "rounded-xl"
               }
             >
@@ -1108,7 +1121,7 @@ export function MerchantView() {
             return (
               <div
                 role="status"
-                className="flex flex-col gap-2 rounded-2xl border border-[#E5A000] bg-[#FFF3D9] px-4 py-3 text-[#704A00]"
+                className="flex flex-col gap-2 rounded-2xl border border-pi-gold-400 bg-pi-gold-100 px-4 py-3 text-pi-gold-700"
               >
                 <p className="font-semibold">
                   {es ? "⏸ Local pausado por saturación" : "⏸ Store paused (saturation)"}
@@ -1129,7 +1142,7 @@ export function MerchantView() {
                   type="button"
                   disabled={!operationsReady}
                   onClick={() => resumeStore(storeId)}
-                  className="w-full bg-[#593B8B] text-white hover:bg-[#4b3075]"
+                  className="w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
                 >
                   {es ? "Reanudar recepción de pedidos" : "Resume taking orders"}
                 </Button>
@@ -1165,10 +1178,10 @@ export function MerchantView() {
         {merchantView === "owner" && merchantHelpOpen && (
           <section
             aria-labelledby="merchant-help-title"
-            className="flex flex-col gap-3 rounded-2xl border border-[#593B8B]/30 bg-card p-4"
+            className="flex flex-col gap-3 rounded-2xl border border-pi-violet-700/30 bg-card p-4"
           >
             <div className="flex items-start justify-between gap-2">
-              <h3 id="merchant-help-title" className="text-sm font-bold text-[#593B8B]">
+              <h3 id="merchant-help-title" className="text-sm font-bold text-pi-violet-700">
                 {language === "es" ? "Ayuda para tu local" : "Help for your store"}
               </h3>
               <button
@@ -1228,7 +1241,7 @@ export function MerchantView() {
               <p
                 role={helpResult === "sent" ? "status" : "alert"}
                 className={`text-sm ${
-                  helpResult === "sent" ? "text-[#593B8B]" : "text-destructive"
+                  helpResult === "sent" ? "text-pi-violet-700" : "text-destructive"
                 }`}
               >
                 {helpResult === "sent"
@@ -1290,14 +1303,14 @@ export function MerchantView() {
                     }
                     className={`flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors ${
                       isExpanded
-                        ? "bg-[#593B8B] text-white"
-                        : "bg-card text-foreground hover:bg-[#F3EFF8]/60"
+                        ? "bg-pi-violet-700 text-white"
+                        : "bg-card text-foreground hover:bg-pi-violet-100/60"
                     }`}
                   >
                     <span className="flex items-center gap-3">
                       <Icon
                         className={`size-5 shrink-0 ${
-                          isExpanded ? "text-[#FBB44A]" : "text-[#593B8B]"
+                          isExpanded ? "text-pi-gold-400" : "text-pi-violet-700"
                         }`}
                         aria-hidden="true"
                       />
@@ -1307,8 +1320,8 @@ export function MerchantView() {
                       <span
                         className={`min-w-7 rounded-full px-2 py-0.5 text-center text-xs font-bold tabular-nums ${
                           isExpanded
-                            ? "bg-[#FBB44A] text-[#30200A]"
-                            : "bg-[#F3EFF8] text-[#593B8B]"
+                            ? "bg-pi-gold-400 text-pi-violet-900"
+                            : "bg-pi-violet-100 text-pi-violet-700"
                         }`}
                       >
                         {ordersList.length}
@@ -1322,7 +1335,7 @@ export function MerchantView() {
                     </span>
                   </button>
                   {isExpanded && (
-                    <div className="flex flex-col gap-3 border-t border-border bg-[#F8F9FA] p-3">
+                    <div className="flex flex-col gap-3 border-t border-border bg-pi-violet-50 p-3">
                       {ordersList.length === 0 ? (
                         <p className="rounded-xl border border-dashed border-border bg-card px-4 py-5 text-center text-sm text-muted-foreground">
                           {t(emptyKey)}
@@ -1554,7 +1567,7 @@ export function MerchantView() {
       {tab === "dashboard" && (
         <section className="flex flex-col gap-4">
           <div>
-            <h2 className="text-xl font-bold text-[#593B8B]">{t("merchant.salesTitle")}</h2>
+            <h2 className="text-xl font-bold text-pi-violet-700">{t("merchant.salesTitle")}</h2>
             <p className="text-sm text-muted-foreground">{t("merchant.salesDescription")}</p>
           </div>
 
@@ -1564,8 +1577,8 @@ export function MerchantView() {
                 <p className="text-[11px] font-medium text-muted-foreground">
                   {language === "es" ? "Ventas Hoy" : "Today Sales"}
                 </p>
-                <p className="mt-1 text-base font-extrabold tabular-nums text-[#593B8B]">
-                  <Price amount={todayNet} className="text-base font-extrabold text-[#593B8B]" />
+                <p className="mt-1 text-base font-extrabold tabular-nums text-pi-violet-700">
+                  <Price amount={todayNet} className="text-base font-extrabold text-pi-violet-700" />
                 </p>
               </div>
               <div className="px-1">
@@ -1580,8 +1593,8 @@ export function MerchantView() {
                 <p className="text-[11px] font-medium text-muted-foreground">
                   {language === "es" ? "Saldo $OMNI" : "$OMNI Balance"}
                 </p>
-                <p className="mt-1 whitespace-nowrap text-base font-extrabold tabular-nums text-[#30200A]">
-                  <span className="rounded-full bg-[#FBB44A]/30 px-2 py-0.5">
+                <p className="mt-1 whitespace-nowrap text-base font-extrabold tabular-nums text-pi-violet-900">
+                  <span className="rounded-full bg-pi-gold-400/30 px-2 py-0.5">
                     {merchantOmniBalance}
                   </span>
                 </p>
@@ -1600,10 +1613,10 @@ export function MerchantView() {
                     current === "analytics" ? null : "analytics",
                   )
                 }
-                className="flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-[#F3EFF8]/40"
+                className="flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-pi-violet-100/40"
               >
                 <span className="flex items-center gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F3EFF8] text-[#593B8B]">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-pi-violet-100 text-pi-violet-700">
                     <TrendingUp className="size-5" aria-hidden="true" />
                   </span>
                   <span>
@@ -1618,7 +1631,7 @@ export function MerchantView() {
                   </span>
                 </span>
                 <ChevronDown
-                  className={`size-5 shrink-0 text-[#593B8B] transition-transform ${
+                  className={`size-5 shrink-0 text-pi-violet-700 transition-transform ${
                     openOwnerSection === "analytics" ? "rotate-180" : ""
                   }`}
                   aria-hidden="true"
@@ -1633,7 +1646,7 @@ export function MerchantView() {
                     <div
                       role="group"
                       aria-label={language === "es" ? "Rango de analíticas" : "Analytics range"}
-                      className="inline-flex rounded-xl border border-border bg-[#F8F9FA] p-0.5"
+                      className="inline-flex rounded-xl border border-border bg-pi-violet-50 p-0.5"
                     >
                       {(["today", "7d"] as const).map((range) => (
                         <button
@@ -1643,7 +1656,7 @@ export function MerchantView() {
                           onClick={() => setAnalyticsRange(range)}
                           className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
                             analyticsRange === range
-                              ? "bg-[#593B8B] text-white shadow-xs"
+                              ? "bg-pi-violet-700 text-white shadow-xs"
                               : "text-muted-foreground hover:text-foreground"
                           }`}
                         >
@@ -1660,23 +1673,23 @@ export function MerchantView() {
                   </div>
 
                   <div className="grid grid-cols-3 gap-2">
-                    <div className="rounded-xl bg-[#F3EFF8] p-2.5 text-center">
-                      <p className="text-[10px] font-medium text-[#593B8B]">
+                    <div className="rounded-xl bg-pi-violet-100 p-2.5 text-center">
+                      <p className="text-[10px] font-medium text-pi-violet-700">
                         {language === "es" ? "Ventas" : "Sales"}
                       </p>
-                      <p className="mt-0.5 text-sm font-bold tabular-nums text-[#593B8B]">
+                      <p className="mt-0.5 text-sm font-bold tabular-nums text-pi-violet-700">
                         π {analyticsSummary.salesTotal.toFixed(2)}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-[#FFF4DE] p-2.5 text-center">
-                      <p className="text-[10px] font-medium text-[#30200A]">
+                    <div className="rounded-xl bg-pi-gold-100 p-2.5 text-center">
+                      <p className="text-[10px] font-medium text-pi-violet-900">
                         {language === "es" ? "Pedidos" : "Orders"}
                       </p>
-                      <p className="mt-0.5 text-sm font-bold tabular-nums text-[#30200A]">
+                      <p className="mt-0.5 text-sm font-bold tabular-nums text-pi-violet-900">
                         {analyticsSummary.ordersTotal}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-[#F8F9FA] p-2.5 text-center border border-border">
+                    <div className="rounded-xl bg-pi-violet-50 p-2.5 text-center border border-border">
                       <p className="text-[10px] font-medium text-muted-foreground">
                         {language === "es" ? "Conversión" : "Conversion"}
                       </p>
@@ -1687,7 +1700,7 @@ export function MerchantView() {
                   </div>
 
                   <div>
-                    <p className="mb-2 text-xs font-semibold text-[#593B8B]">
+                    <p className="mb-2 text-xs font-semibold text-pi-violet-700">
                       {language === "es" ? "Evolución de ventas (π)" : "Sales trend (π)"}
                     </p>
                     <div className="h-40 w-full">
@@ -1699,13 +1712,13 @@ export function MerchantView() {
                               <stop offset="95%" stopColor="#593B8B" stopOpacity={0.02} />
                             </linearGradient>
                           </defs>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
-                          <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#645E72" }} axisLine={false} tickLine={false} />
-                          <YAxis tick={{ fontSize: 10, fill: "#645E72" }} axisLine={false} tickLine={false} />
+                          <CartesianGrid strokeDasharray="3 3" stroke="#E7E3EF" vertical={false} />
+                          <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#5F5872" }} axisLine={false} tickLine={false} />
+                          <YAxis tick={{ fontSize: 10, fill: "#5F5872" }} axisLine={false} tickLine={false} />
                           <Tooltip
                             contentStyle={{
                               borderRadius: "12px",
-                              borderColor: "#E5E7EB",
+                              borderColor: "#E7E3EF",
                               fontSize: "12px",
                             }}
                           />
@@ -1730,13 +1743,13 @@ export function MerchantView() {
                     <div className="h-36 w-full">
                       <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={analyticsSeries} margin={{ top: 6, right: 6, left: -24, bottom: 0 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
-                          <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#645E72" }} axisLine={false} tickLine={false} />
-                          <YAxis tick={{ fontSize: 10, fill: "#645E72" }} axisLine={false} tickLine={false} />
+                          <CartesianGrid strokeDasharray="3 3" stroke="#E7E3EF" vertical={false} />
+                          <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#5F5872" }} axisLine={false} tickLine={false} />
+                          <YAxis tick={{ fontSize: 10, fill: "#5F5872" }} axisLine={false} tickLine={false} />
                           <Tooltip
                             contentStyle={{
                               borderRadius: "12px",
-                              borderColor: "#E5E7EB",
+                              borderColor: "#E7E3EF",
                               fontSize: "12px",
                             }}
                           />
@@ -1752,9 +1765,9 @@ export function MerchantView() {
                             type="monotone"
                             dataKey="pedidos"
                             name={language === "es" ? "Pedidos" : "Orders"}
-                            stroke="#FBB44A"
+                            stroke="#E0B25A"
                             strokeWidth={2.5}
-                            dot={{ r: 3, fill: "#FBB44A" }}
+                            dot={{ r: 3, fill: "#E0B25A" }}
                           />
                         </LineChart>
                       </ResponsiveContainer>
@@ -1766,7 +1779,7 @@ export function MerchantView() {
 
             {/* Sección 2: Billetera $OMNI y Canjes */}
             {merchantView === "owner" && (
-              <section className="overflow-hidden rounded-2xl border border-[#FBB44A]/70 bg-card shadow-sm">
+              <section className="overflow-hidden rounded-2xl border border-pi-gold-400/70 bg-card shadow-sm">
                 <button
                   type="button"
                   aria-expanded={openOwnerSection === "omni"}
@@ -1775,11 +1788,11 @@ export function MerchantView() {
                       current === "omni" ? null : "omni",
                     )
                   }
-                  className="flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-[#FFF9ED]/60"
+                  className="flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-pi-gold-100/60"
                 >
                   <span className="flex items-center gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF4DE] text-[#30200A]">
-                      <Wallet className="size-5 text-[#593B8B]" aria-hidden="true" />
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-pi-gold-100 text-pi-violet-900">
+                      <Wallet className="size-5 text-pi-violet-700" aria-hidden="true" />
                     </span>
                     <span>
                       <span className="block font-bold">
@@ -1791,24 +1804,24 @@ export function MerchantView() {
                     </span>
                   </span>
                   <ChevronDown
-                    className={`size-5 shrink-0 text-[#593B8B] transition-transform ${
+                    className={`size-5 shrink-0 text-pi-violet-700 transition-transform ${
                       openOwnerSection === "omni" ? "rotate-180" : ""
                     }`}
                     aria-hidden="true"
                   />
                 </button>
                 {openOwnerSection === "omni" && (
-                  <div className="flex flex-col gap-3 border-t border-[#FBB44A]/40 p-4">
-                    <div className="flex items-center justify-between rounded-xl bg-[#FFF9ED] px-3.5 py-2.5">
-                      <span className="text-xs font-semibold text-[#30200A]">
+                  <div className="flex flex-col gap-3 border-t border-pi-gold-400/40 p-4">
+                    <div className="flex items-center justify-between rounded-xl bg-pi-gold-100 px-3.5 py-2.5">
+                      <span className="text-xs font-semibold text-pi-violet-900">
                         {language === "es" ? "Saldo del local" : "Store balance"}
                       </span>
-                      <span className="whitespace-nowrap text-lg font-black tabular-nums text-[#593B8B]">
+                      <span className="whitespace-nowrap text-lg font-black tabular-nums text-pi-violet-700">
                         {merchantOmniBalance} $OMNI
                       </span>
                     </div>
                     {storeFeaturedUntil && storeFeaturedUntil > Date.now() && (
-                      <p className="rounded-xl border border-[#FBB44A]/60 bg-[#FBB44A]/20 px-3 py-2 text-xs font-medium text-[#30200A]">
+                      <p className="rounded-xl border border-pi-gold-400/60 bg-pi-gold-400/20 px-3 py-2 text-xs font-medium text-pi-violet-900">
                         {language === "es"
                           ? `Local destacado hasta ${new Date(storeFeaturedUntil).toISOString().slice(0, 10)}`
                           : `Store featured until ${new Date(storeFeaturedUntil).toISOString().slice(0, 10)}`}
@@ -1820,7 +1833,7 @@ export function MerchantView() {
                         variant="outline"
                         disabled={merchantOmniBalance < 20}
                         onClick={() => redeemMerchantReward(20, "commission_discount")}
-                        className="h-auto min-h-11 w-full justify-start whitespace-normal rounded-xl border-[#593B8B]/30 px-3.5 py-2.5 text-left text-sm font-semibold"
+                        className="h-auto min-h-11 w-full justify-start whitespace-normal rounded-xl border-pi-violet-700/30 px-3.5 py-2.5 text-left text-sm font-semibold"
                       >
                         {language === "es"
                           ? "20 $OMNI - Bonificación de comisión"
@@ -1831,7 +1844,7 @@ export function MerchantView() {
                         variant="outline"
                         disabled={merchantOmniBalance < 15}
                         onClick={() => redeemMerchantReward(15, "store_feature")}
-                        className="h-auto min-h-11 w-full justify-start whitespace-normal rounded-xl border-[#FBB44A] px-3.5 py-2.5 text-left text-sm font-semibold"
+                        className="h-auto min-h-11 w-full justify-start whitespace-normal rounded-xl border-pi-gold-400 px-3.5 py-2.5 text-left text-sm font-semibold"
                       >
                         {language === "es"
                           ? "15 $OMNI - Destacar local en portada"
@@ -1844,7 +1857,7 @@ export function MerchantView() {
                         : "The bonus reduces the next commission by 1 percentage point; featuring lasts 7 days."}
                     </p>
                     {omniRewardMessage && (
-                      <p role="status" className="text-xs font-medium text-[#593B8B]">
+                      <p role="status" className="text-xs font-medium text-pi-violet-700">
                         {omniRewardMessage}
                       </p>
                     )}
@@ -1863,10 +1876,10 @@ export function MerchantView() {
                     current === "financials" ? null : "financials",
                   )
                 }
-                className="flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-[#F3EFF8]/40"
+                className="flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-pi-violet-100/40"
               >
                 <span className="flex items-center gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F3EFF8] text-[#593B8B]">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-pi-violet-100 text-pi-violet-700">
                     <CircleDollarSign className="size-5" aria-hidden="true" />
                   </span>
                   <span>
@@ -1883,7 +1896,7 @@ export function MerchantView() {
                   </span>
                 </span>
                 <ChevronDown
-                  className={`size-5 shrink-0 text-[#593B8B] transition-transform ${
+                  className={`size-5 shrink-0 text-pi-violet-700 transition-transform ${
                     openOwnerSection === "financials" ? "rotate-180" : ""
                   }`}
                   aria-hidden="true"
@@ -1914,13 +1927,13 @@ export function MerchantView() {
                     </div>
                     <p className="text-xs text-muted-foreground">{t("merchant.noRatings")}</p>
                   </div>
-                  <div className="flex flex-col gap-2 rounded-xl border border-border bg-[#F8F9FA] p-3">
+                  <div className="flex flex-col gap-2 rounded-xl border border-border bg-pi-violet-50 p-3">
                     <div className="flex items-center justify-between gap-3">
                       <h3 className="flex items-center gap-2 text-sm font-bold">
-                        <Trophy className="size-4 text-[#FBB44A]" aria-hidden="true" />
+                        <Trophy className="size-4 text-pi-gold-400" aria-hidden="true" />
                         {t("merchant.partnerLevel")}
                       </h3>
-                      <span className="rounded-full bg-[#F3EFF8] px-2.5 py-1 text-xs font-semibold text-[#593B8B]">
+                      <span className="rounded-full bg-pi-violet-100 px-2.5 py-1 text-xs font-semibold text-pi-violet-700">
                         {t(`merchant.level.${partnerLevel}`)}
                       </span>
                     </div>
@@ -1936,7 +1949,7 @@ export function MerchantView() {
                       className="h-2 overflow-hidden rounded-full bg-white"
                     >
                       <div
-                        className="h-full rounded-full bg-[#593B8B] transition-[width]"
+                        className="h-full rounded-full bg-pi-violet-700 transition-[width]"
                         style={{ width: `${levelProgress}%` }}
                       />
                     </div>
@@ -2023,7 +2036,7 @@ export function MerchantView() {
           <section aria-labelledby="merchant-team" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
             <div>
               <h3 id="merchant-team" className="flex items-center gap-2 font-bold">
-                <Users className="size-4 text-[#593B8B]" aria-hidden="true" />
+                <Users className="size-4 text-pi-violet-700" aria-hidden="true" />
                 {t("merchant.teamTitle")}
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -2092,7 +2105,7 @@ export function MerchantView() {
                 onClick={() => setTab(id)}
                 aria-current={tab === id ? "page" : undefined}
                 className={`flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${
-                  tab === id ? "bg-[#593B8B] text-white" : "text-muted-foreground hover:bg-[#F3EFF8]"
+                  tab === id ? "bg-pi-violet-700 text-white" : "text-muted-foreground hover:bg-pi-violet-100"
                 }`}
               >
                 <Icon className="size-5" aria-hidden="true" />

@@ -196,9 +196,9 @@ export function RiderStatusSheet({
             <span
               className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
                 isPaused
-                  ? "bg-[#FFF3D9] text-[#704A00]"
+                  ? "bg-pi-gold-100 text-pi-gold-700"
                   : isOnline
-                    ? "bg-violet-600 text-white"
+                    ? "bg-pi-violet-700 text-white"
                     : "bg-secondary text-muted-foreground"
               }`}
             >
@@ -207,19 +207,19 @@ export function RiderStatusSheet({
           </div>
           <dl className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl bg-secondary/60 p-2">
-              <dt className="text-[10px] text-muted-foreground">{tx("Ingreso", "Joined")}</dt>
+              <dt className="text-xs text-muted-foreground">{tx("Ingreso", "Joined")}</dt>
               <dd className="text-xs font-semibold">
                 {joinedAt !== null ? formatDate(joinedAt) : tx("Demo", "Demo")}
               </dd>
             </div>
             <div className="rounded-xl bg-secondary/60 p-2">
-              <dt className="text-[10px] text-muted-foreground">{tx("Grupo", "Group")}</dt>
+              <dt className="text-xs text-muted-foreground">{tx("Grupo", "Group")}</dt>
               <dd>
                 <button
                   type="button"
                   onClick={() => onViewChange("group")}
                   aria-label={tx(`Grupo ${summary.group}: ver detalle`, `Group ${summary.group}: see details`)}
-                  className="inline-flex items-center gap-0.5 rounded text-xs font-bold text-[#593B8B] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                  className="inline-flex items-center gap-0.5 rounded text-xs font-bold text-pi-violet-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   {summary.group}
                   <ChevronRight className="size-3" aria-hidden="true" />
@@ -227,7 +227,7 @@ export function RiderStatusSheet({
               </dd>
             </div>
             <div className="rounded-xl bg-secondary/60 p-2">
-              <dt className="text-[10px] text-muted-foreground">{tx("Aceptación", "Acceptance")}</dt>
+              <dt className="text-xs text-muted-foreground">{tx("Aceptación", "Acceptance")}</dt>
               <dd className="text-xs font-semibold">
                 {summary.acceptanceRate === null ? "—" : `${summary.acceptanceRate}%`}
               </dd>
@@ -237,7 +237,7 @@ export function RiderStatusSheet({
 
         {!isOnline ? (
           <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border p-5 text-center">
-            <CalendarDays className="size-8 text-[#593B8B]" aria-hidden="true" />
+            <CalendarDays className="size-8 text-pi-violet-700" aria-hidden="true" />
             <p className="text-sm text-muted-foreground">
               {tx(
                 "Verás información de tu turno y opciones de pausa cuando te encuentres repartiendo.",
@@ -247,7 +247,7 @@ export function RiderStatusSheet({
             <Button
               type="button"
               onClick={onOpenSchedule}
-              className="w-full rounded-xl bg-violet-600 text-white hover:bg-violet-700"
+              className="w-full rounded-xl bg-pi-violet-700 text-white hover:bg-pi-violet-700"
             >
               <CalendarDays className="size-4" aria-hidden="true" />
               {tx("Agendar horarios", "Book shifts")}
@@ -294,7 +294,7 @@ export function RiderStatusSheet({
                 className={`rounded-xl border p-3 text-xs ${
                   autoPaused
                     ? "border-destructive/30 bg-destructive/10 text-destructive"
-                    : "border-[#FBB44A]/60 bg-[#FFF9ED] text-[#593B8B]"
+                    : "border-pi-gold-400/60 bg-pi-gold-100 text-pi-violet-700"
                 }`}
               >
                 {autoPaused
@@ -321,7 +321,7 @@ export function RiderStatusSheet({
                     onClick={() => onPause(minutes)}
                     className="rounded-xl"
                   >
-                    <Pause className="size-4 text-[#593B8B]" aria-hidden="true" />
+                    <Pause className="size-4 text-pi-violet-700" aria-hidden="true" />
                     {minutes} min
                   </Button>
                 ))}
@@ -337,7 +337,7 @@ export function RiderStatusSheet({
               {tx("Finalizar turno", "End shift")}
             </Button>
             {hasActiveOrders && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {tx(
                   "Con un pedido activo no se puede finalizar el turno.",
                   "You cannot end your shift with an active order.",
@@ -399,7 +399,7 @@ export function RiderStatusSheet({
               aria-selected={groupTab === id}
               onClick={() => setGroupTab(id)}
               className={`rounded-lg py-2 text-sm font-semibold ${
-                groupTab === id ? "bg-card text-[#593B8B] shadow-sm" : "text-muted-foreground"
+                groupTab === id ? "bg-card text-pi-violet-700 shadow-sm" : "text-muted-foreground"
               }`}
             >
               {label}
@@ -409,7 +409,7 @@ export function RiderStatusSheet({
 
         {groupTab === "current" ? (
           <>
-            <section className="flex flex-col gap-2 rounded-2xl bg-[#593B8B] p-4 text-white">
+            <section className="flex flex-col gap-2 rounded-2xl bg-pi-violet-700 p-4 text-white">
               <p className="text-xs font-semibold uppercase tracking-wide text-white/70">
                 {tx("Tu grupo esta semana", "Your group this week")}
               </p>
@@ -435,7 +435,7 @@ export function RiderStatusSheet({
             </section>
 
             <details className="rounded-2xl border border-border bg-card">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-4 text-sm font-semibold text-[#593B8B]">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-4 text-sm font-semibold text-pi-violet-700">
                 {tx("¿Cómo funciona el sistema de grupos?", "How does the group system work?")}
                 <ChevronDown className="size-4" aria-hidden="true" />
               </summary>
@@ -461,7 +461,7 @@ export function RiderStatusSheet({
                         return (
                           <tr
                             key={group}
-                            className={`border-t border-border ${mine ? "font-bold text-[#593B8B]" : ""}`}
+                            className={`border-t border-border ${mine ? "font-bold text-pi-violet-700" : ""}`}
                           >
                             <td className="py-1">
                               {tx("Grupo", "Group")} {group}
@@ -487,12 +487,12 @@ export function RiderStatusSheet({
                 <article key={score.title} className="rounded-2xl border border-border bg-card p-3">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-semibold">{score.title}</p>
-                    <p className="text-lg font-bold tabular-nums text-[#593B8B]">{score.value}</p>
+                    <p className="text-lg font-bold tabular-nums text-pi-violet-700">{score.value}</p>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">{score.detail}</p>
                 </article>
               ))}
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {tx(
                   "Cálculo local de la demo. El turno de la demo es compartido por los riders de prueba.",
                   "Local demo calculation. The demo shift is shared by the test riders.",
@@ -511,7 +511,7 @@ export function RiderStatusSheet({
                 {historyItems.map((item) => (
                   <li key={item.id} className="flex flex-col px-3 py-2">
                     <span className="text-sm">{item.text}</span>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {formatDateTime(item.at)}
                     </span>
                   </li>
@@ -525,7 +525,7 @@ export function RiderStatusSheet({
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-4 text-sm font-semibold">
             <span className="flex items-center gap-2">
               {accountReviews.length === 0 ? (
-                <ShieldCheck className="size-4 text-violet-600" aria-hidden="true" />
+                <ShieldCheck className="size-4 text-pi-violet-700" aria-hidden="true" />
               ) : (
                 <ShieldAlert className="size-4 text-destructive" aria-hidden="true" />
               )}
@@ -569,7 +569,7 @@ export function RiderStatusSheet({
               type="button"
               variant="ghost"
               onClick={() => onViewChange("status")}
-              className="w-fit justify-start px-0 text-[#593B8B]"
+              className="w-fit justify-start px-0 text-pi-violet-700"
             >
               ← {tx("Estado", "Status")}
             </Button>

@@ -208,7 +208,7 @@ export function RiderHubSheet({
             aria-selected={current === id}
             onClick={() => onChange(id)}
             className={`rounded-lg py-2 text-sm font-semibold ${
-              current === id ? "bg-card text-[#593B8B] shadow-sm" : "text-muted-foreground"
+              current === id ? "bg-card text-pi-violet-700 shadow-sm" : "text-muted-foreground"
             }`}
           >
             {label}
@@ -231,7 +231,7 @@ export function RiderHubSheet({
         )}
         {earningsTab === "activity" ? (
           <>
-            <section className="rounded-2xl bg-[#593B8B] p-4 text-white">
+            <section className="rounded-2xl bg-pi-violet-700 p-4 text-white">
               <p className="text-xs font-semibold uppercase tracking-wide text-white/70">
                 {tx("Ganancia de esta semana", "This week's earnings")} · {tx("desde", "since")}{" "}
                 {formatDay(weekStart)}
@@ -241,22 +241,22 @@ export function RiderHubSheet({
               </p>
               <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-xl bg-white/10 p-2">
-                  <dt className="text-[10px] text-white/70">{tx("Entregas", "Deliveries")}</dt>
+                  <dt className="text-xs text-white/70">{tx("Entregas", "Deliveries")}</dt>
                   <dd className="text-sm font-bold tabular-nums">{weekOrders.length}</dd>
                 </div>
                 <div className="rounded-xl bg-white/10 p-2">
-                  <dt className="text-[10px] text-white/70">{tx("Conectado", "Connected")}</dt>
+                  <dt className="text-xs text-white/70">{tx("Conectado", "Connected")}</dt>
                   <dd className="text-sm font-bold tabular-nums">{weekHours.toFixed(1)} h</dd>
                 </div>
                 <div className="rounded-xl bg-white/10 p-2">
-                  <dt className="text-[10px] text-white/70">{tx("Por hora", "Per hour")}</dt>
+                  <dt className="text-xs text-white/70">{tx("Por hora", "Per hour")}</dt>
                   <dd className="text-sm font-bold tabular-nums">
                     {perHour === null ? "—" : `π ${formatPi(perHour)}`}
                   </dd>
                 </div>
               </dl>
             </section>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {tx(
                 "Cálculo local desde tus pedidos entregados (tarifa + bono). Equivalente local estimado. No es un pago en Mainnet; las horas son las del turno compartido de la demo.",
                 "Local calculation from your delivered orders (fee + bonus). Estimated local equivalent. Not a Mainnet payout; hours come from the demo's shared shift.",
@@ -277,7 +277,7 @@ export function RiderHubSheet({
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <p className="text-sm font-semibold">{order.id}</p>
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {formatDateTime(deliveredAt(order))} · {financials.distanceKm} km
                           </p>
                         </div>
@@ -297,12 +297,12 @@ export function RiderHubSheet({
           </>
         ) : (
           <ul className="flex flex-col gap-2">
-            <li className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#593B8B] bg-card p-3">
+            <li className="flex items-center justify-between gap-3 rounded-2xl border-2 border-pi-violet-700 bg-card p-3">
               <div>
                 <p className="text-sm font-semibold">
                   {tx("Semana del", "Week of")} {formatDay(weekStart)}
                 </p>
-                <p className="text-[11px] font-semibold text-[#593B8B]">
+                <p className="text-xs font-semibold text-pi-violet-700">
                   {tx("En progreso", "In progress")} · {weekOrders.length} {tx("entregas", "deliveries")}
                 </p>
               </div>
@@ -322,7 +322,7 @@ export function RiderHubSheet({
                     <p className="text-sm font-semibold">
                       {tx("Semana del", "Week of")} {formatDay(week.start)}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {tx("Cerrada", "Closed")} · {week.count} {tx("entregas", "deliveries")}
                     </p>
                   </div>
@@ -330,7 +330,7 @@ export function RiderHubSheet({
                 </li>
               ))
             )}
-            <li className="text-[11px] text-muted-foreground">
+            <li className="text-xs text-muted-foreground">
               {tx(
                 "Semanas calculadas desde tus entregas guardadas en este navegador. Pago pendiente: la liquidación real llega con Pi Testnet (Fase 6).",
                 "Weeks calculated from deliveries saved in this browser. Payout pending: real settlement comes with Pi Testnet (Phase 6).",
@@ -360,7 +360,7 @@ export function RiderHubSheet({
         {opportunityTab === "bonuses" ? (
           <>
             {highDemand ? (
-              <section className="rounded-2xl border border-[#E5A000] bg-[#FFF3D9] p-4 text-[#704A00]">
+              <section className="rounded-2xl border border-pi-gold-400 bg-pi-gold-100 p-4 text-pi-gold-700">
                 <p className="flex items-center gap-1.5 text-sm font-bold">
                   <Sparkles className="size-4" aria-hidden="true" />
                   {tx("Extra activo · Alta demanda / Clima", "Active extra · High demand / Weather")}
@@ -371,7 +371,7 @@ export function RiderHubSheet({
                 <p className="mt-1 text-xs">
                   {tx("En la franja pico mientras dure la alta demanda.", "During the peak window while high demand lasts.")}
                 </p>
-                <p className="mt-2 text-[11px]">
+                <p className="mt-2 text-xs">
                   {tx(
                     "Demo · modelo propuesto: se financiaría con un recargo dinámico del envío visible para el cliente, sin costo oculto. Todavía no se acredita.",
                     "Demo · proposed model: it would be funded by a dynamic delivery surcharge shown to the customer, with no hidden cost. Not credited yet.",
@@ -381,7 +381,7 @@ export function RiderHubSheet({
             ) : (
               <section className="rounded-2xl border border-dashed border-border p-4 text-xs text-muted-foreground">
                 <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                  <Sparkles className="size-4 text-[#593B8B]" aria-hidden="true" />
+                  <Sparkles className="size-4 text-pi-violet-700" aria-hidden="true" />
                   {tx("Sin extra activo ahora", "No active extra right now")}
                 </p>
                 <p className="mt-1">
@@ -395,7 +395,7 @@ export function RiderHubSheet({
 
             <section className="rounded-2xl border border-border bg-card p-4">
               <p className="flex items-center gap-1.5 text-sm font-bold">
-                <Trophy className="size-4 text-[#FBB44A]" aria-hidden="true" />
+                <Trophy className="size-4 text-pi-gold-400" aria-hidden="true" />
                 {tx("Desafío semanal por etapas", "Weekly staged challenge")}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -417,7 +417,7 @@ export function RiderHubSheet({
                 aria-valuenow={Math.min(count, maxDeliveries)}
                 className="relative mt-3 h-2.5 overflow-hidden rounded-full bg-secondary"
               >
-                <div className="h-full rounded-full bg-[#593B8B]" style={{ width: `${progress}%` }} />
+                <div className="h-full rounded-full bg-pi-violet-700" style={{ width: `${progress}%` }} />
               </div>
               <ol className="mt-3 flex flex-col gap-2">
                 {RIDER_CHALLENGE_STAGES.map((stage, index) => {
@@ -426,27 +426,27 @@ export function RiderHubSheet({
                     <li
                       key={stage.deliveries}
                       className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${
-                        done ? "border-[#593B8B] bg-[#593B8B]/5" : "border-border"
+                        done ? "border-pi-violet-700 bg-pi-violet-700/5" : "border-border"
                       }`}
                     >
                       <span className="flex items-center gap-2">
                         <span
-                          className={`flex size-5 items-center justify-center rounded-full text-[10px] font-bold ${
-                            done ? "bg-[#593B8B] text-white" : "bg-secondary text-muted-foreground"
+                          className={`flex size-5 items-center justify-center rounded-full text-xs font-bold ${
+                            done ? "bg-pi-violet-700 text-white" : "bg-secondary text-muted-foreground"
                           }`}
                         >
                           {done ? <Check className="size-3" aria-hidden="true" /> : index + 1}
                         </span>
                         {tx(`Etapa ${index + 1}: ${stage.deliveries} entregas`, `Stage ${index + 1}: ${stage.deliveries} deliveries`)}
                       </span>
-                      <span className={`font-bold ${done ? "text-[#593B8B]" : "text-muted-foreground"}`}>
+                      <span className={`font-bold ${done ? "text-pi-violet-700" : "text-muted-foreground"}`}>
                         +{stage.omni} $OMNI
                       </span>
                     </li>
                   );
                 })}
               </ol>
-              <p className="mt-2 text-[11px] text-muted-foreground">
+              <p className="mt-2 text-xs text-muted-foreground">
                 {tx(
                   "Demo: el progreso usa tus entregas reales de la semana; la recompensa todavía no se acredita.",
                   "Demo: progress uses your real deliveries this week; the reward is not credited yet.",
@@ -463,8 +463,8 @@ export function RiderHubSheet({
                 "Share your code with new riders or stores. When they complete their first 5 deliveries (riders) or 5 orders (stores), you get +30 $OMNI.",
               )}
             </p>
-            <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-dashed border-[#593B8B]/40 bg-[#593B8B]/5 px-3 py-3">
-              <span className="font-mono text-base font-black tracking-wider text-[#593B8B]">
+            <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-dashed border-pi-violet-700/40 bg-pi-violet-700/5 px-3 py-3">
+              <span className="font-mono text-base font-black tracking-wider text-pi-violet-700">
                 {referralCode}
               </span>
               <Button
@@ -500,13 +500,13 @@ export function RiderHubSheet({
                     })
                     .catch(() => undefined);
                 }}
-                className="rounded-xl bg-violet-600 text-white hover:bg-violet-700"
+                className="rounded-xl bg-pi-violet-700 text-white hover:bg-pi-violet-700"
               >
                 <Share2 className="size-4" aria-hidden="true" />
                 {tx("Compartir código", "Share code")}
               </Button>
             )}
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {tx(
                 "Demo: el código no se registra todavía y la recompensa no se acredita.",
                 "Demo: the code is not registered yet and the reward is not credited.",
@@ -558,12 +558,12 @@ export function RiderHubSheet({
       <div className="flex flex-col gap-4 p-4">
         <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
           <p className="text-sm font-bold">{tx("Notificaciones", "Notifications")}</p>
-          <Button type="button" onClick={testNotification} className="rounded-xl bg-violet-600 text-white hover:bg-violet-700">
+          <Button type="button" onClick={testNotification} className="rounded-xl bg-pi-violet-700 text-white hover:bg-pi-violet-700">
             <BellRing className="size-4" aria-hidden="true" />
             {tx("Comprobar notificaciones", "Test notifications")}
           </Button>
           {testNotice && (
-            <p role="status" className="animate-pulse rounded-xl border border-[#593B8B]/40 bg-[#593B8B]/10 p-3 text-sm font-semibold text-[#593B8B]">
+            <p role="status" className="animate-pulse rounded-xl border border-pi-violet-700/40 bg-pi-violet-700/10 p-3 text-sm font-semibold text-pi-violet-700">
               {testNotice}
             </p>
           )}
@@ -589,7 +589,7 @@ export function RiderHubSheet({
 
         <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
           <p className="flex items-center gap-1.5 text-sm font-bold">
-            <Navigation className="size-4 text-[#593B8B]" aria-hidden="true" />
+            <Navigation className="size-4 text-pi-violet-700" aria-hidden="true" />
             {tx("Navegación preferida", "Preferred navigation")}
           </p>
           <div role="radiogroup" className="flex flex-col gap-1.5">
@@ -602,7 +602,7 @@ export function RiderHubSheet({
                 onClick={() => setNavigation(option.id)}
                 className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm ${
                   navigation === option.id
-                    ? "border-[#593B8B] bg-[#593B8B]/5 font-semibold text-[#593B8B]"
+                    ? "border-pi-violet-700 bg-pi-violet-700/5 font-semibold text-pi-violet-700"
                     : "border-border"
                 }`}
               >
@@ -611,7 +611,7 @@ export function RiderHubSheet({
               </button>
             ))}
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {navigation === "in_app"
               ? tx("Usás el mapa de la app.", "You use the in-app map.")
               : tx(
@@ -634,11 +634,11 @@ export function RiderHubSheet({
                 className="h-auto flex-col gap-0 py-2"
               >
                 <span className="text-sm font-bold">{option.short}</span>
-                <span className="text-[11px] font-normal">{option.native}</span>
+                <span className="text-xs font-normal">{option.native}</span>
               </Button>
             ))}
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {tx(
               "Algunas pantallas nuevas todavía se muestran en inglés en 中文, हिन्दी y 한국어.",
               "Some newer screens still show in English in 中文, हिन्दी and 한국어.",
@@ -652,7 +652,7 @@ export function RiderHubSheet({
             className="flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm hover:bg-secondary"
           >
             <span className="flex items-center gap-2">
-              <ShieldCheck className="size-4 text-[#593B8B]" aria-hidden="true" />
+              <ShieldCheck className="size-4 text-pi-violet-700" aria-hidden="true" />
               {tx("Política de Privacidad", "Privacy Policy")}
             </span>
             <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden="true" />
@@ -662,7 +662,7 @@ export function RiderHubSheet({
             className="flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm hover:bg-secondary"
           >
             <span className="flex items-center gap-2">
-              <FileText className="size-4 text-[#593B8B]" aria-hidden="true" />
+              <FileText className="size-4 text-pi-violet-700" aria-hidden="true" />
               {tx("Términos y Condiciones", "Terms and Conditions")}
             </span>
             <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden="true" />

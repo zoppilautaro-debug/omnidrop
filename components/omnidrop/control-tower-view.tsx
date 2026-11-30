@@ -160,15 +160,15 @@ function ShiftCapacityPanel() {
         </p>
       </div>
 
-      <div className="flex flex-col gap-2 rounded-xl bg-violet-50 p-3 dark:bg-violet-950/50">
-        <p className="text-xs font-semibold text-violet-900 dark:text-violet-100">
+      <div className="flex flex-col gap-2 rounded-xl bg-pi-violet-50 p-3 dark:bg-pi-violet-900/50">
+        <p className="text-xs font-semibold text-pi-violet-900 dark:text-pi-violet-100">
           Refuerzo rápido de demanda
         </p>
         <div className="grid grid-cols-2 gap-2">
           <Button
             type="button"
             size="sm"
-            className="h-auto whitespace-normal rounded-xl bg-violet-600 py-2 text-white hover:bg-violet-700"
+            className="h-auto whitespace-normal rounded-xl bg-pi-violet-700 py-2 text-white hover:bg-pi-violet-700"
             onClick={() =>
               report(
                 adjustSlotsCapacity(weekendNightIds, WEEKEND_NIGHT_BOOST),
@@ -222,8 +222,8 @@ function ShiftCapacityPanel() {
             onClick={() => setDay(dayOfWeek)}
             className={`rounded-xl py-2 text-xs font-bold uppercase ${
               day === dayOfWeek
-                ? "bg-violet-600 text-white"
-                : "bg-white text-violet-800 ring-1 ring-violet-200 dark:bg-violet-950 dark:text-violet-200 dark:ring-violet-800"
+                ? "bg-pi-violet-700 text-white"
+                : "bg-white text-pi-violet-900 ring-1 ring-pi-violet-100 dark:bg-pi-violet-900 dark:text-pi-violet-100 dark:ring-pi-violet-900"
             }`}
           >
             {short}
@@ -239,8 +239,8 @@ function ShiftCapacityPanel() {
             onClick={() => setZone(item)}
             className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${
               zone === item
-                ? "bg-violet-700 text-white"
-                : "border border-violet-200 bg-white text-violet-800 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-200"
+                ? "bg-pi-violet-700 text-white"
+                : "border border-pi-violet-100 bg-white text-pi-violet-900 dark:border-pi-violet-900 dark:bg-pi-violet-900 dark:text-pi-violet-100"
             }`}
           >
             {item === "all" ? "Todas" : getRiderZoneName(item)}
@@ -270,7 +270,7 @@ function ShiftCapacityPanel() {
           role={notice.ok ? "status" : "alert"}
           className={`rounded-xl p-3 text-xs ${
             notice.ok
-              ? "bg-violet-50 text-violet-800 dark:bg-violet-950 dark:text-violet-200"
+              ? "bg-pi-violet-50 text-pi-violet-900 dark:bg-pi-violet-900 dark:text-pi-violet-100"
               : "bg-destructive/10 text-destructive"
           }`}
         >
@@ -286,7 +286,7 @@ function ShiftCapacityPanel() {
             <li
               key={slot.id}
               className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${
-                adjusted ? "border-violet-400 bg-violet-50/60 dark:bg-violet-950/40" : "border-border"
+                adjusted ? "border-pi-violet-600 bg-pi-violet-50/60 dark:bg-pi-violet-900/40" : "border-border"
               }`}
             >
               <div className="min-w-0">
@@ -311,7 +311,7 @@ function ShiftCapacityPanel() {
                   ) : (
                     <>
                       <span className="font-semibold">{slot.reservedSlots}</span> reservados ·{" "}
-                      <span className="font-semibold text-violet-700 dark:text-violet-300">
+                      <span className="font-semibold text-pi-violet-700 dark:text-pi-violet-100">
                         {slot.availableSlots}
                       </span>{" "}
                       libres
@@ -343,7 +343,7 @@ function ShiftCapacityPanel() {
                 <Button
                   type="button"
                   size="icon"
-                  className="size-8 rounded-full bg-violet-600 text-white hover:bg-violet-700"
+                  className="size-8 rounded-full bg-pi-violet-700 text-white hover:bg-pi-violet-700"
                   disabled={slot.totalSlots >= MAX_SLOT_CAPACITY}
                   aria-label={`Sumar un cupo: ${label}`}
                   onClick={() => report(adjustSlotCapacity(slot.id, 1), `${label}: +1 cupo.`)}
@@ -423,9 +423,9 @@ type OrderFinancials = ReturnType<typeof calculateOrderFinancials>;
 
 function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-3">
-      <p className="text-lg font-bold tabular-nums">{value}</p>
-      <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
+    <div className="rounded-xl border border-border bg-pi-violet-50 p-3">
+      <p className="text-lg font-extrabold tabular-nums text-pi-violet-900">{value}</p>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
       {hint && <p className="mt-0.5 text-[10px] text-muted-foreground">{hint}</p>}
     </div>
   );
@@ -441,8 +441,8 @@ function ShareBar({ label, count, total }: { label: string; count: number; total
           {count} · {percent}%
         </span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-violet-100 dark:bg-violet-950" aria-hidden="true">
-        <div className="h-full rounded-full bg-violet-600" style={{ width: `${percent}%` }} />
+      <div className="h-2 overflow-hidden rounded-full bg-pi-violet-100 dark:bg-pi-violet-900" aria-hidden="true">
+        <div className="h-full rounded-full bg-pi-violet-700" style={{ width: `${percent}%` }} />
       </div>
     </li>
   );
@@ -647,7 +647,7 @@ function OperationalFunnel({ orders }: { orders: Order[] }) {
             key={stage.label}
             className={`rounded-xl border p-3 ${
               stage.label === "Listos sin rider" && stage.count > 0
-                ? "border-[#E5A000] bg-[#FFF3D9] text-[#704A00]"
+                ? "border-pi-gold-400 bg-pi-gold-100 text-pi-gold-700"
                 : "border-border bg-card"
             }`}
           >
@@ -790,7 +790,7 @@ function AudienceInsights({
               ))}
             </ul>
             {peak && (
-              <p className="text-xs font-semibold text-violet-700 dark:text-violet-300">
+              <p className="text-xs font-semibold text-pi-violet-700 dark:text-pi-violet-100">
                 Pico: {peak.label}
               </p>
             )}
@@ -828,8 +828,8 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
 
 function DetailBlock({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-4">
-      <h4 className="text-sm font-bold">{title}</h4>
+    <section className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-4 shadow-sm">
+      <h4 className="border-l-4 border-pi-gold-400 pl-2 text-sm font-bold text-pi-violet-900">{title}</h4>
       {children}
     </section>
   );
@@ -1108,14 +1108,14 @@ function RiderDetail({
           La demo guarda un solo turno en este navegador, compartido por los riders de prueba.
         </p>
         {paused && pauseReason && (
-          <p className="text-[11px] font-semibold text-[#704A00]">Motivo de la pausa: {pauseReason}</p>
+          <p className="text-[11px] font-semibold text-pi-gold-700">Motivo de la pausa: {pauseReason}</p>
         )}
       </DetailBlock>
 
       <DetailBlock title="Grupo semanal y cumplimiento">
         <div className="flex items-center justify-between gap-3 py-1">
           <span className="text-sm text-muted-foreground">Grupo actual</span>
-          <span className="rounded-full bg-[#593B8B] px-3 py-1 text-sm font-bold text-white">
+          <span className="rounded-full bg-pi-violet-700 px-3 py-1 text-sm font-bold text-white">
             Grupo {groupSummary.group}
             {groupSummary.simulated && " (Demo)"}
           </span>
@@ -1398,10 +1398,10 @@ function BootstrapFundCard({
   return (
     <section
       aria-labelledby="admin-bootstrap-fund"
-      className="flex flex-col gap-3 rounded-2xl border border-[#593B8B]/30 bg-[#593B8B]/5 p-4"
+      className="flex flex-col gap-3 rounded-2xl border border-pi-violet-700/30 bg-pi-violet-700/5 p-4"
     >
       <div>
-        <h3 id="admin-bootstrap-fund" className="text-base font-bold text-[#593B8B]">
+        <h3 id="admin-bootstrap-fund" className="text-base font-bold text-pi-violet-700">
           Modelo Autosustentable (Bootstrap Pi)
         </h3>
         <p className="text-xs text-muted-foreground">
@@ -1425,7 +1425,7 @@ function BootstrapFundCard({
               </span>
             </div>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
-              <div className="h-full rounded-full bg-[#593B8B]" style={{ width: `${item.percent}%` }} />
+              <div className="h-full rounded-full bg-pi-violet-700" style={{ width: `${item.percent}%` }} />
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">{item.hint}</p>
           </li>
@@ -1508,7 +1508,7 @@ function SupportTicketAudit({
     );
   const statusStyles = {
     open: "bg-warning/20 text-warning-foreground",
-    in_review: "bg-[#593B8B]/10 text-[#593B8B]",
+    in_review: "bg-pi-violet-700/10 text-pi-violet-700",
     resolved: "bg-primary/10 text-primary",
   } as const;
   const statusLabels = {
@@ -1549,7 +1549,7 @@ function SupportTicketAudit({
             aria-pressed={filter === id}
             onClick={() => setFilter(id)}
             className={`rounded-lg px-1 py-1.5 font-semibold ${
-              filter === id ? "bg-card text-[#593B8B] shadow-sm" : "text-muted-foreground"
+              filter === id ? "bg-card text-pi-violet-700 shadow-sm" : "text-muted-foreground"
             }`}
           >
             {label}
@@ -1604,7 +1604,7 @@ function SupportTicketAudit({
                         </span>
                       )}
                       {ticket.appeal && (
-                        <span className="rounded-full bg-[#FFF3D9] px-2 py-0.5 text-[10px] font-bold text-[#704A00]">
+                        <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 text-[10px] font-bold text-pi-gold-700">
                           APELACIÓN
                         </span>
                       )}
@@ -1796,7 +1796,7 @@ function OrderEventAudit({
                       {events.map((event, index) => (
                         <li
                           key={`${event.timestamp}-${event.status}-${index}`}
-                          className="border-l-2 border-[#593B8B]/30 pl-3"
+                          className="border-l-2 border-pi-violet-700/30 pl-3"
                         >
                           <p className="text-sm font-semibold">
                             {t(`admin.orderEvents.${event.status}`)}
@@ -2045,12 +2045,14 @@ function MetricCard({
   Icon: typeof Activity;
 }) {
   return (
-    <article className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+    <article className="rounded-2xl border border-border border-t-4 border-t-pi-gold-400 bg-card p-4 shadow-sm">
       <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 text-xs font-medium text-muted-foreground">{label}</p>
-        <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+        <p className="min-w-0 text-xs font-semibold text-muted-foreground">{label}</p>
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pi-violet-100 text-pi-violet-700">
+          <Icon className="size-4" aria-hidden="true" />
+        </span>
       </div>
-      <p className="mt-2 whitespace-nowrap text-base font-bold tabular-nums sm:text-xl">
+      <p className="mt-2 whitespace-nowrap text-lg font-extrabold tabular-nums text-pi-violet-900 sm:text-xl">
         π {formatPi(value)}
       </p>
       <p className="mt-1 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
@@ -2894,7 +2896,7 @@ export function ControlTowerView() {
                 aria-current={activeSection === id ? "page" : undefined}
                 onClick={() => setActiveSection(id)}
                 className={`flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${
-                  activeSection === id ? "bg-[#593B8B] text-white" : "text-muted-foreground hover:bg-[#F3EFF8]"
+                  activeSection === id ? "bg-pi-violet-700 text-white" : "text-muted-foreground hover:bg-pi-violet-100"
                 }`}
               >
                 <Icon className="size-5" aria-hidden="true" />
