@@ -10,12 +10,10 @@ import {
   ChevronRight,
   CircleDollarSign,
   Clock,
-  Coffee,
   Copy,
   Heart,
   Headphones,
   Home,
-  IceCream2,
   Info,
   MapPin,
   Package,
@@ -39,6 +37,7 @@ import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
 import { StoreIcon } from "@/components/omnidrop/store-icon";
 import { StoreMenu } from "@/components/omnidrop/store-menu";
+import { CATEGORY_THEMES, getStoreTheme, type CategoryThemeId } from "@/lib/omnidrop/category-theme";
 import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
 import { SupportTicketList } from "@/components/omnidrop/support-ticket-list";
 import {
@@ -68,7 +67,14 @@ import { calculateRiderFee } from "@/lib/omnidrop/financials";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 
 type CustomerTab = "home" | "super" | "promotions" | "orders" | "profile";
-type HomeCategory = "restaurants" | "supermarket" | "kiosks" | "drinks" | "iceCream" | "coffee";
+type HomeCategory =
+  | "coffee"
+  | "greengrocer"
+  | "iceCream"
+  | "bakery"
+  | "drinks"
+  | "pharmacy"
+  | "errands";
 type SuperCategory = "all" | "supermarkets" | "drinks" | "kiosks" | "fruits";
 type OrderFilter = "active" | "delivered" | "cancelled";
 type ProfilePage =
@@ -148,13 +154,15 @@ const STORE_RATINGS: Record<string, string> = {
   pawsome: "4.9",
   sparkgear: "4.6",
 };
+/** Stores shown in each home category. "errands" opens the Mandado flow instead. */
 const HOME_CATEGORY_STORES: Record<HomeCategory, string[]> = {
-  restaurants: ["risebake"],
-  supermarket: ["greenleaf"],
-  kiosks: ["cornerrx", "sparkgear"],
-  drinks: ["greenleaf", "risebake"],
-  iceCream: [],
   coffee: ["risebake"],
+  greengrocer: ["greenleaf"],
+  iceCream: ["polarscoop"],
+  bakery: ["risebake"],
+  drinks: ["greenleaf", "risebake", "polarscoop"],
+  pharmacy: ["cornerrx"],
+  errands: [],
 };
 
 const CUSTOMER_TABS: {
@@ -169,18 +177,20 @@ const CUSTOMER_TABS: {
   { id: "profile", labelKey: "customer.tabs.profile", Icon: UserRound },
 ];
 
+/** The 7 home categories with their visual theme (lib/omnidrop/category-theme.ts). */
 const HOME_CATEGORIES: {
   id: HomeCategory;
   labelKey: string;
-  Icon: typeof Coffee;
+  theme: CategoryThemeId;
   featured?: boolean;
 }[] = [
-  { id: "restaurants", labelKey: "customer.categories.restaurants", Icon: StoreIconLucide, featured: true },
-  { id: "supermarket", labelKey: "customer.categories.supermarket", Icon: ShoppingBasket, featured: true },
-  { id: "kiosks", labelKey: "customer.categories.kiosks", Icon: TicketPercent },
-  { id: "drinks", labelKey: "customer.categories.drinks", Icon: ShoppingBasket },
-  { id: "iceCream", labelKey: "customer.categories.iceCream", Icon: IceCream2 },
-  { id: "coffee", labelKey: "customer.categories.coffee", Icon: Coffee },
+  { id: "coffee", labelKey: "customer.categories.coffee", theme: "cafe", featured: true },
+  { id: "greengrocer", labelKey: "customer.categories.greengrocer", theme: "greengrocer", featured: true },
+  { id: "iceCream", labelKey: "customer.categories.iceCream", theme: "icecream" },
+  { id: "bakery", labelKey: "customer.categories.bakery", theme: "bakery" },
+  { id: "drinks", labelKey: "customer.categories.drinks", theme: "drinks" },
+  { id: "pharmacy", labelKey: "customer.categories.pharmacy", theme: "pharmacy" },
+  { id: "errands", labelKey: "customer.categories.errands", theme: "errands" },
 ];
 
 const SUPER_CATEGORIES: { id: SuperCategory; labelKey: string }[] = [
@@ -549,6 +559,11 @@ export function CustomerView() {
   }
 
   function openCategory(category: HomeCategory) {
+    // Mandados is a flow, not a store list: open the existing errand form.
+    if (category === "errands") {
+      setCourierOpen(true);
+      return;
+    }
     setHomeCategory(category);
     setHomeQuery("");
   }
@@ -574,64 +589,31 @@ export function CustomerView() {
             omni.benefits[`merchant_${store.id}`]?.storeFeaturedUntil ?? 0;
           const isFeatured = featuredUntil > Date.now();
           const delivery = getStoreDelivery(store);
+          const look = getStoreTheme(store.icon);
           return (
             <li
               key={store.id}
-              className="rounded-2xl border border-border bg-card p-3 shadow-sm"
+              className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm"
             >
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setActiveStore(store)}
-                  aria-label={t("customer.browse.openStore").replace("{name}", store.name)}
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-[#593B8B]"
-                >
-                  <StoreIcon icon={store.icon} accent="pi" />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <span className="truncate font-semibold">{store.name}</span>
-                      {isFeatured && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF4DE] px-2 py-0.5 text-[10px] font-bold text-[#704A00]">
-                          <Star className="size-3 fill-current" aria-hidden="true" />
-                          {language === "es" ? "Destacado" : "Featured"}
-                        </span>
-                      )}
-                      {store.kycVerified && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F3EFF8] px-2 py-0.5 text-[10px] font-semibold text-[#593B8B]">
-                          <BadgeCheck className="size-3" aria-hidden="true" />
-                          {language === "es" ? "Verificado KYC" : "KYC verified"}
-                        </span>
-                      )}
+              {/* Category banner strip with the store's emoji and badges. */}
+              <div className={`relative flex h-20 items-start justify-between gap-2 px-3 pt-3 ${look.gradient}`}>
+                <span className="flex flex-wrap items-center gap-1.5">
+                  {isFeatured && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-pi-gold-400 bg-pi-violet-900 px-2 py-0.5 text-[11px] font-bold text-pi-gold-400">
+                      <Star className="size-3 fill-current" aria-hidden="true" />
+                      {language === "es" ? "Destacado" : "Featured"}
                     </span>
-                    <span className="truncate text-sm text-muted-foreground">
-                      {store.tagline}
+                  )}
+                  {store.kycVerified && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-pi-violet-700">
+                      <BadgeCheck className="size-3" aria-hidden="true" />
+                      {language === "es" ? "Verificado KYC" : "KYC verified"}
                     </span>
-                    <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                      <span className="inline-flex items-center gap-1">
-                        <Star className="size-3.5 fill-[#FBB44A] text-[#FBB44A]" aria-hidden="true" />
-                        {STORE_RATINGS[store.id] ?? "4.8"}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="size-3.5" aria-hidden="true" />
-                        ~{delivery.estimate.totalMinutes} min · {delivery.estimate.distanceKm} km
-                      </span>
-                      <span>{t("customer.browse.items").replace("{count}", String(itemCount))}</span>
-                    </span>
-                    {isStorePaused(store.id) && (
-                      <span className="mt-1 w-fit rounded-full bg-[#FFF3D9] px-2 py-0.5 text-[11px] font-bold text-[#704A00]">
-                        {language === "es"
-                          ? "⏸ Pausado temporalmente (no recibe pedidos)"
-                          : "⏸ Temporarily paused (not taking orders)"}
-                      </span>
-                    )}
-                    {showDeliveryFee && (
-                      <span className="mt-1 text-xs text-[#593B8B]">
-                        {t("customer.browse.delivery")} <Price amount={delivery.fee} />
-                      </span>
-                    )}
-                  </span>
-                  <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                </button>
+                  )}
+                </span>
+                <span aria-hidden="true" className="text-5xl leading-none drop-shadow-sm">
+                  {look.emoji}
+                </span>
                 <button
                   type="button"
                   onClick={() => toggleFavorite(store.id)}
@@ -641,7 +623,7 @@ export function CustomerView() {
                       : t("customer.profile.addFavorite")
                   }
                   aria-pressed={isFavorite}
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full text-[#593B8B] hover:bg-[#F3EFF8] focus-visible:outline-2 focus-visible:outline-[#593B8B]"
+                  className="absolute bottom-2 right-3 flex size-9 items-center justify-center rounded-full bg-white/90 text-pi-violet-700 shadow-xs hover:bg-white focus-visible:outline-2 focus-visible:outline-pi-violet-700"
                 >
                   <Heart
                     className="size-5"
@@ -650,6 +632,49 @@ export function CustomerView() {
                   />
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={() => setActiveStore(store)}
+                aria-label={t("customer.browse.openStore").replace("{name}", store.name)}
+                className="flex w-full items-start gap-3 px-3 pb-3 text-left focus-visible:outline-2 focus-visible:outline-pi-violet-700"
+              >
+                <StoreIcon icon={store.icon} className="-mt-6 size-14 rounded-2xl border-2 border-white shadow-sm" />
+                <span className="flex min-w-0 flex-1 flex-col pt-2">
+                  <span className="truncate text-base font-bold text-pi-violet-900">{store.name}</span>
+                  <span className="truncate text-sm text-muted-foreground">{store.tagline}</span>
+                  <span className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-pi-gold-100 px-2 py-0.5 text-pi-gold-700">
+                      <Star className="size-3.5 fill-current" aria-hidden="true" />
+                      {STORE_RATINGS[store.id] ?? "4.8"}
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">
+                      <Clock className="size-3.5" aria-hidden="true" />
+                      ~{delivery.estimate.totalMinutes} min
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">
+                      <MapPin className="size-3.5" aria-hidden="true" />
+                      {delivery.estimate.distanceKm} km
+                    </span>
+                    {showDeliveryFee && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-pi-violet-100 px-2 py-0.5 text-pi-violet-700">
+                        <Truck className="size-3.5" aria-hidden="true" />
+                        <Price amount={delivery.fee} className="text-xs" />
+                      </span>
+                    )}
+                    <span className="text-muted-foreground">
+                      {t("customer.browse.items").replace("{count}", String(itemCount))}
+                    </span>
+                  </span>
+                  {isStorePaused(store.id) && (
+                    <span className="mt-2 w-fit rounded-full bg-pi-gold-100 px-2 py-0.5 text-[11px] font-bold text-pi-gold-700">
+                      {language === "es"
+                        ? "⏸ Pausado temporalmente (no recibe pedidos)"
+                        : "⏸ Temporarily paused (not taking orders)"}
+                    </span>
+                  )}
+                </span>
+                <ChevronRight className="mt-3 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </button>
             </li>
           );
         })}
@@ -678,14 +703,14 @@ export function CustomerView() {
           return (
             <li
               key={promotion.id}
-              className="overflow-hidden rounded-2xl border border-[#FBB44A]/60 bg-card shadow-sm"
+              className="overflow-hidden rounded-2xl border border-pi-gold-400/60 bg-card shadow-sm"
             >
               <div className="flex items-start gap-3 p-4">
                 <StoreIcon icon={store.icon} accent="pi" className="size-12 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs text-muted-foreground">{store.name}</p>
                   <h3 className="font-semibold">{promotion.title}</h3>
-                  <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#FFF4DE] px-2.5 py-1 text-xs font-bold text-[#704A00]">
+                  <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-pi-gold-100 px-2.5 py-1 text-xs font-bold text-pi-gold-700">
                     <TicketPercent className="size-3.5" aria-hidden="true" />
                     {promotion.kind === "discount"
                       ? `${promotion.discountPercent}% OFF`
@@ -703,7 +728,7 @@ export function CustomerView() {
                       setHomeQuery("");
                       setActiveStore(store);
                     }}
-                    className="mt-3 w-full bg-[#593B8B] text-white hover:bg-[#4b3075]"
+                    className="mt-3 w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
                   >
                     {isSelected
                       ? t("customer.promotions.continueShopping")
@@ -738,8 +763,8 @@ export function CustomerView() {
         );
       case "plus":
         return (
-          <div className="rounded-2xl bg-[#593B8B] p-5 text-white shadow-md">
-            <Star className="mb-3 size-8 text-[#FBB44A]" aria-hidden="true" />
+          <div className="rounded-2xl bg-pi-violet-700 p-5 text-white shadow-md">
+            <Star className="mb-3 size-8 text-pi-gold-400" aria-hidden="true" />
             <h3 className="text-xl font-bold">OmniDrop Plus</h3>
             <p className="mt-2 text-sm text-white/85">{t("customer.profile.plusDescription")}</p>
             <p className="mt-4 rounded-xl bg-white/10 p-3 text-sm">{t("customer.profile.plusDemo")}</p>
@@ -750,7 +775,7 @@ export function CustomerView() {
           <div className="flex flex-col gap-3">
             <div className="rounded-2xl border border-border bg-card p-4">
               <h3 className="flex items-center gap-2 font-semibold">
-                <Headphones className="size-5 text-[#593B8B]" aria-hidden="true" />
+                <Headphones className="size-5 text-pi-violet-700" aria-hidden="true" />
                 {t("customer.profile.helpTitle")}
               </h3>
               <p className="mt-2 text-sm text-muted-foreground">
@@ -768,7 +793,7 @@ export function CustomerView() {
                 }}
                 className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-left text-sm font-semibold ${
                   supportIssue === issue.id
-                    ? "border-[#593B8B] bg-[#F3EFF8] text-[#593B8B]"
+                    ? "border-pi-violet-700 bg-pi-violet-100 text-pi-violet-700"
                     : "border-border bg-card"
                 }`}
               >
@@ -811,7 +836,7 @@ export function CustomerView() {
                   <Button
                     type="button"
                     onClick={submitCustomerHelp}
-                    className="bg-[#593B8B] text-white hover:bg-[#4b3075]"
+                    className="bg-pi-violet-700 text-white hover:bg-pi-violet-600"
                   >
                     {t("customer.help.createTicket")}
                   </Button>
@@ -819,7 +844,7 @@ export function CustomerView() {
               );
             })()}
             {supportMessage && (
-              <p role="status" className="rounded-xl bg-[#F3EFF8] p-3 text-sm text-[#593B8B]">
+              <p role="status" className="rounded-xl bg-pi-violet-100 p-3 text-sm text-pi-violet-700">
                 {supportMessage}
               </p>
             )}
@@ -837,7 +862,7 @@ export function CustomerView() {
             <button
               type="button"
               onClick={() => openProfilePage("notifications")}
-              className="mt-2 inline-flex items-center gap-2 font-semibold text-[#593B8B]"
+              className="mt-2 inline-flex items-center gap-2 font-semibold text-pi-violet-700"
             >
               <Bell className="size-4" aria-hidden="true" />
               {t("customer.profile.viewNotifications")}
@@ -852,7 +877,7 @@ export function CustomerView() {
               value={deliveryAddress}
               onChange={(event) => setDeliveryAddress(event.target.value)}
               placeholder={t("customer.profile.addressPlaceholder")}
-              className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#593B8B]"
+              className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-pi-violet-700"
             />
             <span className="mt-2 block text-xs text-muted-foreground">{t("customer.profile.addressSaved")}</span>
           </label>
@@ -866,19 +891,19 @@ export function CustomerView() {
           <div className="flex flex-col gap-3">
             <div className="rounded-2xl border border-border bg-card p-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-12 items-center justify-center rounded-full bg-[#F3EFF8] text-[#593B8B]">
+                <div className="flex size-12 items-center justify-center rounded-full bg-pi-violet-100 text-pi-violet-700">
                   <Wallet className="size-6" aria-hidden="true" />
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">{t("customer.profile.testBalance")}</p>
-                  <Price amount={balance} className="text-lg text-[#593B8B]" />
+                  <Price amount={balance} className="text-lg text-pi-violet-700" />
                 </div>
               </div>
               <p className="mt-3 text-xs text-muted-foreground">{t("customer.profile.walletDemoNote")}</p>
               <Button
                 type="button"
                 onClick={topUp}
-                className="mt-4 w-full bg-[#593B8B] text-white hover:bg-[#4b3075]"
+                className="mt-4 w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
               >
                 {t("customer.profile.addTestPi")}
               </Button>
@@ -889,11 +914,11 @@ export function CustomerView() {
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     $OMNI
                   </p>
-                  <p className="whitespace-nowrap text-xl font-bold tabular-nums text-[#593B8B] sm:text-2xl">
+                  <p className="whitespace-nowrap text-xl font-bold tabular-nums text-pi-violet-700 sm:text-2xl">
                     {customerOmniBalance} $OMNI
                   </p>
                 </div>
-                <CircleDollarSign className="size-8 text-[#FBB44A]" aria-hidden="true" />
+                <CircleDollarSign className="size-8 text-pi-gold-400" aria-hidden="true" />
               </div>
               <p className="mt-2 text-sm text-muted-foreground">
                 {t("customer.profile.freeDeliveryCoupons").replace(
@@ -905,17 +930,17 @@ export function CustomerView() {
                 type="button"
                 disabled={customerOmniBalance < 15}
                 onClick={redeemCustomerCoupon}
-                className="mt-3 w-full bg-[#593B8B] text-white hover:bg-[#4b3075]"
+                className="mt-3 w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
               >
                 {t("customer.profile.redeemFreeDelivery")}
               </Button>
               {omniMessage && (
-                <p role="status" className="mt-2 text-sm text-[#593B8B]">
+                <p role="status" className="mt-2 text-sm text-pi-violet-700">
                   {omniMessage}
                 </p>
               )}
             </section>
-            <section className="rounded-2xl bg-[#F3EFF8] p-4">
+            <section className="rounded-2xl bg-pi-violet-100 p-4">
               <h3 className="font-semibold">{t("customer.profile.dexTitle")}</h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 {t("customer.profile.dexDescription")}
@@ -936,7 +961,7 @@ export function CustomerView() {
                 {t("customer.profile.copyReferral")}
               </Button>
               {referralMessage && (
-                <p role="status" className="mt-2 text-sm text-[#593B8B]">
+                <p role="status" className="mt-2 text-sm text-pi-violet-700">
                   {referralMessage}
                 </p>
               )}
@@ -955,7 +980,7 @@ export function CustomerView() {
                 type="checkbox"
                 checked={notificationsEnabled}
                 onChange={(event) => setNotificationsEnabled(event.target.checked)}
-                className="size-5 accent-[#593B8B]"
+                className="size-5 accent-pi-violet-700"
               />
             </label>
             {myOrders.length === 0 ? (
@@ -965,7 +990,7 @@ export function CustomerView() {
             ) : (
               myOrders.slice(0, 5).map((order) => (
                 <div key={order.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
-                  <Bell className="size-4 shrink-0 text-[#593B8B]" aria-hidden="true" />
+                  <Bell className="size-4 shrink-0 text-pi-violet-700" aria-hidden="true" />
                   <p className="text-sm">
                     {t("customer.profile.orderUpdate")
                       .replace("{id}", order.id)
@@ -999,12 +1024,12 @@ export function CustomerView() {
     return (
       <section aria-labelledby="customer-orders-title" className="flex flex-col gap-4">
         <div>
-          <h2 id="customer-orders-title" className="text-2xl font-bold text-[#593B8B]">
+          <h2 id="customer-orders-title" className="text-2xl font-bold text-pi-violet-700">
             {t("customer.ordersTitle")}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">{t("customer.orders.subtitle")}</p>
         </div>
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#F3EFF8] p-1" role="group" aria-label={t("customer.orders.filtersLabel")}>
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-pi-violet-100 p-1" role="group" aria-label={t("customer.orders.filtersLabel")}>
           {filterOptions.map((filter) => (
             <button
               key={filter}
@@ -1013,8 +1038,8 @@ export function CustomerView() {
               onClick={() => setOrderFilter(filter)}
               className={`rounded-lg px-2 py-2 text-xs font-semibold ${
                 orderFilter === filter
-                  ? "bg-[#593B8B] text-white shadow-sm"
-                  : "text-[#593B8B]"
+                  ? "bg-pi-violet-700 text-white shadow-sm"
+                  : "text-pi-violet-700"
               }`}
             >
               {t(`customer.orders.filters.${filter}`)}
@@ -1022,12 +1047,12 @@ export function CustomerView() {
           ))}
         </div>
         {orderActionMessage && (
-          <p role="status" className="rounded-xl bg-[#F3EFF8] px-4 py-3 text-sm text-[#593B8B]">
+          <p role="status" className="rounded-xl bg-pi-violet-100 px-4 py-3 text-sm text-pi-violet-700">
             {orderActionMessage}
           </p>
         )}
         {socialMessage && (
-          <p role="status" className="rounded-xl bg-[#F3EFF8] px-4 py-3 text-sm text-[#593B8B]">
+          <p role="status" className="rounded-xl bg-pi-violet-100 px-4 py-3 text-sm text-pi-violet-700">
             {socialMessage}
           </p>
         )}
@@ -1048,7 +1073,7 @@ export function CustomerView() {
             {orderFilter !== "cancelled" && (
               <Button
                 onClick={() => chooseTab("home")}
-                className="bg-[#593B8B] text-white hover:bg-[#4b3075]"
+                className="bg-pi-violet-700 text-white hover:bg-pi-violet-600"
               >
                 {t("customer.startShopping")}
               </Button>
@@ -1080,7 +1105,7 @@ export function CustomerView() {
                       type="button"
                       variant="outline"
                       onClick={() => addOrderAgain(order)}
-                      className="w-full border-[#593B8B] text-[#593B8B] hover:bg-[#F3EFF8]"
+                      className="w-full border-pi-violet-700 text-pi-violet-700 hover:bg-pi-violet-100"
                     >
                       <ShoppingBasket className="size-4" aria-hidden="true" />
                       {t("customer.orders.repeat")}
@@ -1091,7 +1116,7 @@ export function CustomerView() {
                       type="button"
                       variant="outline"
                       onClick={() => shareReview(order)}
-                      className="w-full border-[#593B8B] text-[#593B8B] hover:bg-[#F3EFF8]"
+                      className="w-full border-pi-violet-700 text-pi-violet-700 hover:bg-pi-violet-100"
                     >
                       <Star className="size-4" aria-hidden="true" />
                       {t("customer.orders.shareReview")}
@@ -1114,16 +1139,16 @@ export function CustomerView() {
             type="button"
             variant="ghost"
             onClick={() => setProfilePage(null)}
-            className="-ml-2 w-fit gap-1 text-[#593B8B]"
+            className="-ml-2 w-fit gap-1 text-pi-violet-700"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
             {t("customer.profile.back")}
           </Button>
-          <h2 className="text-2xl font-bold text-[#593B8B]">
+          <h2 className="text-2xl font-bold text-pi-violet-700">
             {t(`customer.profile.pages.${profilePage}`)}
           </h2>
           {storageError && (
-            <p role="status" className="rounded-xl bg-[#FFF4DE] p-3 text-sm text-[#5C3D00]">
+            <p role="status" className="rounded-xl bg-pi-gold-100 p-3 text-sm text-pi-gold-700">
               {t("customer.profile.storageError")}
             </p>
           )}
@@ -1135,7 +1160,7 @@ export function CustomerView() {
     return (
       <section className="flex flex-col gap-5">
         <div>
-          <h2 className="text-2xl font-bold text-[#593B8B]">
+          <h2 className="text-2xl font-bold text-pi-violet-700">
             {t("customer.profile.greeting").replace("{username}", username)}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">{t("customer.profile.subtitle")}</p>
@@ -1143,11 +1168,11 @@ export function CustomerView() {
         <button
           type="button"
           onClick={() => openProfilePage("plus")}
-          className="rounded-2xl bg-[#593B8B] p-5 text-left text-white shadow-md"
+          className="rounded-2xl bg-pi-violet-700 p-5 text-left text-white shadow-md"
         >
           <span className="flex items-center justify-between">
             <span className="text-xl font-bold">OmniDrop Plus</span>
-            <Star className="size-6 text-[#FBB44A]" aria-hidden="true" />
+            <Star className="size-6 text-pi-gold-400" aria-hidden="true" />
           </span>
           <span className="mt-2 block text-sm text-white/85">{t("customer.profile.plusDescription")}</span>
         </button>
@@ -1157,9 +1182,9 @@ export function CustomerView() {
               key={page}
               type="button"
               onClick={() => openProfilePage(page)}
-              className="flex min-h-24 flex-col items-start justify-between rounded-2xl border border-border bg-card p-4 text-left shadow-sm hover:border-[#593B8B]/40"
+              className="flex min-h-24 flex-col items-start justify-between rounded-2xl border border-border bg-card p-4 text-left shadow-sm hover:border-pi-violet-700/40"
             >
-              <Icon className="size-5 text-[#593B8B]" aria-hidden="true" />
+              <Icon className="size-5 text-pi-violet-700" aria-hidden="true" />
               <span className="font-semibold">{t(labelKey)}</span>
             </button>
           ))}
@@ -1170,9 +1195,9 @@ export function CustomerView() {
               key={page}
               type="button"
               onClick={() => openProfilePage(page)}
-              className="flex w-full items-center gap-3 border-b border-border p-4 text-left last:border-0 hover:bg-[#F8F6FB]"
+              className="flex w-full items-center gap-3 border-b border-border p-4 text-left last:border-0 hover:bg-pi-violet-50"
             >
-              <Icon className="size-5 text-[#593B8B]" aria-hidden="true" />
+              <Icon className="size-5 text-pi-violet-700" aria-hidden="true" />
               <span className="flex-1 font-medium">{t(labelKey)}</span>
               <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
             </button>
@@ -1180,24 +1205,24 @@ export function CustomerView() {
           <button
             type="button"
             onClick={() => setRole("merchant")}
-            className="flex w-full items-center gap-3 border-b border-border p-4 text-left hover:bg-[#F8F6FB]"
+            className="flex w-full items-center gap-3 border-b border-border p-4 text-left hover:bg-pi-violet-50"
           >
-            <StoreIconLucide className="size-5 text-[#593B8B]" aria-hidden="true" />
+            <StoreIconLucide className="size-5 text-pi-violet-700" aria-hidden="true" />
             <span className="flex-1 font-medium">{t("customer.profile.registerBusiness")}</span>
             <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={() => setRole("rider")}
-            className="flex w-full items-center gap-3 p-4 text-left hover:bg-[#F8F6FB]"
+            className="flex w-full items-center gap-3 p-4 text-left hover:bg-pi-violet-50"
           >
-            <ShoppingBasket className="size-5 text-[#593B8B]" aria-hidden="true" />
+            <ShoppingBasket className="size-5 text-pi-violet-700" aria-hidden="true" />
             <span className="flex-1 font-medium">{t("customer.profile.beRider")}</span>
             <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
           </button>
         </div>
         {storageError && (
-          <p role="status" className="rounded-xl bg-[#FFF4DE] p-3 text-sm text-[#5C3D00]">
+          <p role="status" className="rounded-xl bg-pi-gold-100 p-3 text-sm text-pi-gold-700">
             {t("customer.profile.storageError")}
           </p>
         )}
@@ -1224,14 +1249,14 @@ export function CustomerView() {
   return (
     <div className="flex flex-col gap-5">
       {tab === "home" && (
-        <header className="-mx-4 -mt-5 rounded-b-[28px] bg-[#593B8B] px-4 pb-5 pt-4 text-white shadow-md">
+        <header className="-mx-4 -mt-5 rounded-b-[28px] bg-pi-violet-700 px-4 pb-5 pt-4 text-white shadow-md">
           <div className="flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={() => openProfilePage("addresses")}
               className="flex min-w-0 items-center gap-2 text-left"
             >
-              <MapPin className="size-5 shrink-0 text-[#FBB44A]" aria-hidden="true" />
+              <MapPin className="size-5 shrink-0 text-pi-gold-400" aria-hidden="true" />
               <span className="min-w-0">
                 <span className="block text-[11px] text-white/75">{t("customer.home.deliveryTo")}</span>
                 <span className="block max-w-48 truncate text-sm font-semibold">{deliveryAddress}</span>
@@ -1260,7 +1285,7 @@ export function CustomerView() {
               >
                 <Bell className="size-5" aria-hidden="true" />
                 {notificationsEnabled && myOrders.length > 0 && (
-                  <span className="absolute right-1 top-1 size-2 rounded-full bg-[#FBB44A]" />
+                  <span className="absolute right-1 top-1 size-2 rounded-full bg-pi-gold-400" />
                 )}
               </button>
               <button
@@ -1271,14 +1296,14 @@ export function CustomerView() {
               >
                 <ShoppingCart className="size-5" aria-hidden="true" />
                 {cartCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-[#FBB44A] text-[10px] font-bold text-[#30200A]">
+                  <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-pi-gold-400 text-[10px] font-bold text-pi-violet-900">
                     {cartCount}
                   </span>
                 )}
               </button>
             </div>
           </div>
-          <label className="mt-4 flex items-center gap-2 rounded-2xl bg-white px-4 py-3 text-[#593B8B] shadow-sm">
+          <label className="mt-4 flex items-center gap-2 rounded-2xl bg-white px-4 py-3 text-pi-violet-700 shadow-sm">
             <Search className="size-5 shrink-0" aria-hidden="true" />
             <input
               value={homeQuery}
@@ -1296,25 +1321,25 @@ export function CustomerView() {
           <button
             type="button"
             aria-haspopup="dialog"
-            className="mt-4 block w-full rounded-2xl border border-[#FBB44A]/60 bg-[#FFF9ED] px-4 py-3 text-left shadow-sm transition-colors hover:bg-[#FFF3D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#593B8B]"
+            className="mt-4 block w-full rounded-2xl border border-pi-gold-400/60 bg-pi-gold-100 px-4 py-3 text-left shadow-sm transition-colors hover:bg-pi-gold-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-violet-700"
             onClick={() => {
               setCourierError(null);
               setCourierOpen(true);
             }}
           >
             <span className="flex items-center gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#FBB44A]/20 text-[#704A00]">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-pi-gold-400/20 text-pi-gold-700">
                 <Truck className="size-5" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-[#593B8B]">
+                <span className="block text-sm font-bold text-pi-violet-700">
                   {t("customer.courier.title")}
                 </span>
-                <span className="block text-xs text-[#704A00]/80">
+                <span className="block text-xs text-pi-gold-700/80">
                   {t("customer.courier.subtitle")}
                 </span>
               </span>
-              <ChevronRight className="size-4 shrink-0 text-[#704A00]" aria-hidden="true" />
+              <ChevronRight className="size-4 shrink-0 text-pi-gold-700" aria-hidden="true" />
             </span>
           </button>
         </header>
@@ -1336,12 +1361,12 @@ export function CustomerView() {
                 setHomeQuery("");
                 setHomeCategory(null);
               }}
-              className="-ml-2 w-fit gap-1 text-[#593B8B]"
+              className="-ml-2 w-fit gap-1 text-pi-violet-700"
             >
               <ArrowLeft className="size-4" aria-hidden="true" />
               {t("customer.browse.back")}
             </Button>
-            <h2 className="text-xl font-bold text-[#593B8B]">
+            <h2 className="text-xl font-bold text-pi-violet-700">
               {homeQuery.trim()
                 ? t("customer.browse.searchResults")
                 : selectedHomeCategory}
@@ -1353,53 +1378,77 @@ export function CustomerView() {
             <section aria-labelledby="customer-categories-title" className="flex flex-col gap-3">
               <div className="flex items-end justify-between">
                 <div>
-                  <h2 id="customer-categories-title" className="text-xl font-bold text-[#593B8B]">
+                  <h2 id="customer-categories-title" className="text-xl font-bold text-pi-violet-700">
                     {t("customer.home.categoriesTitle")}
                   </h2>
                   <p className="text-sm text-muted-foreground">{t("customer.home.categoriesSubtitle")}</p>
                 </div>
               </div>
+              {/* Featured categories: large tiles with their own gradient and emoji. */}
               <div className="grid grid-cols-2 gap-3">
-                {HOME_CATEGORIES.filter((category) => category.featured).map(({ id, labelKey, Icon }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => openCategory(id)}
-                    className="flex min-h-32 flex-col items-start justify-between rounded-2xl bg-[#F3EFF8] p-4 text-left shadow-sm transition-transform hover:-translate-y-0.5"
-                  >
-                    <span className="flex size-11 items-center justify-center rounded-full bg-white text-[#593B8B]">
-                      <Icon className="size-6" aria-hidden="true" />
-                    </span>
-                    <span className="text-lg font-bold text-[#593B8B]">{t(labelKey)}</span>
-                  </button>
-                ))}
+                {HOME_CATEGORIES.filter((category) => category.featured).map(({ id, labelKey, theme }) => {
+                  const look = CATEGORY_THEMES[theme];
+                  const Icon = look.Icon;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => openCategory(id)}
+                      className={`relative flex min-h-36 flex-col items-start justify-between overflow-hidden rounded-3xl border p-4 text-left shadow-sm transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-pi-violet-700 ${look.gradient} ${look.border}`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -bottom-3 -right-2 text-7xl opacity-90 drop-shadow-sm"
+                      >
+                        {look.emoji}
+                      </span>
+                      <span className={`flex size-11 items-center justify-center rounded-2xl bg-white/90 shadow-xs ${look.ink}`}>
+                        <Icon className="size-6" aria-hidden="true" />
+                      </span>
+                      <span className={`relative max-w-[70%] text-lg font-extrabold leading-tight ${look.ink}`}>
+                        {t(labelKey)}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
+              {/* The other categories: compact cards with tint, icon and emoji. */}
               <div className="grid grid-cols-2 gap-3">
-                {HOME_CATEGORIES.filter((category) => !category.featured).map(({ id, labelKey, Icon }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => openCategory(id)}
-                    className="flex min-h-20 items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left shadow-sm hover:border-[#593B8B]/40"
-                  >
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#FFF4DE] text-[#593B8B]">
-                      <Icon className="size-5" aria-hidden="true" />
-                    </span>
-                    <span className="font-semibold">{t(labelKey)}</span>
-                  </button>
-                ))}
+                {HOME_CATEGORIES.filter((category) => !category.featured).map(({ id, labelKey, theme }) => {
+                  const look = CATEGORY_THEMES[theme];
+                  const Icon = look.Icon;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => openCategory(id)}
+                      className={`flex min-h-20 items-center gap-3 rounded-2xl border bg-card p-3 text-left shadow-sm transition-colors hover:bg-pi-violet-50 focus-visible:outline-2 focus-visible:outline-pi-violet-700 ${look.border}`}
+                    >
+                      <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${look.tint} ${look.ink}`}>
+                        <Icon className="size-5" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1 font-semibold leading-tight">{t(labelKey)}</span>
+                      <span aria-hidden="true" className="text-2xl">
+                        {look.emoji}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </section>
+            {/* Promotions: deep violet with a thin refined-gold border. */}
             <button
               type="button"
               onClick={() => chooseTab("promotions")}
-              className="flex items-center justify-between gap-3 rounded-2xl bg-[#FBB44A] p-4 text-left text-[#30200A] shadow-sm"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-pi-gold-400 bg-pi-violet-900 p-4 text-left text-white shadow-md"
             >
               <span className="flex items-center gap-3">
-                <TicketPercent className="size-7 shrink-0" aria-hidden="true" />
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-pi-gold-400/70 text-pi-gold-400">
+                  <TicketPercent className="size-5" aria-hidden="true" />
+                </span>
                 <span className="font-bold">{t("customer.home.promoBanner")}</span>
               </span>
-              <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
+              <ChevronRight className="size-5 shrink-0 text-pi-gold-400" aria-hidden="true" />
             </button>
           </>
         )
@@ -1415,10 +1464,10 @@ export function CustomerView() {
         ) : (
           <section className="flex flex-col gap-4">
             <div>
-              <h2 className="text-2xl font-bold text-[#593B8B]">{t("customer.super.title")}</h2>
+              <h2 className="text-2xl font-bold text-pi-violet-700">{t("customer.super.title")}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{t("customer.super.subtitle")}</p>
             </div>
-            <label className="flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-[#593B8B]">
+            <label className="flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-pi-violet-700">
               <Search className="size-5 shrink-0" aria-hidden="true" />
               <input
                 value={superQuery}
@@ -1437,8 +1486,8 @@ export function CustomerView() {
                   onClick={() => setSuperCategory(id)}
                   className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ${
                     superCategory === id
-                      ? "bg-[#593B8B] text-white"
-                      : "bg-[#F3EFF8] text-[#593B8B]"
+                      ? "bg-pi-violet-700 text-white"
+                      : "bg-pi-violet-100 text-pi-violet-700"
                   }`}
                 >
                   {t(labelKey)}
@@ -1452,7 +1501,7 @@ export function CustomerView() {
 
       {tab === "promotions" && (
         <section className="flex flex-col gap-4">
-          <div className="rounded-2xl bg-[#593B8B] p-5 text-white">
+          <div className="rounded-2xl bg-pi-violet-700 p-5 text-white">
             <p className="text-sm text-white/75">{t("customer.promotions.eyebrow")}</p>
             <h2 className="mt-1 text-2xl font-bold">{t("customer.promotions.title")}</h2>
             <p className="mt-2 text-sm text-white/85">{t("customer.promotions.subtitle")}</p>
@@ -1464,7 +1513,7 @@ export function CustomerView() {
       {tab === "orders" && (
         <>
           {justPlaced && (
-            <p role="status" className="rounded-xl bg-[#F3EFF8] px-4 py-3 text-sm text-[#593B8B]">
+            <p role="status" className="rounded-xl bg-pi-violet-100 px-4 py-3 text-sm text-pi-violet-700">
               <Check className="mr-2 inline size-4" aria-hidden="true" />
               {t("customer.orderPlaced")}
             </p>
@@ -1480,7 +1529,7 @@ export function CustomerView() {
           <Button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="mx-auto flex h-14 w-full max-w-md items-center justify-between rounded-2xl bg-[#593B8B] px-5 text-white shadow-lg hover:bg-[#4b3075]"
+            className="mx-auto flex h-14 w-full max-w-md items-center justify-between rounded-2xl bg-pi-violet-700 px-5 text-white shadow-lg hover:bg-pi-violet-600"
           >
             <span className="flex items-center gap-2">
               <ShoppingCart className="size-5" aria-hidden="true" />
@@ -1519,7 +1568,7 @@ export function CustomerView() {
           className="mx-auto max-h-[88dvh] max-w-md overflow-y-auto rounded-t-3xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
           <SheetHeader className="p-0 pr-8 text-left">
-            <SheetTitle className="flex items-center gap-2 text-[#593B8B]">
+            <SheetTitle className="flex items-center gap-2 text-pi-violet-700">
               <Package className="size-5" aria-hidden="true" />
               {t("customer.courier.title")}
             </SheetTitle>
@@ -1571,15 +1620,15 @@ export function CustomerView() {
                 {t("customer.courier.distanceNote")}
               </span>
             </label>
-            <div className="rounded-xl bg-[#F3EFF8] p-3">
+            <div className="rounded-xl bg-pi-violet-100 p-3">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-semibold">{t("customer.courier.estimatedFee")}</span>
                 {freeDeliveryCoupons > 0 ? (
-                  <span className="font-bold text-[#593B8B]">
+                  <span className="font-bold text-pi-violet-700">
                     {t("customer.courier.freeCoupon")}
                   </span>
                 ) : (
-                  <Price amount={courierFee} className="font-bold text-[#593B8B]" />
+                  <Price amount={courierFee} className="font-bold text-pi-violet-700" />
                 )}
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -1597,7 +1646,7 @@ export function CustomerView() {
               type="button"
               disabled={!configReady || courierFee <= 0}
               onClick={submitCourierOrder}
-              className="bg-[#593B8B] text-white hover:bg-[#4b3075]"
+              className="bg-pi-violet-700 text-white hover:bg-pi-violet-600"
             >
               {t("customer.courier.request")}
             </Button>
@@ -1618,8 +1667,8 @@ export function CustomerView() {
                 aria-current={tab === id ? "page" : undefined}
                 className={`flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${
                   tab === id
-                    ? "bg-[#593B8B] text-white"
-                    : "text-muted-foreground hover:bg-[#F3EFF8]"
+                    ? "bg-pi-violet-700 text-white"
+                    : "text-muted-foreground hover:bg-pi-violet-100"
                 }`}
               >
                 <Icon className="size-5" aria-hidden="true" />

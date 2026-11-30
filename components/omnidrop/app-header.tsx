@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MapPin, Wallet } from "lucide-react";
+import { ChevronDown, Languages, MapPin, Wallet } from "lucide-react";
 import {
   ACTIVE_CITY,
   CITIES,
@@ -48,6 +48,10 @@ export function AppHeader() {
   // Active city, read after mount so the server render (default city) matches.
   const [cityId, setCityId] = useState<CityId>(DEFAULT_CITY_ID);
   const [pendingCity, setPendingCity] = useState<CityId | null>(null);
+  // Demo data controls stay folded under "Demo ▾" to save vertical space.
+  const [demoOpen, setDemoOpen] = useState(false);
+  const selectClass =
+    "h-7 rounded-md border border-border bg-background px-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-pi-violet-700";
   useEffect(() => {
     setCityId(ACTIVE_CITY.id);
   }, []);
@@ -75,7 +79,7 @@ export function AppHeader() {
         {/* Top row: Brand & Wallet status */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-col">
-            <h1 className="text-lg font-bold leading-none tracking-tight text-[#593B8B]">
+            <h1 className="text-lg font-bold leading-none tracking-tight text-pi-violet-700">
               {t("app.name")}
             </h1>
             <p className="mt-1 text-[11px] text-muted-foreground" role="status">
@@ -84,7 +88,7 @@ export function AppHeader() {
           </div>
 
           <div
-            className="flex items-center gap-2 rounded-full border border-border bg-[#F8F9FA] py-1 pl-2.5 pr-3"
+            className="flex items-center gap-2 rounded-full border border-border bg-pi-violet-50 py-1 pl-2.5 pr-3"
             aria-label={
               connected
                 ? `Pi wallet connected as ${user?.username}`
@@ -95,19 +99,19 @@ export function AppHeader() {
               <span
                 className={
                   connected
-                    ? "absolute inline-flex size-full rounded-full bg-[#593B8B] opacity-60 motion-safe:animate-ping"
+                    ? "absolute inline-flex size-full rounded-full bg-pi-violet-700 opacity-60 motion-safe:animate-ping"
                     : "hidden"
                 }
               />
               <span
                 className={
                   connected
-                    ? "relative inline-flex size-2.5 rounded-full bg-[#593B8B]"
-                    : "relative inline-flex size-2.5 rounded-full bg-[#FBB44A]"
+                    ? "relative inline-flex size-2.5 rounded-full bg-pi-violet-700"
+                    : "relative inline-flex size-2.5 rounded-full bg-pi-gold-400"
                 }
               />
             </span>
-            <Wallet className="size-4 text-[#593B8B]" aria-hidden="true" />
+            <Wallet className="size-4 text-pi-violet-700" aria-hidden="true" />
             <div className="flex flex-col leading-tight">
               <span className="max-w-24 truncate text-xs font-semibold">
                 {connected ? `@${user?.username}` : t("header.preview")}
@@ -122,46 +126,40 @@ export function AppHeader() {
           </div>
         </div>
 
-        {/* Toolbar: Language selector & Currency selector with editable rate */}
-        <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border/60 pt-2 text-xs">
-          {/* Language selector (EN, ES, ZH, HI, KO) */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-medium text-muted-foreground">
-              {t("header.language")}:
-            </span>
-            <div className="inline-flex rounded-lg border border-border bg-[#F8F9FA] p-0.5">
+        {/* Compact toolbar: language, currency (+ rate) and city as matching dropdowns. */}
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2 text-xs">
+          <label className="sr-only" htmlFor="omnidrop-language">
+            {t("header.language")}
+          </label>
+          <span className="relative inline-flex items-center">
+            <Languages className="pointer-events-none absolute left-1.5 size-3.5 text-pi-violet-700" aria-hidden="true" />
+            <select
+              id="omnidrop-language"
+              value={locale}
+              onChange={(event) => {
+                const next = LANGUAGE_OPTIONS.find((option) => option.id === event.target.value);
+                if (next) setLanguage(next.id);
+              }}
+              className={cn(selectClass, "pl-6")}
+            >
               {LANGUAGE_OPTIONS.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  aria-pressed={locale === option.id}
-                  aria-label={option.native}
-                  title={option.native}
-                  onClick={() => setLanguage(option.id)}
-                  className={cn(
-                    "rounded-md px-1.5 py-0.5 text-[11px] font-semibold transition-colors",
-                    locale === option.id
-                      ? "bg-[#593B8B] text-white shadow-xs"
-                      : "text-muted-foreground hover:bg-card"
-                  )}
-                >
-                  {option.short}
-                </button>
+                <option key={option.id} value={option.id}>
+                  {option.short} · {option.native}
+                </option>
               ))}
-            </div>
-          </div>
+            </select>
+          </span>
 
-          {/* Currency selector (USD, ARS, EUR, BRL, MXN) & editable rate */}
           {!hideFinancialData && (
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                {t("header.currency")}:
-              </span>
+            <span className="inline-flex items-center gap-1">
+              <label className="sr-only" htmlFor="omnidrop-currency">
+                {t("header.currency")}
+              </label>
               <select
+                id="omnidrop-currency"
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                className="rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-[#593B8B]"
-                aria-label={t("header.currency")}
+                className={cn(selectClass, "font-mono")}
               >
                 {currencyCodes.map((code) => (
                   <option key={code} value={code}>
@@ -169,7 +167,7 @@ export function AppHeader() {
                   </option>
                 ))}
               </select>
-              <span className="font-mono text-[11px] text-muted-foreground">1 Pi =</span>
+              <span className="font-mono text-[11px] text-muted-foreground">1π=</span>
               <input
                 type="number"
                 min="0"
@@ -179,51 +177,73 @@ export function AppHeader() {
                   const val = parseFloat(e.target.value);
                   setRate(isNaN(val) ? 0 : val);
                 }}
-                className="w-16 rounded-md border border-border bg-background px-1.5 py-0.5 text-center font-mono text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-[#593B8B]"
+                className="h-7 w-14 rounded-md border border-border bg-background px-1 text-center font-mono text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-pi-violet-700"
                 aria-label="Tasa de cambio"
               />
-            </div>
-          )}
-        </div>
-
-        {/* Market / city: one city per demo session */}
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2 text-xs">
-          <MapPin className="size-3.5 text-[#593B8B]" aria-hidden="true" />
-          <label className="sr-only" htmlFor="omnidrop-city">
-            {language === "es" ? "Ciudad" : "City"}
-          </label>
-          {previewMode ? (
-            <select
-              id="omnidrop-city"
-              value={pendingCity ?? cityId}
-              onChange={(event) => {
-                const next = event.target.value;
-                if (isCityId(next) && next !== cityId) setPendingCity(next);
-              }}
-              className="rounded-md border border-border bg-background px-1.5 py-0.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-[#593B8B]"
-            >
-              {CITIES.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name} · {item.country}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <span id="omnidrop-city" className="font-semibold">
-              {city.name} · {city.country}
             </span>
           )}
+
+          <span className="relative inline-flex items-center">
+            <MapPin className="pointer-events-none absolute left-1.5 size-3.5 text-pi-violet-700" aria-hidden="true" />
+            <label className="sr-only" htmlFor="omnidrop-city">
+              {language === "es" ? "Ciudad" : "City"}
+            </label>
+            {previewMode ? (
+              <select
+                id="omnidrop-city"
+                value={pendingCity ?? cityId}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  if (isCityId(next) && next !== cityId) setPendingCity(next);
+                }}
+                title={`${city.name} · ${city.country} · ${city.marketLabel}`}
+                className={cn(selectClass, "max-w-36 pl-6")}
+              >
+                {CITIES.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} · {item.country}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span id="omnidrop-city" className="pl-6 font-semibold" title={city.marketLabel}>
+                {city.name}
+              </span>
+            )}
+          </span>
           <span
+            title={`${REGULATORY_LABELS[city.regulatoryStatus][language]} · ${city.marketLabel}`}
             className={cn(
               "rounded-full px-2 py-0.5 text-[10px] font-semibold",
               city.regulatoryStatus === "pilot_active"
-                ? "bg-[#593B8B] text-white"
-                : "bg-[#FFF3D9] text-[#704A00]",
+                ? "bg-pi-violet-700 text-white"
+                : "bg-pi-gold-100 text-pi-gold-700",
             )}
           >
-            {REGULATORY_LABELS[city.regulatoryStatus][language]}
+            {city.regulatoryStatus === "pilot_active"
+              ? language === "es"
+                ? "Piloto activo"
+                : "Active pilot"
+              : language === "es"
+                ? "En evaluación"
+                : "Under review"}
           </span>
-          <span className="text-[10px] text-muted-foreground">{city.marketLabel}</span>
+
+          {previewMode && (
+            <button
+              type="button"
+              aria-expanded={demoOpen}
+              onClick={() => setDemoOpen((open) => !open)}
+              className="ml-auto inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-pi-gold-400 px-2 font-semibold text-pi-gold-700 hover:bg-pi-gold-100"
+            >
+              Demo ({orders.length})
+              <ChevronDown
+                className={cn("size-3.5 transition-transform", demoOpen && "rotate-180")}
+                aria-hidden="true"
+              />
+            </button>
+          )}
+
           {pendingCity && (
             <div role="alert" className="flex w-full flex-wrap items-center gap-1.5 pt-1">
               <span className="font-semibold text-destructive">
@@ -234,7 +254,7 @@ export function AppHeader() {
               <button
                 type="button"
                 onClick={() => switchCity(pendingCity)}
-                className="rounded-md bg-[#593B8B] px-2 py-0.5 font-semibold text-white"
+                className="rounded-md bg-pi-violet-700 px-2 py-0.5 font-semibold text-white"
               >
                 {language === "es" ? "Sí, cambiar" : "Yes, switch"}
               </button>
@@ -249,8 +269,8 @@ export function AppHeader() {
           )}
         </div>
 
-        {/* Preview-only demo data controls for clean founder tests */}
-        {previewMode && (
+        {/* Preview-only demo data controls, folded under "Demo ▾" */}
+        {previewMode && demoOpen && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2 text-xs">
             <span className="text-[11px] font-medium text-muted-foreground">
               Demo ({orders.length} {language === "es" ? "pedidos" : "orders"}):

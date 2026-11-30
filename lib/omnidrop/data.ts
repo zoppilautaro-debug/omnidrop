@@ -12,7 +12,7 @@ export type OrderStatus =
   | "delivered"
   | "cancelled";
 
-export type StoreIcon = "grocery" | "pharmacy" | "bakery" | "pet" | "gadget";
+export type StoreIcon = "grocery" | "pharmacy" | "bakery" | "pet" | "gadget" | "icecream";
 
 export interface OrderEvent {
   status: string;
@@ -184,6 +184,17 @@ const PILOT_STORES: Store[] = [
     coordinates: { latitude: -38.047, longitude: -57.535 },
     kycVerified: true,
   },
+  {
+    id: "polarscoop",
+    name: "Polar Scoop Gelato",
+    category: "Ice cream",
+    tagline: "Artisan gelato, sorbets and cones",
+    eta: "15-25 min",
+    icon: "icecream",
+    address: "Playa Grande, Mar del Plata, Argentina",
+    coordinates: { latitude: -38.024, longitude: -57.533 },
+    kycVerified: true,
+  },
 ];
 
 /**
@@ -331,6 +342,11 @@ export const PRODUCTS: Product[] = [
   { id: "sg-2", storeId: "sparkgear", name: "Wall charger", unit: "20 W", price: 8.9 },
   { id: "sg-3", storeId: "sparkgear", name: "Earbuds", unit: "wired", price: 6.8 },
   { id: "sg-4", storeId: "sparkgear", name: "AA batteries", unit: "8 pack", price: 3.6 },
+  { id: "ic-1", storeId: "polarscoop", name: "Dulce de leche gelato", unit: "1/4 kg", price: 3.2 },
+  { id: "ic-2", storeId: "polarscoop", name: "Strawberry sorbet", unit: "1/4 kg", price: 3 },
+  { id: "ic-3", storeId: "polarscoop", name: "Chocolate cone", unit: "each", price: 1.8 },
+  { id: "ic-4", storeId: "polarscoop", name: "Family tub", unit: "1 kg", price: 9.5 },
+  { id: "ic-5", storeId: "polarscoop", name: "Affogato", unit: "regular", price: 2.6 },
 ];
 
 /** Demo delivery points as authored in Mar del Plata. */

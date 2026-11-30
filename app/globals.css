@@ -5,7 +5,36 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #F8F9FA;
+  /* Pi Network brand: deep violet + refined gold (contrast checked, text >= 4.5:1). */
+  --pi-violet-900: #2A1A47;
+  --pi-violet-700: #593B8B;
+  --pi-violet-600: #6B4BA3;
+  --pi-violet-100: #F1ECF8;
+  --pi-violet-50: #F8F5FC;
+  /* Gold: 400 only for thin borders, icons and badges on violet-900 (4.41:1 on violet-700, never text). */
+  --pi-gold-400: #E0B25A;
+  --pi-gold-700: #8A6416;
+  --pi-gold-100: #FBF3E2;
+  /* Category accents: tint background + ink text (all >= 5.5:1). */
+  --cat-cafe-tint: #F6EDE4;
+  --cat-cafe-ink: #6B4226;
+  --cat-greengrocer-tint: #E8F3EA;
+  --cat-greengrocer-ink: #2F6B3F;
+  --cat-icecream-tint: #E9F3FA;
+  --cat-icecream-ink: #2E5E86;
+  --cat-icecream-pink: #FBEAF1;
+  --cat-bakery-tint: #FBEFE0;
+  --cat-bakery-ink: #8A4B14;
+  --cat-drinks-tint: #E6F4F4;
+  --cat-drinks-ink: #1F6466;
+  --cat-pharmacy-tint: #EAF1FB;
+  --cat-pharmacy-ink: #2B5797;
+  --cat-pet-tint: #F7ECEF;
+  --cat-pet-ink: #8A3B55;
+  --cat-gadget-tint: #EEF0F5;
+  --cat-gadget-ink: #3B4560;
+
+  --background: #F7F6FA;
   --foreground: #1F1633;
   --card: #FFFFFF;
   --card-foreground: #1F1633;
@@ -13,18 +42,18 @@
   --popover-foreground: #1F1633;
   --primary: #593B8B;
   --primary-foreground: #FFFFFF;
-  --secondary: #F3EFF8;
+  --secondary: #F1ECF8;
   --secondary-foreground: #2D1E4F;
   --muted: #F1F3F5;
-  --muted-foreground: #645E72;
-  --accent: #F3EFF8;
+  --muted-foreground: #5F5872;
+  --accent: #F1ECF8;
   --accent-foreground: #593B8B;
-  --warning: #FBB44A;
-  --warning-foreground: #30200A;
+  --warning: #E0B25A;
+  --warning-foreground: #2A1A47;
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: #E5E7EB;
-  --input: #E5E7EB;
+  --border: #E7E3EF;
+  --input: #E7E3EF;
   --ring: #593B8B;
   --chart-1: #593B8B;
   --chart-2: #FBB44A;
@@ -42,26 +71,27 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
+/* Dark mode prepared with the Pi brand (not active yet: nothing adds the .dark class). */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: #120C1E;
+  --foreground: #F3EFFA;
+  --card: #1C1430;
+  --card-foreground: #F3EFFA;
+  --popover: #1C1430;
+  --popover-foreground: #F3EFFA;
+  --primary: #B89BE6;
+  --primary-foreground: #120C1E;
+  --secondary: #2E2445;
+  --secondary-foreground: #F3EFFA;
+  --muted: #2E2445;
+  --muted-foreground: #B4ABC6;
+  --accent: #2E2445;
+  --accent-foreground: #E0B25A;
   --destructive: oklch(0.396 0.141 25.723);
   --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
+  --border: #2E2445;
+  --input: #2E2445;
+  --ring: #B89BE6;
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -139,6 +169,32 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  /* Pi brand and category accents as utilities (bg-pi-gold-100, text-cat-cafe-ink…). */
+  --color-pi-violet-900: var(--pi-violet-900);
+  --color-pi-violet-700: var(--pi-violet-700);
+  --color-pi-violet-600: var(--pi-violet-600);
+  --color-pi-violet-100: var(--pi-violet-100);
+  --color-pi-violet-50: var(--pi-violet-50);
+  --color-pi-gold-400: var(--pi-gold-400);
+  --color-pi-gold-700: var(--pi-gold-700);
+  --color-pi-gold-100: var(--pi-gold-100);
+  --color-cat-cafe-tint: var(--cat-cafe-tint);
+  --color-cat-cafe-ink: var(--cat-cafe-ink);
+  --color-cat-greengrocer-tint: var(--cat-greengrocer-tint);
+  --color-cat-greengrocer-ink: var(--cat-greengrocer-ink);
+  --color-cat-icecream-tint: var(--cat-icecream-tint);
+  --color-cat-icecream-ink: var(--cat-icecream-ink);
+  --color-cat-icecream-pink: var(--cat-icecream-pink);
+  --color-cat-bakery-tint: var(--cat-bakery-tint);
+  --color-cat-bakery-ink: var(--cat-bakery-ink);
+  --color-cat-drinks-tint: var(--cat-drinks-tint);
+  --color-cat-drinks-ink: var(--cat-drinks-ink);
+  --color-cat-pharmacy-tint: var(--cat-pharmacy-tint);
+  --color-cat-pharmacy-ink: var(--cat-pharmacy-ink);
+  --color-cat-pet-tint: var(--cat-pet-tint);
+  --color-cat-pet-ink: var(--cat-pet-ink);
+  --color-cat-gadget-tint: var(--cat-gadget-tint);
+  --color-cat-gadget-ink: var(--cat-gadget-ink);
 }
 
 @layer base {

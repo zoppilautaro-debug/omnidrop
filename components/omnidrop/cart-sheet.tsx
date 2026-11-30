@@ -361,7 +361,7 @@ export function CartSheet({
         <div
           role="status"
           aria-live="off"
-          className="mx-4 mt-3 rounded-xl border border-[#E4D9F0] bg-[#F7F4FA] px-3 py-2.5 text-xs leading-relaxed text-[#593B8B] dark:border-[#593B8B]/50 dark:bg-[#593B8B]/20 dark:text-[#E9DDF7]"
+          className="mx-4 mt-3 rounded-xl border border-pi-violet-100 bg-pi-violet-50 px-3 py-2.5 text-xs leading-relaxed text-pi-violet-700 dark:border-[#593B8B]/50 dark:bg-[#593B8B]/20 dark:text-[#E9DDF7]"
         >
           {rateLock ? (
             <p>
@@ -393,9 +393,9 @@ export function CartSheet({
                 />
               </label>
               {selectedPromotion && (
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#FBB44A]/60 bg-[#FFF9ED] p-3 text-sm">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-pi-gold-400/60 bg-pi-gold-100 p-3 text-sm">
                   <span className="min-w-0">
-                    <span className="block font-semibold text-[#593B8B]">
+                    <span className="block font-semibold text-pi-violet-700">
                       {selectedPromotion.title}
                     </span>
                     <span className="block text-xs text-muted-foreground">
@@ -445,7 +445,7 @@ export function CartSheet({
                         </p>
                       )}
                       {isStorePaused(product.storeId) && (
-                        <p className="text-xs font-semibold text-[#704A00]">
+                        <p className="text-xs font-semibold text-pi-gold-700">
                           {language === "es"
                             ? "Local pausado temporalmente (no recibe pedidos)"
                             : "Store temporarily paused (not taking orders)"}
@@ -531,13 +531,13 @@ export function CartSheet({
                 </div>
               ))}
               {promoDiscount > 0 && (
-                <div className="flex justify-between gap-3 text-[#593B8B]">
+                <div className="flex justify-between gap-3 text-pi-violet-700">
                   <dt>{t("cart.promotionDiscount")}</dt>
                   <dd className="shrink-0 text-right">-<Price amount={promoDiscount} /></dd>
                 </div>
               )}
               {(omni.benefits.customer?.freeDeliveryCoupons ?? 0) > 0 && (
-                <p className="text-xs text-[#593B8B]">
+                <p className="text-xs text-pi-violet-700">
                   {t("cart.freeDeliveryRewards")
                     .replace(
                       "{count}",
@@ -545,10 +545,10 @@ export function CartSheet({
                     )}
                 </p>
               )}
-              <div className="flex justify-between gap-3 border-t border-border pt-2 text-base">
-                <dt className="font-semibold">{t("cart.total")}</dt>
+              <div className="mt-1 flex items-center justify-between gap-3 rounded-xl border border-pi-gold-400/60 bg-pi-violet-50 px-3 py-2">
+                <dt className="font-bold text-pi-violet-900">{t("cart.total")}</dt>
                 <dd className="shrink-0 text-right">
-                  <Price amount={total} className="text-base" />
+                  <Price amount={total} className="text-lg font-extrabold text-pi-violet-700" />
                 </dd>
               </div>
             </dl>
@@ -569,7 +569,7 @@ export function CartSheet({
 
             <div className="rounded-xl border border-border p-3">
               <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
-                <Users className="size-4 text-[#593B8B]" aria-hidden="true" />
+                <Users className="size-4 text-pi-violet-700" aria-hidden="true" />
                 {t("cart.splitTitle")}
               </p>
               <div className="flex gap-2">
@@ -595,7 +595,7 @@ export function CartSheet({
                   type="button"
                   variant="outline"
                   onClick={beginSplitBill}
-                  className="flex-1 border-[#593B8B] text-[#593B8B]"
+                  className="flex-1 border-pi-violet-700 text-pi-violet-700"
                 >
                   {t("cart.splitStart")}
                 </Button>
@@ -603,7 +603,7 @@ export function CartSheet({
             </div>
 
             {blockedLines.length > 0 && (
-              <p role="alert" className="rounded-lg border border-[#E5A000] bg-[#FFF3D9] px-3 py-2 text-xs font-semibold text-[#704A00]">
+              <p role="alert" className="rounded-lg border border-pi-gold-400 bg-pi-gold-100 px-3 py-2 text-xs font-semibold text-pi-gold-700">
                 {language === "es"
                   ? "Hay productos agotados o de un local pausado. Quitalos para poder pagar."
                   : "Some items are sold out or from a paused store. Remove them to pay."}
@@ -622,14 +622,14 @@ export function CartSheet({
                 {t("customer.clear")}
               </Button>
               {shortfall ? (
-                <Button onClick={topUp} className="flex-[2] bg-[#593B8B] text-white hover:bg-[#4b3075]">
+                <Button onClick={topUp} className="flex-[2] border border-pi-gold-400 bg-pi-violet-700 text-white hover:bg-pi-violet-600">
                   {t("cart.addPi").replace("{amount}", String(TOP_UP_AMOUNT))}
                 </Button>
               ) : (
                 <Button
                   onClick={handleCheckout}
                   disabled={!configReady || !rateLock || blockedLines.length > 0}
-                  className="flex-[2] bg-[#593B8B] text-white hover:bg-[#4b3075]"
+                  className="flex-[2] border border-pi-gold-400 bg-pi-violet-700 text-white hover:bg-pi-violet-600"
                 >
                   {t("cart.pay")} <Price amount={total} /> Test-Pi
                 </Button>
@@ -643,16 +643,16 @@ export function CartSheet({
       <DialogContent className="max-h-[90dvh] max-w-sm overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Users className="size-5 text-[#593B8B]" aria-hidden="true" />
+            <Users className="size-5 text-pi-violet-700" aria-hidden="true" />
             {t("cart.splitTitle")}
           </DialogTitle>
           <DialogDescription>{t("cart.splitDescription")}</DialogDescription>
         </DialogHeader>
         {splitPlan && (
           <div className="flex flex-col gap-3">
-            <div className="rounded-xl bg-[#F3EFF8] p-3 text-center">
+            <div className="rounded-xl bg-pi-violet-100 p-3 text-center">
               <p className="text-sm text-muted-foreground">{t("cart.total")}</p>
-              <Price amount={splitPlan.total} className="text-2xl font-bold text-[#593B8B]" />
+              <Price amount={splitPlan.total} className="text-2xl font-bold text-pi-violet-700" />
             </div>
             <div className="flex flex-col items-center gap-2 rounded-xl border border-border p-3">
               <QRCodeSVG value={shareLink} size={144} level="M" />
@@ -705,7 +705,7 @@ export function CartSheet({
               </p>
             )}
             {splitMessage && (
-              <p role="status" className="rounded-lg bg-[#F3EFF8] p-2 text-sm text-[#593B8B]">
+              <p role="status" className="rounded-lg bg-pi-violet-100 p-2 text-sm text-pi-violet-700">
                 {splitMessage}
               </p>
             )}
@@ -719,7 +719,7 @@ export function CartSheet({
                 blockedLines.length > 0
               }
               onClick={confirmSplitCheckout}
-              className="bg-[#593B8B] text-white hover:bg-[#4b3075]"
+              className="border border-pi-gold-400 bg-pi-violet-700 text-white hover:bg-pi-violet-600"
             >
               {t("cart.splitConfirm")}
             </Button>

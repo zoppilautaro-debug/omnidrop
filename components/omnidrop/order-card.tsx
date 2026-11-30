@@ -76,7 +76,7 @@ export function PrepEstimateNotice({
       role="status"
       className={`${compact ? "mt-1" : "mt-3"} rounded-xl border px-3 py-2 text-xs ${
         delayed
-          ? "border-[#E5A000] bg-[#FFF3D9] text-[#704A00]"
+          ? "border-pi-gold-400 bg-pi-gold-100 text-pi-gold-700"
           : "border-border bg-background text-foreground"
       }`}
     >
@@ -134,12 +134,12 @@ export function DeliveryEstimateNotice({
     order.status !== "delivered" && order.status !== "cancelled" && Date.now() > arrivalAt;
   return (
     <p
-      className={`${compact ? "mt-1" : "mt-3"} rounded-xl border border-[#593B8B]/20 bg-[#593B8B]/5 px-3 py-2 text-xs text-[#593B8B]`}
+      className={`${compact ? "mt-1" : "mt-3"} rounded-xl border border-pi-violet-700/20 bg-pi-violet-700/5 px-3 py-2 text-xs text-pi-violet-700`}
     >
       <span className="block text-sm font-bold">
         {es ? `Llega aprox. ${arrivalLabel}` : `Arrives approx. ${arrivalLabel}`}
         {running && (
-          <span className="ml-1 text-[11px] font-semibold text-[#704A00]">
+          <span className="ml-1 text-[11px] font-semibold text-pi-gold-700">
             {es ? "· se está demorando" : "· running late"}
           </span>
         )}
@@ -419,7 +419,7 @@ export function OrderCard({
           <div className="relative">
             <div className="absolute left-[12.5%] right-[12.5%] top-3 h-1 rounded-full bg-border" />
             <div
-              className="absolute left-[12.5%] top-3 h-1 rounded-full bg-[#593B8B] transition-[width]"
+              className="absolute left-[12.5%] top-3 h-1 rounded-full bg-pi-violet-700 transition-[width]"
               style={{ width: `${currentStage * 25}%` }}
             />
             <ol className="relative grid grid-cols-4 gap-1">
@@ -437,9 +437,9 @@ export function OrderCard({
                       aria-hidden="true"
                       className={`flex size-6 items-center justify-center rounded-full border text-[10px] font-bold ${
                         complete
-                          ? "border-[#593B8B] bg-[#593B8B] text-white"
+                          ? "border-pi-violet-700 bg-pi-violet-700 text-white"
                           : active
-                            ? "border-[#593B8B] bg-background text-[#593B8B]"
+                            ? "border-pi-violet-700 bg-background text-pi-violet-700"
                             : "border-border bg-background text-muted-foreground"
                       }`}
                     >
@@ -470,7 +470,7 @@ export function OrderCard({
           {releasedBeforePickup && (
             <p
               role="status"
-              className="mt-3 rounded-xl border border-[#E5A000] bg-[#FFF3D9] px-3 py-2 text-xs text-[#704A00]"
+              className="mt-3 rounded-xl border border-pi-gold-400 bg-pi-gold-100 px-3 py-2 text-xs text-pi-gold-700"
             >
               <span className="block font-semibold">
                 {language === "es" ? "🔄 Buscamos otro rider" : "🔄 Finding another rider"}
@@ -484,7 +484,7 @@ export function OrderCard({
           {openOrderTickets.length > 0 && !onTheWay && (
             <p
               role="status"
-              className="mt-3 rounded-xl border border-[#593B8B]/30 bg-[#593B8B]/5 px-3 py-2 text-xs text-[#593B8B]"
+              className="mt-3 rounded-xl border border-pi-violet-700/30 bg-pi-violet-700/5 px-3 py-2 text-xs text-pi-violet-700"
             >
               <span className="block font-semibold">
                 {language === "es"
@@ -522,15 +522,15 @@ export function OrderCard({
                   </p>
                 </div>
               ) : (
-                <p role="status" className="text-center text-sm font-semibold text-[#593B8B]">
+                <p role="status" className="text-center text-sm font-semibold text-pi-violet-700">
                   {language === "es"
                     ? "🚴 El rider está llegando a tu dirección"
                     : "🚴 Your rider is arriving at your address"}
                 </p>
               )}
               {order.deliveryPin && (
-                <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-[#593B8B] bg-background px-3 py-3 text-center">
-                  <span className="flex items-center gap-1 text-xs font-semibold text-[#593B8B]">
+                <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-pi-violet-700 bg-background px-3 py-3 text-center">
+                  <span className="flex items-center gap-1 text-xs font-semibold text-pi-violet-700">
                     <KeyRound className="size-3.5" aria-hidden="true" />
                     {language === "es" ? "Código de entrega" : "Delivery code"}
                   </span>
@@ -589,20 +589,20 @@ export function OrderCard({
               </div>
             </div>
             {assignedRider?.kycVerified && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#FBB44A]/60 bg-[#FBB44A]/20 px-2 py-1 text-[10px] font-semibold text-[#30200A]">
-                <BadgeCheck className="size-3.5 text-[#593B8B]" aria-hidden="true" />
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-pi-gold-400/60 bg-pi-gold-100 px-2 py-1 text-[10px] font-semibold text-pi-violet-900">
+                <BadgeCheck className="size-3.5 text-pi-violet-700" aria-hidden="true" />
                 {language === "es" ? "Verificado KYC" : "KYC verified"}
               </span>
             )}
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FBB44A]/60 bg-[#FFF9ED] px-3 py-2">
-            <span className="text-xs font-medium text-[#593B8B]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-pi-gold-400/60 bg-pi-gold-100 px-3 py-2">
+            <span className="text-xs font-medium text-pi-violet-700">
               {language === "es"
                 ? "Al recibir el pedido sumás"
                 : "You earn when the order is delivered"}
             </span>
-            <strong className="whitespace-nowrap text-sm font-black tabular-nums text-[#593B8B]">
+            <strong className="whitespace-nowrap text-sm font-black tabular-nums text-pi-violet-700">
               +{expectedOmniReward} $OMNI
             </strong>
           </div>
@@ -697,8 +697,8 @@ function PiReadyReceipt({ order }: { order: Order }) {
   ];
 
   return (
-    <details className="group mt-3 rounded-xl border border-[#593B8B]/30 bg-[#593B8B]/5">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold text-[#593B8B]">
+    <details className="group mt-3 rounded-xl border border-pi-violet-700/30 bg-pi-violet-700/5">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold text-pi-violet-700">
         <span className="flex items-center gap-1.5">
           <ReceiptText className="size-4" aria-hidden="true" />
           {es ? "Recibo transparente · Pi-ready" : "Transparent receipt · Pi-ready"}
@@ -708,7 +708,7 @@ function PiReadyReceipt({ order }: { order: Order }) {
           aria-hidden="true"
         />
       </summary>
-      <div className="flex flex-col gap-3 border-t border-[#593B8B]/20 px-3 py-3 text-sm">
+      <div className="flex flex-col gap-3 border-t border-pi-violet-700/20 px-3 py-3 text-sm">
         <dl className="grid gap-1">
           <div className="flex items-center justify-between gap-3">
             <dt className="text-muted-foreground">
@@ -751,7 +751,7 @@ function PiReadyReceipt({ order }: { order: Order }) {
                 : "Free delivery: the platform covers the rider fee from its commission."}
             </p>
           )}
-          <p className="mt-2 rounded-lg bg-[#FFF4DE] px-2 py-1.5 text-[11px] font-medium text-[#30200A]">
+          <p className="mt-2 rounded-lg bg-pi-gold-100 px-2 py-1.5 text-[11px] font-medium text-pi-violet-900">
             {es
               ? "Desglose calculado — piloto sin liquidación en Mainnet."
               : "Calculated breakdown — pilot without Mainnet settlement."}
@@ -771,7 +771,7 @@ function PiReadyReceipt({ order }: { order: Order }) {
               {omniRows.map((row) => (
                 <div key={row.label} className="flex items-center justify-between gap-3">
                   <dt>{row.label}</dt>
-                  <dd className="font-semibold tabular-nums text-[#593B8B]">
+                  <dd className="font-semibold tabular-nums text-pi-violet-700">
                     +{row.amount} $OMNI
                   </dd>
                 </div>

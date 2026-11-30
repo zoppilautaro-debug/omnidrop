@@ -108,6 +108,10 @@ const translations: Record<TextLanguage, TranslationMap> = {
         drinks: "Bebidas",
         iceCream: "Helados",
         coffee: "Café",
+        greengrocer: "Verdulería",
+        bakery: "Panadería y comidas",
+        pharmacy: "Farmacia",
+        errands: "Mandados",
       },
       catalog: {
         stores: {
@@ -116,6 +120,7 @@ const translations: Record<TextLanguage, TranslationMap> = {
           risebake: { tagline: "Pan caliente, pastelería y café" },
           pawsome: { tagline: "Alimento, premios y juguetes para mascotas" },
           sparkgear: { tagline: "Cargadores, cables y pequeños accesorios" },
+          polarscoop: { tagline: "Gelato artesanal, sorbetes y cucuruchos" },
         },
         products: {
           "gl-1": { name: "Bananas orgánicas", unit: "1 kg" },
@@ -141,6 +146,11 @@ const translations: Record<TextLanguage, TranslationMap> = {
           "sg-2": { name: "Cargador de pared", unit: "20 W" },
           "sg-3": { name: "Auriculares con cable", unit: "con cable" },
           "sg-4": { name: "Pilas AA", unit: "8 unidades" },
+          "ic-1": { name: "Helado de dulce de leche", unit: "1/4 kg" },
+          "ic-2": { name: "Sorbete de frutilla", unit: "1/4 kg" },
+          "ic-3": { name: "Cucurucho de chocolate", unit: "unidad" },
+          "ic-4": { name: "Pote familiar", unit: "1 kg" },
+          "ic-5": { name: "Affogato", unit: "clásico" },
         },
       },
       browse: {
@@ -852,6 +862,10 @@ const translations: Record<TextLanguage, TranslationMap> = {
         drinks: "Drinks",
         iceCream: "Ice cream",
         coffee: "Coffee",
+        greengrocer: "Greengrocer",
+        bakery: "Bakery & meals",
+        pharmacy: "Pharmacy",
+        errands: "Errands",
       },
       catalog: {
         stores: {
@@ -860,6 +874,7 @@ const translations: Record<TextLanguage, TranslationMap> = {
           risebake: { tagline: "Warm bread, pastries and coffee" },
           pawsome: { tagline: "Food, treats and toys for pets" },
           sparkgear: { tagline: "Chargers, cables and small gadgets" },
+          polarscoop: { tagline: "Artisan gelato, sorbets and cones" },
         },
         products: {
           "gl-1": { name: "Organic bananas", unit: "1 kg" },
@@ -885,6 +900,11 @@ const translations: Record<TextLanguage, TranslationMap> = {
           "sg-2": { name: "Wall charger", unit: "20 W" },
           "sg-3": { name: "Earbuds", unit: "wired" },
           "sg-4": { name: "AA batteries", unit: "8 pack" },
+          "ic-1": { name: "Dulce de leche gelato", unit: "1/4 kg" },
+          "ic-2": { name: "Strawberry sorbet", unit: "1/4 kg" },
+          "ic-3": { name: "Chocolate cone", unit: "each" },
+          "ic-4": { name: "Family tub", unit: "1 kg" },
+          "ic-5": { name: "Affogato", unit: "regular" },
         },
       },
       browse: {
@@ -1567,7 +1587,7 @@ const ZH: TranslationMap = {
       categoriesSubtitle: "探索你的最爱",
       promoBanner: "今天用 Pi 支付更省钱！",
     },
-    categories: { restaurants: "餐厅", supermarket: "超市", kiosks: "便利店", drinks: "饮品", iceCream: "冰淇淋", coffee: "咖啡" },
+    categories: { restaurants: "餐厅", supermarket: "超市", kiosks: "便利店", drinks: "饮品", iceCream: "冰淇淋", coffee: "咖啡", greengrocer: "果蔬", bakery: "烘焙与餐食", pharmacy: "药店", errands: "跑腿" },
     catalog: {
       stores: {
         greenleaf: { tagline: "新鲜农产品和日常食品" },
@@ -1575,6 +1595,7 @@ const ZH: TranslationMap = {
         risebake: { tagline: "热面包、糕点和咖啡" },
         pawsome: { tagline: "宠物食品、零食和玩具" },
         sparkgear: { tagline: "充电器、数据线和小配件" },
+        polarscoop: { tagline: "手工意式冰淇淋、雪葩和甜筒" },
       },
       products: {
         "gl-1": { name: "有机香蕉" },
@@ -1600,6 +1621,11 @@ const ZH: TranslationMap = {
         "sg-2": { name: "充电头" },
         "sg-3": { name: "耳机", unit: "有线" },
         "sg-4": { name: "AA 电池", unit: "8 节" },
+        "ic-1": { name: "牛奶焦糖冰淇淋" },
+        "ic-2": { name: "草莓雪葩" },
+        "ic-3": { name: "巧克力甜筒", unit: "个" },
+        "ic-4": { name: "家庭装冰淇淋" },
+        "ic-5": { name: "阿芙佳朵", unit: "常规" },
       },
     },
     browse: {
@@ -2225,7 +2251,7 @@ const HI: TranslationMap = {
       categoriesSubtitle: "अपनी पसंद खोजें",
       promoBanner: "आज Pi से भुगतान करके बचत करें!",
     },
-    categories: { restaurants: "रेस्टोरेंट", supermarket: "किराना", kiosks: "सुविधा स्टोर", drinks: "पेय", iceCream: "आइसक्रीम", coffee: "कॉफ़ी" },
+    categories: { restaurants: "रेस्टोरेंट", supermarket: "किराना", kiosks: "सुविधा स्टोर", drinks: "पेय", iceCream: "आइसक्रीम", coffee: "कॉफ़ी", greengrocer: "फल-सब्ज़ी", bakery: "बेकरी और खाना", pharmacy: "फ़ार्मेसी", errands: "एक्सप्रेस काम" },
     catalog: {
       stores: {
         greenleaf: { tagline: "ताज़ी सब्ज़ियाँ और रोज़मर्रा का राशन" },
@@ -2233,6 +2259,7 @@ const HI: TranslationMap = {
         risebake: { tagline: "गरम ब्रेड, पेस्ट्री और कॉफ़ी" },
         pawsome: { tagline: "पालतू जानवरों का खाना, ट्रीट और खिलौने" },
         sparkgear: { tagline: "चार्जर, केबल और छोटे गैजेट" },
+        polarscoop: { tagline: "हाथ से बनी जेलाटो, सॉर्बे और कोन" },
       },
       products: {
         "gl-1": { name: "ऑर्गेनिक केले" },
@@ -2258,6 +2285,11 @@ const HI: TranslationMap = {
         "sg-2": { name: "वॉल चार्जर" },
         "sg-3": { name: "ईयरबड्स", unit: "वायर्ड" },
         "sg-4": { name: "AA बैटरियाँ", unit: "8 का पैक" },
+        "ic-1": { name: "दुल्से दे लेचे जेलाटो" },
+        "ic-2": { name: "स्ट्रॉबेरी सॉर्बे" },
+        "ic-3": { name: "चॉकलेट कोन", unit: "प्रति नग" },
+        "ic-4": { name: "फ़ैमिली टब" },
+        "ic-5": { name: "अफ़ोगाटो", unit: "रेगुलर" },
       },
     },
     browse: {
@@ -2882,7 +2914,7 @@ const KO: TranslationMap = {
       categoriesSubtitle: "좋아하는 것을 둘러보세요",
       promoBanner: "오늘 Pi로 결제하고 아끼세요!",
     },
-    categories: { restaurants: "음식점", supermarket: "장보기", kiosks: "편의점", drinks: "음료", iceCream: "아이스크림", coffee: "커피" },
+    categories: { restaurants: "음식점", supermarket: "장보기", kiosks: "편의점", drinks: "음료", iceCream: "아이스크림", coffee: "커피", greengrocer: "청과", bakery: "베이커리·식사", pharmacy: "약국", errands: "심부름" },
     catalog: {
       stores: {
         greenleaf: { tagline: "신선한 농산물과 생활 식품" },
@@ -2890,6 +2922,7 @@ const KO: TranslationMap = {
         risebake: { tagline: "따뜻한 빵, 페이스트리, 커피" },
         pawsome: { tagline: "반려동물 사료, 간식, 장난감" },
         sparkgear: { tagline: "충전기, 케이블, 소형 기기" },
+        polarscoop: { tagline: "수제 젤라또, 소르베, 콘" },
       },
       products: {
         "gl-1": { name: "유기농 바나나" },
@@ -2915,6 +2948,11 @@ const KO: TranslationMap = {
         "sg-2": { name: "충전기" },
         "sg-3": { name: "이어폰", unit: "유선" },
         "sg-4": { name: "AA 건전지", unit: "8개입" },
+        "ic-1": { name: "둘세 데 레체 젤라또" },
+        "ic-2": { name: "딸기 소르베" },
+        "ic-3": { name: "초콜릿 콘", unit: "개" },
+        "ic-4": { name: "패밀리 사이즈" },
+        "ic-5": { name: "아포가토", unit: "레귤러" },
       },
     },
     browse: {
