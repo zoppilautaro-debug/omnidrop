@@ -26,7 +26,10 @@ const SPLASH_BOOT_SCRIPT =
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#593B8B",
+  // Immersive top on phones: content can draw under the status bar / notch;
+  // headers add the safe-area inset themselves.
+  viewportFit: "cover",
+  themeColor: "#2A1A47",
 };
 
 export default function RootLayout({

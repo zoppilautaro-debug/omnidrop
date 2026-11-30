@@ -185,15 +185,15 @@ export function getProductPhoto(productId: string, storeId: string, icon: StoreI
   return PRODUCT_PHOTO[productId] ?? getStoreCoverPhoto(storeId, icon);
 }
 
-/**
- * "Antojos" carousel in Customer home: appetizing photos that open a
- * category. The reward tag is the real base $OMNI per delivered order.
- */
-export const CRAVING_PHOTOS: { photo: string; category: CategoryThemeId }[] = [
-  { photo: "1568901346375-23c9450c58cd", category: "bakery" },
-  { photo: "1563805042-7684c019e1cb", category: "icecream" },
-  { photo: "1495474472287-4d71bcdd2085", category: "cafe" },
-  { photo: "1551024601-bec78aea704b", category: "bakery" },
-  { photo: "1610832958506-aa56368176cf", category: "greengrocer" },
-];
+/** Photos for the Customer promo carousel (each one checked by eye). */
+export const PROMO_PHOTOS = {
+  /** Merienda suggestion: coffee and croissant at the bakery. */
+  merienda: "1495474472287-4d71bcdd2085",
+  /** $OMNI bonus card: ice cream sundae. */
+  omniBonus: "1563805042-7684c019e1cb",
+  /** Artisan ice cream (Heladería). */
+  iceCream: "1501443762994-82bd5dace89a",
+  /** Burger (Panadería y comidas). */
+  burger: "1568901346375-23c9450c58cd",
+} as const;
 

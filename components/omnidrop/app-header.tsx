@@ -74,8 +74,8 @@ export function AppHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
-      <div className="mx-auto max-w-md px-4 py-2.5">
+    <header className="sticky top-0 z-30 bg-pi-violet-900 pt-[env(safe-area-inset-top)] text-white">
+      <div className="mx-auto max-w-md px-4 pb-2 pt-2.5">
         {/* Top row: Brand & Wallet status */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -88,17 +88,17 @@ export function AppHeader() {
               className="size-9 shrink-0 rounded-xl shadow-sm ring-1 ring-pi-gold-400/50"
             />
             <div className="flex flex-col">
-              <h1 className="text-lg font-bold leading-none tracking-tight text-pi-violet-700">
+              <h1 className="text-lg font-bold leading-none tracking-tight text-white">
                 {t("app.name")}
               </h1>
-              <p className="mt-1 text-[11px] text-muted-foreground" role="status">
+              <p className="mt-1 text-[11px] text-white/70" role="status">
                 {syncText}
               </p>
             </div>
           </div>
 
           <div
-            className="flex items-center gap-2 rounded-full border border-border bg-pi-violet-50 py-1 pl-2.5 pr-3"
+            className="flex items-center gap-2 rounded-full border border-pi-gold-400/40 bg-white/10 py-1 pl-2.5 pr-3 [&_.text-muted-foreground]:text-white/70"
             aria-label={
               connected
                 ? `Pi wallet connected as ${user?.username}`
@@ -109,25 +109,25 @@ export function AppHeader() {
               <span
                 className={
                   connected
-                    ? "absolute inline-flex size-full rounded-full bg-pi-violet-700 opacity-60 motion-safe:animate-ping"
+                    ? "absolute inline-flex size-full rounded-full bg-pi-gold-400 opacity-60 motion-safe:animate-ping"
                     : "hidden"
                 }
               />
               <span
                 className={
                   connected
-                    ? "relative inline-flex size-2.5 rounded-full bg-pi-violet-700"
-                    : "relative inline-flex size-2.5 rounded-full bg-pi-gold-400"
+                    ? "relative inline-flex size-2.5 rounded-full bg-white/60"
+                    : "relative inline-flex size-2.5 rounded-full bg-white/60"
                 }
               />
             </span>
-            <Wallet className="size-4 text-pi-violet-700" aria-hidden="true" />
+            <Wallet className="size-4 text-pi-gold-400" aria-hidden="true" />
             <div className="flex flex-col leading-tight">
               <span className="max-w-24 truncate text-xs font-semibold">
                 {connected ? `@${user?.username}` : t("header.preview")}
               </span>
               {!hideFinancialData && (
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-white/80">
                   <Price amount={balance} /> {t("common.testPi")}{" "}
                   <span className="text-[11px] font-medium">({formatLocal(balance)})</span>
                 </span>
@@ -137,7 +137,7 @@ export function AppHeader() {
         </div>
 
         {/* Compact toolbar: language, currency (+ rate) and city as matching dropdowns. */}
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2 text-xs">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-white/15 pt-2 text-xs">
           <label className="sr-only" htmlFor="omnidrop-language">
             {t("header.language")}
           </label>
@@ -177,7 +177,7 @@ export function AppHeader() {
                   </option>
                 ))}
               </select>
-              <span className="font-mono text-[11px] text-muted-foreground">1π=</span>
+              <span className="font-mono text-[11px] text-white/70">1π=</span>
               <input
                 type="number"
                 min="0"
@@ -216,7 +216,7 @@ export function AppHeader() {
                 ))}
               </select>
             ) : (
-              <span id="omnidrop-city" className="pl-6 font-semibold" title={city.marketLabel}>
+              <span id="omnidrop-city" className="inline-flex h-7 items-center rounded-md bg-white pl-6 pr-2 font-semibold text-pi-violet-900" title={city.marketLabel}>
                 {city.name}
               </span>
             )}
@@ -226,7 +226,7 @@ export function AppHeader() {
             className={cn(
               "rounded-full px-2 py-0.5 text-[10px] font-semibold",
               city.regulatoryStatus === "pilot_active"
-                ? "bg-pi-violet-700 text-white"
+                ? "bg-pi-gold-400 text-pi-violet-900"
                 : "bg-pi-gold-100 text-pi-gold-700",
             )}
           >
@@ -244,7 +244,7 @@ export function AppHeader() {
               type="button"
               aria-expanded={demoOpen}
               onClick={() => setDemoOpen((open) => !open)}
-              className="ml-auto inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-pi-gold-400 px-2 font-semibold text-pi-gold-700 hover:bg-pi-gold-100"
+              className="ml-auto inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-pi-gold-400 px-2 font-semibold text-pi-gold-400 hover:bg-white/10"
             >
               Demo ({orders.length})
               <ChevronDown
@@ -256,7 +256,7 @@ export function AppHeader() {
 
           {pendingCity && (
             <div role="alert" className="flex w-full flex-wrap items-center gap-1.5 pt-1">
-              <span className="font-semibold text-destructive">
+              <span className="font-semibold text-pi-gold-400">
                 {language === "es"
                   ? `¿Cambiar a ${getCity(pendingCity).name}? Se reinician los pedidos demo y la página se recarga.`
                   : `Switch to ${getCity(pendingCity).name}? Demo orders are reset and the page reloads.`}
@@ -264,7 +264,7 @@ export function AppHeader() {
               <button
                 type="button"
                 onClick={() => switchCity(pendingCity)}
-                className="rounded-md bg-pi-violet-700 px-2 py-0.5 font-semibold text-white"
+                className="rounded-md border border-pi-gold-400 bg-pi-violet-700 px-2 py-0.5 font-semibold text-white"
               >
                 {language === "es" ? "Sí, cambiar" : "Yes, switch"}
               </button>
@@ -281,8 +281,8 @@ export function AppHeader() {
 
         {/* Preview-only demo data controls, folded under "Demo ▾" */}
         {previewMode && demoOpen && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2 text-xs">
-            <span className="text-[11px] font-medium text-muted-foreground">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-white/15 pt-2 text-xs">
+            <span className="text-[11px] font-medium text-white/70">
               Demo ({orders.length} {language === "es" ? "pedidos" : "orders"}):
             </span>
             {pendingReset === null ? (
@@ -304,7 +304,7 @@ export function AppHeader() {
               </>
             ) : (
               <>
-                <span role="alert" className="font-semibold text-destructive">
+                <span role="alert" className="font-semibold text-pi-gold-400">
                   {pendingReset === "empty"
                     ? language === "es"
                       ? "¿Borrar todos los pedidos, carrito, saldo y $OMNI de la demo?"

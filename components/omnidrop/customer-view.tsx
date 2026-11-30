@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BadgeCheck,
   ArrowLeft,
@@ -39,9 +39,10 @@ import { StoreIcon } from "@/components/omnidrop/store-icon";
 import { FoodPhoto, StoreMenu } from "@/components/omnidrop/store-menu";
 import {
   CATEGORY_THEMES,
-  CRAVING_PHOTOS,
+  PROMO_PHOTOS,
   getStoreCoverPhoto,
   getStoreTheme,
+  type CategoryTheme,
   type CategoryThemeId,
 } from "@/lib/omnidrop/category-theme";
 import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
@@ -190,11 +191,13 @@ const HOME_CATEGORIES: {
   theme: CategoryThemeId;
   featured?: boolean;
 }[] = [
+  // The 5 tempting food categories first (Helados is the hero tile);
+  // pharmacy and errands go to a discreet secondary access below.
+  { id: "iceCream", labelKey: "customer.categories.iceCream", theme: "icecream", featured: true },
+  { id: "bakery", labelKey: "customer.categories.bakery", theme: "bakery", featured: true },
   { id: "coffee", labelKey: "customer.categories.coffee", theme: "cafe", featured: true },
   { id: "greengrocer", labelKey: "customer.categories.greengrocer", theme: "greengrocer", featured: true },
-  { id: "iceCream", labelKey: "customer.categories.iceCream", theme: "icecream" },
-  { id: "bakery", labelKey: "customer.categories.bakery", theme: "bakery" },
-  { id: "drinks", labelKey: "customer.categories.drinks", theme: "drinks" },
+  { id: "drinks", labelKey: "customer.categories.drinks", theme: "drinks", featured: true },
   { id: "pharmacy", labelKey: "customer.categories.pharmacy", theme: "pharmacy" },
   { id: "errands", labelKey: "customer.categories.errands", theme: "errands" },
 ];
@@ -564,6 +567,80 @@ export function CustomerView() {
     }
   }
 
+  // Promo carousel: gentle auto-advance every 4.5 s, paused for 8 s after a
+  // touch and off when the user prefers reduced motion.
+  const promoRailRef = useRef<HTMLUListElement | null>(null);
+  const promoRailPausedUntil = useRef(0);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const intervalId = window.setInterval(() => {
+      const rail = promoRailRef.current;
+      if (!rail || Date.now() < promoRailPausedUntil.current) return;
+      const card = rail.querySelector("li");
+      const step = card ? card.getBoundingClientRect().width + 12 : rail.clientWidth * 0.8;
+      const atEnd = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 8;
+      rail.scrollTo({ left: atEnd ? 0 : rail.scrollLeft + step, behavior: "smooth" });
+    }, 4500);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  /** Full-bleed photo card with a floating refined-gold badge. */
+  function renderPromoCard({
+    photo,
+    theme,
+    badge,
+    title,
+    subtitle,
+    onClick,
+    disabled = false,
+    pulse = false,
+  }: {
+    photo: string;
+    theme: CategoryTheme;
+    badge: string;
+    title: string;
+    subtitle: string;
+    onClick: () => void;
+    disabled?: boolean;
+    pulse?: boolean;
+  }) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        className="group relative block aspect-[16/10] w-full overflow-hidden rounded-3xl text-left shadow-lg transition-transform active:scale-[0.98] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-pi-violet-700"
+      >
+        <span className="absolute inset-0">
+          <FoodPhoto
+            photo={photo}
+            theme={theme}
+            width={720}
+            height={450}
+            className="size-full transition-transform duration-700 group-hover:scale-105"
+            iconClassName="size-12"
+          />
+        </span>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-linear-to-t from-pi-violet-900/90 via-pi-violet-900/25 to-transparent"
+        />
+        <span
+          className={`absolute left-3 top-3 rounded-full border border-pi-gold-400 bg-pi-violet-900/85 px-3 py-1 text-sm font-extrabold text-pi-gold-400 shadow-md backdrop-blur ${
+            pulse ? "motion-safe:animate-pulse" : ""
+          }`}
+        >
+          {badge}
+        </span>
+        <span className="absolute inset-x-0 bottom-0 p-4">
+          <span className="block text-xl font-extrabold leading-tight text-white drop-shadow">{title}</span>
+          <span className="mt-0.5 block text-sm text-white/85">{subtitle}</span>
+        </span>
+      </button>
+    );
+  }
+
   function openCategory(category: HomeCategory) {
     // Mandados is a flow, not a store list: open the existing errand form.
     if (category === "errands") {
@@ -603,14 +680,18 @@ export function CustomerView() {
             >
               {/* Cover photo with a soft violet overlay, badges and favorite. */}
               <div className="relative h-32">
-                <FoodPhoto
-                  photo={getStoreCoverPhoto(store.id, store.icon)}
-                  theme={look}
-                  width={700}
-                  height={320}
-                  className="absolute inset-0"
-                  iconClassName="size-10"
-                />
+                {/* FoodPhoto is relative: give it a positioned wrapper so it
+                    fills the cover (an "absolute" class on it lost to "relative"). */}
+                <span className="absolute inset-0">
+                  <FoodPhoto
+                    photo={getStoreCoverPhoto(store.id, store.icon)}
+                    theme={look}
+                    width={700}
+                    height={320}
+                    className="size-full"
+                    iconClassName="size-10"
+                  />
+                </span>
                 <span
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 bg-linear-to-t from-pi-violet-900/60 via-transparent to-pi-violet-900/20"
@@ -1264,7 +1345,7 @@ export function CustomerView() {
   return (
     <div className="flex flex-col gap-5">
       {tab === "home" && (
-        <header className="-mx-4 -mt-5 rounded-b-[28px] bg-pi-violet-700 px-4 pb-5 pt-4 text-white shadow-md">
+        <header className="-mx-4 -mt-5 rounded-b-[32px] border-b-2 border-pi-gold-400/50 bg-linear-to-b from-pi-violet-900 via-pi-violet-900 to-pi-violet-700 px-4 pb-6 pt-3 text-white shadow-lg">
           <div className="flex items-center justify-between gap-3">
             <button
               type="button"
@@ -1390,174 +1471,178 @@ export function CustomerView() {
           </section>
         ) : (
           <>
+            {/* Food first: large photo tiles. Helados is the full-width hero. */}
             <section aria-labelledby="customer-categories-title" className="flex flex-col gap-3">
-              <div className="flex items-end justify-between">
-                <div>
-                  <h2 id="customer-categories-title" className="text-xl font-bold text-pi-violet-700">
-                    {t("customer.home.categoriesTitle")}
-                  </h2>
-                  <p className="text-sm text-muted-foreground">{t("customer.home.categoriesSubtitle")}</p>
-                </div>
+              <div>
+                <h2 id="customer-categories-title" className="text-xl font-extrabold text-pi-violet-900">
+                  {t("customer.home.categoriesTitle")}
+                </h2>
+                <p className="text-sm text-muted-foreground">{t("customer.home.categoriesSubtitle")}</p>
               </div>
-              {/* Featured categories: large photo tiles with a violet overlay. */}
               <div className="grid grid-cols-2 gap-3">
-                {HOME_CATEGORIES.filter((category) => category.featured).map(({ id, labelKey, theme }) => {
+                {HOME_CATEGORIES.filter((category) => category.featured).map(({ id, labelKey, theme }, index) => {
                   const look = CATEGORY_THEMES[theme];
+                  const hero = index === 0;
                   return (
                     <button
                       key={id}
                       type="button"
                       onClick={() => openCategory(id)}
-                      className="relative flex min-h-40 flex-col justify-end overflow-hidden rounded-3xl border border-pi-gold-400/40 text-left shadow-sm transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-pi-violet-700"
+                      className={`group relative overflow-hidden rounded-3xl border border-pi-gold-400/40 text-left shadow-md transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-pi-violet-700 ${
+                        hero ? "col-span-2 aspect-[16/9]" : "aspect-square"
+                      }`}
                     >
-                      <FoodPhoto
-                        photo={look.photo}
-                        theme={look}
-                        width={500}
-                        height={500}
-                        className="absolute inset-0"
-                        iconClassName="size-10"
-                      />
+                      {/* Positioned wrapper: the photo fills the whole tile. */}
+                      <span className="absolute inset-0">
+                        <FoodPhoto
+                          photo={look.photo}
+                          theme={look}
+                          width={hero ? 900 : 480}
+                          height={hero ? 506 : 480}
+                          className="size-full transition-transform duration-500 group-hover:scale-105"
+                          iconClassName="size-12"
+                        />
+                      </span>
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-linear-to-t from-pi-violet-900/85 via-pi-violet-900/20 to-transparent"
+                        className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/75 via-black/15 to-transparent"
                       />
-                      <span className="relative p-3 text-lg font-extrabold leading-tight text-white drop-shadow">
-                        {t(labelKey)}
+                      <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
+                        <span
+                          className={`font-extrabold leading-tight text-white drop-shadow ${hero ? "text-2xl" : "text-lg"}`}
+                        >
+                          {t(labelKey)}
+                        </span>
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-pi-gold-400 bg-pi-violet-900/80 text-pi-gold-400">
+                          <ChevronRight className="size-4" aria-hidden="true" />
+                        </span>
                       </span>
-                    </button>
-                  );
-                })}
-              </div>
-              {/* The other categories: compact cards with a square photo. */}
-              <div className="grid grid-cols-2 gap-3">
-                {HOME_CATEGORIES.filter((category) => !category.featured).map(({ id, labelKey, theme }) => {
-                  const look = CATEGORY_THEMES[theme];
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => openCategory(id)}
-                      className={`flex min-h-20 items-center gap-3 rounded-2xl border bg-card p-2 text-left shadow-sm transition-colors hover:bg-pi-violet-50 focus-visible:outline-2 focus-visible:outline-pi-violet-700 ${look.border}`}
-                    >
-                      <FoodPhoto
-                        photo={look.photo}
-                        theme={look}
-                        width={160}
-                        height={160}
-                        className="size-14 shrink-0 rounded-xl"
-                        iconClassName="size-6"
-                      />
-                      <span className={`min-w-0 flex-1 font-bold leading-tight ${look.ink}`}>{t(labelKey)}</span>
                     </button>
                   );
                 })}
               </div>
             </section>
 
-            {/* "Antojos y Promociones Pi": approved store promotions (real) and
-                cravings that open a category, with the real base $OMNI reward. */}
+            {/* Wide promo carousel: full-bleed photos and floating gold badges.
+                Only true offers: approved store promotions, a merienda
+                suggestion (no price claim) and the real $OMNI rule. */}
             <section aria-labelledby="customer-cravings-title" className="flex flex-col gap-2">
-              <h2 id="customer-cravings-title" className="text-lg font-bold text-pi-violet-700">
-                {language === "es" ? "Antojos y Promociones Pi" : "Cravings and Pi Deals"}
+              <h2 id="customer-cravings-title" className="text-xl font-extrabold text-pi-violet-900">
+                {language === "es" ? "Promos y antojos Pi" : "Pi deals and cravings"}
               </h2>
-              <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2">
+              <ul
+                ref={promoRailRef}
+                onPointerDown={() => {
+                  promoRailPausedUntil.current = Date.now() + 8000;
+                }}
+                className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-2 [scrollbar-width:none]"
+              >
                 {approvedPromotions.map((promotion: MerchantPromotion) => {
                   const promoStore = getStoreDetails(promotion.storeId);
                   if (!promoStore) return null;
-                  const look = getStoreTheme(promoStore.icon);
                   return (
-                    <li key={promotion.id} className="w-56 shrink-0 snap-start">
-                      <button
-                        type="button"
-                        disabled={!isActorActive(promoStore.id) || isStorePaused(promoStore.id)}
-                        onClick={() => {
+                    <li key={promotion.id} className="w-[82%] shrink-0 snap-start">
+                      {renderPromoCard({
+                        photo: getStoreCoverPhoto(promoStore.id, promoStore.icon),
+                        theme: getStoreTheme(promoStore.icon),
+                        badge:
+                          promotion.kind === "discount"
+                            ? language === "es"
+                              ? `${promotion.discountPercent}% OFF en Pi`
+                              : `${promotion.discountPercent}% OFF in Pi`
+                            : t("customer.promotions.freeDelivery"),
+                        title: promotion.title,
+                        subtitle: promoStore.name,
+                        disabled: !isActorActive(promoStore.id) || isStorePaused(promoStore.id),
+                        onClick: () => {
                           setSelectedPromotionId(promotion.id);
                           setHomeCategory(null);
                           setHomeQuery("");
                           setActiveStore(promoStore);
-                        }}
-                        className="relative flex h-40 w-full flex-col justify-end overflow-hidden rounded-3xl border border-pi-gold-400/60 text-left shadow-sm disabled:opacity-60"
-                      >
-                        <FoodPhoto
-                          photo={getStoreCoverPhoto(promoStore.id, promoStore.icon)}
-                          theme={look}
-                          width={500}
-                          height={340}
-                          className="absolute inset-0"
-                        />
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 bg-linear-to-t from-pi-violet-900/90 via-pi-violet-900/30 to-transparent"
-                        />
-                        <span className="absolute right-2 top-2 rounded-full border border-pi-gold-400 bg-pi-violet-900 px-2.5 py-1 text-xs font-extrabold text-pi-gold-400">
-                          {promotion.kind === "discount"
-                            ? language === "es"
-                              ? `-${promotion.discountPercent}% en Pi`
-                              : `-${promotion.discountPercent}% in Pi`
-                            : t("customer.promotions.freeDelivery")}
-                        </span>
-                        <span className="relative p-3">
-                          <span className="block text-xs text-white/80">{promoStore.name}</span>
-                          <span className="block font-bold leading-tight text-white">{promotion.title}</span>
-                        </span>
-                      </button>
+                        },
+                      })}
                     </li>
                   );
                 })}
-                {CRAVING_PHOTOS.map((craving) => {
-                  const look = CATEGORY_THEMES[craving.category];
-                  const category = HOME_CATEGORIES.find((item) => item.theme === craving.category);
-                  if (!category) return null;
+                {(() => {
+                  const bakery = getStoreDetails("risebake");
+                  if (!bakery) return null;
                   return (
-                    <li key={craving.photo} className="w-44 shrink-0 snap-start">
-                      <button
-                        type="button"
-                        onClick={() => openCategory(category.id)}
-                        className="relative flex h-40 w-full flex-col justify-end overflow-hidden rounded-3xl border border-pi-gold-400/40 text-left shadow-sm"
-                      >
-                        <FoodPhoto
-                          photo={craving.photo}
-                          theme={look}
-                          width={400}
-                          height={360}
-                          className="absolute inset-0"
-                        />
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 bg-linear-to-t from-pi-violet-900/85 via-transparent to-transparent"
-                        />
-                        <span className="absolute right-2 top-2 rounded-full border border-pi-gold-400 bg-pi-violet-900 px-2 py-0.5 text-[11px] font-bold text-pi-gold-400">
-                          +5 $OMNI
-                        </span>
-                        <span className="relative p-3 font-bold leading-tight text-white">
-                          {t(category.labelKey)}
-                        </span>
-                      </button>
+                    <li className="w-[82%] shrink-0 snap-start">
+                      {renderPromoCard({
+                        photo: PROMO_PHOTOS.merienda,
+                        theme: CATEGORY_THEMES.cafe,
+                        badge: language === "es" ? "Merienda" : "Afternoon snack",
+                        title: language === "es" ? "Café + croissant" : "Coffee + croissant",
+                        subtitle: bakery.name,
+                        disabled: !isActorActive(bakery.id) || isStorePaused(bakery.id),
+                        onClick: () => {
+                          setHomeCategory(null);
+                          setHomeQuery("");
+                          setActiveStore(bakery);
+                        },
+                      })}
                     </li>
                   );
-                })}
+                })()}
+                <li className="w-[82%] shrink-0 snap-start">
+                  {renderPromoCard({
+                    photo: PROMO_PHOTOS.omniBonus,
+                    theme: CATEGORY_THEMES.icecream,
+                    badge: language === "es" ? "Hasta +15 $OMNI" : "Up to +15 $OMNI",
+                    title: language === "es" ? "Bono pagando con Pi" : "Bonus paying with Pi",
+                    subtitle:
+                      language === "es"
+                        ? "+5 por pedido entregado y +10 si supera 15 π o usás una promo"
+                        : "+5 per delivered order, +10 more above 15 π or with a promo",
+                    pulse: true,
+                    onClick: () => chooseTab("promotions"),
+                  })}
+                </li>
+                {[
+                  { photo: PROMO_PHOTOS.iceCream, category: "iceCream" as const, theme: CATEGORY_THEMES.icecream },
+                  { photo: PROMO_PHOTOS.burger, category: "bakery" as const, theme: CATEGORY_THEMES.bakery },
+                ].map((craving) => (
+                  <li key={craving.photo} className="w-[82%] shrink-0 snap-start">
+                    {renderPromoCard({
+                      photo: craving.photo,
+                      theme: craving.theme,
+                      badge: "+5 $OMNI",
+                      title: t(`customer.categories.${craving.category}`),
+                      subtitle: language === "es" ? "Antojo del día" : "Today's craving",
+                      onClick: () => openCategory(craving.category),
+                    })}
+                  </li>
+                ))}
               </ul>
-              <p className="text-[11px] text-muted-foreground">
-                {language === "es"
-                  ? "+5 $OMNI por cada pedido entregado. Los descuentos son las promociones aprobadas de cada comercio."
-                  : "+5 $OMNI for every delivered order. Discounts are each store's approved promotions."}
-              </p>
             </section>
-            {/* Promotions: deep violet with a thin refined-gold border. */}
-            <button
-              type="button"
-              onClick={() => chooseTab("promotions")}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-pi-gold-400 bg-pi-violet-900 p-4 text-left text-white shadow-md"
-            >
-              <span className="flex items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-pi-gold-400/70 text-pi-gold-400">
-                  <TicketPercent className="size-5" aria-hidden="true" />
-                </span>
-                <span className="font-bold">{t("customer.home.promoBanner")}</span>
-              </span>
-              <ChevronRight className="size-5 shrink-0 text-pi-gold-400" aria-hidden="true" />
-            </button>
+
+            {/* Discreet secondary access: pharmacy and errands, away from food. */}
+            <section aria-labelledby="customer-secondary-title" className="flex flex-col gap-2">
+              <h2 id="customer-secondary-title" className="text-sm font-bold text-muted-foreground">
+                {language === "es" ? "¿Necesitás farmacia o envíos?" : "Need a pharmacy or a delivery?"}
+              </h2>
+              <div className="grid grid-cols-2 gap-2">
+                {HOME_CATEGORIES.filter((category) => !category.featured).map(({ id, labelKey, theme }) => {
+                  const look = CATEGORY_THEMES[theme];
+                  const Icon = look.Icon;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => openCategory(id)}
+                      className={`flex min-h-14 items-center gap-2 rounded-2xl border bg-card px-3 py-2 text-left text-sm font-semibold shadow-xs transition-colors hover:bg-pi-violet-50 focus-visible:outline-2 focus-visible:outline-pi-violet-700 ${look.border}`}
+                    >
+                      <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${look.tint} ${look.ink}`}>
+                        <Icon className="size-5" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1 leading-tight">{t(labelKey)}</span>
+                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
           </>
         )
       )}
