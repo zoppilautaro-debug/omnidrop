@@ -397,6 +397,65 @@ export interface RiderDocumentMeta {
   fileType: string;
   sizeBytes: number;
   attachedAt: number;
+  /** Key of the file saved in this browser (IndexedDB), when it was saved. */
+  fileId?: string;
+}
+
+/*
+ * Vehicle document files, saved only in this browser (IndexedDB, shared by
+ * every tab and page of the app, kept after reloading). Nothing is uploaded.
+ * Admin opens them with "Ver documento". DEMO: do not use real documents.
+ */
+const DOCUMENT_DB_NAME = "omnidrop_rider_documents";
+const DOCUMENT_STORE = "files";
+
+function openDocumentDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === "undefined" || !window.indexedDB) {
+      reject(new Error("IndexedDB is not available in this browser."));
+      return;
+    }
+    const request = window.indexedDB.open(DOCUMENT_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(DOCUMENT_STORE)) {
+        request.result.createObjectStore(DOCUMENT_STORE);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("Could not open the document store."));
+  });
+}
+
+/** Saves a document file in this browser and returns its key. */
+export async function saveRiderDocumentFile(file: Blob): Promise<string> {
+  const db = await openDocumentDb();
+  const fileId = `doc-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(DOCUMENT_STORE, "readwrite");
+      transaction.objectStore(DOCUMENT_STORE).put(file, fileId);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? new Error("Could not save the file."));
+      transaction.onabort = () => reject(transaction.error ?? new Error("Saving the file was aborted."));
+    });
+  } finally {
+    db.close();
+  }
+  return fileId;
+}
+
+/** Reads a saved document file, or null when it is not in this browser. */
+export async function loadRiderDocumentFile(fileId: string): Promise<Blob | null> {
+  const db = await openDocumentDb();
+  try {
+    return await new Promise<Blob | null>((resolve, reject) => {
+      const request = db.transaction(DOCUMENT_STORE, "readonly").objectStore(DOCUMENT_STORE).get(fileId);
+      request.onsuccess = () => resolve(request.result instanceof Blob ? request.result : null);
+      request.onerror = () => reject(request.error ?? new Error("Could not read the file."));
+    });
+  } finally {
+    db.close();
+  }
 }
 
 export interface RiderDocumentRecord {
@@ -775,7 +834,7 @@ function parseOperations(serialized: string): RiderOperationsState {
       const metas: RiderDocumentMeta[] = [];
       for (const raw of documents) {
         if (!isRecord(raw)) continue;
-        const { kind, fileName, fileType, sizeBytes, attachedAt } = raw;
+        const { kind, fileName, fileType, sizeBytes, attachedAt, fileId } = raw;
         if (
           (kind === "license" || kind === "insurance") &&
           typeof fileName === "string" &&
@@ -786,7 +845,14 @@ function parseOperations(serialized: string): RiderOperationsState {
           sizeBytes >= 0 &&
           finite(attachedAt)
         ) {
-          metas.push({ kind, fileName, fileType, sizeBytes, attachedAt });
+          metas.push({
+            kind,
+            fileName,
+            fileType,
+            sizeBytes,
+            attachedAt,
+            ...(typeof fileId === "string" && fileId.length > 0 && fileId.length <= 80 ? { fileId } : {}),
+          });
         }
       }
       riderDocuments[riderId] = {

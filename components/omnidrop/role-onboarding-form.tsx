@@ -22,7 +22,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
-import { useRiderOperations, type RiderVehicle } from "@/contexts/rider-operations-context";
+import {
+  saveRiderDocumentFile,
+  useRiderOperations,
+  type RiderVehicle,
+} from "@/contexts/rider-operations-context";
 import { useTranslation } from "@/lib/i18n";
 import {
   ACTIVE_CITY,
@@ -269,6 +273,10 @@ interface AttachedFile {
   fileName: string;
   fileType: string;
   sizeBytes: number;
+  /** The chosen file, saved in this browser on submit. */
+  file: File;
+  /** Temporary URL (URL.createObjectURL) to preview it in this page. */
+  previewUrl: string;
 }
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -326,6 +334,8 @@ function FileField({
               fileName: chosen.name.slice(0, 200),
               fileType: chosen.type || "application/pdf",
               sizeBytes: chosen.size,
+              file: chosen,
+              previewUrl: URL.createObjectURL(chosen),
             });
           }}
           className="text-xs font-normal file:mr-3 file:rounded-lg file:border file:border-pi-violet-700/30 file:bg-white file:px-3 file:py-2 file:text-xs file:font-semibold file:text-pi-violet-700 hover:file:bg-pi-violet-50"
@@ -337,9 +347,17 @@ function FileField({
           className="flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-pi-violet-700"
         >
           <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 truncate">
+          <span className="min-w-0 flex-1 break-all">
             {copy.fileAttached}: {file.fileName} · {formatFileSize(file.sizeBytes)}
           </span>
+          <a
+            href={file.previewUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 underline underline-offset-2"
+          >
+            {copy.filePreview}
+          </a>
         </p>
       )}
     </div>
@@ -590,6 +608,7 @@ const COPY = {
     insuranceFile: "Seguro de responsabilidad civil vigente y cédula/registro del vehículo",
     fileAttached: "Adjuntado",
     fileChange: "Cambiar archivo",
+    filePreview: "Ver",
     fileTypeInvalid: "Solo se aceptan imágenes o PDF.",
     fileTooLarge: "El archivo supera los 10 MB.",
     documentsRequired: "Con Moto o Auto tenés que adjuntar la licencia y el seguro para continuar.",
@@ -652,6 +671,7 @@ const COPY = {
     insuranceFile: "Valid third-party liability insurance and vehicle registration",
     fileAttached: "Attached",
     fileChange: "Change file",
+    filePreview: "View",
     fileTypeInvalid: "Only images or PDF files are accepted.",
     fileTooLarge: "The file is larger than 10 MB.",
     documentsRequired: "With a motorcycle or car you must attach the licence and the insurance to continue.",
@@ -1309,6 +1329,14 @@ function RiderOnboardingForm({
   // Vehicle documents (metadata only; the file is not uploaded in the demo).
   const [licenseFile, setLicenseFile] = useState<AttachedFile | null>(null);
   const [insuranceFile, setInsuranceFile] = useState<AttachedFile | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  // Release the temporary preview URLs when a file is replaced or the form closes.
+  useEffect(() => () => {
+    if (licenseFile) URL.revokeObjectURL(licenseFile.previewUrl);
+  }, [licenseFile]);
+  useEffect(() => () => {
+    if (insuranceFile) URL.revokeObjectURL(insuranceFile.previewUrl);
+  }, [insuranceFile]);
   const [emergencyName, setEmergencyName] = useState("");
   const [emergencyPhone, setEmergencyPhone] = useState("");
   const [acceptedContract, setAcceptedContract] = useState(false);
@@ -1343,8 +1371,9 @@ function RiderOnboardingForm({
     if (!problem) setStep(2);
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
     const problem = validateStep1();
     if (problem) {
       setError(problem);
@@ -1390,17 +1419,31 @@ function RiderOnboardingForm({
     updateRiderProfile(riderId, { vehicle, insurancePolicyNumber: policy });
     if (policy) signIndependentAgreement(riderId);
     // Document verification state for /admin: bike "not_required",
-    // motorcycle and car "pending_review" with the attached file names.
-    submitRiderDocuments(
-      riderId,
-      vehicle,
+    // motorcycle and car "pending_review" with the attached files. Each file
+    // is saved in this browser (IndexedDB) so /admin can open it; if saving
+    // fails, only its name, type and size are recorded.
+    const toMeta = async (kind: "license" | "insurance", attached: AttachedFile) => {
+      let fileId: string | undefined;
+      try {
+        fileId = await saveRiderDocumentFile(attached.file);
+      } catch (saveError) {
+        console.error("Could not save the document file in this browser:", saveError);
+      }
+      return {
+        kind,
+        fileName: attached.fileName,
+        fileType: attached.fileType,
+        sizeBytes: attached.sizeBytes,
+        ...(fileId ? { fileId } : {}),
+      };
+    };
+    setSubmitting(true);
+    const documents =
       motorized && licenseFile && insuranceFile
-        ? [
-            { kind: "license", ...licenseFile },
-            { kind: "insurance", ...insuranceFile },
-          ]
-        : [],
-    );
+        ? await Promise.all([toMeta("license", licenseFile), toMeta("insurance", insuranceFile)])
+        : [];
+    submitRiderDocuments(riderId, vehicle, documents);
+    setSubmitting(false);
     setSentUsername(`@${username}`);
   }
 
@@ -1588,7 +1631,7 @@ function RiderOnboardingForm({
               <ArrowLeft className="size-4" aria-hidden="true" />
               {copy.back}
             </Button>
-            <Button type="submit" disabled={!ready || !acceptedContract}>
+            <Button type="submit" disabled={!ready || !acceptedContract || submitting}>
               {copy.sendRider}
             </Button>
           </div>

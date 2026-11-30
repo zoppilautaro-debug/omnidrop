@@ -8,6 +8,7 @@ import {
   Bike,
   Building2,
   CheckCircle2,
+  Eye,
   CalendarDays,
   Check,
   CircleDollarSign,
@@ -62,6 +63,7 @@ import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import {
   MAX_SLOT_CAPACITY,
+  loadRiderDocumentFile,
   type RiderDocumentKind,
   type RiderDocumentStatus,
   type RiderVehicle,
@@ -997,6 +999,7 @@ function RiderDetail({
   active,
   isSupport,
   language,
+  registeredName,
 }: {
   riderId: string;
   orders: Order[];
@@ -1006,6 +1009,8 @@ function RiderDetail({
   active: boolean;
   isSupport: boolean;
   language: string;
+  /** Name of a rider registered through "Registrarme" (not a demo rider). */
+  registeredName?: string;
 }) {
   const {
     riderProfiles,
@@ -1020,7 +1025,10 @@ function RiderDetail({
     getRiderGroupSummary,
     setRiderGroupOverride,
   } = useRiderOperations();
-  const rider = DEMO_RIDERS.find((item) => item.id === riderId);
+  // Demo riders, or riders registered through the sign-up (KYC pending).
+  const rider =
+    DEMO_RIDERS.find((item) => item.id === riderId) ??
+    (registeredName ? { id: riderId, name: registeredName, kycVerified: false } : undefined);
   if (!rider) return <p className="text-sm text-muted-foreground">Repartidor no encontrado.</p>;
   const profile = riderProfiles[riderId];
   const mine = orders.filter((order) => getOrderRiderId(order) === riderId);
@@ -2222,7 +2230,7 @@ function OnboardingRequests({
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 text-sm font-semibold">
                     <Bike className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    <span className="truncate">{application.fullName}</span>
+                    <span className="min-w-0 break-words">{application.fullName}</span>
                   </p>
                   <p className="text-xs text-muted-foreground">
                     Repartidor · {t(`rider.vehicles.${application.vehicle}`)} · {application.piUsername}
@@ -2392,16 +2400,55 @@ function RiderDocumentReview({
   role,
   reviewer,
   language,
+  hasApplication,
 }: {
   riderId: string;
   role: AdminPreviewMode;
   reviewer: string;
   language: string;
+  /** The rider signed up through "Registrarme" (shows a notice if no record). */
+  hasApplication: boolean;
 }) {
   const { riderDocuments, verifyRiderDocuments } = useRiderOperations();
+  const [viewerMessage, setViewerMessage] = useState<string | null>(null);
   const record = riderDocuments[riderId];
-  if (!record) return null;
   const canReview = role === "owner" || role === "moderator";
+
+  /**
+   * Opens a saved file in a new tab. The tab is opened right away (inside the
+   * tap, so pop-up blockers allow it) and then pointed to a temporary URL of
+   * the file read from this browser.
+   */
+  async function openDocument(fileId: string) {
+    setViewerMessage(null);
+    const viewer = window.open("", "_blank");
+    try {
+      const blob = await loadRiderDocumentFile(fileId);
+      if (!blob) {
+        viewer?.close();
+        setViewerMessage("Este archivo no está guardado en este navegador (se adjuntó en otro dispositivo o se borraron los datos).");
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      if (viewer) viewer.location.href = url;
+      else window.open(url, "_blank");
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error) {
+      console.error("Could not open the document:", error);
+      viewer?.close();
+      setViewerMessage("No se pudo abrir el archivo en este navegador.");
+    }
+  }
+
+  if (!record) {
+    return hasApplication ? (
+      <DetailBlock title="Documentación vehicular">
+        <p className="text-xs text-muted-foreground">
+          Este alta se registró antes de la carga de documentos: no hay archivos para revisar.
+        </p>
+      </DetailBlock>
+    ) : null;
+  }
   const tone =
     record.status === "verified"
       ? "bg-pi-violet-100 text-pi-violet-700"
@@ -2417,22 +2464,43 @@ function RiderDocumentReview({
         </span>
       </div>
       {record.documents.length > 0 && (
-        <dl className="divide-y divide-border">
+        <ul className="flex flex-col gap-2">
           {record.documents.map((document) => (
-            <DetailRow
+            <li
               key={`${document.kind}-${document.fileName}`}
-              label={RIDER_DOCUMENT_KIND_LABELS[document.kind]}
-              value={
-                <span className="break-all">
-                  {document.fileName}
-                  <span className="block text-xs font-normal text-muted-foreground">
-                    {formatFileSize(document.sizeBytes)} · {formatDateTime(document.attachedAt, language)}
-                  </span>
-                </span>
-              }
-            />
+              className="flex flex-col gap-2 rounded-xl border border-border p-3 text-sm"
+            >
+              <div>
+                <p className="text-xs text-muted-foreground">{RIDER_DOCUMENT_KIND_LABELS[document.kind]}</p>
+                <p className="break-all font-medium">{document.fileName}</p>
+                <p className="text-xs text-muted-foreground">
+                  {formatFileSize(document.sizeBytes)} · {formatDateTime(document.attachedAt, language)}
+                </p>
+              </div>
+              {canReview &&
+                (document.fileId ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void openDocument(document.fileId as string)}
+                  >
+                    <Eye className="size-4" aria-hidden="true" />
+                    Ver documento
+                  </Button>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Archivo no disponible: solo se registraron su nombre, tipo y tamaño.
+                  </p>
+                ))}
+            </li>
           ))}
-        </dl>
+        </ul>
+      )}
+      {viewerMessage && (
+        <p role="alert" className="mt-1 text-xs text-destructive">
+          {viewerMessage}
+        </p>
       )}
       {record.status === "verified" && record.verifiedAt !== null && (
         <p className="mt-1 text-xs text-muted-foreground">
@@ -2452,12 +2520,12 @@ function RiderDocumentReview({
       )}
       {record.status === "pending_review" && !canReview && (
         <p className="mt-1 text-xs text-muted-foreground">
-          Solo Propietario o Moderador Principal pueden verificar la documentación.
+          Solo Propietario o Moderador Principal pueden ver los archivos y verificar la documentación.
         </p>
       )}
       <p className="mt-2 text-xs text-muted-foreground">
-        Demo: solo se registraron el nombre, el tipo y el tamaño de cada archivo; los archivos no se subieron. En
-        producción la verificación se hace con Pi KYC y revisión documental.
+        Demo: los archivos se guardan solo en este navegador, no en un servidor. En producción la verificación se
+        hace con Pi KYC y revisión documental.
       </p>
     </DetailBlock>
   );
@@ -3127,7 +3195,7 @@ export function ControlTowerView() {
                 >
                 <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold underline-offset-2 hover:underline">{name}</span>
+                  <span className="block break-words text-sm font-semibold underline-offset-2 hover:underline">{name}</span>
                   <span className="text-xs text-muted-foreground">{type}</span>
                   {type === "Comercio" && (isStoreClosed(id) || getStorePause(id)) && (
                     <span className="mt-1 block text-xs font-semibold text-pi-gold-700">
@@ -3375,6 +3443,7 @@ export function ControlTowerView() {
                       role={adminPreviewMode}
                       reviewer={onboardingReviewer}
                       language={language}
+                      hasApplication={riderApplications.some((item) => item.riderId === selectedActor.id)}
                     />
                     <RiderDetail
                       riderId={selectedActor.id}
@@ -3385,6 +3454,9 @@ export function ControlTowerView() {
                       active={isActorActive(selectedActor.id)}
                       isSupport={isSupport}
                       language={language}
+                      registeredName={
+                        riderApplications.find((item) => item.riderId === selectedActor.id)?.fullName
+                      }
                     />
                   </div>
                 )}
