@@ -44,6 +44,13 @@ export default function PrivacyPage() {
           Mar del Plata, Argentina. Conecta a clientes, comercios y repartidores
           (riders).
         </p>
+        <p>
+          Las demás ciudades que muestra la app son mercados en evaluación:
+          solo se habilitarán en jurisdicciones donde los pagos en Pi estén
+          permitidos y después de una revisión legal en cada país (ver los
+          Términos y Condiciones). Cuando eso ocurra, el tratamiento de datos
+          respetará también la normativa de privacidad local.
+        </p>
       </LegalSection>
 
       <LegalSection title="2. Qué datos procesamos">

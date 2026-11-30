@@ -18,7 +18,7 @@ const DELIVERY_ADDRESS_STORAGE_KEY = "omnidrop_delivery_address";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import { Price } from "@/components/omnidrop/price";
-import { useTranslation } from "@/lib/i18n";
+import { LANGUAGE_OPTIONS, useTranslation } from "@/lib/i18n";
 import { useCurrency, currencyCodes, type CurrencyCode } from "@/lib/currency-context";
 import { useSubAccounts } from "@/contexts/subaccount-context";
 import { cn } from "@/lib/utils";
@@ -34,7 +34,7 @@ export function AppHeader() {
   const { balance, sync, role, orders, resetPreviewDemo } = useOmnidrop();
   const [pendingReset, setPendingReset] = useState<"empty" | "seed" | null>(null);
   const { adminPreviewMode, previewAccess } = useSubAccounts();
-  const { language, setLanguage, t } = useTranslation();
+  const { language, locale, setLanguage, t } = useTranslation();
   const { currency, rate, setCurrency, setRate, formatLocal } = useCurrency();
   const connected = user !== null;
   const hideFinancialData =
@@ -124,38 +124,30 @@ export function AppHeader() {
 
         {/* Toolbar: Language selector & Currency selector with editable rate */}
         <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border/60 pt-2 text-xs">
-          {/* Language selector (ES/EN) */}
+          {/* Language selector (EN, ES, ZH, HI, KO) */}
           <div className="flex items-center gap-1.5">
             <span className="text-[11px] font-medium text-muted-foreground">
               {t("header.language")}:
             </span>
             <div className="inline-flex rounded-lg border border-border bg-[#F8F9FA] p-0.5">
-              <button
-                type="button"
-                aria-pressed={language === "es"}
-                onClick={() => setLanguage("es")}
-                className={cn(
-                  "rounded-md px-2 py-0.5 text-xs font-semibold transition-colors",
-                  language === "es"
-                    ? "bg-[#593B8B] text-white shadow-xs"
-                    : "text-muted-foreground hover:bg-card"
-                )}
-              >
-                ES
-              </button>
-              <button
-                type="button"
-                aria-pressed={language === "en"}
-                onClick={() => setLanguage("en")}
-                className={cn(
-                  "rounded-md px-2 py-0.5 text-xs font-semibold transition-colors",
-                  language === "en"
-                    ? "bg-[#593B8B] text-white shadow-xs"
-                    : "text-muted-foreground hover:bg-card"
-                )}
-              >
-                EN
-              </button>
+              {LANGUAGE_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={locale === option.id}
+                  aria-label={option.native}
+                  title={option.native}
+                  onClick={() => setLanguage(option.id)}
+                  className={cn(
+                    "rounded-md px-1.5 py-0.5 text-[11px] font-semibold transition-colors",
+                    locale === option.id
+                      ? "bg-[#593B8B] text-white shadow-xs"
+                      : "text-muted-foreground hover:bg-card"
+                  )}
+                >
+                  {option.short}
+                </button>
+              ))}
             </div>
           </div>
 

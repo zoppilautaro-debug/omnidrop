@@ -6,9 +6,9 @@ import { AppWrapper } from "@/components/app-wrapper";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "OmniDrop π — Delivery hiperlocal y mandados en Pi Network",
+  title: "OmniDrop π — Hyperlocal delivery and errands on Pi Network",
   description:
-    "Delivery hiperlocal, compras rápidas y mandados de comercios locales en el ecosistema Pi Network. Piloto en Mar del Plata.",
+    "Hyperlocal delivery, quick commerce and errands from local stores in the Pi Network ecosystem. Founding pilot in Mar del Plata, Argentina; more cities under evaluation, only where Pi payments are allowed.",
 };
 
 export const viewport: Viewport = {

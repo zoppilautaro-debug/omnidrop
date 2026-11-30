@@ -26,7 +26,7 @@ import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useRiderOperations } from "@/contexts/rider-operations-context";
 import { formatPi, type Coordinates, type Order } from "@/lib/omnidrop/data";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
-import { useTranslation } from "@/lib/i18n";
+import { LANGUAGE_OPTIONS, useTranslation } from "@/lib/i18n";
 
 export type RiderHubView = "earnings" | "opportunities" | "settings";
 
@@ -134,7 +134,7 @@ export function RiderHubSheet({
     preferences,
     updatePreferences,
   } = useRiderOperations();
-  const { language, setLanguage } = useTranslation();
+  const { language, locale, setLanguage } = useTranslation();
   const es = language === "es";
   const tx = (spanish: string, english: string) => (es ? spanish : english);
   const [now, setNow] = useState(() => Date.now());
@@ -623,19 +623,27 @@ export function RiderHubSheet({
 
         <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
           <p className="text-sm font-bold">{tx("Idioma", "Language")}</p>
-          <div className="grid grid-cols-2 gap-2">
-            {(["es", "en"] as const).map((option) => (
+          <div className="grid grid-cols-3 gap-2">
+            {LANGUAGE_OPTIONS.map((option) => (
               <Button
-                key={option}
+                key={option.id}
                 type="button"
-                variant={language === option ? "default" : "outline"}
-                aria-pressed={language === option}
-                onClick={() => setLanguage(option)}
+                variant={locale === option.id ? "default" : "outline"}
+                aria-pressed={locale === option.id}
+                onClick={() => setLanguage(option.id)}
+                className="h-auto flex-col gap-0 py-2"
               >
-                {option.toUpperCase()}
+                <span className="text-sm font-bold">{option.short}</span>
+                <span className="text-[11px] font-normal">{option.native}</span>
               </Button>
             ))}
           </div>
+          <p className="text-[11px] text-muted-foreground">
+            {tx(
+              "Algunas pantallas nuevas todavía se muestran en inglés en 中文, हिन्दी y 한국어.",
+              "Some newer screens still show in English in 中文, हिन्दी and 한국어.",
+            )}
+          </p>
         </section>
 
         <section className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-2">

@@ -50,6 +50,7 @@ import {
   type RiderZoneId,
 } from "@/lib/omnidrop/data";
 import { useOmnidrop } from "@/lib/omnidrop/store";
+import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
 import {
   SUPPORT_REPLY_MAX_LENGTH,
   getSupportTicketStatus,
@@ -765,7 +766,7 @@ function AudienceInsights({
       </div>
 
       <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
-        <p className="text-sm font-bold">Pedidos por zona de Mar del Plata</p>
+        <p className="text-sm font-bold">Pedidos por zona · {ACTIVE_CITY.name}</p>
         {placed.length === 0 ? (
           <p className="text-xs text-muted-foreground">Todavía no hay pedidos.</p>
         ) : (
