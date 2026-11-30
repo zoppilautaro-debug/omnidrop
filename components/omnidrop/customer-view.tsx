@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   BadgeCheck,
   ArrowLeft,
   Bell,
   Bike,
   Check,
+  ChevronLeft,
   ChevronRight,
   CircleDollarSign,
   Clock,
@@ -603,6 +604,92 @@ export function CustomerView() {
     }, 4500);
     return () => window.clearInterval(intervalId);
   }, []);
+
+  // Mouse drag-to-scroll on the promo carousel (touch keeps native scrolling).
+  // A press that moves more than 6 px is a drag: the click on release is
+  // swallowed so a promo does not open by accident.
+  const promoDrag = useRef<{ pointerId: number; startX: number; startScroll: number; moved: boolean } | null>(null);
+  const promoSuppressClick = useRef(false);
+
+  function promoCardStep(rail: HTMLUListElement): number {
+    const card = rail.querySelector("li");
+    return card ? card.getBoundingClientRect().width + 12 : rail.clientWidth * 0.8;
+  }
+
+  /** Arrow buttons: one card back or forward, wrapping at the ends. */
+  function scrollPromoRail(direction: -1 | 1) {
+    const rail = promoRailRef.current;
+    if (!rail) return;
+    promoRailPausedUntil.current = Date.now() + 8000;
+    const maxScroll = rail.scrollWidth - rail.clientWidth;
+    let left = rail.scrollLeft + direction * promoCardStep(rail);
+    if (direction === 1 && rail.scrollLeft >= maxScroll - 8) left = 0;
+    if (direction === -1 && rail.scrollLeft <= 8) left = maxScroll;
+    rail.scrollTo({ left, behavior: "smooth" });
+  }
+
+  function handlePromoPointerDown(event: ReactPointerEvent<HTMLUListElement>) {
+    promoRailPausedUntil.current = Date.now() + 8000;
+    promoSuppressClick.current = false;
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
+    promoDrag.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startScroll: event.currentTarget.scrollLeft,
+      moved: false,
+    };
+  }
+
+  function handlePromoPointerMove(event: ReactPointerEvent<HTMLUListElement>) {
+    const drag = promoDrag.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const rail = event.currentTarget;
+    const deltaX = event.clientX - drag.startX;
+    if (!drag.moved) {
+      if (Math.abs(deltaX) < 6) return;
+      drag.moved = true;
+      // Capture only once it is a real drag, so a plain click still reaches the card.
+      rail.setPointerCapture(event.pointerId);
+      rail.style.scrollSnapType = "none";
+      rail.style.scrollBehavior = "auto";
+      rail.style.cursor = "grabbing";
+    }
+    promoRailPausedUntil.current = Date.now() + 8000;
+    rail.scrollLeft = drag.startScroll - deltaX;
+  }
+
+  function handlePromoPointerEnd(event: ReactPointerEvent<HTMLUListElement>) {
+    const drag = promoDrag.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    promoDrag.current = null;
+    if (!drag.moved) return;
+    promoSuppressClick.current = true;
+    const rail = event.currentTarget;
+    if (rail.hasPointerCapture(event.pointerId)) rail.releasePointerCapture(event.pointerId);
+    rail.style.cursor = "";
+    rail.style.scrollBehavior = "";
+    // Settle on the nearest card (same point CSS snap-start uses), then give
+    // snapping back to CSS.
+    const railLeft = rail.getBoundingClientRect().left;
+    const maxScroll = rail.scrollWidth - rail.clientWidth;
+    let target = rail.scrollLeft;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    rail.querySelectorAll("li").forEach((card) => {
+      const left = Math.min(
+        maxScroll,
+        Math.max(0, rail.scrollLeft + card.getBoundingClientRect().left - railLeft),
+      );
+      const distance = Math.abs(left - rail.scrollLeft);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        target = left;
+      }
+    });
+    rail.scrollTo({ left: target, behavior: "smooth" });
+    window.setTimeout(() => {
+      rail.style.scrollSnapType = "";
+    }, 400);
+  }
 
   /** Full-bleed photo card with a floating refined-gold badge. */
   function renderPromoCard({
@@ -1504,13 +1591,13 @@ export function CustomerView() {
                   const hero = index === 0;
                   // Supermercados closes the grid as a wide tile.
                   const wide = id === "supermarket";
-                  return (
+                  const tile = (
                     <button
                       key={id}
                       type="button"
                       onClick={() => openCategory(id)}
                       className={`group relative overflow-hidden rounded-3xl border border-pi-gold-400/40 text-left shadow-md transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-pi-violet-700 ${
-                        hero ? "col-span-2 aspect-[16/9]" : wide ? "col-span-2 aspect-[16/7]" : "aspect-square"
+                        hero ? "z-10 block aspect-[16/9] w-full" : wide ? "z-10 block aspect-[16/7] w-full" : "aspect-square"
                       }`}
                     >
                       {/* Positioned wrapper: the photo fills the whole tile. */}
@@ -1540,6 +1627,23 @@ export function CustomerView() {
                       </span>
                     </button>
                   );
+                  if (!hero && !wide) return tile;
+                  // Asymmetric curved violet plane behind the two wide tiles:
+                  // Helados from the right edge, Supermercados from the left.
+                  // It covers ~85% of the width and never reaches the other edge.
+                  return (
+                    <div key={id} className="relative isolate col-span-2 py-3">
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-y-0 z-0 w-[85%] border-y border-pi-gold-400/50 shadow-inner ${
+                          hero
+                            ? "-right-4 rounded-l-[2rem] border-l bg-linear-to-l from-pi-violet-900 via-pi-violet-700 to-pi-violet-100"
+                            : "-left-4 rounded-r-[2rem] border-r bg-linear-to-r from-pi-violet-900 via-pi-violet-700 to-pi-violet-100"
+                        }`}
+                      />
+                      {tile}
+                    </div>
+                  );
                 })}
               </div>
             </section>
@@ -1548,15 +1652,47 @@ export function CustomerView() {
                 Only true offers: approved store promotions, a merienda
                 suggestion (no price claim) and the real $OMNI rule. */}
             <section aria-labelledby="customer-cravings-title" className="flex flex-col gap-2">
-              <h2 id="customer-cravings-title" className="text-xl font-extrabold text-pi-violet-900">
-                {language === "es" ? "Promos y antojos Pi" : "Pi deals and cravings"}
-              </h2>
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="customer-cravings-title" className="text-xl font-extrabold text-pi-violet-900">
+                  {language === "es" ? "Promos y antojos Pi" : "Pi deals and cravings"}
+                </h2>
+                <div className="flex shrink-0 gap-2">
+                  {([-1, 1] as const).map((direction) => {
+                    const ArrowIcon = direction === -1 ? ChevronLeft : ChevronRight;
+                    return (
+                      <button
+                        key={direction}
+                        type="button"
+                        aria-controls="customer-promo-rail"
+                        aria-label={
+                          direction === -1
+                            ? language === "es" ? "Promoción anterior" : "Previous promotion"
+                            : language === "es" ? "Siguiente promoción" : "Next promotion"
+                        }
+                        onClick={() => scrollPromoRail(direction)}
+                        className="flex size-9 items-center justify-center rounded-full border border-pi-gold-400 bg-pi-violet-900 text-pi-gold-400 shadow-sm transition-colors hover:bg-pi-violet-700 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-violet-700"
+                      >
+                        <ArrowIcon className="size-5" aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <ul
+                id="customer-promo-rail"
                 ref={promoRailRef}
-                onPointerDown={() => {
-                  promoRailPausedUntil.current = Date.now() + 8000;
+                onPointerDown={handlePromoPointerDown}
+                onPointerMove={handlePromoPointerMove}
+                onPointerUp={handlePromoPointerEnd}
+                onPointerCancel={handlePromoPointerEnd}
+                onClickCapture={(event) => {
+                  if (!promoSuppressClick.current) return;
+                  promoSuppressClick.current = false;
+                  event.preventDefault();
+                  event.stopPropagation();
                 }}
-                className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-2 [scrollbar-width:none]"
+                onDragStart={(event) => event.preventDefault()}
+                className="-mx-4 flex cursor-grab snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-2 select-none [scrollbar-width:none]"
               >
                 {approvedPromotions.map((promotion: MerchantPromotion) => {
                   const promoStore = getStoreDetails(promotion.storeId);
