@@ -896,10 +896,11 @@ export function CustomerView() {
                 type="button"
                 onClick={() => setActiveStore(store)}
                 aria-label={t("customer.browse.openStore").replace("{name}", store.name)}
-                className="flex w-full items-start gap-3 px-3 pb-3 text-left focus-visible:outline-2 focus-visible:outline-pi-violet-700"
+                className="flex w-full items-start gap-3 px-3 pb-3 pt-3 text-left focus-visible:outline-2 focus-visible:outline-pi-violet-700"
               >
-                <StoreIcon icon={store.icon} className="-mt-6 size-14 rounded-2xl border-2 border-white shadow-sm" />
-                <span className="flex min-w-0 flex-1 flex-col pt-2">
+                {/* Below the cover (no negative margin), so the photo never clips it. */}
+                <StoreIcon icon={store.icon} className="size-14 rounded-2xl border-2 border-white shadow-sm" />
+                <span className="flex min-w-0 flex-1 flex-col pt-0.5">
                   <span className="truncate text-base font-bold text-pi-violet-900">{store.name}</span>
                   <span className="truncate text-sm text-muted-foreground">{store.tagline}</span>
                   <span className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
@@ -1513,7 +1514,7 @@ export function CustomerView() {
   return (
     <div className="flex flex-col gap-5">
       {tab === "home" && (
-        <header className="-mx-4 -mt-5 rounded-b-[32px] border-b-2 border-pi-gold-400/50 bg-linear-to-b from-pi-violet-900 via-pi-violet-900 to-pi-violet-700 px-4 pb-6 pt-3 text-white shadow-lg">
+        <header className="-mx-4 -mt-5 rounded-b-[24px] border-b-2 border-pi-gold-400/50 bg-linear-to-b from-pi-violet-900 via-pi-violet-900 to-pi-violet-700 px-4 pb-3 pt-2 text-white shadow-lg">
           <div className="flex items-center justify-between gap-3">
             <button
               type="button"
@@ -1521,14 +1522,15 @@ export function CustomerView() {
               className="flex min-w-0 items-center gap-2 text-left"
             >
               <MapPin className="size-5 shrink-0 text-pi-gold-400" aria-hidden="true" />
+              {/* Two lines: label + city coverage, then the address. */}
               <span className="min-w-0">
-                <span className="block text-[11px] text-white/75">{t("customer.home.deliveryTo")}</span>
-                <span className="block max-w-48 truncate text-sm font-semibold">{deliveryAddress}</span>
-                <span className="block text-[10px] text-white/70">
+                <span className="block truncate text-[11px] leading-tight text-white/75">
+                  {t("customer.home.deliveryTo")} ·{" "}
                   {language === "es"
-                    ? `${ACTIVE_CITY.name} · cobertura hasta ${ACTIVE_CITY.maxRadiusKm} km del centro`
-                    : `${ACTIVE_CITY.name} · coverage up to ${ACTIVE_CITY.maxRadiusKm} km from the center`}
+                    ? `${ACTIVE_CITY.name} (hasta ${ACTIVE_CITY.maxRadiusKm} km del centro)`
+                    : `${ACTIVE_CITY.name} (up to ${ACTIVE_CITY.maxRadiusKm} km from the center)`}
                 </span>
+                <span className="block max-w-48 truncate text-sm font-semibold leading-snug">{deliveryAddress}</span>
               </span>
               <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
             </button>
@@ -1537,7 +1539,7 @@ export function CustomerView() {
                 type="button"
                 onClick={() => openProfilePage("help")}
                 aria-label={t("customer.profile.helpTitle")}
-                className="relative flex size-10 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
+                className="relative flex size-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
               >
                 <Headphones className="size-5" aria-hidden="true" />
               </button>
@@ -1545,7 +1547,7 @@ export function CustomerView() {
                 type="button"
                 onClick={() => openProfilePage("notifications")}
                 aria-label={t("customer.home.notifications")}
-                className="relative flex size-10 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
+                className="relative flex size-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
               >
                 <Bell className="size-5" aria-hidden="true" />
                 {notificationsEnabled && myOrders.length > 0 && (
@@ -1556,7 +1558,7 @@ export function CustomerView() {
                 type="button"
                 onClick={() => setCartOpen(true)}
                 aria-label={t("customer.home.openCart")}
-                className="relative flex size-10 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
+                className="relative flex size-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
               >
                 <ShoppingCart className="size-5" aria-hidden="true" />
                 {cartCount > 0 && (
@@ -1567,7 +1569,7 @@ export function CustomerView() {
               </button>
             </div>
           </div>
-          <label className="mt-4 flex items-center gap-2 rounded-2xl bg-white px-4 py-3 text-pi-violet-700 shadow-sm">
+          <label className="mt-2.5 flex items-center gap-2 rounded-2xl bg-white px-3.5 py-2 text-pi-violet-700 shadow-sm">
             <Search className="size-5 shrink-0" aria-hidden="true" />
             <input
               value={homeQuery}
@@ -1585,15 +1587,15 @@ export function CustomerView() {
           <button
             type="button"
             aria-haspopup="dialog"
-            className="mt-4 block w-full rounded-2xl border border-pi-gold-400/60 bg-pi-gold-100 px-4 py-3 text-left shadow-sm transition-colors hover:bg-pi-gold-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-violet-700"
+            className="mt-2.5 block w-full rounded-2xl border border-pi-gold-400/60 bg-pi-gold-100 px-3.5 py-2 text-left shadow-sm transition-colors hover:bg-pi-gold-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-violet-700"
             onClick={() => {
               setCourierError(null);
               setCourierOpen(true);
             }}
           >
             <span className="flex items-center gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-pi-gold-400/20 text-pi-gold-700">
-                <Truck className="size-5" aria-hidden="true" />
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-pi-gold-400/20 text-pi-gold-700">
+                <Truck className="size-4" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-pi-violet-700">

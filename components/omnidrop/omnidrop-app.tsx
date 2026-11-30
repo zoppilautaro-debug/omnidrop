@@ -2,7 +2,6 @@
 
 import { OmnidropProvider, useOmnidrop } from "@/lib/omnidrop/store";
 import { AppHeader } from "@/components/omnidrop/app-header";
-import { BottomNav } from "@/components/omnidrop/bottom-nav";
 import { CustomerView } from "@/components/omnidrop/customer-view";
 import { MerchantView } from "@/components/omnidrop/merchant-view";
 import { RiderView } from "@/components/omnidrop/rider-view";
@@ -14,9 +13,9 @@ function Shell() {
 
   return (
     <div className="min-h-dvh bg-background">
+      {/* Demo strip (roles + "Demo ▾") on top, then the real app header. */}
       <div className="sticky top-0 z-40">
-        <AppHeader />
-        <BottomNav />
+        <AppHeader roleTabs />
       </div>
       <main
         className={`mx-auto max-w-md px-4 pt-5 ${

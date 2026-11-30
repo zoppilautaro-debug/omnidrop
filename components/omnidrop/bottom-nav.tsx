@@ -31,10 +31,8 @@ export function BottomNav() {
       aria-label={t("nav.evaluatorLabel")}
       className="border-b border-border bg-card"
     >
-      <div className="mx-auto max-w-md px-3 pb-1.5 pt-1">
-        <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          {t("nav.evaluatorLabel")}
-        </p>
+      {/* The "Evaluator mode" name stays only as the nav's aria-label. */}
+      <div className="mx-auto max-w-md px-3 py-1">
         <ul
           className={cn(
             "grid gap-1",
@@ -53,7 +51,7 @@ export function BottomNav() {
                   }}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "min-h-9 w-full rounded-xl border px-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-pi-violet-700",
+                    "min-h-8 w-full rounded-xl border px-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-pi-violet-700",
                     active
                       ? "border-pi-gold-400 bg-pi-violet-700 text-white shadow-sm"
                       : "border-transparent text-muted-foreground hover:bg-pi-violet-100 hover:text-pi-violet-700",
