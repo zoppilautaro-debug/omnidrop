@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  DEMO_PROMOTIONS,
   PRODUCTS,
   STORES,
   getStore,
@@ -240,6 +241,36 @@ function parseState(serialized: string): MerchantOperationsState {
   return { customProducts, stockStatus, promotions, storeDetails, storePauses };
 }
 
+/** Fixed creation date of the preloaded demo promotions (lib/omnidrop/data.ts). */
+const DEMO_PROMOTIONS_CREATED_AT = Date.UTC(2026, 10, 1);
+
+/**
+ * Adds the preloaded demo promotions (already approved) when they are missing.
+ * A demo promotion already in the state keeps its saved approval, so an Admin
+ * rejection is respected.
+ */
+function withDemoPromotions(state: MerchantOperationsState): MerchantOperationsState {
+  const missing = DEMO_PROMOTIONS.filter(
+    (demo) =>
+      STORES.some((store) => store.id === demo.storeId) &&
+      !state.promotions.some((promotion) => promotion.id === demo.id),
+  );
+  if (missing.length === 0) return state;
+  return {
+    ...state,
+    promotions: [
+      ...state.promotions,
+      ...missing.map(
+        (demo): MerchantPromotion => ({
+          ...demo,
+          createdAt: DEMO_PROMOTIONS_CREATED_AT,
+          approval: "approved",
+        }),
+      ),
+    ],
+  };
+}
+
 export function MerchantOperationsProvider({
   children,
 }: {
@@ -253,7 +284,9 @@ export function MerchantOperationsProvider({
   useEffect(() => {
     try {
       const serialized = window.localStorage.getItem(STORAGE_KEY);
-      if (serialized !== null) setState(parseState(serialized));
+      setState(
+        withDemoPromotions(serialized !== null ? parseState(serialized) : EMPTY_STATE),
+      );
       setCanPersist(true);
     } catch (error) {
       console.error("Could not load merchant operations:", error);
@@ -278,7 +311,11 @@ export function MerchantOperationsProvider({
     function syncStoredState(event: StorageEvent) {
       if (event.key !== STORAGE_KEY && event.key !== null) return;
       try {
-        setState(event.newValue === null ? EMPTY_STATE : parseState(event.newValue));
+        setState(
+          withDemoPromotions(
+            event.newValue === null ? EMPTY_STATE : parseState(event.newValue),
+          ),
+        );
         setCanPersist(true);
         setStorageError(false);
       } catch (error) {

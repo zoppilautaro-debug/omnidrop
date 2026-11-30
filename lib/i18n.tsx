@@ -100,10 +100,12 @@ const translations: Record<TextLanguage, TranslationMap> = {
         categoriesTitle: "¿Qué estás buscando?",
         categoriesSubtitle: "Explora tus favoritos",
         promoBanner: "¡Ahorrá hoy pagando con Pi!",
+        pharmacyHint: "Medicamentos y cuidado personal",
+        errandsHint: "Llevamos lo que necesites",
       },
       categories: {
         restaurants: "Restaurantes",
-        supermarket: "Súper",
+        supermarket: "Supermercados",
         kiosks: "Kioscos",
         drinks: "Bebidas",
         iceCream: "Helados",
@@ -188,6 +190,10 @@ const translations: Record<TextLanguage, TranslationMap> = {
         freeDelivery: "Envío gratis",
         useOffer: "Ver local y usar promoción",
         continueShopping: "Continuar en el local",
+        demoPromotions: {
+          merienda: "30% OFF en tu merienda en Rise & Roast",
+          gelato: "25% OFF en helado artesanal en Polar Scoop",
+        },
       },
       orders: {
         subtitle: "Consulta el estado y la liquidación de tus pedidos.",
@@ -854,10 +860,12 @@ const translations: Record<TextLanguage, TranslationMap> = {
         categoriesTitle: "What are you looking for?",
         categoriesSubtitle: "Explore your favorites",
         promoBanner: "Save today when you pay with Pi!",
+        pharmacyHint: "Medicines and personal care",
+        errandsHint: "We carry whatever you need",
       },
       categories: {
         restaurants: "Restaurants",
-        supermarket: "Groceries",
+        supermarket: "Supermarkets",
         kiosks: "Convenience",
         drinks: "Drinks",
         iceCream: "Ice cream",
@@ -942,6 +950,10 @@ const translations: Record<TextLanguage, TranslationMap> = {
         freeDelivery: "Free delivery",
         useOffer: "Open store and use offer",
         continueShopping: "Continue shopping",
+        demoPromotions: {
+          merienda: "30% off your afternoon snack at Rise & Roast",
+          gelato: "25% off artisan gelato at Polar Scoop",
+        },
       },
       orders: {
         subtitle: "Check your orders' status and settlement details.",
@@ -1586,6 +1598,8 @@ const ZH: TranslationMap = {
       categoriesTitle: "你在找什么？",
       categoriesSubtitle: "探索你的最爱",
       promoBanner: "今天用 Pi 支付更省钱！",
+      pharmacyHint: "药品与个人护理",
+      errandsHint: "你需要的，我们帮你送",
     },
     categories: { restaurants: "餐厅", supermarket: "超市", kiosks: "便利店", drinks: "饮品", iceCream: "冰淇淋", coffee: "咖啡", greengrocer: "果蔬", bakery: "烘焙与餐食", pharmacy: "药店", errands: "跑腿" },
     catalog: {
@@ -1663,6 +1677,7 @@ const ZH: TranslationMap = {
       freeDelivery: "免配送费",
       useOffer: "打开店铺并使用优惠",
       continueShopping: "继续购物",
+      demoPromotions: { merienda: "Rise & Roast 下午茶立减 30%", gelato: "Polar Scoop 手工冰淇淋立减 25%" },
     },
     orders: {
       subtitle: "查看订单状态和结算明细。",
@@ -2250,8 +2265,10 @@ const HI: TranslationMap = {
       categoriesTitle: "आप क्या ढूँढ रहे हैं?",
       categoriesSubtitle: "अपनी पसंद खोजें",
       promoBanner: "आज Pi से भुगतान करके बचत करें!",
+      pharmacyHint: "दवाइयाँ और पर्सनल केयर",
+      errandsHint: "जो चाहिए, हम पहुँचाएँ",
     },
-    categories: { restaurants: "रेस्टोरेंट", supermarket: "किराना", kiosks: "सुविधा स्टोर", drinks: "पेय", iceCream: "आइसक्रीम", coffee: "कॉफ़ी", greengrocer: "फल-सब्ज़ी", bakery: "बेकरी और खाना", pharmacy: "फ़ार्मेसी", errands: "एक्सप्रेस काम" },
+    categories: { restaurants: "रेस्टोरेंट", supermarket: "सुपरमार्केट", kiosks: "सुविधा स्टोर", drinks: "पेय", iceCream: "आइसक्रीम", coffee: "कॉफ़ी", greengrocer: "फल-सब्ज़ी", bakery: "बेकरी और खाना", pharmacy: "फ़ार्मेसी", errands: "एक्सप्रेस काम" },
     catalog: {
       stores: {
         greenleaf: { tagline: "ताज़ी सब्ज़ियाँ और रोज़मर्रा का राशन" },
@@ -2327,6 +2344,7 @@ const HI: TranslationMap = {
       freeDelivery: "मुफ़्त डिलीवरी",
       useOffer: "दुकान खोलें और ऑफ़र लें",
       continueShopping: "खरीदारी जारी रखें",
+      demoPromotions: { merienda: "Rise & Roast पर शाम के नाश्ते पर 30% छूट", gelato: "Polar Scoop पर आर्टिसन जेलाटो पर 25% छूट" },
     },
     orders: {
       subtitle: "अपने ऑर्डर की स्थिति और सेटलमेंट विवरण देखें।",
@@ -2913,8 +2931,10 @@ const KO: TranslationMap = {
       categoriesTitle: "무엇을 찾으세요?",
       categoriesSubtitle: "좋아하는 것을 둘러보세요",
       promoBanner: "오늘 Pi로 결제하고 아끼세요!",
+      pharmacyHint: "의약품과 생활 건강용품",
+      errandsHint: "필요한 것을 대신 전달해요",
     },
-    categories: { restaurants: "음식점", supermarket: "장보기", kiosks: "편의점", drinks: "음료", iceCream: "아이스크림", coffee: "커피", greengrocer: "청과", bakery: "베이커리·식사", pharmacy: "약국", errands: "심부름" },
+    categories: { restaurants: "음식점", supermarket: "슈퍼마켓", kiosks: "편의점", drinks: "음료", iceCream: "아이스크림", coffee: "커피", greengrocer: "청과", bakery: "베이커리·식사", pharmacy: "약국", errands: "심부름" },
     catalog: {
       stores: {
         greenleaf: { tagline: "신선한 농산물과 생활 식품" },
@@ -2990,6 +3010,7 @@ const KO: TranslationMap = {
       freeDelivery: "무료 배달",
       useOffer: "매장 열고 혜택 사용",
       continueShopping: "계속 쇼핑하기",
+      demoPromotions: { merienda: "Rise & Roast 오후 간식 30% 할인", gelato: "Polar Scoop 수제 젤라토 25% 할인" },
     },
     orders: {
       subtitle: "주문 상태와 정산 내역을 확인하세요.",

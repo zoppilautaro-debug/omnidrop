@@ -39,6 +39,7 @@ import { StoreIcon } from "@/components/omnidrop/store-icon";
 import { FoodPhoto, StoreMenu } from "@/components/omnidrop/store-menu";
 import {
   CATEGORY_THEMES,
+  DEMO_PROMOTION_PHOTO,
   PROMO_PHOTOS,
   getStoreCoverPhoto,
   getStoreTheme,
@@ -67,6 +68,7 @@ import {
   decodeItems,
   formatPi,
   getProduct,
+  storeHasCategory,
   type Order,
   type Store,
 } from "@/lib/omnidrop/data";
@@ -80,6 +82,7 @@ type HomeCategory =
   | "iceCream"
   | "bakery"
   | "drinks"
+  | "supermarket"
   | "pharmacy"
   | "errands";
 type SuperCategory = "all" | "supermarkets" | "drinks" | "kiosks" | "fruits";
@@ -161,15 +164,18 @@ const STORE_RATINGS: Record<string, string> = {
   pawsome: "4.9",
   sparkgear: "4.6",
 };
-/** Stores shown in each home category. "errands" opens the Mandado flow instead. */
-const HOME_CATEGORY_STORES: Record<HomeCategory, string[]> = {
-  coffee: ["risebake"],
-  greengrocer: ["greenleaf"],
-  iceCream: ["polarscoop"],
-  bakery: ["risebake"],
-  drinks: ["greenleaf", "risebake", "polarscoop"],
-  pharmacy: ["cornerrx"],
-  errands: [],
+/**
+ * Multi-rubro: a store appears in every home category it sells in
+ * (Store.categories in lib/omnidrop/data.ts). "errands" is the Mandado flow.
+ */
+function storeInHomeCategory(store: Store, category: HomeCategory): boolean {
+  return category !== "errands" && storeHasCategory(store, category);
+}
+
+/** i18n title of each preloaded demo promotion (DEMO_PROMOTIONS in data.ts). */
+const DEMO_PROMOTION_TITLE_KEYS: Record<string, string> = {
+  "demo-promo-merienda": "customer.promotions.demoPromotions.merienda",
+  "demo-promo-gelato": "customer.promotions.demoPromotions.gelato",
 };
 
 const CUSTOMER_TABS: {
@@ -184,20 +190,22 @@ const CUSTOMER_TABS: {
   { id: "profile", labelKey: "customer.tabs.profile", Icon: UserRound },
 ];
 
-/** The 7 home categories with their visual theme (lib/omnidrop/category-theme.ts). */
+/** The 8 home categories with their visual theme (lib/omnidrop/category-theme.ts). */
 const HOME_CATEGORIES: {
   id: HomeCategory;
   labelKey: string;
   theme: CategoryThemeId;
   featured?: boolean;
 }[] = [
-  // The 5 tempting food categories first (Helados is the hero tile);
-  // pharmacy and errands go to a discreet secondary access below.
+  // The 5 tempting food categories first (Helados is the hero tile), then
+  // Supermercados as a wide tile; pharmacy and errands go to a secondary
+  // access below.
   { id: "iceCream", labelKey: "customer.categories.iceCream", theme: "icecream", featured: true },
   { id: "bakery", labelKey: "customer.categories.bakery", theme: "bakery", featured: true },
   { id: "coffee", labelKey: "customer.categories.coffee", theme: "cafe", featured: true },
   { id: "greengrocer", labelKey: "customer.categories.greengrocer", theme: "greengrocer", featured: true },
   { id: "drinks", labelKey: "customer.categories.drinks", theme: "drinks", featured: true },
+  { id: "supermarket", labelKey: "customer.categories.supermarket", theme: "supermarket", featured: true },
   { id: "pharmacy", labelKey: "customer.categories.pharmacy", theme: "pharmacy" },
   { id: "errands", labelKey: "customer.categories.errands", theme: "errands" },
 ];
@@ -230,18 +238,24 @@ const PROFILE_LINKS: { page: ProfilePage; labelKey: string; Icon: typeof MapPin 
 ];
 
 function isHomeCategory(value: string): value is HomeCategory {
-  return value in HOME_CATEGORY_STORES;
+  return HOME_CATEGORIES.some((category) => category.id === value);
+}
+
+/** Translated names of the rubros a store sells in, for multi-rubro search. */
+function getStoreCategoryLabels(store: Store, t: (key: string) => string): string[] {
+  return store.categories.filter(isHomeCategory).map((category) => t(`customer.categories.${category}`));
 }
 
 function matchesSearch(
   store: Store,
   query: string,
   products: readonly { storeId: string; name: string }[],
+  categoryLabels: readonly string[] = [],
 ): boolean {
   const search = query.trim().toLocaleLowerCase();
   if (!search) return true;
   return (
-    [store.name, store.category, store.tagline].some((value) =>
+    [store.name, store.category, store.tagline, ...categoryLabels].some((value) =>
       value.toLocaleLowerCase().includes(search),
     ) ||
     products.some(
@@ -254,10 +268,10 @@ function matchesSearch(
 
 function matchesSuperCategory(store: Store, category: SuperCategory): boolean {
   if (category === "all") return true;
-  if (category === "supermarkets" || category === "fruits") {
-    return store.id === "greenleaf";
-  }
-  if (category === "drinks") return store.id === "greenleaf" || store.id === "risebake";
+  // Multi-rubro: the same store categories as the home tiles.
+  if (category === "supermarkets") return storeHasCategory(store, "supermarket");
+  if (category === "fruits") return storeHasCategory(store, "greengrocer");
+  if (category === "drinks") return storeHasCategory(store, "drinks");
   return store.id === "cornerrx" || store.id === "sparkgear";
 }
 
@@ -326,6 +340,11 @@ export function CustomerView() {
   const selectedPromotion = approvedPromotions.find(
     (promotion) => promotion.id === selectedPromotionId,
   ) ?? null;
+  /** Preloaded demo promotions are shown in the active language. */
+  function getPromotionTitle(promotion: MerchantPromotion): string {
+    const key = DEMO_PROMOTION_TITLE_KEYS[promotion.id];
+    return key ? t(key) : promotion.title;
+  }
   const activeStores = STORES.flatMap((baseStore) => {
     const store = getStoreDetails(baseStore.id);
     return store && isActorActive(store.id) ? [store] : [];
@@ -805,7 +824,7 @@ export function CustomerView() {
                 <StoreIcon icon={store.icon} accent="pi" className="size-12 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs text-muted-foreground">{store.name}</p>
-                  <h3 className="font-semibold">{promotion.title}</h3>
+                  <h3 className="font-semibold">{getPromotionTitle(promotion)}</h3>
                   <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-pi-gold-100 px-2.5 py-1 text-xs font-bold text-pi-gold-700">
                     <TicketPercent className="size-3.5" aria-hidden="true" />
                     {promotion.kind === "discount"
@@ -1328,15 +1347,15 @@ export function CustomerView() {
 
   const homeStores = activeStores.filter((store) =>
     homeQuery.trim()
-      ? matchesSearch(store, homeQuery, products)
+      ? matchesSearch(store, homeQuery, products, getStoreCategoryLabels(store, t))
       : homeCategory
-        ? HOME_CATEGORY_STORES[homeCategory].includes(store.id)
+        ? storeInHomeCategory(store, homeCategory)
         : false,
   );
   const superStores = activeStores.filter(
     (store) =>
       matchesSuperCategory(store, superCategory) &&
-      matchesSearch(store, superQuery, products),
+      matchesSearch(store, superQuery, products, getStoreCategoryLabels(store, t)),
   );
   const selectedHomeCategory = homeCategory && isHomeCategory(homeCategory)
     ? t(`customer.categories.${homeCategory}`)
@@ -1483,13 +1502,15 @@ export function CustomerView() {
                 {HOME_CATEGORIES.filter((category) => category.featured).map(({ id, labelKey, theme }, index) => {
                   const look = CATEGORY_THEMES[theme];
                   const hero = index === 0;
+                  // Supermercados closes the grid as a wide tile.
+                  const wide = id === "supermarket";
                   return (
                     <button
                       key={id}
                       type="button"
                       onClick={() => openCategory(id)}
                       className={`group relative overflow-hidden rounded-3xl border border-pi-gold-400/40 text-left shadow-md transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-pi-violet-700 ${
-                        hero ? "col-span-2 aspect-[16/9]" : "aspect-square"
+                        hero ? "col-span-2 aspect-[16/9]" : wide ? "col-span-2 aspect-[16/7]" : "aspect-square"
                       }`}
                     >
                       {/* Positioned wrapper: the photo fills the whole tile. */}
@@ -1497,8 +1518,8 @@ export function CustomerView() {
                         <FoodPhoto
                           photo={look.photo}
                           theme={look}
-                          width={hero ? 900 : 480}
-                          height={hero ? 506 : 480}
+                          width={hero || wide ? 900 : 480}
+                          height={hero ? 506 : wide ? 394 : 480}
                           className="size-full transition-transform duration-500 group-hover:scale-105"
                           iconClassName="size-12"
                         />
@@ -1509,7 +1530,7 @@ export function CustomerView() {
                       />
                       <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
                         <span
-                          className={`font-extrabold leading-tight text-white drop-shadow ${hero ? "text-2xl" : "text-lg"}`}
+                          className={`font-extrabold leading-tight text-white drop-shadow ${hero ? "text-2xl" : wide ? "text-xl" : "text-lg"}`}
                         >
                           {t(labelKey)}
                         </span>
@@ -1543,7 +1564,9 @@ export function CustomerView() {
                   return (
                     <li key={promotion.id} className="w-[82%] shrink-0 snap-start">
                       {renderPromoCard({
-                        photo: getStoreCoverPhoto(promoStore.id, promoStore.icon),
+                        photo:
+                          DEMO_PROMOTION_PHOTO[promotion.id] ??
+                          getStoreCoverPhoto(promoStore.id, promoStore.icon),
                         theme: getStoreTheme(promoStore.icon),
                         badge:
                           promotion.kind === "discount"
@@ -1551,7 +1574,7 @@ export function CustomerView() {
                               ? `${promotion.discountPercent}% OFF en Pi`
                               : `${promotion.discountPercent}% OFF in Pi`
                             : t("customer.promotions.freeDelivery"),
-                        title: promotion.title,
+                        title: getPromotionTitle(promotion),
                         subtitle: promoStore.name,
                         disabled: !isActorActive(promoStore.id) || isStorePaused(promoStore.id),
                         onClick: () => {
@@ -1566,7 +1589,10 @@ export function CustomerView() {
                 })}
                 {(() => {
                   const bakery = getStoreDetails("risebake");
-                  if (!bakery) return null;
+                  // An approved bakery promotion already covers the merienda.
+                  if (!bakery || approvedPromotions.some((promotion) => promotion.storeId === bakery.id)) {
+                    return null;
+                  }
                   return (
                     <li className="w-[82%] shrink-0 snap-start">
                       {renderPromoCard({
@@ -1602,7 +1628,15 @@ export function CustomerView() {
                 {[
                   { photo: PROMO_PHOTOS.iceCream, category: "iceCream" as const, theme: CATEGORY_THEMES.icecream },
                   { photo: PROMO_PHOTOS.burger, category: "bakery" as const, theme: CATEGORY_THEMES.bakery },
-                ].map((craving) => (
+                ]
+                  // Skip a craving whose photo an approved demo promotion already shows.
+                  .filter(
+                    (craving) =>
+                      !approvedPromotions.some(
+                        (promotion) => DEMO_PROMOTION_PHOTO[promotion.id] === craving.photo,
+                      ),
+                  )
+                  .map((craving) => (
                   <li key={craving.photo} className="w-[82%] shrink-0 snap-start">
                     {renderPromoCard({
                       photo: craving.photo,
@@ -1617,27 +1651,46 @@ export function CustomerView() {
               </ul>
             </section>
 
-            {/* Discreet secondary access: pharmacy and errands, away from food. */}
+            {/* Secondary access: pharmacy and errands, away from food. Violet
+                cards with a gold line mini-illustration (rings, spark, icon). */}
             <section aria-labelledby="customer-secondary-title" className="flex flex-col gap-2">
               <h2 id="customer-secondary-title" className="text-sm font-bold text-muted-foreground">
                 {language === "es" ? "¿Necesitás farmacia o envíos?" : "Need a pharmacy or a delivery?"}
               </h2>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-3">
                 {HOME_CATEGORIES.filter((category) => !category.featured).map(({ id, labelKey, theme }) => {
-                  const look = CATEGORY_THEMES[theme];
-                  const Icon = look.Icon;
+                  const Icon = CATEGORY_THEMES[theme].Icon;
                   return (
                     <button
                       key={id}
                       type="button"
                       onClick={() => openCategory(id)}
-                      className={`flex min-h-14 items-center gap-2 rounded-2xl border bg-card px-3 py-2 text-left text-sm font-semibold shadow-xs transition-colors hover:bg-pi-violet-50 focus-visible:outline-2 focus-visible:outline-pi-violet-700 ${look.border}`}
+                      className="group relative flex min-h-28 flex-col justify-between overflow-hidden rounded-3xl border border-pi-gold-400/60 bg-linear-to-br from-pi-violet-900 via-pi-violet-900 to-pi-violet-700 p-3 text-left text-white shadow-md transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-violet-700"
                     >
-                      <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${look.tint} ${look.ink}`}>
-                        <Icon className="size-5" aria-hidden="true" />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -right-6 -top-6 size-24 rounded-full border border-pi-gold-400/25"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -right-1 -top-1 size-14 rounded-full border border-pi-gold-400/45 transition-transform duration-500 group-hover:scale-110"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-16 top-4 size-1.5 rounded-full bg-pi-gold-400"
+                      />
+                      <span className="relative flex size-11 items-center justify-center rounded-2xl border border-pi-gold-400/70 bg-white/10 text-pi-gold-400">
+                        <Icon className="size-6" aria-hidden="true" />
                       </span>
-                      <span className="min-w-0 flex-1 leading-tight">{t(labelKey)}</span>
-                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span className="relative mt-3 block">
+                        <span className="flex items-center justify-between gap-1 text-base font-extrabold leading-tight">
+                          {t(labelKey)}
+                          <ChevronRight className="size-4 shrink-0 text-pi-gold-400" aria-hidden="true" />
+                        </span>
+                        <span className="mt-0.5 block text-xs leading-snug text-pi-violet-100">
+                          {t(id === "pharmacy" ? "customer.home.pharmacyHint" : "customer.home.errandsHint")}
+                        </span>
+                      </span>
                     </button>
                   );
                 })}
@@ -1738,7 +1791,11 @@ export function CustomerView() {
         onOpenChange={setCartOpen}
         deliveryAddress={deliveryAddress}
         onDeliveryAddressChange={setDeliveryAddress}
-        selectedPromotion={selectedPromotion}
+        selectedPromotion={
+          selectedPromotion
+            ? { ...selectedPromotion, title: getPromotionTitle(selectedPromotion) }
+            : null
+        }
         onRemovePromotion={() => setSelectedPromotionId(null)}
         onPlaced={() => {
           setJustPlaced(true);

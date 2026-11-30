@@ -15,6 +15,7 @@ import {
   Pill,
   Plug,
   Croissant,
+  ShoppingBasket,
   type LucideIcon,
 } from "lucide-react";
 import type { StoreIcon } from "@/lib/omnidrop/data";
@@ -28,7 +29,8 @@ export type CategoryThemeId =
   | "pharmacy"
   | "pet"
   | "gadget"
-  | "errands";
+  | "errands"
+  | "supermarket";
 
 export interface CategoryTheme {
   /** Background tint (cards, thumbnails). */
@@ -117,6 +119,16 @@ export const CATEGORY_THEMES: Record<CategoryThemeId, CategoryTheme> = {
     Icon: Bike,
     photo: "1580674285054-bed31e145f59",
   },
+  supermarket: {
+    // Brand gold tokens (gold-700 on gold-100 >= 4.5:1, see app/globals.css).
+    tint: "bg-pi-gold-100",
+    ink: "text-pi-gold-700",
+    gradient: "bg-linear-to-br from-pi-gold-100 via-white to-cat-greengrocer-tint",
+    border: "border-pi-gold-700/20",
+    Icon: ShoppingBasket,
+    // Bright supermarket aisle, generic signs only (no visible brands).
+    photo: "1604719312566-8912e9227c6a",
+  },
 };
 
 /** Theme of a store from its icon. */
@@ -196,4 +208,10 @@ export const PROMO_PHOTOS = {
   /** Burger (Panadería y comidas). */
   burger: "1568901346375-23c9450c58cd",
 } as const;
+
+/** Carousel photo of each preloaded demo promotion (DEMO_PROMOTIONS in data.ts). */
+export const DEMO_PROMOTION_PHOTO: Record<string, string> = {
+  "demo-promo-merienda": PROMO_PHOTOS.merienda,
+  "demo-promo-gelato": PROMO_PHOTOS.iceCream,
+};
 

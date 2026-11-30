@@ -14,6 +14,21 @@ export type OrderStatus =
 
 export type StoreIcon = "grocery" | "pharmacy" | "bakery" | "pet" | "gadget" | "icecream";
 
+/**
+ * Rubros a store can belong to (multi-rubro): the same store is reachable from
+ * several Customer categories without duplicating it.
+ */
+export type StoreCategoryId =
+  | "supermarket"
+  | "greengrocer"
+  | "coffee"
+  | "bakery"
+  | "iceCream"
+  | "drinks"
+  | "pharmacy"
+  | "pet"
+  | "gadget";
+
 export interface OrderEvent {
   status: string;
   actor: string;
@@ -33,6 +48,8 @@ export interface Store {
   tagline: string;
   eta: string;
   icon: StoreIcon;
+  /** Every rubro the store sells in (multi-rubro categories and search). */
+  categories: StoreCategoryId[];
   address: string;
   coordinates: Coordinates;
   kycVerified?: boolean;
@@ -136,6 +153,7 @@ const PILOT_STORES: Store[] = [
     tagline: "Fresh produce and pantry staples",
     eta: "15-25 min",
     icon: "grocery",
+    categories: ["supermarket", "greengrocer", "drinks"],
     address: "Güemes, Mar del Plata, Argentina",
     coordinates: { latitude: -38.0152, longitude: -57.5418 },
     kycVerified: true,
@@ -147,6 +165,7 @@ const PILOT_STORES: Store[] = [
     tagline: "Health, wellness and first aid",
     eta: "20-30 min",
     icon: "pharmacy",
+    categories: ["pharmacy"],
     address: "Centro, Mar del Plata, Argentina",
     coordinates: { latitude: -37.9998, longitude: -57.5455 },
     kycVerified: true,
@@ -158,6 +177,7 @@ const PILOT_STORES: Store[] = [
     tagline: "Warm bread, pastries and coffee",
     eta: "10-20 min",
     icon: "bakery",
+    categories: ["bakery", "coffee", "drinks"],
     address: "Playa Grande, Mar del Plata, Argentina",
     coordinates: { latitude: -38.0256, longitude: -57.5314 },
     kycVerified: true,
@@ -169,6 +189,7 @@ const PILOT_STORES: Store[] = [
     tagline: "Food, treats and toys for pets",
     eta: "25-35 min",
     icon: "pet",
+    categories: ["pet"],
     address: "Constitución, Mar del Plata, Argentina",
     coordinates: { latitude: -37.9622, longitude: -57.5485 },
     kycVerified: true,
@@ -180,6 +201,7 @@ const PILOT_STORES: Store[] = [
     tagline: "Chargers, cables and small gadgets",
     eta: "20-30 min",
     icon: "gadget",
+    categories: ["gadget"],
     address: "Puerto, Mar del Plata, Argentina",
     coordinates: { latitude: -38.047, longitude: -57.535 },
     kycVerified: true,
@@ -191,6 +213,7 @@ const PILOT_STORES: Store[] = [
     tagline: "Artisan gelato, sorbets and cones",
     eta: "15-25 min",
     icon: "icecream",
+    categories: ["iceCream", "coffee", "drinks"],
     address: "Playa Grande, Mar del Plata, Argentina",
     coordinates: { latitude: -38.024, longitude: -57.533 },
     kycVerified: true,
@@ -210,6 +233,41 @@ export const STORES: Store[] = PILOT_STORES.map((store) =>
         address: `${ACTIVE_CITY.zones[nearestPilotZoneIndex(store.coordinates)].name}, ${ACTIVE_CITY.name}, ${ACTIVE_CITY.country}`,
       },
 );
+
+/** True when the store sells in that rubro (multi-rubro). */
+export function storeHasCategory(store: Pick<Store, "categories">, category: StoreCategoryId): boolean {
+  return store.categories.includes(category);
+}
+
+/**
+ * Two demo promotions already agreed with the stores and approved by Admin,
+ * so the Customer carousel is alive from the first visit. They use the real
+ * promotion structure (contexts/merchant-operations-context.tsx): the percent
+ * applies to the subtotal of that store at checkout, so titles name the store
+ * and not a single product. Admin can still reject them; that choice is kept.
+ */
+export const DEMO_PROMOTIONS: readonly {
+  id: string;
+  storeId: string;
+  title: string;
+  kind: "discount";
+  discountPercent: number;
+}[] = [
+  {
+    id: "demo-promo-merienda",
+    storeId: "risebake",
+    title: "30% off your afternoon snack at Rise & Roast",
+    kind: "discount",
+    discountPercent: 30,
+  },
+  {
+    id: "demo-promo-gelato",
+    storeId: "polarscoop",
+    title: "25% off artisan gelato at Polar Scoop",
+    kind: "discount",
+    discountPercent: 25,
+  },
+];
 
 /**
  * Four delivery zones of the active city used by scheduled rider shifts. The
