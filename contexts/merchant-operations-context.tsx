@@ -47,12 +47,36 @@ export interface StorePause {
 
 export type StorePauseMinutes = 15 | 30 | null;
 
+/** Days of a Featured Placement (optional paid visibility in the catalog). */
+export type PlacementDays = 7 | 15 | 30;
+export const PLACEMENT_DAYS: PlacementDays[] = [7, 15, 30];
+
+/**
+ * Featured Placement request. Admin approves or rejects it, like promotions.
+ * DEMO: nothing is charged; `paymentPreference` only records how the store
+ * would pay (Pi or $OMNI). Once approved the store is featured until
+ * `featuredUntil`.
+ */
+export interface PlacementRequest {
+  id: string;
+  storeId: string;
+  days: PlacementDays;
+  paymentPreference: "pi" | "omni";
+  createdAt: number;
+  approval: MerchantPromotionApproval;
+  reviewedAt: number | null;
+  featuredUntil: number | null;
+}
+
 interface MerchantOperationsState {
   customProducts: Product[];
   stockStatus: Record<string, boolean>;
   promotions: MerchantPromotion[];
   storeDetails: Record<string, StoreDetails>;
   storePauses: Record<string, StorePause>;
+  /** Stores the merchant closed (closedSince). Closed also counts as paused. */
+  storeClosures: Record<string, number>;
+  placementRequests: PlacementRequest[];
 }
 
 function isPauseActive(pause: StorePause | undefined, now: number): pause is StorePause {
@@ -80,10 +104,25 @@ interface MerchantOperationsContextValue {
   getApprovedPromotions: () => MerchantPromotion[];
   /** Active saturation pause of a store, or null when it takes orders. */
   getStorePause: (storeId: string) => StorePause | null;
+  /** True when the store takes no new orders: paused or closed. */
   isStorePaused: (storeId: string) => boolean;
   /** Pauses new orders for 15 or 30 minutes, or until resumed (null). */
   pauseStore: (storeId: string, minutes: StorePauseMinutes) => void;
   resumeStore: (storeId: string) => void;
+  /** Closed by the merchant (not an Admin suspension). */
+  isStoreClosed: (storeId: string) => boolean;
+  closeStore: (storeId: string) => void;
+  /** Opens the store: clears both the closure and any pause. */
+  openStore: (storeId: string) => void;
+  placementRequests: PlacementRequest[];
+  requestPlacement: (
+    storeId: string,
+    days: PlacementDays,
+    paymentPreference: PlacementRequest["paymentPreference"],
+  ) => PlacementRequest;
+  setPlacementApproval: (requestId: string, approval: MerchantPromotionApproval) => void;
+  /** End of the active approved Featured Placement, or null. */
+  getPlacementFeaturedUntil: (storeId: string) => number | null;
 }
 
 const EMPTY_STATE: MerchantOperationsState = {
@@ -92,6 +131,8 @@ const EMPTY_STATE: MerchantOperationsState = {
   promotions: [],
   storeDetails: {},
   storePauses: {},
+  storeClosures: {},
+  placementRequests: [],
 };
 
 const MerchantOperationsContext =
@@ -238,7 +279,58 @@ function parseState(serialized: string): MerchantOperationsState {
     }
   }
 
-  return { customProducts, stockStatus, promotions, storeDetails, storePauses };
+  // Lenient: invalid closures or placement requests are dropped.
+  const storeClosures: Record<string, number> = {};
+  if (isRecord(parsed.storeClosures)) {
+    for (const [storeId, since] of Object.entries(parsed.storeClosures)) {
+      if (STORES.some((store) => store.id === storeId) && typeof since === "number" && Number.isFinite(since)) {
+        storeClosures[storeId] = since;
+      }
+    }
+  }
+  const placementRequests: PlacementRequest[] = [];
+  if (Array.isArray(parsed.placementRequests)) {
+    for (const raw of parsed.placementRequests) {
+      if (!isRecord(raw)) continue;
+      const { id, storeId, days, paymentPreference, createdAt, approval, reviewedAt, featuredUntil } = raw;
+      const finiteOrNull = (value: unknown): value is number | null =>
+        value === null || (typeof value === "number" && Number.isFinite(value));
+      if (
+        typeof id !== "string" ||
+        typeof storeId !== "string" ||
+        !STORES.some((store) => store.id === storeId) ||
+        !PLACEMENT_DAYS.includes(days as PlacementDays) ||
+        (paymentPreference !== "pi" && paymentPreference !== "omni") ||
+        typeof createdAt !== "number" ||
+        !Number.isFinite(createdAt) ||
+        (approval !== "pending" && approval !== "approved" && approval !== "rejected") ||
+        !finiteOrNull(reviewedAt) ||
+        !finiteOrNull(featuredUntil)
+      ) {
+        continue;
+      }
+      placementRequests.push({
+        id,
+        storeId,
+        days: days as PlacementDays,
+        paymentPreference,
+        createdAt,
+        approval,
+        reviewedAt,
+        featuredUntil,
+      });
+    }
+  }
+
+  return {
+    customProducts,
+    stockStatus,
+    promotions,
+    storeDetails,
+    storePauses,
+    storeClosures,
+    placementRequests,
+  };
 }
 
 /** Fixed creation date of the preloaded demo promotions (lib/omnidrop/data.ts). */
@@ -477,9 +569,100 @@ export function MerchantOperationsProvider({
     [state.storePauses],
   );
 
+  const isStoreClosed = useCallback(
+    (storeId: string) => state.storeClosures[storeId] !== undefined,
+    [state.storeClosures],
+  );
+
+  // Closed counts as paused, so the existing checks (Customer cards, store
+  // menu and checkout in lib/omnidrop/store.tsx) also block a closed store.
   const isStorePaused = useCallback(
-    (storeId: string) => getStorePause(storeId) !== null,
-    [getStorePause],
+    (storeId: string) => isStoreClosed(storeId) || getStorePause(storeId) !== null,
+    [getStorePause, isStoreClosed],
+  );
+
+  const closeStore = useCallback((storeId: string) => {
+    if (!getStore(storeId)) throw new Error("The selected store does not exist.");
+    setState((current) => ({
+      ...current,
+      storeClosures: { ...current.storeClosures, [storeId]: Date.now() },
+    }));
+  }, []);
+
+  const openStore = useCallback((storeId: string) => {
+    setState((current) => {
+      if (!current.storeClosures[storeId] && !current.storePauses[storeId]) return current;
+      const storeClosures = { ...current.storeClosures };
+      const storePauses = { ...current.storePauses };
+      delete storeClosures[storeId];
+      delete storePauses[storeId];
+      return { ...current, storeClosures, storePauses };
+    });
+  }, []);
+
+  const requestPlacement = useCallback(
+    (storeId: string, days: PlacementDays, paymentPreference: PlacementRequest["paymentPreference"]) => {
+      if (!ready) throw new Error("Merchant data is still loading.");
+      if (!getStore(storeId)) throw new Error("The selected store does not exist.");
+      if (!PLACEMENT_DAYS.includes(days)) throw new Error("Placement length is invalid.");
+      const request: PlacementRequest = {
+        id: `placement-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        storeId,
+        days,
+        paymentPreference,
+        createdAt: Date.now(),
+        approval: "pending",
+        reviewedAt: null,
+        featuredUntil: null,
+      };
+      setState((current) => ({
+        ...current,
+        placementRequests: [request, ...current.placementRequests].slice(0, 100),
+      }));
+      return request;
+    },
+    [ready],
+  );
+
+  const setPlacementApproval = useCallback(
+    (requestId: string, approval: MerchantPromotionApproval) => {
+      if (!state.placementRequests.some((request) => request.id === requestId)) {
+        throw new Error("The selected placement request does not exist.");
+      }
+      const now = Date.now();
+      setState((current) => ({
+        ...current,
+        placementRequests: current.placementRequests.map((request) =>
+          request.id === requestId
+            ? {
+                ...request,
+                approval,
+                reviewedAt: approval === "pending" ? null : now,
+                // The featured window starts when Admin approves.
+                featuredUntil: approval === "approved" ? now + request.days * 86_400_000 : null,
+              }
+            : request,
+        ),
+      }));
+    },
+    [state.placementRequests],
+  );
+
+  const getPlacementFeaturedUntil = useCallback(
+    (storeId: string) => {
+      const now = Date.now();
+      const ends = state.placementRequests
+        .filter(
+          (request) =>
+            request.storeId === storeId &&
+            request.approval === "approved" &&
+            request.featuredUntil !== null &&
+            request.featuredUntil > now,
+        )
+        .map((request) => request.featuredUntil as number);
+      return ends.length > 0 ? Math.max(...ends) : null;
+    },
+    [state.placementRequests],
   );
 
   const pauseStore = useCallback((storeId: string, minutes: StorePauseMinutes) => {
@@ -550,8 +733,22 @@ export function MerchantOperationsProvider({
       isStorePaused,
       pauseStore,
       resumeStore,
+      isStoreClosed,
+      closeStore,
+      openStore,
+      placementRequests: state.placementRequests,
+      requestPlacement,
+      setPlacementApproval,
+      getPlacementFeaturedUntil,
     }),
     [
+      isStoreClosed,
+      closeStore,
+      openStore,
+      state.placementRequests,
+      requestPlacement,
+      setPlacementApproval,
+      getPlacementFeaturedUntil,
       getStorePause,
       isStorePaused,
       pauseStore,

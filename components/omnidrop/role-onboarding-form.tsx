@@ -24,7 +24,9 @@ const STORAGE_KEY = "omnidrop_onboarding_applications";
 /** Same-tab sync between components (storage events only reach other tabs). */
 const CHANGE_EVENT = "omnidrop-onboarding-change";
 /** Version of the demo operating agreement text shown in step 2. */
-export const RIDER_CONTRACT_VERSION = "demo-2026-11";
+export const RIDER_CONTRACT_VERSION = "OD-RIDER-2026.11-v2";
+/** Version of the merchant framework agreement shown at sign-up. */
+export const MERCHANT_CONTRACT_VERSION = "OD-COM-2026.11-v1";
 /** Demo usernames that already exist; a sign-up cannot take them. */
 const RESERVED_USERNAMES = ["dueno", "mostrador", "rider", "admin", "soporte"];
 
@@ -42,6 +44,10 @@ export interface MerchantApplication {
   /** Platform commission shown when the terms were accepted. */
   commissionPercent: number;
   termsAcceptedAt: number;
+  /** Accepted agreement version and typed signature (missing in requests sent before contracts existed). */
+  contractVersion?: string;
+  signatureName?: string;
+  signedAt?: number;
   submittedAt: number;
   status: OnboardingStatus;
   reviewedAt: number | null;
@@ -128,6 +134,9 @@ function parseState(serialized: string): OnboardingState {
       isText(item.contact) &&
       typeof item.commissionPercent === "number" &&
       isTime(item.termsAcceptedAt) &&
+      (item.contractVersion === undefined || isText(item.contractVersion)) &&
+      (item.signatureName === undefined || isText(item.signatureName)) &&
+      (item.signedAt === undefined || isTime(item.signedAt)) &&
       isTime(item.submittedAt) &&
       isReview(item),
   );
@@ -165,6 +174,11 @@ export function normalizeUsername(value: string): string {
 
 function newId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** Compares a typed signature with a name (spaces and case ignored). */
+function sameName(value: string): string {
+  return value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
 }
 
 /** Keeps only the last 3 characters of an ID number. */
@@ -325,7 +339,10 @@ const COPY = {
     ownerName: "Nombre del titular",
     contact: "Contacto (teléfono o email)",
     commissionTerms:
-      "Acepto la comisión de la plataforma de {percent}% por pedido entregado (valor configurable por Admin) y las condiciones de servicio.",
+      "Leí y acepto el Acuerdo Marco de Comercio Adherido (versión {version}), incluida la comisión base de la plataforma de {percent}% por pedido entregado.",
+    merchantSignature: "Firma digital: escribí el nombre completo del titular",
+    merchantSignatureHint: "Debe coincidir con el nombre del titular. Se guarda con fecha, hora y la versión aceptada.",
+    merchantSignatureMismatch: "La firma debe coincidir con el nombre del titular.",
     sendMerchant: "Enviar solicitud",
     merchantSent: "Solicitud enviada",
     merchantSentBody:
@@ -346,14 +363,7 @@ const COPY = {
     emergencyPhone: "Teléfono de emergencia",
     next: "Continuar",
     back: "Volver",
-    contractIntro: "Resumen de condiciones (texto de demostración, no es un contrato legal):",
-    contractTerms: [
-      "Relación independiente: prestás el servicio de forma autónoma, eligiendo cuándo conectarte. No hay relación de dependencia con OmniDrop.",
-      "Seguridad vial: uso obligatorio de casco y elementos de seguridad (luces, chaleco reflectivo) en cada entrega, y respeto de las normas de tránsito.",
-      "Custodia del pedido: sos responsable del pedido desde el retiro (PIN/QR del comercio) hasta la entrega (PIN/QR del cliente).",
-      "Revisiones: OmniDrop puede revisar entregas, incidencias y documentación; un incumplimiento puede pausar la cuenta y siempre podés apelar.",
-    ],
-    acceptContract: "Leí y acepto las condiciones operativas y de seguridad vial.",
+    acceptContract: "Leí completo y acepto el Contrato de Prestación Independiente y Seguridad Vial (versión {version}).",
     signature: "Firma digital: escribí tu nombre completo",
     signatureHint: "Debe coincidir con el nombre del paso 1. Se guarda con fecha y hora.",
     signatureMismatch: "La firma debe coincidir con tu nombre completo.",
@@ -380,7 +390,10 @@ const COPY = {
     ownerName: "Owner name",
     contact: "Contact (phone or email)",
     commissionTerms:
-      "I accept the platform commission of {percent}% per delivered order (set by Admin) and the service terms.",
+      "I have read and accept the Adherent Store Framework Agreement (version {version}), including the base platform commission of {percent}% per delivered order.",
+    merchantSignature: "Digital signature: type the owner's full name",
+    merchantSignatureHint: "It must match the owner name. It is saved with date, time and the accepted version.",
+    merchantSignatureMismatch: "The signature must match the owner name.",
     sendMerchant: "Send request",
     merchantSent: "Request sent",
     merchantSentBody:
@@ -400,14 +413,7 @@ const COPY = {
     emergencyPhone: "Emergency phone",
     next: "Continue",
     back: "Back",
-    contractIntro: "Summary of terms (demo text, not a legal contract):",
-    contractTerms: [
-      "Independent relationship: you provide the service on your own, choosing when to connect. There is no employment relationship with OmniDrop.",
-      "Road safety: a helmet and safety gear (lights, reflective vest) are mandatory on every delivery, and traffic rules must be respected.",
-      "Order custody: you are responsible for the order from pickup (store PIN/QR) to delivery (customer PIN/QR).",
-      "Reviews: OmniDrop may review deliveries, incidents and documents; a breach can pause the account and you can always appeal.",
-    ],
-    acceptContract: "I have read and accept the operating and road-safety terms.",
+    acceptContract: "I have read in full and accept the Independent Service and Road Safety Agreement (version {version}).",
     signature: "Digital signature: type your full name",
     signatureHint: "It must match the name in step 1. It is saved with date and time.",
     signatureMismatch: "The signature must match your full name.",
@@ -421,6 +427,277 @@ const COPY = {
 };
 
 type Copy = (typeof COPY)["es"];
+
+/* ------------------------------------------------------------------ */
+/* Full agreements shown before signing. Demo text prepared for the    */
+/* pilot: a lawyer must review it before using it with real people.    */
+/* No real payments, escrow or insurance are promised.                 */
+/* ------------------------------------------------------------------ */
+
+interface ContractClause {
+  heading: string;
+  items: string[];
+}
+
+interface ContractText {
+  title: string;
+  preamble: string;
+  clauses: ContractClause[];
+  closing: string;
+}
+
+const CONTRACTS: Record<"es" | "en", { merchant: ContractText; rider: ContractText }> = {
+  es: {
+    merchant: {
+      title: "Acuerdo Marco de Comercio Adherido",
+      preamble:
+        "Este acuerdo regula cómo el comercio vende a través de OmniDrop π. Al firmarlo, el titular declara tener facultades para obligar al comercio y que los datos cargados son verdaderos.",
+      clauses: [
+        {
+          heading: "1. Calidad, higiene y empaque sellado",
+          items: [
+            "El comercio cuenta con las habilitaciones municipales y bromatológicas que exige su actividad y las mantiene vigentes.",
+            "Prepara y manipula los productos según las normas de higiene y seguridad alimentaria aplicables, y es responsable de su calidad e inocuidad.",
+            "Entrega cada pedido en un empaque cerrado y sellado (precinto, cinta o bolsa cerrada), separando alimentos de productos no alimenticios y fríos de calientes.",
+            "Informa en la descripción del producto los alérgenos y advertencias que correspondan.",
+          ],
+        },
+        {
+          heading: "2. Stock actualizado y tiempos de preparación",
+          items: [
+            "Mantiene el menú al día y marca \"Agotado\" apenas un producto falta, para evitar cancelaciones.",
+            "Al aceptar un pedido declara un tiempo de preparación realista y lo cumple.",
+            "Si no puede atender, usa \"Pausado por demanda\" o \"Cerrado\"; los pedidos ya aceptados deben completarse.",
+            "Las cancelaciones reiteradas por falta de stock o demoras pueden generar pausas preventivas, informadas y con derecho a descargo.",
+          ],
+        },
+        {
+          heading: "3. Entrega mediante PIN/QR y faltantes de cocina",
+          items: [
+            "El pedido se entrega al repartidor solo después de validar el PIN/QR de retiro; desde ese momento la custodia pasa al repartidor.",
+            "Faltantes, cambios o errores de preparación son responsabilidad del comercio. Tras revisarlos, OmniDrop puede reintegrar al cliente y descontarlo de lo que corresponda al comercio.",
+            "El comercio colabora con la información que se le pida para resolver reclamos e incidencias.",
+          ],
+        },
+        {
+          heading: "4. Liquidación en Pi Network, comisión y publicidad opcional",
+          items: [
+            "Los precios se publican en moneda local; al pagar se convierten a Pi con la tasa bloqueada en ese momento (Rate Lock).",
+            "La plataforma cobra una comisión base de {percent}% por pedido entregado. OmniDrop puede cambiarla avisando con anticipación; el cambio no afecta pedidos ya aceptados.",
+            "La liquidación al comercio se hará en Pi Network según el procedimiento que OmniDrop publique y que el comercio acepte. En esta demo no hay pagos reales: los montos son cálculos locales.",
+            "Las promociones y el Posicionamiento Destacado son opcionales, requieren aprobación de OmniDrop y su precio y duración se informan antes de contratarlos.",
+          ],
+        },
+        {
+          heading: "5. Protección de datos y cumplimiento normativo local",
+          items: [
+            "Usa los datos de clientes y repartidores solo para preparar y entregar el pedido; no los guarda para otros fines ni los comparte.",
+            "Cumple la normativa local aplicable: defensa del consumidor, protección de datos personales, facturación e impuestos, que están a su cargo.",
+            "OmniDrop puede pausar o dar de baja al comercio ante incumplimientos graves, informando el motivo y dando oportunidad de descargo.",
+          ],
+        },
+      ],
+      closing:
+        "Texto de demostración para el piloto: antes de usarlo con comercios reales debe revisarlo un abogado. La firma de esta demo es el nombre escrito con fecha, hora y versión; no es una firma electrónica con validez legal.",
+    },
+    rider: {
+      title: "Contrato de Prestación Independiente y Seguridad Vial para Riders",
+      preamble:
+        "Este contrato regula cómo el repartidor (rider) presta servicios de entrega a través de OmniDrop π. Al firmarlo, declara que los datos y documentos informados son verdaderos y que los mantendrá vigentes.",
+      clauses: [
+        {
+          heading: "1. Relación autónoma e independiente",
+          items: [
+            "El rider presta el servicio de forma autónoma: decide cuándo conectarse y puede aceptar o rechazar pedidos.",
+            "No hay horario obligatorio, exclusividad ni subordinación. Entre el rider y OmniDrop o los comercios no existe relación laboral ni de dependencia.",
+            "El rider es responsable de sus obligaciones fiscales y de la inscripción tributaria que corresponda a su actividad.",
+          ],
+        },
+        {
+          heading: "2. Seguridad vial obligatoria",
+          items: [
+            "En cada entrega usa casco homologado y elementos reflectivos, y mantiene luces y frenos en buen estado.",
+            "Respeta las normas de tránsito, no usa el celular mientras conduce y nunca conduce bajo los efectos del alcohol u otras sustancias.",
+            "Con moto o auto: licencia de conducir vigente de la categoría correspondiente, seguro obligatorio de responsabilidad civil vigente y documentación del vehículo al día.",
+            "Con bicicleta se recomienda un seguro de accidentes personales.",
+          ],
+        },
+        {
+          heading: "3. Protocolo estricto de custodia con PIN/QR",
+          items: [
+            "Retira el pedido solo validando el PIN/QR del comercio y lo entrega solo validando el PIN/QR del cliente.",
+            "No abre ni manipula empaques sellados y no entrega a terceros sin validación.",
+            "Ante cualquier problema (dirección, cliente ausente, empaque dañado), reporta la incidencia en la app antes de dejar el pedido.",
+          ],
+        },
+        {
+          heading: "4. Métricas, pausas preventivas y emergencias",
+          items: [
+            "Se miden aceptación, puntualidad e incidencias para operar con calidad; el rider puede consultarlas en su panel.",
+            "Rechazos reiterados o incumplimientos pueden generar pausas preventivas temporales, siempre informadas y apelables.",
+            "En una emergencia la prioridad es la seguridad personal: usar la ayuda de la app y los números de emergencia locales. Ningún pedido justifica un riesgo.",
+          ],
+        },
+        {
+          heading: "5. Cobertura y limitación de responsabilidad",
+          items: [
+            "El rider mantiene vigentes los seguros que exige su vehículo. En esta etapa piloto OmniDrop no provee seguros.",
+            "OmniDrop no responde por daños causados por infracciones de tránsito o incumplimientos del rider, salvo lo que disponga la ley aplicable.",
+            "Las ganancias se calculan con la tarifa vigente informada en la app. En esta demo no hay pagos reales: los montos son cálculos locales.",
+          ],
+        },
+      ],
+      closing:
+        "Texto de demostración para el piloto: antes de usarlo con riders reales debe revisarlo un abogado. La firma de esta demo es el nombre escrito con fecha, hora y versión; no es una firma electrónica con validez legal.",
+    },
+  },
+  en: {
+    merchant: {
+      title: "Adherent Store Framework Agreement",
+      preamble:
+        "This agreement governs how the store sells through OmniDrop π. By signing, the owner declares they can bind the store and that the data entered is true.",
+      clauses: [
+        {
+          heading: "1. Quality, hygiene and sealed packaging",
+          items: [
+            "The store holds the municipal and food-safety permits its activity requires and keeps them valid.",
+            "It prepares and handles products following the applicable hygiene and food-safety rules and is responsible for their quality and safety.",
+            "Every order is handed over in closed, sealed packaging (seal, tape or closed bag), keeping food apart from non-food items and cold apart from hot.",
+            "Allergens and warnings are stated in the product description when relevant.",
+          ],
+        },
+        {
+          heading: "2. Up-to-date stock and preparation times",
+          items: [
+            "The menu is kept current and a product is marked \"Sold out\" as soon as it runs out, to avoid cancellations.",
+            "When accepting an order the store states a realistic preparation time and meets it.",
+            "If it cannot serve, it uses \"Paused by demand\" or \"Closed\"; orders already accepted must be completed.",
+            "Repeated cancellations for missing stock or delays may lead to preventive pauses, always notified and open to a response.",
+          ],
+        },
+        {
+          heading: "3. Hand-over with PIN/QR and kitchen shortages",
+          items: [
+            "The order is handed to the rider only after validating the pickup PIN/QR; from then on the rider has custody.",
+            "Missing items, changes or preparation errors are the store's responsibility. After review, OmniDrop may refund the customer and deduct it from what the store is owed.",
+            "The store helps with the information requested to solve claims and incidents.",
+          ],
+        },
+        {
+          heading: "4. Settlement on Pi Network, commission and optional advertising",
+          items: [
+            "Prices are shown in local currency; at payment they are converted to Pi at the rate locked at that moment (Rate Lock).",
+            "The platform charges a base commission of {percent}% per delivered order. OmniDrop may change it with prior notice; changes do not affect orders already accepted.",
+            "Settlement to the store will be made on Pi Network under the procedure OmniDrop publishes and the store accepts. In this demo there are no real payments: amounts are local calculations.",
+            "Promotions and Featured Placement are optional, require OmniDrop approval, and their price and length are stated before hiring them.",
+          ],
+        },
+        {
+          heading: "5. Data protection and local compliance",
+          items: [
+            "Customer and rider data is used only to prepare and deliver the order; it is not kept for other purposes or shared.",
+            "The store complies with applicable local rules: consumer protection, personal data protection, invoicing and taxes, which are its own responsibility.",
+            "OmniDrop may pause or remove the store for serious breaches, stating the reason and allowing a response.",
+          ],
+        },
+      ],
+      closing:
+        "Demo text for the pilot: a lawyer must review it before using it with real stores. The signature in this demo is the typed name with date, time and version; it is not a legally valid electronic signature.",
+    },
+    rider: {
+      title: "Independent Service and Road Safety Agreement for Riders",
+      preamble:
+        "This agreement governs how the rider provides delivery services through OmniDrop π. By signing, the rider declares that the data and documents provided are true and will be kept valid.",
+      clauses: [
+        {
+          heading: "1. Autonomous, independent relationship",
+          items: [
+            "The rider provides the service autonomously: they decide when to connect and may accept or decline orders.",
+            "There is no mandatory schedule, exclusivity or subordination. There is no employment or dependency relationship between the rider and OmniDrop or the stores.",
+            "The rider is responsible for their own tax obligations and the tax registration their activity requires.",
+          ],
+        },
+        {
+          heading: "2. Mandatory road safety",
+          items: [
+            "On every delivery the rider wears an approved helmet and reflective gear and keeps lights and brakes in good condition.",
+            "The rider follows traffic rules, does not use the phone while riding or driving, and never rides under the influence of alcohol or other substances.",
+            "With a motorcycle or car: a valid driving licence of the right class, valid compulsory third-party liability insurance and up-to-date vehicle papers.",
+            "With a bicycle, personal accident insurance is recommended.",
+          ],
+        },
+        {
+          heading: "3. Strict PIN/QR custody protocol",
+          items: [
+            "The rider picks up only after validating the store PIN/QR and delivers only after validating the customer PIN/QR.",
+            "Sealed packaging is never opened or handled, and orders are not handed to third parties without validation.",
+            "For any problem (address, absent customer, damaged packaging) the rider reports an incident in the app before leaving the order.",
+          ],
+        },
+        {
+          heading: "4. Metrics, preventive pauses and emergencies",
+          items: [
+            "Acceptance, punctuality and incidents are measured to operate with quality; the rider can see them in their panel.",
+            "Repeated declines or breaches may lead to temporary preventive pauses, always notified and open to appeal.",
+            "In an emergency personal safety comes first: use the in-app help and local emergency numbers. No order justifies a risk.",
+          ],
+        },
+        {
+          heading: "5. Coverage and limitation of liability",
+          items: [
+            "The rider keeps valid the insurance their vehicle requires. In this pilot stage OmniDrop does not provide insurance.",
+            "OmniDrop is not liable for damage caused by traffic violations or breaches by the rider, except as the applicable law provides.",
+            "Earnings are calculated with the current rate shown in the app. In this demo there are no real payments: amounts are local calculations.",
+          ],
+        },
+      ],
+      closing:
+        "Demo text for the pilot: a lawyer must review it before using it with real riders. The signature in this demo is the typed name with date, time and version; it is not a legally valid electronic signature.",
+    },
+  },
+};
+
+/** Full agreement in a scrollable, keyboard-focusable box. */
+function ContractDocument({
+  contract,
+  version,
+  percent,
+}: {
+  contract: ContractText;
+  version: string;
+  percent?: number;
+}) {
+  const fill = (text: string) => (percent === undefined ? text : text.replace("{percent}", String(percent)));
+  return (
+    <section
+      aria-label={contract.title}
+      className="rounded-xl border border-pi-violet-700/15 bg-pi-violet-50"
+    >
+      <header className="flex items-start gap-2 border-b border-pi-violet-700/15 p-3">
+        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-pi-violet-700" aria-hidden="true" />
+        <div>
+          <h3 className="text-sm font-bold text-pi-violet-900">{contract.title}</h3>
+          <p className="text-xs text-muted-foreground">v. {version}</p>
+        </div>
+      </header>
+      {/* Scrollable body; tabIndex lets keyboard users scroll it. */}
+      <div tabIndex={0} className="max-h-72 overflow-y-auto p-3 text-sm leading-relaxed focus-visible:outline-2 focus-visible:outline-pi-violet-700">
+        <p>{contract.preamble}</p>
+        {contract.clauses.map((clause) => (
+          <div key={clause.heading} className="mt-3">
+            <h4 className="font-semibold text-pi-violet-900">{clause.heading}</h4>
+            <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
+              {clause.items.map((item) => (
+                <li key={item}>{fill(item)}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <p className="mt-3 text-xs text-muted-foreground">{contract.closing}</p>
+      </div>
+    </section>
+  );
+}
 
 const INPUT_CLASS = "rounded-lg border border-border bg-background px-3 py-2.5 text-sm font-normal";
 
@@ -467,9 +744,11 @@ function SentScreen({
 
 function MerchantOnboardingForm({
   copy,
+  contract,
   onEnterEvaluation,
 }: {
   copy: Copy;
+  contract: ContractText;
   onEnterEvaluation: (username: string) => void;
 }) {
   const { t } = useTranslation();
@@ -482,6 +761,7 @@ function MerchantOnboardingForm({
   const [piUsername, setPiUsername] = useState("");
   const [contact, setContact] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [signature, setSignature] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sentUsername, setSentUsername] = useState<string | null>(null);
 
@@ -493,6 +773,10 @@ function MerchantOnboardingForm({
       !acceptedTerms
     ) {
       setError(copy.required);
+      return;
+    }
+    if (sameName(signature) !== sameName(ownerName)) {
+      setError(copy.merchantSignatureMismatch);
       return;
     }
     if (!/^[a-z0-9_]{3,30}$/.test(username)) {
@@ -513,6 +797,9 @@ function MerchantOnboardingForm({
       contact: contact.trim().slice(0, 80),
       commissionPercent: config.platformCommissionPercent,
       termsAcceptedAt: Date.now(),
+      contractVersion: MERCHANT_CONTRACT_VERSION,
+      signatureName: signature.trim().slice(0, 80),
+      signedAt: Date.now(),
     });
     if (!saved) {
       setError(copy.saveError);
@@ -567,6 +854,11 @@ function MerchantOnboardingForm({
       <Field label={copy.contact}>
         <input className={INPUT_CLASS} maxLength={80} value={contact} onChange={(event) => setContact(event.target.value)} required />
       </Field>
+      <ContractDocument
+        contract={contract}
+        version={MERCHANT_CONTRACT_VERSION}
+        percent={config.platformCommissionPercent}
+      />
       <label className="flex items-start gap-2 text-sm">
         <input
           type="checkbox"
@@ -574,8 +866,22 @@ function MerchantOnboardingForm({
           checked={acceptedTerms}
           onChange={(event) => setAcceptedTerms(event.target.checked)}
         />
-        <span>{copy.commissionTerms.replace("{percent}", String(config.platformCommissionPercent))}</span>
+        <span>
+          {copy.commissionTerms
+            .replace("{version}", MERCHANT_CONTRACT_VERSION)
+            .replace("{percent}", String(config.platformCommissionPercent))}
+        </span>
       </label>
+      <Field label={copy.merchantSignature} hint={copy.merchantSignatureHint}>
+        <input
+          className={`${INPUT_CLASS} font-semibold italic`}
+          maxLength={80}
+          value={signature}
+          onChange={(event) => setSignature(event.target.value)}
+          autoComplete="off"
+          required
+        />
+      </Field>
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -590,9 +896,11 @@ function MerchantOnboardingForm({
 
 function RiderOnboardingForm({
   copy,
+  contract,
   onEnterEvaluation,
 }: {
   copy: Copy;
+  contract: ContractText;
   onEnterEvaluation: (username: string) => void;
 }) {
   const { updateRiderProfile, signIndependentAgreement } = useRiderOperations();
@@ -647,7 +955,6 @@ function RiderOnboardingForm({
       setError(copy.required);
       return;
     }
-    const sameName = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
     if (sameName(signature) !== sameName(fullName)) {
       setError(copy.signatureMismatch);
       return;
@@ -784,18 +1091,7 @@ function RiderOnboardingForm({
         </form>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-          <div className="rounded-xl border border-pi-violet-700/15 bg-pi-violet-50 p-3">
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-pi-violet-900">
-              <ShieldCheck className="size-4 text-pi-violet-700" aria-hidden="true" />
-              {copy.contractIntro}
-            </p>
-            <ol className="mt-2 flex list-decimal flex-col gap-2 pl-5 text-sm text-foreground">
-              {copy.contractTerms.map((term) => (
-                <li key={term}>{term}</li>
-              ))}
-            </ol>
-            <p className="mt-2 text-xs text-muted-foreground">v. {RIDER_CONTRACT_VERSION}</p>
-          </div>
+          <ContractDocument contract={contract} version={RIDER_CONTRACT_VERSION} />
           <label className="flex items-start gap-2 text-sm">
             <input
               type="checkbox"
@@ -803,7 +1099,7 @@ function RiderOnboardingForm({
               checked={acceptedContract}
               onChange={(event) => setAcceptedContract(event.target.checked)}
             />
-            <span>{copy.acceptContract}</span>
+            <span>{copy.acceptContract.replace("{version}", RIDER_CONTRACT_VERSION)}</span>
           </label>
           <Field label={copy.signature} hint={copy.signatureHint}>
             <input
@@ -851,10 +1147,11 @@ export function RoleOnboardingForm({
   onEnterEvaluation: (username: string) => void;
 }) {
   const { language } = useTranslation();
-  const copy = COPY[language === "es" ? "es" : "en"];
+  const lang = language === "es" ? "es" : "en";
+  const copy = COPY[lang];
   return module === "merchant" ? (
-    <MerchantOnboardingForm copy={copy} onEnterEvaluation={onEnterEvaluation} />
+    <MerchantOnboardingForm copy={copy} contract={CONTRACTS[lang].merchant} onEnterEvaluation={onEnterEvaluation} />
   ) : (
-    <RiderOnboardingForm copy={copy} onEnterEvaluation={onEnterEvaluation} />
+    <RiderOnboardingForm copy={copy} contract={CONTRACTS[lang].rider} onEnterEvaluation={onEnterEvaluation} />
   );
 }

@@ -46,7 +46,12 @@ import { SupportTicketList } from "@/components/omnidrop/support-ticket-list";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
 import { StatusBadge } from "@/components/omnidrop/status-badge";
-import { useMerchantOperations, type MerchantPromotionKind } from "@/contexts/merchant-operations-context";
+import {
+  PLACEMENT_DAYS,
+  useMerchantOperations,
+  type MerchantPromotionKind,
+  type PlacementDays,
+} from "@/contexts/merchant-operations-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useRiderOperations } from "@/contexts/rider-operations-context";
 import { useSubAccounts } from "@/contexts/subaccount-context";
@@ -519,6 +524,12 @@ export function MerchantView() {
     getStorePause,
     pauseStore,
     resumeStore,
+    isStoreClosed,
+    closeStore,
+    openStore,
+    placementRequests,
+    requestPlacement,
+    getPlacementFeaturedUntil,
   } = useMerchantOperations();
   const {
     config,
@@ -564,6 +575,10 @@ export function MerchantView() {
     "saved" | "failed" | null
   >(null);
   const [omniRewardMessage, setOmniRewardMessage] = useState<string | null>(null);
+  // Featured Placement request (optional advertising, reviewed in /admin).
+  const [placementDays, setPlacementDays] = useState<PlacementDays>(7);
+  const [placementPayment, setPlacementPayment] = useState<"pi" | "omni">("pi");
+  const [placementMessage, setPlacementMessage] = useState<string | null>(null);
   const [openOwnerSection, setOpenOwnerSection] = useState<
     "analytics" | "omni" | "financials" | null
   >("analytics");
@@ -1113,66 +1128,110 @@ export function MerchantView() {
           </div>
         )}
         {(() => {
-          // The store's own saturation pause. The Admin suspension (closedNotice
-          // above) is separate and only the Admin can lift it.
+          // Store status chosen by the merchant: Open, Paused by demand
+          // (15/30 min or manual) or Closed. Paused and Closed stop new orders
+          // in Customer and at checkout; accepted orders continue. The Admin
+          // suspension (closedNotice above) is separate and only Admin lifts it.
           const pause = getStorePause(storeId);
+          const closed = isStoreClosed(storeId);
+          const status: "open" | "paused" | "closed" = closed ? "closed" : pause ? "paused" : "open";
           const es = language === "es";
-          if (pause) {
-            return (
-              <div
-                role="status"
-                className="flex flex-col gap-2 rounded-2xl border border-pi-gold-400 bg-pi-gold-100 px-4 py-3 text-pi-gold-700"
-              >
-                <p className="font-semibold">
-                  {es ? "⏸ Local pausado por saturación" : "⏸ Store paused (saturation)"}
-                </p>
-                <p className="text-xs">
-                  {pause.until === null
+          const statusLabels = {
+            open: es ? "Abierto" : "Open",
+            paused: es ? "Pausado por demanda" : "Paused (demand)",
+            closed: es ? "Cerrado" : "Closed",
+          };
+          const tone =
+            status === "open"
+              ? "border-border bg-card"
+              : status === "paused"
+                ? "border-pi-gold-400 bg-pi-gold-100"
+                : "border-pi-violet-700/30 bg-pi-violet-100";
+          return (
+            <section
+              aria-labelledby="merchant-store-status"
+              className={`flex flex-col gap-3 rounded-2xl border px-4 py-3 shadow-sm ${tone}`}
+            >
+              <div>
+                <h3 id="merchant-store-status" className="font-semibold text-pi-violet-900">
+                  {es ? "Estado del local" : "Store status"}
+                </h3>
+                <p role="status" className="text-xs text-muted-foreground">
+                  {status === "open"
                     ? es
-                      ? "No recibís pedidos nuevos hasta que reanudes."
-                      : "No new orders until you resume."
-                    : es
-                      ? `No recibís pedidos nuevos hasta las ${new Date(pause.until).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}.`
-                      : `No new orders until ${new Date(pause.until).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}.`}
-                  {es
-                    ? " Los pedidos ya aceptados siguen su curso."
-                    : " Orders already accepted continue."}
+                      ? "Recibís pedidos nuevos."
+                      : "You are taking new orders."
+                    : status === "closed"
+                      ? es
+                        ? "Cerrado: no aparecés disponible ni recibís pedidos nuevos hasta que abras."
+                        : "Closed: you are not available and get no new orders until you open."
+                      : pause?.until === null
+                        ? es
+                          ? "Pausado: sin pedidos nuevos hasta que reanudes."
+                          : "Paused: no new orders until you resume."
+                        : es
+                          ? `Pausado: sin pedidos nuevos hasta las ${new Date(pause?.until ?? 0).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}.`
+                          : `Paused: no new orders until ${new Date(pause?.until ?? 0).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}.`}
+                  {status !== "open" &&
+                    (es ? " Los pedidos ya aceptados siguen su curso." : " Orders already accepted continue.")}
                 </p>
+              </div>
+              <div role="group" aria-label={es ? "Estado del local" : "Store status"} className="grid grid-cols-3 gap-1 rounded-xl bg-white/70 p-1">
+                {(["open", "paused", "closed"] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={status === option}
+                    disabled={!operationsReady}
+                    onClick={() => {
+                      if (option === "open") openStore(storeId);
+                      // Paused starts as manual; 15/30 min shortcuts below.
+                      if (option === "paused" && status !== "paused") {
+                        openStore(storeId);
+                        pauseStore(storeId, null);
+                      }
+                      if (option === "closed") closeStore(storeId);
+                    }}
+                    className={`min-h-10 rounded-lg px-1 text-xs font-semibold leading-tight transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-violet-700 ${
+                      status === option
+                        ? "bg-pi-violet-700 text-white shadow-sm"
+                        : "text-pi-violet-700 hover:bg-pi-violet-50"
+                    }`}
+                  >
+                    {statusLabels[option]}
+                  </button>
+                ))}
+              </div>
+              {status === "paused" && (
+                <div className="grid grid-cols-3 gap-2">
+                  {([15, 30, null] as const).map((minutes) => (
+                    <Button
+                      key={String(minutes)}
+                      type="button"
+                      size="sm"
+                      variant={pause?.until === null && minutes === null ? "default" : "outline"}
+                      disabled={!operationsReady}
+                      onClick={() => pauseStore(storeId, minutes)}
+                      className="rounded-xl"
+                    >
+                      {minutes === null ? (es ? "Manual" : "Manual") : `${minutes} min`}
+                    </Button>
+                  ))}
+                </div>
+              )}
+              {status !== "open" && (
                 <Button
                   type="button"
                   disabled={!operationsReady}
-                  onClick={() => resumeStore(storeId)}
+                  onClick={() => (status === "paused" ? resumeStore(storeId) : openStore(storeId))}
                   className="w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
                 >
-                  {es ? "Reanudar recepción de pedidos" : "Resume taking orders"}
+                  {status === "paused"
+                    ? es ? "Reanudar recepción de pedidos" : "Resume taking orders"
+                    : es ? "Abrir el local" : "Open the store"}
                 </Button>
-              </div>
-            );
-          }
-          return (
-            <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card px-4 py-3 shadow-sm">
-              <p className="font-semibold">{es ? "Pausar local (saturación)" : "Pause store (saturation)"}</p>
-              <p className="text-xs text-muted-foreground">
-                {es
-                  ? "Dejá de recibir pedidos nuevos un rato, sin cerrar el local."
-                  : "Stop new orders for a while without closing the store."}
-              </p>
-              <div className="grid grid-cols-3 gap-2">
-                {([15, 30, null] as const).map((minutes) => (
-                  <Button
-                    key={String(minutes)}
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={!operationsReady}
-                    onClick={() => pauseStore(storeId, minutes)}
-                    className="rounded-xl"
-                  >
-                    {minutes === null ? (es ? "Manual" : "Manual") : `${minutes} min`}
-                  </Button>
-                ))}
-              </div>
-            </div>
+              )}
+            </section>
           );
         })()}
         {merchantView === "owner" && merchantHelpOpen && (
@@ -1865,6 +1924,120 @@ export function MerchantView() {
                 )}
               </section>
             )}
+
+            {/* Featured Placement (optional advertising). Admin approves it in
+                /admin; then the store is listed first in Customer until the
+                end date. DEMO: nothing is charged. */}
+            {merchantView === "owner" && (() => {
+              const es = language === "es";
+              const featuredUntil = getPlacementFeaturedUntil(storeId);
+              const storeRequests = placementRequests.filter((request) => request.storeId === storeId);
+              const pendingRequest = storeRequests.find((request) => request.approval === "pending");
+              const lastReviewed = storeRequests.find((request) => request.approval !== "pending");
+              const formatDay = (timestamp: number) =>
+                new Date(timestamp).toLocaleDateString(es ? "es-AR" : "en-US", { day: "numeric", month: "short" });
+              return (
+                <section
+                  aria-labelledby="merchant-placement-title"
+                  className="flex flex-col gap-3 rounded-2xl border border-pi-gold-400/70 bg-card p-4 shadow-sm"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-pi-violet-900 text-pi-gold-400">
+                      <Megaphone className="size-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <h3 id="merchant-placement-title" className="font-bold">
+                        {es ? "Posicionamiento Destacado (Publicidad Pi)" : "Featured Placement (Pi advertising)"}
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        {es
+                          ? "Opcional: tras la aprobación de Admin, tu local aparece primero en el listado de Cliente con la insignia Destacado."
+                          : "Optional: once Admin approves it, your store is listed first in Customer with the Featured badge."}
+                      </p>
+                    </div>
+                  </div>
+                  {featuredUntil !== null && (
+                    <p role="status" className="rounded-xl bg-pi-violet-100 px-3 py-2 text-xs font-semibold text-pi-violet-700">
+                      {es ? `Destacado activo hasta el ${formatDay(featuredUntil)}.` : `Featured until ${formatDay(featuredUntil)}.`}
+                    </p>
+                  )}
+                  {pendingRequest ? (
+                    <p role="status" className="rounded-xl bg-pi-gold-100 px-3 py-2 text-xs font-semibold text-pi-gold-700">
+                      {es
+                        ? `Solicitud de ${pendingRequest.days} días pendiente de aprobación en /admin.`
+                        : `${pendingRequest.days}-day request pending approval in /admin.`}
+                    </p>
+                  ) : (
+                    <>
+                      {lastReviewed?.approval === "rejected" && (
+                        <p className="text-xs text-destructive">
+                          {es ? "Tu última solicitud fue rechazada. Podés enviar otra." : "Your last request was rejected. You can send another."}
+                        </p>
+                      )}
+                      <div role="group" aria-label={es ? "Duración" : "Length"} className="grid grid-cols-3 gap-2">
+                        {PLACEMENT_DAYS.map((days) => (
+                          <Button
+                            key={days}
+                            type="button"
+                            size="sm"
+                            variant={placementDays === days ? "default" : "outline"}
+                            aria-pressed={placementDays === days}
+                            onClick={() => setPlacementDays(days)}
+                            className="rounded-xl"
+                          >
+                            {es ? `${days} días` : `${days} days`}
+                          </Button>
+                        ))}
+                      </div>
+                      <div role="group" aria-label={es ? "Forma de pago preferida" : "Preferred payment"} className="grid grid-cols-2 gap-2">
+                        {(["pi", "omni"] as const).map((method) => (
+                          <Button
+                            key={method}
+                            type="button"
+                            size="sm"
+                            variant={placementPayment === method ? "default" : "outline"}
+                            aria-pressed={placementPayment === method}
+                            onClick={() => setPlacementPayment(method)}
+                            className="rounded-xl"
+                          >
+                            {method === "pi" ? "Pi" : "$OMNI"}
+                          </Button>
+                        ))}
+                      </div>
+                      <Button
+                        type="button"
+                        disabled={!operationsReady}
+                        onClick={() => {
+                          try {
+                            requestPlacement(storeId, placementDays, placementPayment);
+                            setPlacementMessage(
+                              es ? "Solicitud enviada a /admin." : "Request sent to /admin.",
+                            );
+                          } catch {
+                            setPlacementMessage(
+                              es ? "No se pudo enviar la solicitud." : "The request could not be sent.",
+                            );
+                          }
+                        }}
+                        className="w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
+                      >
+                        {es ? "Solicitar Posicionamiento Destacado" : "Request Featured Placement"}
+                      </Button>
+                    </>
+                  )}
+                  {placementMessage && (
+                    <p role="status" className="text-xs font-medium text-pi-violet-700">
+                      {placementMessage}
+                    </p>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    {es
+                      ? "Demo: no se cobra nada. Pi o $OMNI queda registrado solo como preferencia de pago."
+                      : "Demo: nothing is charged. Pi or $OMNI is only recorded as a payment preference."}
+                  </p>
+                </section>
+              );
+            })()}
 
             {/* Sección 3: Detalle Financiero y Liquidaciones */}
             <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">

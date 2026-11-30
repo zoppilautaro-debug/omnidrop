@@ -298,8 +298,15 @@ export function CustomerView() {
   const { user } = usePiAuth();
   const { language, t } = useTranslation();
   const { config, ready: configReady, isActorActive } = usePlatformConfig();
-  const { products, promotions, getStoreDetails, getApprovedPromotions, isStorePaused } =
-    useMerchantOperations();
+  const {
+    products,
+    promotions,
+    getStoreDetails,
+    getApprovedPromotions,
+    isStorePaused,
+    isStoreClosed,
+    getPlacementFeaturedUntil,
+  } = useMerchantOperations();
   const [tab, setTab] = useState<CustomerTab>("home");
   const [activeStore, setActiveStore] = useState<Store | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -813,14 +820,21 @@ export function CustomerView() {
       );
     }
 
+    // Featured stores first (approved Featured Placement or the $OMNI
+    // "featured store" reward); stores taking orders before paused/closed ones.
+    const now = Date.now();
+    const isStoreFeatured = (store: Store) =>
+      (getPlacementFeaturedUntil(store.id) ?? 0) > now ||
+      (omni.benefits[`merchant_${store.id}`]?.storeFeaturedUntil ?? 0) > now;
+    const rank = (store: Store) => (isStorePaused(store.id) ? 2 : 0) + (isStoreFeatured(store) ? 0 : 1);
+    const orderedStores = [...stores].sort((a, b) => rank(a) - rank(b));
+
     return (
       <ul className="flex flex-col gap-3">
-        {stores.map((store) => {
+        {orderedStores.map((store) => {
           const itemCount = products.filter((product) => product.storeId === store.id).length;
           const isFavorite = favorites.includes(store.id);
-          const featuredUntil =
-            omni.benefits[`merchant_${store.id}`]?.storeFeaturedUntil ?? 0;
-          const isFeatured = featuredUntil > Date.now();
+          const isFeatured = isStoreFeatured(store);
           const delivery = getStoreDelivery(store);
           const look = getStoreTheme(store.icon);
           return (
@@ -911,11 +925,15 @@ export function CustomerView() {
                       {t("customer.browse.items").replace("{count}", String(itemCount))}
                     </span>
                   </span>
-                  {isStorePaused(store.id) && (
+                  {isStoreClosed(store.id) ? (
+                    <span className="mt-2 w-fit rounded-full bg-pi-violet-100 px-2 py-0.5 text-[11px] font-bold text-pi-violet-700">
+                      {language === "es" ? "Cerrado (no recibe pedidos)" : "Closed (not taking orders)"}
+                    </span>
+                  ) : isStorePaused(store.id) && (
                     <span className="mt-2 w-fit rounded-full bg-pi-gold-100 px-2 py-0.5 text-[11px] font-bold text-pi-gold-700">
                       {language === "es"
-                        ? "⏸ Pausado temporalmente (no recibe pedidos)"
-                        : "⏸ Temporarily paused (not taking orders)"}
+                        ? "⏸ Pausado por demanda (no recibe pedidos)"
+                        : "⏸ Paused by demand (not taking orders)"}
                     </span>
                   )}
                 </span>

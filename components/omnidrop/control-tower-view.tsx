@@ -14,6 +14,7 @@ import {
   LifeBuoy,
   MessageSquare,
   Minus,
+  Megaphone,
   Pause,
   Play,
   Plus,
@@ -2165,6 +2166,12 @@ function OnboardingRequests({
                 <dd>
                   {application.commissionPercent}% aceptada el {formatDateTime(application.termsAcceptedAt, language)}
                 </dd>
+                <dt className="text-muted-foreground">Contrato</dt>
+                <dd>
+                  {application.contractVersion && application.signedAt !== undefined
+                    ? `Acuerdo Marco v. ${application.contractVersion} · firmado por ${application.signatureName ?? "—"} el ${formatDateTime(application.signedAt, language)}`
+                    : "Solicitud anterior a los contratos (sin firma)"}
+                </dd>
                 {application.reviewedAt !== null && (
                   <>
                     <dt className="text-muted-foreground">Revisión</dt>
@@ -2256,6 +2263,110 @@ function OnboardingRequests({
   );
 }
 
+/**
+ * Featured Placement requests from Merchant (optional advertising). Owner and
+ * Lead Moderator approve or reject; the featured window starts on approval.
+ * DEMO: nothing is charged; the payment method is only a preference.
+ */
+function PlacementRequests({ role, language }: { role: AdminPreviewMode; language: string }) {
+  const { placementRequests, setPlacementApproval, getStoreDetails, ready } = useMerchantOperations();
+  const canReview = role === "owner" || role === "moderator";
+  const now = Date.now();
+  const pendingCount = placementRequests.filter((request) => request.approval === "pending").length;
+  return (
+    <section aria-labelledby="admin-placements" className="flex flex-col gap-3">
+      <div>
+        <h3 id="admin-placements" className="flex items-center gap-2 text-base font-bold">
+          Posicionamiento Destacado
+          {pendingCount > 0 && (
+            <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 text-xs font-bold text-pi-gold-700">
+              {pendingCount} pendiente{pendingCount === 1 ? "" : "s"}
+            </span>
+          )}
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          Publicidad opcional pedida desde Comercio. Al aprobar, el local aparece primero en Cliente hasta la fecha
+          de fin. Demo: no se cobra; Pi o $OMNI es solo la preferencia de pago.
+          {canReview ? "" : " Solo Propietario o Moderador Principal pueden aprobar."}
+        </p>
+      </div>
+      {placementRequests.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-border p-3 text-sm text-muted-foreground">
+          Todavía no hay solicitudes de destacado.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {placementRequests.map((request) => {
+            const store = getStoreDetails(request.storeId);
+            const active = request.approval === "approved" && (request.featuredUntil ?? 0) > now;
+            const label =
+              request.approval === "pending"
+                ? "Pendiente"
+                : request.approval === "rejected"
+                  ? "Rechazada"
+                  : active
+                    ? "Activa"
+                    : "Finalizada";
+            const tone =
+              request.approval === "pending"
+                ? "bg-pi-gold-100 text-pi-gold-700"
+                : request.approval === "rejected"
+                  ? "bg-destructive/10 text-destructive"
+                  : active
+                    ? "bg-pi-violet-100 text-pi-violet-700"
+                    : "bg-muted text-muted-foreground";
+            return (
+              <li key={request.id} className="rounded-xl border border-border bg-card p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 text-sm font-semibold">
+                      <Megaphone className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span className="truncate">{store?.name ?? request.storeId}</span>
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {request.days} días · preferencia de pago {request.paymentPreference === "pi" ? "Pi" : "$OMNI"} ·
+                      pedida el {formatDateTime(request.createdAt, language)}
+                    </p>
+                    {request.featuredUntil !== null && (
+                      <p className="text-xs text-muted-foreground">
+                        Destacado hasta el {formatDateTime(request.featuredUntil, language)}
+                      </p>
+                    )}
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>{label}</span>
+                </div>
+                {canReview && request.approval === "pending" && (
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={!ready}
+                      onClick={() => setPlacementApproval(request.id, "approved")}
+                    >
+                      <CheckCircle2 className="size-4" aria-hidden="true" />
+                      Aprobar destacado
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={!ready}
+                      onClick={() => setPlacementApproval(request.id, "rejected")}
+                    >
+                      <X className="size-4" aria-hidden="true" />
+                      Rechazar
+                    </Button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /** Sign-up documents and signed agreement, shown in the Rider file. */
 function RiderOnboardingFile({
   application,
@@ -2331,6 +2442,8 @@ export function ControlTowerView() {
     getStoreDetails,
     ready: merchantOperationsReady,
     setPromotionApproval,
+    isStoreClosed,
+    getStorePause,
   } = useMerchantOperations();
   const { incidents, riderProfiles } = useRiderOperations();
   const { riderApplications } = useOnboardingApplications();
@@ -2881,6 +2994,7 @@ export function ControlTowerView() {
           })
         }
       />
+      <PlacementRequests role={adminPreviewMode} language={language} />
       <section aria-labelledby="admin-actors" className="flex flex-col gap-3">
         <div>
           <h3 id="admin-actors" className="text-base font-bold">
@@ -2915,6 +3029,11 @@ export function ControlTowerView() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold underline-offset-2 hover:underline">{name}</span>
                   <span className="text-xs text-muted-foreground">{type}</span>
+                  {type === "Comercio" && (isStoreClosed(id) || getStorePause(id)) && (
+                    <span className="mt-1 block text-xs font-semibold text-pi-gold-700">
+                      {isStoreClosed(id) ? "Cerrado por el comercio" : "Pausado por demanda"}
+                    </span>
+                  )}
                   {type === "Repartidor" && (
                     <span className="mt-1 block text-xs text-muted-foreground">
                       {riderProfile && (
