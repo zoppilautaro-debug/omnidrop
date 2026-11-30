@@ -291,4 +291,20 @@ begin
 end;
 $$;
 
+-- ---------------------------------------------------------------------
+-- Permisos del servidor (service_role)
+-- En proyectos nuevos de Supabase las tablas creadas por SQL pueden no
+-- quedar habilitadas para los roles de la API (error 42501 "permission
+-- denied"). Solo se habilita al servidor: anon y authenticated siguen
+-- sin permisos, en línea con RLS "denegar todo". GRANT es idempotente.
+-- ---------------------------------------------------------------------
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table
+  public.omnidrop_orders,
+  public.omnidrop_rider_locations,
+  public.omnidrop_support_tickets,
+  public.omnidrop_merchant_applications,
+  public.omnidrop_rider_registrations
+to service_role;
+
 -- Fin del esquema. Verificar desde la app: GET /api/health/supabase
