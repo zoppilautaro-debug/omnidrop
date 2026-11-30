@@ -7,6 +7,7 @@ import { usePiAuth } from "@/contexts/pi-auth-context";
 import { useSubAccounts } from "@/contexts/subaccount-context";
 import type { PreviewModule } from "@/contexts/subaccount-context";
 import { useTranslation } from "@/lib/i18n";
+import { RoleOnboardingForm } from "@/components/omnidrop/role-onboarding-form";
 
 const DEMO_PIN = "1234";
 
@@ -28,7 +29,17 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
     setMerchantPreviewMode,
     setPreviewAccess,
   } = useSubAccounts();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  // Merchant and Rider: "Ingresar" (demo quick access, unchanged) or
+  // "Registrarme" (sign-up request reviewed in /admin).
+  const [accessTab, setAccessTab] = useState<"login" | "register">("login");
+  const canRegister = module === "merchant" || module === "rider";
+
+  /** After a sign-up: enter the demo panel in evaluation mode. */
+  function enterEvaluation(registeredUsername: string) {
+    setPreviewAccess({ module, username: registeredUsername, accessLevel: "owner" });
+    if (module === "merchant") setMerchantPreviewMode("owner");
+  }
   const ownerUsername =
     module === "admin" ? "@admin" : module === "merchant" ? "@dueno" : "@rider";
   const employeeUsername =
@@ -111,6 +122,35 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
           {t("previewAccess.description")}
         </p>
 
+        {canRegister && (
+          <div
+            role="tablist"
+            aria-label={language === "es" ? "Ingresar o registrarme" : "Log in or sign up"}
+            className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-pi-violet-100 p-1"
+          >
+            {(["login", "register"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={accessTab === tab}
+                onClick={() => setAccessTab(tab)}
+                className={`min-h-10 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-violet-700 ${
+                  accessTab === tab ? "bg-pi-violet-700 text-white shadow-sm" : "text-pi-violet-700 hover:bg-white/60"
+                }`}
+              >
+                {tab === "login"
+                  ? language === "es" ? "Ingresar" : "Log in"
+                  : language === "es" ? "Registrarme" : "Sign up"}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {module !== "admin" && accessTab === "register" ? (
+          <RoleOnboardingForm module={module} onEnterEvaluation={enterEvaluation} />
+        ) : (
+        <>
         {employeeUsername && (
           <div
             role="group"
@@ -188,6 +228,8 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
             {t("previewAccess.demoPin").replace("{pin}", DEMO_PIN)}
           </p>
         </form>
+        </>
+        )}
       </div>
     </section>
   );

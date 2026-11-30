@@ -7,6 +7,7 @@ import {
   BadgePercent,
   Bike,
   Building2,
+  CheckCircle2,
   CalendarDays,
   Check,
   CircleDollarSign,
@@ -64,6 +65,11 @@ import {
   type ShiftActionResult,
 } from "@/contexts/rider-operations-context";
 import { useTranslation } from "@/lib/i18n";
+import {
+  useOnboardingApplications,
+  type OnboardingStatus,
+  type RiderApplication,
+} from "@/components/omnidrop/role-onboarding-form";
 import {
   useMerchantOperations,
   type MerchantPromotionApproval,
@@ -2062,6 +2068,248 @@ function MetricCard({
   );
 }
 
+const ONBOARDING_STATUS_LABELS: Record<OnboardingStatus, string> = {
+  pending: "Pendiente de verificación",
+  approved: "Aprobada",
+  rejected: "Rechazada",
+};
+
+function OnboardingStatusBadge({ status }: { status: OnboardingStatus }) {
+  const tone =
+    status === "approved"
+      ? "bg-pi-violet-100 text-pi-violet-700"
+      : status === "rejected"
+        ? "bg-destructive/10 text-destructive"
+        : "bg-pi-gold-100 text-pi-gold-700";
+  return (
+    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>
+      {ONBOARDING_STATUS_LABELS[status]}
+    </span>
+  );
+}
+
+/**
+ * Sign-up requests from the Merchant and Rider access screens (demo, stored
+ * in this browser). Owner and Lead Moderator approve or reject; Support only
+ * reads. Approving a store does not create an operating store in the demo.
+ */
+function OnboardingRequests({
+  role,
+  reviewer,
+  language,
+  onOpenRider,
+}: {
+  role: AdminPreviewMode;
+  reviewer: string;
+  language: string;
+  onOpenRider: (application: RiderApplication) => void;
+}) {
+  const { t } = useTranslation();
+  const { ready, storageError, merchantApplications, riderApplications, reviewApplication } =
+    useOnboardingApplications();
+  const canReview = role === "owner" || role === "moderator";
+  const pendingCount = [...merchantApplications, ...riderApplications].filter(
+    (application) => application.status === "pending",
+  ).length;
+
+  return (
+    <section aria-labelledby="admin-onboarding" className="flex flex-col gap-3">
+      <div>
+        <h3 id="admin-onboarding" className="flex items-center gap-2 text-base font-bold">
+          Solicitudes de alta
+          {pendingCount > 0 && (
+            <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 text-xs font-bold text-pi-gold-700">
+              {pendingCount} pendiente{pendingCount === 1 ? "" : "s"}
+            </span>
+          )}
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          Registros desde &quot;Registrarme&quot; en Comercio y Rider. Demo: datos guardados solo en este
+          navegador, sin verificación real de documentos.
+          {canReview ? "" : " Solo Propietario o Moderador Principal pueden aprobar."}
+        </p>
+      </div>
+      {storageError && (
+        <p role="alert" className="text-sm text-destructive">
+          No se pudieron leer o guardar las solicitudes en este navegador.
+        </p>
+      )}
+      {merchantApplications.length === 0 && riderApplications.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-border p-3 text-sm text-muted-foreground">
+          Todavía no hay solicitudes de alta.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {merchantApplications.map((application) => (
+            <li key={application.id} className="rounded-xl border border-border bg-card p-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold">
+                    <Building2 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span className="truncate">{application.storeName}</span>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Comercio · {t(`customer.categories.${application.category}`)}
+                  </p>
+                </div>
+                <OnboardingStatusBadge status={application.status} />
+              </div>
+              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+                <dt className="text-muted-foreground">Titular</dt>
+                <dd>{application.ownerName} ({application.piUsername})</dd>
+                <dt className="text-muted-foreground">Dirección</dt>
+                <dd>{application.address}, {application.city}</dd>
+                <dt className="text-muted-foreground">Contacto</dt>
+                <dd className="break-all">{application.contact}</dd>
+                <dt className="text-muted-foreground">Comisión</dt>
+                <dd>
+                  {application.commissionPercent}% aceptada el {formatDateTime(application.termsAcceptedAt, language)}
+                </dd>
+                {application.reviewedAt !== null && (
+                  <>
+                    <dt className="text-muted-foreground">Revisión</dt>
+                    <dd>
+                      {application.reviewedBy} · {formatDateTime(application.reviewedAt, language)}
+                    </dd>
+                  </>
+                )}
+              </dl>
+              {application.status === "approved" && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Aprobado en la demo: el alta operativa con catálogo propio requiere backend (los locales
+                  demo son fijos).
+                </p>
+              )}
+              {canReview && application.status === "pending" && (
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={!ready}
+                    onClick={() => reviewApplication("merchant", application.id, "approved", reviewer)}
+                  >
+                    <CheckCircle2 className="size-4" aria-hidden="true" />
+                    Aprobar local
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!ready}
+                    onClick={() => reviewApplication("merchant", application.id, "rejected", reviewer)}
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                    Rechazar
+                  </Button>
+                </div>
+              )}
+            </li>
+          ))}
+          {riderApplications.map((application) => (
+            <li key={application.id} className="rounded-xl border border-border bg-card p-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold">
+                    <Bike className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span className="truncate">{application.fullName}</span>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Repartidor · {t(`rider.vehicles.${application.vehicle}`)} · {application.piUsername}
+                  </p>
+                </div>
+                <OnboardingStatusBadge status={application.status} />
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Contrato v. {application.contractVersion} firmado el {formatDateTime(application.signedAt, language)}
+              </p>
+              <div className={`mt-3 grid gap-2 ${canReview && application.status === "pending" ? "grid-cols-3" : "grid-cols-1"}`}>
+                <Button type="button" size="sm" variant="outline" onClick={() => onOpenRider(application)}>
+                  Ver ficha
+                </Button>
+                {canReview && application.status === "pending" && (
+                  <>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={!ready}
+                      onClick={() => reviewApplication("rider", application.id, "approved", reviewer)}
+                    >
+                      Aprobar alta
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={!ready}
+                      onClick={() => reviewApplication("rider", application.id, "rejected", reviewer)}
+                    >
+                      Rechazar
+                    </Button>
+                  </>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Sign-up documents and signed agreement, shown in the Rider file. */
+function RiderOnboardingFile({
+  application,
+  language,
+}: {
+  application: RiderApplication;
+  language: string;
+}) {
+  const { t } = useTranslation();
+  const motorized = application.vehicle !== "bike";
+  return (
+    <DetailBlock title="Alta y contrato operativo">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-xs text-muted-foreground">Registro por &quot;Registrarme&quot; (demo)</span>
+        <OnboardingStatusBadge status={application.status} />
+      </div>
+      <dl className="divide-y divide-border">
+      <DetailRow label="Nombre completo" value={application.fullName} />
+      <DetailRow label="Usuario Pi" value={application.piUsername} />
+      <DetailRow label="Vehículo" value={t(`rider.vehicles.${application.vehicle}`)} />
+      <DetailRow label="Documento (declarado)" value={application.documentMasked} />
+      <DetailRow
+        label="Licencia de conducir"
+        value={motorized ? (application.licenseConfirmed ? "Vigente (declarada)" : "Falta") : "No requerida (bicicleta)"}
+      />
+      <DetailRow
+        label="Seguro resp. civil"
+        value={motorized ? application.insurancePolicyNumber || "Falta" : "No requerido (bicicleta)"}
+      />
+      <DetailRow
+        label="Contacto de emergencia"
+        value={`${application.emergencyContactName} · ${application.emergencyContactPhone}`}
+      />
+      <DetailRow label="Contrato" value={`v. ${application.contractVersion}`} />
+      <DetailRow label="Seguridad vial aceptada" value={formatDateTime(application.safetyAcceptedAt, language)} />
+      <DetailRow
+        label="Firma digital (nombre escrito)"
+        value={`${application.signatureName} · ${formatDateTime(application.signedAt, language)}`}
+      />
+      {application.reviewedAt !== null && (
+        <DetailRow
+          label="Revisión"
+          value={`${application.reviewedBy} · ${formatDateTime(application.reviewedAt, language)}`}
+        />
+      )}
+      </dl>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Demo: documentos declarados, no verificados. La firma es el nombre escrito con fecha y hora; no es una
+        firma electrónica con validez legal.
+      </p>
+    </DetailBlock>
+  );
+}
+
 export function ControlTowerView() {
   const {
     orders,
@@ -2085,6 +2333,7 @@ export function ControlTowerView() {
     setPromotionApproval,
   } = useMerchantOperations();
   const { incidents, riderProfiles } = useRiderOperations();
+  const { riderApplications } = useOnboardingApplications();
   const { language, t } = useTranslation();
   const {
     adminSupportUsername,
@@ -2268,7 +2517,26 @@ export function ControlTowerView() {
       type: "Repartidor" as const,
       Icon: Bike,
     })),
+    // Riders registered through "Registrarme" (not rejected).
+    ...riderApplications
+      .filter(
+        (application) =>
+          application.status !== "rejected" &&
+          !DEMO_RIDERS.some((rider) => rider.id === application.riderId),
+      )
+      .map((application) => ({
+        id: application.riderId,
+        name: application.fullName,
+        type: "Repartidor" as const,
+        Icon: Bike,
+      })),
   ];
+  const onboardingReviewer = previewAccess?.username ?? ADMIN_ROLE_LABELS[adminPreviewMode];
+  function getRiderApplication(riderId: string): RiderApplication | undefined {
+    return riderApplications.find(
+      (application) => application.riderId === riderId && application.status !== "rejected",
+    );
+  }
 
   function saveSupportAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -2600,6 +2868,19 @@ export function ControlTowerView() {
           {storageError}
         </p>
       )}
+      <OnboardingRequests
+        role={adminPreviewMode}
+        reviewer={onboardingReviewer}
+        language={language}
+        onOpenRider={(application) =>
+          setSelectedActor({
+            id: application.riderId,
+            name: application.fullName,
+            type: "Repartidor",
+            Icon: Bike,
+          })
+        }
+      />
       <section aria-labelledby="admin-actors" className="flex flex-col gap-3">
         <div>
           <h3 id="admin-actors" className="text-base font-bold">
@@ -2618,6 +2899,7 @@ export function ControlTowerView() {
                 riderProfile.agreementAcceptedAt !== null &&
                 riderProfile.insurancePolicyNumber.trim(),
             );
+            const riderApplication = type === "Repartidor" ? getRiderApplication(id) : undefined;
             return (
               <li
                 key={id}
@@ -2642,11 +2924,19 @@ export function ControlTowerView() {
                           {" · "}
                         </>
                       )}
-                      {t(
-                        riderVerified
-                          ? "admin.riderAgreementVerified"
-                          : "admin.riderAgreementPending",
-                      )}
+                      {riderApplication?.vehicle === "bike"
+                        ? "Contrato firmado · bicicleta, sin seguro requerido"
+                        : t(
+                            riderVerified
+                              ? "admin.riderAgreementVerified"
+                              : "admin.riderAgreementPending",
+                          )}
+                    </span>
+                  )}
+                  {riderApplication && (
+                    <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                      Alta por registro:
+                      <OnboardingStatusBadge status={riderApplication.status} />
                     </span>
                   )}
                   <span className="mt-1 block text-[11px] font-semibold text-primary">
@@ -2851,16 +3141,27 @@ export function ControlTowerView() {
                     language={language}
                   />
                 ) : (
-                  <RiderDetail
-                    riderId={selectedActor.id}
-                    orders={orders}
-                    omni={omni}
-                    getOmniBalance={getOmniBalance}
-                    getFinancials={getFinancials}
-                    active={isActorActive(selectedActor.id)}
-                    isSupport={isSupport}
-                    language={language}
-                  />
+                  <div className="flex flex-col gap-4">
+                    {(() => {
+                      // Latest sign-up of this rider (newest first), rejected included.
+                      const application = riderApplications.find(
+                        (item) => item.riderId === selectedActor.id,
+                      );
+                      return application ? (
+                        <RiderOnboardingFile application={application} language={language} />
+                      ) : null;
+                    })()}
+                    <RiderDetail
+                      riderId={selectedActor.id}
+                      orders={orders}
+                      omni={omni}
+                      getOmniBalance={getOmniBalance}
+                      getFinancials={getFinancials}
+                      active={isActorActive(selectedActor.id)}
+                      isSupport={isSupport}
+                      language={language}
+                    />
+                  </div>
                 )}
               </div>
             </>
