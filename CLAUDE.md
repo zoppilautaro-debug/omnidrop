@@ -51,7 +51,7 @@ Diseño mobile-first para el visor vertical de Pi Browser.
 ## Comprobaciones
 - Al cambiar código, TypeScript es obligatorio, sin generar archivos:
   `./node_modules/.bin/tsc --noEmit --incremental false`
-  (`tsconfig.tsbuildinfo` está versionado; no regenerarlo).
+  (`tsconfig.tsbuildinfo` ya no está versionado: está en `.gitignore` desde el 01/12/2026; no incluirlo en commits).
 - No ejecutar `next build` mientras pueda interferir con `pnpm dev`.
 - ESLint no está instalado; no hay tests. TypeScript solo no prueba que algo esté listo para producción.
 

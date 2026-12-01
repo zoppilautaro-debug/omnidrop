@@ -94,6 +94,21 @@ import {
   type AdminPreviewMode,
   useSubAccounts,
 } from "@/contexts/subaccount-context";
+import { usePiAuth } from "@/contexts/pi-auth-context";
+
+/**
+ * Demo mode = Pi preview mode (browser demo). Only then do simulated bases
+ * (analytics history, shift pipeline, fleet, audit logs, chat history) add to
+ * the real data. Authenticated in Pi Browser, /admin shows real data only.
+ */
+function useDemoMode(): boolean {
+  return usePiAuth().previewMode;
+}
+
+/** Label for figures that include a simulated base. */
+function simulatedBaseLabel(language: string): string {
+  return language === "es" ? "Base simulada · Demo" : "Simulated base · Demo";
+}
 
 type SupportActor = {
   id: string;
@@ -635,8 +650,11 @@ function OperationalFunnel({
   last24h: { delivered: number; cancelled: number };
 }) {
   const now = Date.now();
-  // A few simulated orders moving right now, plus the live ones of this demo.
-  const pipeline = demoLivePipeline(now);
+  const demo = useDemoMode();
+  // Demo: a few simulated orders moving right now, plus the live ones.
+  const pipeline = demo
+    ? demoLivePipeline(now)
+    : { created: 0, preparing: 0, readyWithoutRider: 0, onTheWay: 0 };
   const stages = [
     { label: "Nuevos", count: pipeline.created + orders.filter((order) => order.status === "new").length },
     {
@@ -665,7 +683,10 @@ function OperationalFunnel({
         </h3>
         <p className="text-xs text-muted-foreground">
           Pedidos en cada etapa ahora. &quot;En camino&quot; incluye al rider que va a retirar. &quot;Hoy&quot; = últimas
-          24 h. Incluye operación base simulada del turno más los pedidos reales de esta demo.
+          24 h.{" "}
+          {demo
+            ? "Base simulada · Demo: incluye operación simulada del turno más los pedidos reales."
+            : "Solo pedidos reales."}
         </p>
       </div>
       <ol className="grid grid-cols-3 gap-2">
@@ -1198,10 +1219,13 @@ export function buildPeriodAnalytics({
   commissionPercent,
   getFinancials,
   locale,
+  includeBase = true,
 }: {
   storeIds: readonly string[];
   orders: readonly Order[];
   period: AnalyticsPeriod;
+  /** Add the simulated base history (demo mode only). */
+  includeBase?: boolean;
   commissionPercent: number;
   getFinancials: (order: Order) => { productSubtotal: number; platformCommissionPi: number };
   locale: string;
@@ -1210,7 +1234,9 @@ export function buildPeriodAnalytics({
   const stores = new Set(storeIds);
   const liveOrders = orders.filter((order) => stores.has(order.storeId));
   const rows = analyticsBuckets(period, now, locale).map((bucket) => {
-    const base = demoValuesBetween(storeIds, bucket.from, bucket.to, commissionPercent);
+    const base = includeBase
+      ? demoValuesBetween(storeIds, bucket.from, bucket.to, commissionPercent)
+      : { ...EMPTY_VALUES };
     const inBucket = liveOrders.filter((order) => order.createdAt >= bucket.from && order.createdAt < bucket.to);
     const live = inBucket.reduce(
       (sum, order) => {
@@ -1275,6 +1301,7 @@ export function PeriodAnalyticsPanel({
   defaultPeriod?: AnalyticsPeriod;
 }) {
   const [period, setPeriod] = useState<AnalyticsPeriod>(defaultPeriod);
+  const demo = useDemoMode();
   const es = language === "es";
   const locale = es ? "es-AR" : "en-US";
   const { rows, totals } = buildPeriodAnalytics({
@@ -1284,6 +1311,7 @@ export function PeriodAnalyticsPanel({
     commissionPercent,
     getFinancials,
     locale,
+    includeBase: demo,
   });
   const secondLine = audience === "admin" ? "comision" : "neto";
   const secondLabel = audience === "admin" ? (es ? "Comisión OmniDrop" : "OmniDrop commission") : es ? "Ingreso neto" : "Net income";
@@ -1292,7 +1320,14 @@ export function PeriodAnalyticsPanel({
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3">
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-bold">{title}</p>
+        <p className="flex flex-wrap items-center gap-2 text-sm font-bold">
+          {title}
+          {demo && (
+            <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 text-[10px] font-semibold text-pi-gold-700">
+              {simulatedBaseLabel(language)}
+            </span>
+          )}
+        </p>
         <div
           role="group"
           aria-label={es ? "Período de analíticas" : "Analytics period"}
@@ -1369,8 +1404,12 @@ export function PeriodAnalyticsPanel({
 
       <p className="text-[11px] text-muted-foreground">
         {es
-          ? "Incluye histórico base de demostración (simulado) más los pedidos reales de esta demo. Cálculo local, no es una liquidación."
-          : "Includes simulated demo base history plus the real orders of this demo. Local calculation, not a settlement."}
+          ? demo
+            ? "Incluye histórico base de demostración (simulado) más los pedidos reales de esta demo. Cálculo local, no es una liquidación."
+            : "Solo pedidos reales. Cálculo local, no es una liquidación."
+          : demo
+            ? "Includes simulated demo base history plus the real orders of this demo. Local calculation, not a settlement."
+            : "Real orders only. Local calculation, not a settlement."}
       </p>
     </section>
   );
@@ -1696,6 +1735,7 @@ function ActorChatScreen({
   onBack: () => void;
 }) {
   const { replySupportTicket } = useOmnidrop();
+  const demo = useDemoMode();
   const [directMessages, setDirectMessages] = useState<Record<string, ActorDirectMessage[]>>({});
   const [draft, setDraft] = useState("");
   const [status, setStatus] = useState<string | null>(null);
@@ -1722,7 +1762,7 @@ function ActorChatScreen({
   const openTicket = tickets.find((ticket) => ticket.resolvedAt === undefined) ?? null;
 
   const lines = [
-    ...demoChatHistory(target),
+    ...(demo ? demoChatHistory(target) : []),
     ...tickets.flatMap((ticket) => [
       {
         id: ticket.id,
@@ -3721,13 +3761,16 @@ function ShiftIntegrityAudit({
     promotions.filter((promotion) => promotion.approval !== "pending").length +
     placementRequests.filter((request) => request.reviewedAt !== null && request.reviewedAt >= since).length;
 
-  // Simulated base of the shift (same volume as "Hoy" in the dashboard).
+  // Demo: simulated base of the shift (same volume as "Hoy"). Real: live events only.
+  const demo = useDemoMode();
   const pipeline = demoLivePipeline(now);
-  const pickupChecks = last24h.delivered + pipeline.onTheWay + livePickups;
-  const deliveryChecks = last24h.delivered;
-  const failedAttempts = Math.round(3 * seededUnit(`audit:failed:${block}`));
-  const statusChanges = last24h.delivered * 5 + last24h.cancelled * 2 + liveEvents.length;
-  const approvals = 2 + Math.round(4 * seededUnit(`audit:approvals:${Math.floor(now / (24 * 60 * 60 * 1000))}`)) + liveReviews;
+  const pickupChecks = demo ? last24h.delivered + pipeline.onTheWay + livePickups : livePickups;
+  const deliveryChecks = demo ? last24h.delivered : liveDeliveries;
+  const failedAttempts = demo ? Math.round(3 * seededUnit(`audit:failed:${block}`)) : 0;
+  const statusChanges = demo ? last24h.delivered * 5 + last24h.cancelled * 2 + liveEvents.length : liveEvents.length;
+  const approvals = demo
+    ? 2 + Math.round(4 * seededUnit(`audit:approvals:${Math.floor(now / (24 * 60 * 60 * 1000))}`)) + liveReviews
+    : liveReviews;
   const healthy = failedAttempts <= 2;
 
   // Chronological log: real events + simulated shift entries, newest first.
@@ -3741,7 +3784,7 @@ function ShiftIntegrityAudit({
     "Pedido listo para retirar",
     "Promoción revisada por Moderación",
   ];
-  const simulated = Array.from({ length: 12 }, (_, index) => {
+  const simulated = (demo ? Array.from({ length: 12 }) : []).map((_, index) => {
     const slot = block - index;
     const pick = (key: string, length: number) => Math.floor(seededUnit(`audit:${slot}:${key}`) * length);
     return {
@@ -3808,7 +3851,9 @@ function ShiftIntegrityAudit({
         </ol>
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Incluye actividad base simulada del turno más los eventos reales de esta demo.
+        {demo
+          ? "Base simulada · Demo: incluye actividad simulada del turno más los eventos reales."
+          : "Solo eventos reales."}
       </p>
     </section>
   );
@@ -3950,7 +3995,8 @@ function OrderEventAudit({
 }) {
   // Real orders first; the simulated morning shift fills the history.
   const simulatedIds = new Set<string>();
-  const simulated = orders.length < 6 ? demoMorningOrders() : [];
+  const demo = useDemoMode();
+  const simulated = demo && orders.length < 6 ? demoMorningOrders() : [];
   simulated.forEach((order) => simulatedIds.add(order.id));
   const sortedOrders = [...orders, ...simulated].sort((a, b) => b.createdAt - a.createdAt);
   return (
@@ -4136,6 +4182,8 @@ function SupportPreview({
 }) {
   const { placementRequests } = useMerchantOperations();
   const pendingPlacementCount = placementRequests.filter((request) => request.approval === "pending").length;
+  const demo = useDemoMode();
+  const demoBadgeCount = (count: number) => (demo ? Math.max(count, 6) : count);
   return (
     <div className="flex flex-col gap-5">
       <header className="rounded-2xl border border-border bg-card p-4">
@@ -4196,7 +4244,7 @@ function SupportPreview({
         role={role}
       />
       </CollapsibleSection>
-      <CollapsibleSection title="Historial cronológico de pedidos" badge={Math.max(orders.length, 6)}>
+      <CollapsibleSection title="Historial cronológico de pedidos" badge={demoBadgeCount(orders.length)}>
       <OrderEventAudit
         orders={orders}
         getStoreDetails={getStoreDetails}
@@ -4286,11 +4334,14 @@ function MetricCard({
   value,
   referenceValue,
   Icon,
+  simulatedTag,
 }: {
   label: string;
   value: number;
   referenceValue: number;
   Icon: typeof Activity;
+  /** Shown when the figure includes a simulated base (demo). */
+  simulatedTag?: string;
 }) {
   return (
     <article className="rounded-2xl border border-border border-t-4 border-t-pi-gold-400 bg-card p-4 shadow-sm">
@@ -4306,6 +4357,11 @@ function MetricCard({
       <p className="mt-1 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
         Ref. {formatPi(referenceValue)}
       </p>
+      {simulatedTag && (
+        <p className="mt-1 w-fit rounded-full bg-pi-gold-100 px-2 py-0.5 text-[10px] font-semibold text-pi-gold-700">
+          {simulatedTag}
+        </p>
+      )}
     </article>
   );
 }
@@ -5120,6 +5176,9 @@ export function ControlTowerView() {
       ),
     [orders, config, products],
   );
+  // Demo mode only: simulated bases (analytics, fleet, audit logs) add to real data.
+  const demo = useDemoMode();
+  const demoBadgeCount = (count: number) => (demo ? Math.max(count, 6) : count);
   const todayTotals = buildPeriodAnalytics({
     storeIds: STORES.map((store) => store.id),
     orders,
@@ -5127,6 +5186,7 @@ export function ControlTowerView() {
     commissionPercent: config.platformCommissionPercent,
     getFinancials,
     locale: "es-AR",
+    includeBase: demo,
   }).totals;
   // Role matrix: the Owner sees everything; the Main Moderator runs operations
   // (promotions, approvals, suspensions, no global finances); Support answers
@@ -5262,7 +5322,8 @@ export function ControlTowerView() {
   const storeActors = actors.filter((actor) => actor.type === "Comercio");
   const riderActors: SupportActor[] = [
     ...actors.filter((actor) => actor.type === "Repartidor"),
-    ...DEMO_RIDER_FLEET.map((rider) => ({
+    // Simulated fleet: demo mode only.
+    ...(demo ? DEMO_RIDER_FLEET : []).map((rider) => ({
       id: rider.id,
       name: rider.name,
       type: "Repartidor" as const,
@@ -5345,7 +5406,7 @@ export function ControlTowerView() {
           // Latest sign-up of this rider (newest first), rejected included.
           application={riderApplications.find((item) => item.riderId === selectedActor.id)}
           hasApplication={riderApplications.some((item) => item.riderId === selectedActor.id)}
-          baseProfile={getRiderBaseProfile(selectedActor.id)}
+          baseProfile={demo ? getRiderBaseProfile(selectedActor.id) : null}
           onBack={() => setSelectedActor(null)}
           onSetActive={(next) => setActorActive(selectedActor.id, next)}
           offboarded={Boolean(offboarding[selectedActor.id])}
@@ -5405,12 +5466,14 @@ export function ControlTowerView() {
                 value={todayTotals.gmv}
                 referenceValue={todayTotals.gmv * config.piExchangeRate}
                 Icon={CircleDollarSign}
+                simulatedTag={demo ? simulatedBaseLabel(language) : undefined}
               />
               <MetricCard
                 label={t("admin.netCommissionToday")}
                 value={todayTotals.commission}
                 referenceValue={todayTotals.commission * config.piExchangeRate}
                 Icon={BadgePercent}
+                simulatedTag={demo ? simulatedBaseLabel(language) : undefined}
               />
             </div>
           )}
@@ -5965,7 +6028,7 @@ export function ControlTowerView() {
               canReview={canManageActors}
             />
           </CollapsibleSection>
-          <CollapsibleSection title="Historial cronológico de pedidos" badge={Math.max(orders.length, 6)}>
+          <CollapsibleSection title="Historial cronológico de pedidos" badge={demoBadgeCount(orders.length)}>
             <OrderEventAudit orders={orders} getStoreDetails={getStoreDetails} language={language} t={t} />
           </CollapsibleSection>
           <CollapsibleSection

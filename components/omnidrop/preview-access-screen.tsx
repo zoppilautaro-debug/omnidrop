@@ -9,6 +9,7 @@ import type { PreviewModule } from "@/contexts/subaccount-context";
 import { useTranslation } from "@/lib/i18n";
 import { RoleOnboardingForm } from "@/components/omnidrop/role-onboarding-form";
 
+/** Demo-only access PIN: shown and accepted only in Pi preview mode (browser demo). */
 const DEMO_PIN = "1234";
 
 function normalizedUsername(value: string): string {
@@ -30,13 +31,24 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
     setPreviewAccess,
   } = useSubAccounts();
   const { t, language } = useTranslation();
-  // Merchant and Rider: "Ingresar" (demo quick access, unchanged) or
+  // Demo mode = Pi preview mode. Outside it there is no demo PIN and no bypass:
+  // operational access needs a role assigned and verified by the platform.
+  const { previewMode } = usePiAuth();
+  // Merchant and Rider: "Ingresar" (demo quick access) or
   // "Registrarme" (sign-up request reviewed in /admin).
   const [accessTab, setAccessTab] = useState<"login" | "register">("login");
+  const [requestSent, setRequestSent] = useState(false);
   const canRegister = module === "merchant" || module === "rider";
 
-  /** After a sign-up: enter the demo panel in evaluation mode. */
+  /**
+   * After a sign-up. Demo: enter the panel in evaluation mode. Real Pi
+   * session: the request is recorded, but it grants no access by itself.
+   */
   function enterEvaluation(registeredUsername: string) {
+    if (!previewMode) {
+      setRequestSent(true);
+      return;
+    }
     setPreviewAccess({ module, username: registeredUsername, accessLevel: "owner" });
     if (module === "merchant") setMerchantPreviewMode("owner");
   }
@@ -61,6 +73,11 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Never accept the demo PIN outside demo mode.
+    if (!previewMode) {
+      setError(true);
+      return;
+    }
     const enteredUsername = normalizedUsername(username);
     const owner = normalizedUsername(ownerUsername);
     const employee = employeeUsername
@@ -148,7 +165,33 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
         )}
 
         {module !== "admin" && accessTab === "register" ? (
-          <RoleOnboardingForm module={module} onEnterEvaluation={enterEvaluation} />
+          requestSent ? (
+            <p role="status" className="rounded-xl bg-pi-violet-100 p-3 text-sm text-pi-violet-900">
+              {language === "es"
+                ? "Tu solicitud quedó registrada. El acceso operativo se habilita cuando la plataforma verifique tu rol."
+                : "Your request was recorded. Operational access opens once the platform verifies your role."}
+            </p>
+          ) : (
+            <RoleOnboardingForm module={module} onEnterEvaluation={enterEvaluation} />
+          )
+        ) : !previewMode ? (
+          <div role="status" className="flex flex-col gap-2 rounded-xl border border-pi-gold-400/60 bg-pi-gold-100 p-3 text-sm text-pi-violet-900">
+            <p className="font-semibold">
+              {language === "es" ? "Acceso con rol verificado" : "Verified role required"}
+            </p>
+            <p>
+              {language === "es"
+                ? `El acceso operativo de ${module === "merchant" ? "Comercio" : module === "rider" ? "Rider" : "Admin"} requiere un rol asignado y verificado por la plataforma. Todavía no está habilitado para cuentas Pi reales.`
+                : `Operational access to ${module === "merchant" ? "Merchant" : module === "rider" ? "Rider" : "Admin"} requires a role assigned and verified by the platform. It is not enabled yet for real Pi accounts.`}
+            </p>
+            {canRegister && (
+              <p className="text-xs">
+                {language === "es"
+                  ? "Podés enviar tu solicitud de alta desde \"Registrarme\"."
+                  : "You can send your sign-up request from \"Sign up\"."}
+              </p>
+            )}
+          </div>
         ) : (
         <>
         {employeeUsername && (
@@ -245,7 +288,13 @@ export function PreviewAccessGate({
   const { previewMode } = usePiAuth();
   const { previewAccess } = useSubAccounts();
 
-  if (previewMode && previewAccess?.module !== module) {
+  // Real Pi session (no demo mode): no operational panel until roles are
+  // verified by the platform; a demo access saved in this browser does not count.
+  if (!previewMode) {
+    return <PreviewAccessScreen key={module} module={module} />;
+  }
+  // Demo mode: the demo access (PIN 1234 or a demo sign-up) opens the module.
+  if (previewAccess?.module !== module) {
     return <PreviewAccessScreen key={module} module={module} />;
   }
   return <>{children}</>;
