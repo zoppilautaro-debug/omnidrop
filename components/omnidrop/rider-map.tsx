@@ -249,7 +249,7 @@ export function RiderMap({
           radius={7}
           pathOptions={{
             color: "#ffffff",
-            fillColor: gpsStatus === "active" ? "#E8833A" : "#154036",
+            fillColor: gpsStatus === "active" ? "#D69E4E" : "#154036",
             fillOpacity: 1,
             weight: 3,
           }}

@@ -1780,11 +1780,11 @@ export function CustomerView() {
           </label>
 
           {/* Mandados Express banner: a real button, so Tab, Enter and Space work. */}
-          {/* Golden Ticket: luminous copper gradient, diagonal sheen, perforated edge before the reward. */}
+          {/* Golden Ticket: engraved metallic bronze/champagne (3-tone gradient, inner highlight), diagonal sheen, perforated edge before the reward. */}
           <button
             type="button"
             aria-haspopup="dialog"
-            className="relative mt-2.5 block w-full overflow-hidden rounded-xl border border-[#FAD2B0] bg-linear-to-r from-[#F29B52] via-[#E8833A] to-[#D96B27] px-3 py-2 text-left shadow-md shadow-orange-950/30 transition-[filter] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="relative mt-2.5 block w-full overflow-hidden rounded-xl border border-[#FCE6BC] bg-[linear-gradient(135deg,#F3D49B_0%,#D49642_48%,#B57324_100%)] px-3 py-2 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.5),inset_0_-1px_0_rgba(90,58,18,0.25),0_4px_12px_-3px_rgba(90,58,18,0.4)] transition-[filter] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             onClick={() => {
               setCourierError(null);
               setCourierOpen(true);
@@ -1796,24 +1796,24 @@ export function CustomerView() {
               className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_30%,rgba(255,255,255,0.32)_48%,transparent_65%)]"
             />
             <span className="relative flex items-center gap-2.5">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#1E140C]/10 text-[#1E140C] ring-1 ring-[#1E140C]/20">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#1C140A]/10 text-[#1C140A] ring-1 ring-[#1C140A]/20">
                 <Truck className="size-4" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold leading-tight text-[#1E140C]">
+                <span className="block truncate text-sm font-bold leading-tight text-[#1C140A]">
                   {t("customer.courier.title")}
                 </span>
-                <span className="block truncate text-xs font-medium leading-tight text-[#1E140C]">
+                <span className="block truncate text-xs font-medium leading-tight text-[#1C140A]">
                   {t("customer.courier.subtitle")}
                 </span>
               </span>
               {/* Ticket stub: dashed perforation + the $OMNI the app credits on delivery. */}
-              <span className="flex shrink-0 items-center gap-1.5 border-l border-dashed border-[#1E140C]/35 pl-2.5">
-                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#1E140C] px-2 py-0.5 text-[11px] font-bold text-[#FAD2B0] shadow-sm">
+              <span className="flex shrink-0 items-center gap-1.5 border-l border-dashed border-[#1C140A]/35 pl-2.5">
+                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#1C140A] px-2 py-0.5 text-[11px] font-bold text-[#FCE6BC] shadow-sm">
                   <Sparkles className="size-3" strokeWidth={1.5} aria-hidden="true" />
                   +{courierOmniReward} $OMNI
                 </span>
-                <ChevronRight className="size-4 text-[#1E140C]" aria-hidden="true" />
+                <ChevronRight className="size-4 text-[#1C140A]" aria-hidden="true" />
               </span>
             </span>
           </button>
@@ -1822,20 +1822,20 @@ export function CustomerView() {
               <button
                 type="button"
                 onClick={() => setRole("rider")}
-                className="group flex min-w-0 items-center gap-1.5 rounded-xl border border-[#E8833A]/60 bg-[#154036]/90 px-2.5 py-2 text-xs font-semibold text-white shadow-sm shadow-black/20 transition-colors hover:border-[#FAD2B0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FAD2B0]"
+                className="group flex min-w-0 items-center gap-1.5 rounded-xl border border-pi-gold-400/65 bg-[#154036]/90 px-2.5 py-2 text-xs font-semibold text-white shadow-sm shadow-black/20 transition-colors hover:border-pi-gold-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE6BC]"
               >
-                <Bike className="size-4 shrink-0 text-[#FAD2B0]" aria-hidden="true" />
+                <Bike className="size-4 shrink-0 text-[#F3D49B]" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate text-left">{t("customer.home.joinRider")}</span>
-                <ChevronRight className="size-3.5 shrink-0 text-[#F29B52] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                <ChevronRight className="size-3.5 shrink-0 text-[#E3B774] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => setRole("merchant")}
-                className="group flex min-w-0 items-center gap-1.5 rounded-xl border border-[#E8833A]/60 bg-[#154036]/90 px-2.5 py-2 text-xs font-semibold text-white shadow-sm shadow-black/20 transition-colors hover:border-[#FAD2B0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FAD2B0]"
+                className="group flex min-w-0 items-center gap-1.5 rounded-xl border border-pi-gold-400/65 bg-[#154036]/90 px-2.5 py-2 text-xs font-semibold text-white shadow-sm shadow-black/20 transition-colors hover:border-pi-gold-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE6BC]"
               >
-                <StoreIconLucide className="size-4 shrink-0 text-[#FAD2B0]" aria-hidden="true" />
+                <StoreIconLucide className="size-4 shrink-0 text-[#F3D49B]" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate text-left">{t("customer.home.joinMerchant")}</span>
-                <ChevronRight className="size-3.5 shrink-0 text-[#F29B52] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                <ChevronRight className="size-3.5 shrink-0 text-[#E3B774] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </button>
           </div>
         </header>
@@ -2297,7 +2297,7 @@ export function CustomerView() {
                   .replace("{km}", formatPi(config.riderExtraPerKmPi))}
               </p>
               {/* Same reward as the card, recalculated with the distance typed here. */}
-              <p className="mt-2 flex items-center gap-1.5 rounded-lg bg-[#0D2B24] px-2.5 py-1.5 text-xs font-semibold text-[#F29B52]">
+              <p className="mt-2 flex items-center gap-1.5 rounded-lg bg-[#0D2B24] px-2.5 py-1.5 text-xs font-semibold text-[#E3B774]">
                 <Sparkles className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
                 {t("customer.courier.omniReward").replace("{omni}", String(courierOmniReward))}
               </p>

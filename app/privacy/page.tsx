@@ -34,7 +34,7 @@ export default function PrivacyPage() {
         </p>
       </header>
 
-      <section className="rounded-2xl border border-[#E8833A]/60 bg-[#FDF3EC] p-4 text-sm text-[#154036]">
+      <section className="rounded-2xl border border-[#D69E4E]/60 bg-[#FBF5EA] p-4 text-sm text-[#154036]">
         <p className="font-semibold">OmniDrop π está en etapa de prueba (piloto).</p>
         <p className="mt-1">
           Hoy no se procesan pagos reales. Los saldos, cobros, comisiones y

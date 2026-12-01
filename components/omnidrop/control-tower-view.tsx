@@ -1377,7 +1377,7 @@ export function PeriodAnalyticsPanel({
               <Tooltip />
               <Legend wrapperStyle={{ fontSize: 11 }} />
               <Bar dataKey="entregados" name={es ? "Entregados" : "Delivered"} fill="#154036" radius={[3, 3, 0, 0]} />
-              <Bar dataKey="cancelados" name={es ? "Cancelados" : "Cancelled"} fill="#E8833A" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="cancelados" name={es ? "Cancelados" : "Cancelled"} fill="#D69E4E" radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -1402,7 +1402,7 @@ export function PeriodAnalyticsPanel({
               {showMoney ? (
                 <>
                   <Line yAxisId="main" type="monotone" dataKey="ventas" name={es ? "Ventas" : "Sales"} stroke="#1E5649" strokeWidth={2.5} dot={false} />
-                  <Line yAxisId="second" type="monotone" dataKey={secondLine} name={secondLabel} stroke="#A84F14" strokeWidth={2.5} dot={false} />
+                  <Line yAxisId="second" type="monotone" dataKey={secondLine} name={secondLabel} stroke="#8F5B1A" strokeWidth={2.5} dot={false} />
                 </>
               ) : (
                 <Line yAxisId="main" type="monotone" dataKey="entregados" name={es ? "Entregados" : "Delivered"} stroke="#1E5649" strokeWidth={2.5} dot={false} />
@@ -2787,7 +2787,7 @@ function RiderFullPage({
               <Tooltip />
               <Legend wrapperStyle={{ fontSize: 11 }} />
               <Bar dataKey="horas" name="Horas promedio" fill="#154036" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="entregas" name="Entregas" fill="#E8833A" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="entregas" name="Entregas" fill="#D69E4E" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

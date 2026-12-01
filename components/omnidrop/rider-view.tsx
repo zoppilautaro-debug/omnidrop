@@ -2815,7 +2815,7 @@ export function RiderView() {
                         <span
                           className="absolute right-3 top-3 min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-bold"
                           style={{
-                            backgroundColor: "#E8833A",
+                            backgroundColor: "#D69E4E",
                             color: "#0D2B24",
                           }}
                           aria-label={`${t("rider.menuCards.messages")}: ${messages.length}`}

@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* OmniDrop brand (Bloque 4A): deep forest green + luminous copper (contrast checked,
+  /* OmniDrop brand (Bloque 4A): deep forest green + metallic bronze / champagne gold (contrast checked,
      text >= 4.5:1). Token names kept as pi-violet / pi-gold so no class breaks. */
   --pi-violet-900: #0D2B24;
   --pi-violet-700: #154036;
@@ -13,9 +13,9 @@
   --pi-violet-100: #E8F2EF;
   --pi-violet-50: #F4F9F7;
   /* Gold: 400 only for thin borders, icons and badges on violet-900 (4.41:1 on violet-700, never text). */
-  --pi-gold-400: #E8833A;
-  --pi-gold-700: #A84F14;
-  --pi-gold-100: #FDF3EC;
+  --pi-gold-400: #D69E4E;
+  --pi-gold-700: #8F5B1A;
+  --pi-gold-100: #FBF5EA;
   /* Category accents: tint background + ink text (all >= 5.5:1). */
   --cat-cafe-tint: #F6EDE4;
   --cat-cafe-ink: #6B4226;
@@ -49,7 +49,7 @@
   --muted-foreground: #55635E;
   --accent: #E8F2EF;
   --accent-foreground: #154036;
-  --warning: #E8833A;
+  --warning: #D69E4E;
   --warning-foreground: #0D2B24;
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
@@ -57,9 +57,9 @@
   --input: #E1E8E5;
   --ring: #154036;
   --chart-1: #154036;
-  --chart-2: #E8833A;
+  --chart-2: #D69E4E;
   --chart-3: #2F7A66;
-  --chart-4: #A84F14;
+  --chart-4: #8F5B1A;
   --chart-5: #0D2B24;
   --radius: 0.875rem;
   --sidebar: oklch(0.985 0 0);
@@ -87,7 +87,7 @@
   --muted: #1F3A32;
   --muted-foreground: #A9BDB6;
   --accent: #1F3A32;
-  --accent-foreground: #F29B52;
+  --accent-foreground: #E3B774;
   --destructive: oklch(0.396 0.141 25.723);
   --destructive-foreground: oklch(0.637 0.237 25.331);
   --border: #1F3A32;
