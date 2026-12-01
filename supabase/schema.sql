@@ -247,6 +247,99 @@ create index if not exists omnidrop_rider_registrations_status_idx on public.omn
 create index if not exists omnidrop_rider_registrations_user_idx   on public.omnidrop_rider_registrations (pi_username);
 
 -- ---------------------------------------------------------------------
+-- 1c. Bloque 3 (01/12/2026): límite de intentos de PIN/QR en custodia
+-- 5 intentos fallidos por pedido y tipo (retiro / entrega) bloquean 15
+-- minutos desde el último intento (la API responde 429). Un acierto
+-- vuelve el contador a 0.
+-- ---------------------------------------------------------------------
+alter table public.omnidrop_order_secrets add column if not exists pickup_attempts     integer not null default 0;
+alter table public.omnidrop_order_secrets add column if not exists pickup_attempt_at   timestamptz;
+alter table public.omnidrop_order_secrets add column if not exists delivery_attempts   integer not null default 0;
+alter table public.omnidrop_order_secrets add column if not exists delivery_attempt_at timestamptz;
+
+-- Reserva un intento de forma atómica (fila bloqueada con FOR UPDATE, así
+-- pedidos en paralelo no pueden saltarse el límite).
+-- Devuelve: número de intento (1..5), 0 si está bloqueado, -1 si el
+-- pedido no tiene secretos.
+create or replace function public.omnidrop_custody_attempt(p_order_id text, p_kind text)
+returns integer
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_attempts integer;
+  v_at       timestamptz;
+begin
+  if p_kind not in ('pickup', 'delivery') then
+    raise exception 'invalid custody kind: %', p_kind;
+  end if;
+
+  select case when p_kind = 'pickup' then s.pickup_attempts else s.delivery_attempts end,
+         case when p_kind = 'pickup' then s.pickup_attempt_at else s.delivery_attempt_at end
+    into v_attempts, v_at
+    from public.omnidrop_order_secrets s
+   where s.order_id = p_order_id
+     for update;
+
+  if not found then
+    return -1;
+  end if;
+
+  if v_attempts >= 5 and v_at > now() - interval '15 minutes' then
+    return 0;
+  end if;
+  if v_attempts >= 5 then
+    v_attempts := 0;
+  end if;
+  v_attempts := v_attempts + 1;
+
+  if p_kind = 'pickup' then
+    update public.omnidrop_order_secrets
+       set pickup_attempts = v_attempts, pickup_attempt_at = now()
+     where order_id = p_order_id;
+  else
+    update public.omnidrop_order_secrets
+       set delivery_attempts = v_attempts, delivery_attempt_at = now()
+     where order_id = p_order_id;
+  end if;
+  return v_attempts;
+end;
+$$;
+
+revoke all on function public.omnidrop_custody_attempt(text, text) from public, anon, authenticated;
+grant execute on function public.omnidrop_custody_attempt(text, text) to service_role;
+
+-- Quién hizo el último cambio: 'demo_sync' (clave compartida de prueba)
+-- o 'pi:<uid>' (sesión Pi verificada en servidor).
+alter table public.omnidrop_orders          add column if not exists updated_by text;
+alter table public.omnidrop_rider_locations add column if not exists updated_by text;
+
+-- ---------------------------------------------------------------------
+-- 6. Usuarios Pi verificados y roles (Bloque 3)
+-- Se crean con role = 'customer' al iniciar sesión (/api/session). Los
+-- roles operativos los asigna la plataforma (hoy, en el SQL Editor);
+-- un nuevo inicio de sesión nunca los sobrescribe.
+-- actor_id vincula el rol con la app: id del comercio (merchant) o del
+-- rider (rider). Sin actor_id, esos roles no pueden operar.
+-- ---------------------------------------------------------------------
+create table if not exists public.omnidrop_users (
+  pi_uid               text primary key,
+  username             text not null,
+  role                 text not null default 'customer'
+                       check (role in ('customer', 'merchant', 'rider', 'admin', 'moderator', 'support')),
+  actor_id             text,
+  verification_status  text not null default 'pi_verified'
+                       check (verification_status in ('pi_verified', 'suspended')),
+  pi_verified_at       timestamptz,
+  last_login_at        timestamptz,
+  created_at           timestamptz not null default now(),
+  updated_at           timestamptz not null default now()
+);
+
+create index if not exists omnidrop_users_username_idx on public.omnidrop_users (username);
+create index if not exists omnidrop_users_role_idx     on public.omnidrop_users (role);
+
+-- ---------------------------------------------------------------------
 -- Triggers de updated_at
 -- ---------------------------------------------------------------------
 drop trigger if exists omnidrop_orders_updated_at on public.omnidrop_orders;
@@ -257,6 +350,11 @@ create trigger omnidrop_orders_updated_at
 drop trigger if exists omnidrop_order_secrets_updated_at on public.omnidrop_order_secrets;
 create trigger omnidrop_order_secrets_updated_at
   before update on public.omnidrop_order_secrets
+  for each row execute function public.omnidrop_set_updated_at();
+
+drop trigger if exists omnidrop_users_updated_at on public.omnidrop_users;
+create trigger omnidrop_users_updated_at
+  before update on public.omnidrop_users
   for each row execute function public.omnidrop_set_updated_at();
 
 drop trigger if exists omnidrop_rider_locations_updated_at on public.omnidrop_rider_locations;
@@ -286,6 +384,7 @@ create trigger omnidrop_rider_registrations_updated_at
 -- ---------------------------------------------------------------------
 alter table public.omnidrop_orders                enable row level security;
 alter table public.omnidrop_order_secrets         enable row level security;
+alter table public.omnidrop_users                 enable row level security;
 alter table public.omnidrop_rider_locations       enable row level security;
 alter table public.omnidrop_support_tickets       enable row level security;
 alter table public.omnidrop_merchant_applications enable row level security;
@@ -302,6 +401,7 @@ begin
       and tablename in (
         'omnidrop_orders',
         'omnidrop_order_secrets',
+        'omnidrop_users',
         'omnidrop_rider_locations',
         'omnidrop_support_tickets',
         'omnidrop_merchant_applications',
@@ -350,6 +450,7 @@ grant usage on schema public to service_role;
 grant select, insert, update, delete on table
   public.omnidrop_orders,
   public.omnidrop_order_secrets,
+  public.omnidrop_users,
   public.omnidrop_rider_locations,
   public.omnidrop_support_tickets,
   public.omnidrop_merchant_applications,

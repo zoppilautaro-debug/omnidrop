@@ -1,10 +1,11 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 
 /**
- * Server-only helpers shared by /api/orders, /api/orders/custody and the
- * protected health check (Fase 5 + Bloque 2).
+ * Server-only helpers shared by /api/orders, /api/orders/custody,
+ * /api/rider-location, /api/session and the protected health check
+ * (Fase 5 + Bloques 2 y 3).
  *
  * Custody secrets (pickup PIN, pickup QR token, delivery PIN) never travel in
  * the shared order: they live hashed in omnidrop_order_secrets and every
@@ -37,10 +38,18 @@ function digest(value: string) {
   return createHash("sha256").update(value).digest();
 }
 
+/**
+ * Demo sync (shared test key) is allowed while OMNIDROP_SYNC_TOKEN is set on
+ * the server, unless OMNIDROP_DEMO_SYNC=off turns it off (e.g. production).
+ */
+export function demoSyncAllowed(): boolean {
+  return Boolean(process.env.OMNIDROP_SYNC_TOKEN) && process.env.OMNIDROP_DEMO_SYNC !== "off";
+}
+
 /** null when the shared key is right; otherwise the response to send. */
 export function rejectWithoutSyncToken(request: Request) {
   const expected = process.env.OMNIDROP_SYNC_TOKEN;
-  if (!expected) return reply(503, { ok: false, reason: "sync_disabled" });
+  if (!expected || !demoSyncAllowed()) return reply(503, { ok: false, reason: "sync_disabled" });
   const given = request.headers.get(SYNC_TOKEN_HEADER) ?? "";
   if (!given || !timingSafeEqual(digest(given), digest(expected))) {
     return reply(401, { ok: false, reason: "unauthorized" });
@@ -213,9 +222,13 @@ export async function storeSecrets(client: AdminClient, orderId: string, secrets
 // Rows
 // ---------------------------------------------------------------------------
 
-/** Columns kept in step with the payload (for queries and the SQL Editor). */
-export function toColumns(order: JsonRecord) {
+/**
+ * Columns kept in step with the payload (for queries and the SQL Editor).
+ * updatedBy records who wrote it: "demo_sync" or "pi:<uid>" (Bloque 3).
+ */
+export function toColumns(order: JsonRecord, updatedBy = "demo_sync") {
   return {
+    updated_by: updatedBy,
     id: order.id as string,
     store_id: order.storeId as string,
     customer_username: order.customer as string,
@@ -287,4 +300,168 @@ export async function readBody(request: Request): Promise<JsonRecord | null> {
 export async function fetchCurrent(client: AdminClient, id: string) {
   const { data } = await client.from("omnidrop_orders").select(ROW_COLUMNS).eq("id", id).maybeSingle();
   return (data as OrderRow | null) ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Bloque 3: who is calling — demo sync key or verified Pi session
+// ---------------------------------------------------------------------------
+
+export const USER_ROLES = ["customer", "merchant", "rider", "admin", "moderator", "support"] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+const STAFF_ROLES: readonly UserRole[] = ["admin", "moderator", "support"];
+export const USERS_TABLE = "omnidrop_users";
+export const USER_COLUMNS = "pi_uid,username,role,actor_id,verification_status";
+
+export interface PiUserRow {
+  pi_uid: string;
+  username: string;
+  role: UserRole;
+  /** Store id (merchant) or rider id (rider) this user operates as. */
+  actor_id: string | null;
+  verification_status: "pi_verified" | "suspended";
+}
+
+export type Actor =
+  | { kind: "demo_sync"; label: "demo_sync" }
+  | {
+      kind: "pi";
+      /** "pi:<uid>", written to updated_by. */
+      label: string;
+      uid: string;
+      username: string;
+      role: UserRole;
+      actorId: string | null;
+    };
+
+export function isStaff(actor: Actor): boolean {
+  return actor.kind === "pi" && STAFF_ROLES.includes(actor.role);
+}
+
+export const SESSION_COOKIE = "omnidrop_session";
+export const SESSION_TTL_SECONDS = 12 * 60 * 60;
+
+/**
+ * HMAC key for session cookies. OMNIDROP_SESSION_SECRET when set; otherwise
+ * derived from SUPABASE_SERVICE_ROLE_KEY (or, last, OMNIDROP_SYNC_TOKEN).
+ * Rotating the source secret signs everyone out (they log in again).
+ */
+function sessionKey(): Buffer | null {
+  const base =
+    process.env.OMNIDROP_SESSION_SECRET ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.OMNIDROP_SYNC_TOKEN;
+  if (!base) return null;
+  return createHmac("sha256", "omnidrop-session-v1").update(base).digest();
+}
+
+export interface SessionClaims {
+  uid: string;
+  username: string;
+  /** Expiry, seconds since epoch. */
+  exp: number;
+}
+
+/** "<claims base64url>.<HMAC-SHA256 base64url>", or null without a key. */
+export function signSession(claims: SessionClaims): string | null {
+  const key = sessionKey();
+  if (!key) return null;
+  const body = Buffer.from(JSON.stringify(claims), "utf8").toString("base64url");
+  const mac = createHmac("sha256", key).update(body).digest("base64url");
+  return `${body}.${mac}`;
+}
+
+export function verifySession(value: string | null): SessionClaims | null {
+  if (!value || value.length > 2048) return null;
+  const key = sessionKey();
+  if (!key) return null;
+  const parts = value.split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  const [body, mac] = parts;
+  const expected = createHmac("sha256", key).update(body).digest();
+  const given = Buffer.from(mac, "base64url");
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  try {
+    const claims: unknown = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    if (
+      !isRecord(claims) ||
+      typeof claims.uid !== "string" ||
+      typeof claims.username !== "string" ||
+      typeof claims.exp !== "number" ||
+      claims.exp * 1000 <= Date.now()
+    ) {
+      return null;
+    }
+    return { uid: claims.uid, username: claims.username, exp: claims.exp };
+  } catch {
+    return null;
+  }
+}
+
+export function readSessionCookie(request: Request): string | null {
+  const header = request.headers.get("cookie");
+  if (!header) return null;
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0 || part.slice(0, index).trim() !== SESSION_COOKIE) continue;
+    try {
+      return decodeURIComponent(part.slice(index + 1).trim());
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/** httpOnly, sameSite lax, secure in production. maxAge 0 deletes it. */
+export function sessionCookieOptions(maxAge: number) {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge,
+  };
+}
+
+export async function readPiUser(
+  client: AdminClient,
+  uid: string,
+): Promise<{ user: PiUserRow | null; failed: boolean }> {
+  const { data, error } = await client.from(USERS_TABLE).select(USER_COLUMNS).eq("pi_uid", uid).maybeSingle();
+  if (error) return { user: null, failed: true };
+  return { user: (data as PiUserRow | null) ?? null, failed: false };
+}
+
+/**
+ * Who is calling:
+ * - a request with the demo sync header is "demo_sync" (only while demo
+ *   sync is allowed; a wrong key is 401). The app sends it with ?sync=.
+ * - otherwise a valid Pi session cookie is "pi:<uid>", with the role read
+ *   fresh from omnidrop_users on every request (suspended → 403).
+ * - nothing valid → 401.
+ */
+export async function resolveActor(
+  request: Request,
+  client: AdminClient,
+): Promise<{ actor: Actor } | { response: Response }> {
+  if (request.headers.has(SYNC_TOKEN_HEADER)) {
+    const rejected = rejectWithoutSyncToken(request);
+    return rejected ? { response: rejected } : { actor: { kind: "demo_sync", label: "demo_sync" } };
+  }
+  const claims = verifySession(readSessionCookie(request));
+  if (!claims) return { response: reply(401, { ok: false, reason: "unauthorized" }) };
+  const { user, failed } = await readPiUser(client, claims.uid);
+  if (failed) return { response: reply(503, { ok: false, reason: "users_store_unavailable", table: USERS_TABLE }) };
+  if (!user) return { response: reply(401, { ok: false, reason: "unknown_user" }) };
+  if (user.verification_status === "suspended") return { response: reply(403, { ok: false, reason: "suspended" }) };
+  return {
+    actor: {
+      kind: "pi",
+      label: `pi:${user.pi_uid}`,
+      uid: user.pi_uid,
+      username: user.username,
+      role: user.role,
+      actorId: user.actor_id,
+    },
+  };
 }

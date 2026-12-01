@@ -1,6 +1,6 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
+import { isStaff, resolveActor, type Actor } from "@/app/api/orders/shared";
 
 /**
  * /api/rider-location — rider GPS for the multi-device test (Fase 5, bloque 2).
@@ -9,15 +9,17 @@ import { getSupabaseAdminClient } from "@/lib/supabase/server";
  * POST  { riderId, orderId?, latitude, longitude, accuracyM?, headingDeg?, speedKmh? }
  *       saves the rider's latest position (one row per rider).
  *
- * Same shared test key as /api/orders (x-omnidrop-sync-token). It is not
- * production authorization: the server cannot yet verify who the rider is.
+ * Callers (Bloque 3): the demo sync key (x-omnidrop-sync-token, as in the
+ * ?sync= test: any rider) or a verified Pi session. With a Pi session a
+ * rider only sends and reads its own position (the rider id linked to the
+ * account) and staff (admin, moderator, support) reads all; other roles are
+ * refused. The caller is recorded in updated_by.
  */
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const NO_STORE = { "Cache-Control": "no-store" };
-const SYNC_TOKEN_HEADER = "x-omnidrop-sync-token";
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
 const ACTIVE_WINDOW_MS = 10 * 60 * 1000;
 const LOCATION_COLUMNS = "rider_id,order_id,latitude,longitude,accuracy_m,updated_at";
@@ -37,18 +39,11 @@ function reply(status: number, body: JsonRecord) {
   return NextResponse.json(body, { status, headers: NO_STORE });
 }
 
-function digest(value: string) {
-  return createHash("sha256").update(value).digest();
-}
-
-function rejectWithoutSyncToken(request: Request) {
-  const expected = process.env.OMNIDROP_SYNC_TOKEN;
-  if (!expected) return reply(503, { ok: false, reason: "sync_disabled" });
-  const given = request.headers.get(SYNC_TOKEN_HEADER) ?? "";
-  if (!given || !timingSafeEqual(digest(given), digest(expected))) {
-    return reply(401, { ok: false, reason: "unauthorized" });
-  }
-  return null;
+/** Pi session: the rider id this account may act as; null for any (demo / staff reading). */
+function riderScope(actor: Actor): { riderId: string | null } | { reason: string } {
+  if (actor.kind === "demo_sync") return { riderId: null };
+  if (actor.role === "rider") return actor.actorId ? { riderId: actor.actorId } : { reason: "role_not_linked" };
+  return { reason: "role_forbidden" };
 }
 
 function isRecord(value: unknown): value is JsonRecord {
@@ -83,27 +78,31 @@ function toClientLocation(row: LocationRow) {
 }
 
 export async function GET(request: Request) {
-  const rejected = rejectWithoutSyncToken(request);
-  if (rejected) return rejected;
   const client = getSupabaseAdminClient();
   if (!client) return reply(503, { ok: false, reason: "supabase_not_configured" });
+  const auth = await resolveActor(request, client);
+  if ("response" in auth) return auth.response;
+  const scope = isStaff(auth.actor) ? { riderId: null } : riderScope(auth.actor);
+  if ("reason" in scope) return reply(403, { ok: false, reason: scope.reason });
 
   const since = new Date(Date.now() - ACTIVE_WINDOW_MS).toISOString();
-  const { data, error, status } = await client
+  let query = client
     .from("omnidrop_rider_locations")
     .select(LOCATION_COLUMNS)
-    .gte("updated_at", since)
-    .order("updated_at", { ascending: false })
-    .limit(100);
+    .gte("updated_at", since);
+  if (scope.riderId) query = query.eq("rider_id", scope.riderId);
+  const { data, error, status } = await query.order("updated_at", { ascending: false }).limit(100);
   if (error) return supabaseFailure(status, error.code);
   return reply(200, { ok: true, locations: (data as LocationRow[]).map(toClientLocation) });
 }
 
 export async function POST(request: Request) {
-  const rejected = rejectWithoutSyncToken(request);
-  if (rejected) return rejected;
   const client = getSupabaseAdminClient();
   if (!client) return reply(503, { ok: false, reason: "supabase_not_configured" });
+  const auth = await resolveActor(request, client);
+  if ("response" in auth) return auth.response;
+  const scope = riderScope(auth.actor);
+  if ("reason" in scope) return reply(403, { ok: false, reason: scope.reason });
 
   let body: unknown;
   try {
@@ -115,6 +114,7 @@ export async function POST(request: Request) {
 
   const riderId = typeof body.riderId === "string" ? body.riderId : "";
   if (!ID_PATTERN.test(riderId)) return reply(422, { ok: false, reason: "invalid_rider" });
+  if (scope.riderId && scope.riderId !== riderId) return reply(403, { ok: false, reason: "rider_mismatch" });
   const orderId =
     typeof body.orderId === "string" && ID_PATTERN.test(body.orderId) ? body.orderId : null;
   const latitude = finite(body.latitude, -90, 90);
@@ -133,6 +133,7 @@ export async function POST(request: Request) {
     speed_kmh: round(finite(body.speedKmh, 0, 9_999), 2),
     // Set here too so an unchanged position still refreshes "last seen".
     updated_at: new Date().toISOString(),
+    updated_by: auth.actor.label,
   };
 
   let result = await client

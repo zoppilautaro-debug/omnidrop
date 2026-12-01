@@ -9,14 +9,15 @@ import {
   finite,
   hasSecret,
   readBody,
-  rejectWithoutSyncToken,
   reply,
+  resolveActor,
   supabaseFailure,
   text,
   toClientRow,
   toColumns,
   type JsonRecord,
   type OrderRow,
+  type Actor,
   type SecretRow,
 } from "../shared";
 
@@ -31,14 +32,21 @@ import {
  * (not ready, not claimed by this rider, already picked up…) → 409 with the
  * current order. On success the order advances with the server time.
  *
- * Still the shared test key, not a verified Pi identity (Bloque 3): anyone
- * with the key can send a riderId, but nobody can skip the PIN/QR anymore.
+ * Callers (Bloque 3): the demo sync key ("demo_sync", any riderId, as in the
+ * ?sync= test) or a verified Pi session ("pi:<uid>"), which must have the
+ * rider role linked to that same riderId. The caller is recorded in
+ * omnidrop_orders.updated_by.
+ *
+ * Attempt limit (Bloque 3): 5 tries per order and kind (pickup / delivery);
+ * the 6th within 15 minutes of the last try → 429. A correct code resets it.
  */
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const MAX_ATTEMPTS = 3;
+const MAX_WRITE_ATTEMPTS = 3;
+const MAX_CODE_ATTEMPTS = 5;
+const LOCK_SECONDS = 15 * 60;
 
 type CustodyAction = "pickup" | "deliver";
 
@@ -113,11 +121,20 @@ function advance(
   };
 }
 
+/** A Pi session may only act as the rider its account is linked to. */
+function roleError(actor: Actor, riderId: string): string | null {
+  if (actor.kind === "demo_sync") return null;
+  if (actor.role !== "rider") return "role_forbidden";
+  if (!actor.actorId) return "role_not_linked";
+  return actor.actorId === riderId ? null : "rider_mismatch";
+}
+
 export async function POST(request: Request) {
-  const rejected = rejectWithoutSyncToken(request);
-  if (rejected) return rejected;
   const client = getSupabaseAdminClient();
   if (!client) return reply(503, { ok: false, reason: "supabase_not_configured" });
+  const auth = await resolveActor(request, client);
+  if ("response" in auth) return auth.response;
+  const { actor } = auth;
 
   const body = await readBody(request);
   const orderId = text(body?.orderId);
@@ -126,6 +143,8 @@ export async function POST(request: Request) {
   if (!orderId || !ID_PATTERN.test(orderId)) return reply(422, { ok: false, reason: "invalid_id" });
   if (action !== "pickup" && action !== "deliver") return reply(422, { ok: false, reason: "invalid_action" });
   if (!riderId || riderId.length > 80) return reply(422, { ok: false, reason: "invalid_rider" });
+  const forbidden = roleError(actor, riderId);
+  if (forbidden) return reply(403, { ok: false, reason: forbidden });
   const pin = typeof body?.pin === "string" ? body.pin.trim() : "";
   const qrToken = typeof body?.qrToken === "string" ? body.qrToken.trim() : "";
   if (pin.length > 16 || qrToken.length > 200) return reply(422, { ok: false, reason: "invalid_credentials" });
@@ -135,15 +154,51 @@ export async function POST(request: Request) {
   // Fail closed: without the secrets table a delivery would need no PIN.
   if (stored.failed) return reply(503, { ok: false, reason: "custody_store_unavailable", table: SECRETS_TABLE });
 
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
-    const current = await fetchCurrent(client, orderId);
-    if (!current?.payload) return reply(404, { ok: false, reason: "not_found" });
-    const problem = stateError(current.payload, action, riderId);
-    if (problem) return reply(409, { ok: false, reason: problem, order: toClientRow(current, stored.row) });
-    if (!credentialsValid(stored.row, orderId, action, pin, qrToken)) {
-      return reply(403, { ok: false, reason: "invalid_credentials" });
-    }
+  let current = await fetchCurrent(client, orderId);
+  if (!current?.payload) return reply(404, { ok: false, reason: "not_found" });
+  const problem = stateError(current.payload, action, riderId);
+  if (problem) return reply(409, { ok: false, reason: problem, order: toClientRow(current, stored.row) });
 
+  // Attempt limit: every code check reserves one try first (atomic in the
+  // database), so parallel requests cannot go past the limit.
+  const codeChecked = action === "pickup" || hasSecret(stored.row, "deliveryPin");
+  const kind = action === "pickup" ? "pickup" : "delivery";
+  let attempt = 0;
+  if (codeChecked) {
+    const { data, error } = await client.rpc("omnidrop_custody_attempt", { p_order_id: orderId, p_kind: kind });
+    if (error || typeof data !== "number") {
+      return reply(503, { ok: false, reason: "attempt_limit_unavailable" });
+    }
+    attempt = data;
+    if (attempt === 0) {
+      const locked = reply(429, { ok: false, reason: "too_many_attempts", retryAfterSeconds: LOCK_SECONDS });
+      locked.headers.set("Retry-After", String(LOCK_SECONDS));
+      return locked;
+    }
+  }
+  if (!credentialsValid(stored.row, orderId, action, pin, qrToken)) {
+    return reply(403, {
+      ok: false,
+      reason: "invalid_credentials",
+      ...(attempt > 0 ? { attemptsLeft: Math.max(0, MAX_CODE_ATTEMPTS - attempt) } : {}),
+    });
+  }
+  if (codeChecked) {
+    // Right code: the counter starts again.
+    await client
+      .from(SECRETS_TABLE)
+      .update(kind === "pickup" ? { pickup_attempts: 0 } : { delivery_attempts: 0 })
+      .eq("order_id", orderId);
+  }
+
+  for (let write = 0; write < MAX_WRITE_ATTEMPTS; write += 1) {
+    if (write > 0) {
+      // Someone changed the order meanwhile: read it again and re-check its state.
+      current = await fetchCurrent(client, orderId);
+      if (!current?.payload) return reply(404, { ok: false, reason: "not_found" });
+      const changed = stateError(current.payload, action, riderId);
+      if (changed) return reply(409, { ok: false, reason: changed, order: toClientRow(current, stored.row) });
+    }
     const next = advance(
       current.payload,
       action,
@@ -152,7 +207,7 @@ export async function POST(request: Request) {
       bonusPi,
       hasSecret(stored.row, "deliveryPin"),
     );
-    const { id: _id, created_at: _createdAt, ...columns } = toColumns(next);
+    const { id: _id, created_at: _createdAt, ...columns } = toColumns(next, actor.label);
     const { data, error, status } = await client
       .from("omnidrop_orders")
       .update(columns)
@@ -162,7 +217,6 @@ export async function POST(request: Request) {
       .maybeSingle();
     if (error) return supabaseFailure(status, error.code);
     if (data) return reply(200, { ok: true, order: toClientRow(data as OrderRow, stored.row) });
-    // Someone changed the order meanwhile: read it again and re-check.
   }
   const latest = await fetchCurrent(client, orderId);
   return reply(409, { ok: false, reason: "conflict", order: latest && toClientRow(latest, stored.row) });

@@ -120,6 +120,50 @@ function requestParentCredentials(): Promise<{ accessToken: string; appId: strin
   });
 }
 
+/** Same scopes as lib/pi.ts, so Pi never asks the user for anything new. */
+const SESSION_AUTH_SCOPES = ["username", "payments"];
+
+/**
+ * Bloque 3: a fresh Pi access token for /api/session. lib/pi.ts keeps its
+ * own token private, so this asks window.Pi.authenticate again (the user
+ * already consented in the login just before). Payments stay with SDKLite,
+ * hence the no-op incomplete-payment callback, as in lib/pi.ts.
+ * Resolves null on any failure.
+ */
+async function requestPiAccessToken(): Promise<string | null> {
+  try {
+    if (typeof window === "undefined" || !window.Pi) return null;
+    const result = await window.Pi.authenticate(SESSION_AUTH_SCOPES, () => {});
+    return typeof result?.accessToken === "string" && result.accessToken ? result.accessToken : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Bloque 3: opens the verified server session (httpOnly cookie) in the
+ * background. Never blocks or breaks the login: without Supabase, without
+ * network or with a rejected token, the app keeps working as before.
+ */
+async function openServerSession(accessToken: string | null): Promise<void> {
+  if (!accessToken) return;
+  try {
+    const response = await fetch("/api/session", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ accessToken }),
+      credentials: "same-origin",
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) {
+      console.warn(`[PiAuth] Server session not opened (${response.status}).`);
+    }
+  } catch {
+    console.warn("[PiAuth] Server session not opened (network).");
+  }
+}
+
 interface PiAuthContextType {
   isAuthenticated: boolean;
   authMessage: string;
@@ -249,6 +293,8 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
       const parentCredentials = await requestParentCredentials();
       if (parentCredentials) {
         setIsAuthenticated(true);
+        // App Studio already handed over a Pi token: verify it on the server too.
+        void openServerSession(parentCredentials.accessToken);
         return;
       }
 
@@ -287,6 +333,9 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
         console.error("[PiAuth] Failed to restore purchases:", e);
         setRestoredPurchases([]);
       }
+
+      // Verified server session in the background (Bloque 3); not awaited.
+      void requestPiAccessToken().then(openServerSession);
     } catch (err) {
       console.error("SDKLite initialization failed:", err);
       setHasError(true);

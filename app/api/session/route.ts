@@ -1,0 +1,157 @@
+import { getSupabaseAdminClient } from "@/lib/supabase/server";
+import {
+  SESSION_COOKIE,
+  SESSION_TTL_SECONDS,
+  USERS_TABLE,
+  USER_COLUMNS,
+  isRecord,
+  readBody,
+  readPiUser,
+  readSessionCookie,
+  reply,
+  sessionCookieOptions,
+  signSession,
+  verifySession,
+  type AdminClient,
+  type PiUserRow,
+} from "../orders/shared";
+
+/**
+ * /api/session — verified Pi identity on the server (Bloque 3).
+ *
+ * POST   { accessToken }  checks the token with Pi Platform (GET /v2/me),
+ *                         registers or reads the user in omnidrop_users and
+ *                         sets an httpOnly session cookie (12 h, HMAC-signed).
+ * GET                     the active session's user, or 401.
+ * DELETE                  closes the session (clears the cookie).
+ *
+ * New users start as "customer". Roles assigned by the platform in the
+ * database are never overwritten by a login. The Pi access token is only
+ * forwarded to Pi Platform: it is never stored or logged.
+ */
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+/** Pi Platform API; PI_PLATFORM_API_URL (server variable) can point elsewhere. */
+const PI_API_BASE = (process.env.PI_PLATFORM_API_URL || "https://api.minepi.com").replace(/\/+$/, "");
+const PI_TIMEOUT_MS = 8000;
+const MAX_TOKEN_CHARS = 4096;
+
+function publicUser(user: PiUserRow) {
+  return {
+    uid: user.pi_uid,
+    username: user.username,
+    role: user.role,
+    actorId: user.actor_id,
+    verificationStatus: user.verification_status,
+  };
+}
+
+type PiCheck =
+  | { ok: true; uid: string; username: string }
+  | { ok: false; status: number; reason: string };
+
+async function verifyWithPi(accessToken: string): Promise<PiCheck> {
+  let response: Response;
+  try {
+    response = await fetch(`${PI_API_BASE}/v2/me`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(PI_TIMEOUT_MS),
+    });
+  } catch {
+    return { ok: false, status: 503, reason: "pi_unreachable" };
+  }
+  if (response.status === 401 || response.status === 403) {
+    return { ok: false, status: 401, reason: "invalid_token" };
+  }
+  if (!response.ok) return { ok: false, status: 502, reason: "pi_error" };
+  const me: unknown = await response.json().catch(() => null);
+  if (!isRecord(me) || typeof me.uid !== "string" || !me.uid || typeof me.username !== "string" || !me.username) {
+    return { ok: false, status: 502, reason: "pi_invalid_response" };
+  }
+  return { ok: true, uid: me.uid, username: me.username };
+}
+
+/** Reads the user, or creates it as "customer". Never changes an assigned role. */
+async function registerLogin(
+  client: AdminClient,
+  uid: string,
+  username: string,
+): Promise<PiUserRow | null> {
+  const now = new Date().toISOString();
+  const existing = await readPiUser(client, uid);
+  if (existing.failed) return null;
+  if (existing.user) {
+    const { data, error } = await client
+      .from(USERS_TABLE)
+      .update({ username, pi_verified_at: now, last_login_at: now })
+      .eq("pi_uid", uid)
+      .select(USER_COLUMNS)
+      .single();
+    return error ? existing.user : (data as PiUserRow);
+  }
+  const { data, error } = await client
+    .from(USERS_TABLE)
+    .insert({
+      pi_uid: uid,
+      username,
+      role: "customer",
+      verification_status: "pi_verified",
+      pi_verified_at: now,
+      last_login_at: now,
+    })
+    .select(USER_COLUMNS)
+    .single();
+  if (!error) return data as PiUserRow;
+  if (error.code === "23505") {
+    // Created at the same moment by another login: read it.
+    const again = await readPiUser(client, uid);
+    return again.user;
+  }
+  return null;
+}
+
+export async function POST(request: Request) {
+  const body = await readBody(request);
+  const accessToken = typeof body?.accessToken === "string" ? body.accessToken.trim() : "";
+  if (!accessToken || accessToken.length > MAX_TOKEN_CHARS) {
+    return reply(401, { ok: false, reason: "invalid_token" });
+  }
+  const client = getSupabaseAdminClient();
+  if (!client) return reply(503, { ok: false, reason: "supabase_not_configured" });
+
+  const pi = await verifyWithPi(accessToken);
+  if (!pi.ok) return reply(pi.status, { ok: false, reason: pi.reason });
+
+  const user = await registerLogin(client, pi.uid, pi.username);
+  if (!user) return reply(503, { ok: false, reason: "users_store_unavailable", table: USERS_TABLE });
+  if (user.verification_status === "suspended") return reply(403, { ok: false, reason: "suspended" });
+
+  const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
+  const token = signSession({ uid: user.pi_uid, username: user.username, exp });
+  if (!token) return reply(503, { ok: false, reason: "session_secret_missing" });
+
+  const response = reply(200, { ok: true, user: publicUser(user), expiresAt: exp * 1000 });
+  response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_TTL_SECONDS));
+  return response;
+}
+
+export async function GET(request: Request) {
+  const claims = verifySession(readSessionCookie(request));
+  if (!claims) return reply(401, { ok: false, reason: "no_session" });
+  const client = getSupabaseAdminClient();
+  if (!client) return reply(503, { ok: false, reason: "supabase_not_configured" });
+  const { user, failed } = await readPiUser(client, claims.uid);
+  if (failed) return reply(503, { ok: false, reason: "users_store_unavailable", table: USERS_TABLE });
+  if (!user) return reply(401, { ok: false, reason: "unknown_user" });
+  if (user.verification_status === "suspended") return reply(403, { ok: false, reason: "suspended" });
+  return reply(200, { ok: true, user: publicUser(user), expiresAt: claims.exp * 1000 });
+}
+
+export async function DELETE() {
+  const response = reply(200, { ok: true });
+  response.cookies.set(SESSION_COOKIE, "", sessionCookieOptions(0));
+  return response;
+}
