@@ -5,16 +5,17 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Pi Network brand: deep violet + refined gold (contrast checked, text >= 4.5:1). */
-  --pi-violet-900: #2A1A47;
-  --pi-violet-700: #593B8B;
-  --pi-violet-600: #6B4BA3;
-  --pi-violet-100: #F1ECF8;
-  --pi-violet-50: #F8F5FC;
+  /* OmniDrop brand (Bloque 4A): deep forest green + luminous copper (contrast checked,
+     text >= 4.5:1). Token names kept as pi-violet / pi-gold so no class breaks. */
+  --pi-violet-900: #0D2B24;
+  --pi-violet-700: #154036;
+  --pi-violet-600: #1E5649;
+  --pi-violet-100: #E8F2EF;
+  --pi-violet-50: #F4F9F7;
   /* Gold: 400 only for thin borders, icons and badges on violet-900 (4.41:1 on violet-700, never text). */
-  --pi-gold-400: #E0B25A;
-  --pi-gold-700: #8A6416;
-  --pi-gold-100: #FBF3E2;
+  --pi-gold-400: #E8833A;
+  --pi-gold-700: #A84F14;
+  --pi-gold-100: #FDF3EC;
   /* Category accents: tint background + ink text (all >= 5.5:1). */
   --cat-cafe-tint: #F6EDE4;
   --cat-cafe-ink: #6B4226;
@@ -34,32 +35,32 @@
   --cat-gadget-tint: #EEF0F5;
   --cat-gadget-ink: #3B4560;
 
-  --background: #F7F6FA;
-  --foreground: #1F1633;
+  --background: #F5F8F6;
+  --foreground: #13201C;
   --card: #FFFFFF;
-  --card-foreground: #1F1633;
+  --card-foreground: #13201C;
   --popover: #FFFFFF;
-  --popover-foreground: #1F1633;
-  --primary: #593B8B;
+  --popover-foreground: #13201C;
+  --primary: #154036;
   --primary-foreground: #FFFFFF;
-  --secondary: #F1ECF8;
-  --secondary-foreground: #2D1E4F;
+  --secondary: #E8F2EF;
+  --secondary-foreground: #12332B;
   --muted: #F1F3F5;
-  --muted-foreground: #5F5872;
-  --accent: #F1ECF8;
-  --accent-foreground: #593B8B;
-  --warning: #E0B25A;
-  --warning-foreground: #2A1A47;
+  --muted-foreground: #55635E;
+  --accent: #E8F2EF;
+  --accent-foreground: #154036;
+  --warning: #E8833A;
+  --warning-foreground: #0D2B24;
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: #E7E3EF;
-  --input: #E7E3EF;
-  --ring: #593B8B;
-  --chart-1: #593B8B;
-  --chart-2: #FBB44A;
-  --chart-3: #8362B8;
-  --chart-4: #E59D2C;
-  --chart-5: #3E2764;
+  --border: #E1E8E5;
+  --input: #E1E8E5;
+  --ring: #154036;
+  --chart-1: #154036;
+  --chart-2: #E8833A;
+  --chart-3: #2F7A66;
+  --chart-4: #A84F14;
+  --chart-5: #0D2B24;
   --radius: 0.875rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -71,27 +72,27 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-/* Dark mode prepared with the Pi brand (not active yet: nothing adds the .dark class). */
+/* Dark mode prepared with the OmniDrop brand (not active yet: nothing adds the .dark class). */
 .dark {
-  --background: #120C1E;
-  --foreground: #F3EFFA;
-  --card: #1C1430;
-  --card-foreground: #F3EFFA;
-  --popover: #1C1430;
-  --popover-foreground: #F3EFFA;
-  --primary: #B89BE6;
-  --primary-foreground: #120C1E;
-  --secondary: #2E2445;
-  --secondary-foreground: #F3EFFA;
-  --muted: #2E2445;
-  --muted-foreground: #B4ABC6;
-  --accent: #2E2445;
-  --accent-foreground: #E0B25A;
+  --background: #0A1A16;
+  --foreground: #EEF5F2;
+  --card: #12261F;
+  --card-foreground: #EEF5F2;
+  --popover: #12261F;
+  --popover-foreground: #EEF5F2;
+  --primary: #7CC4AE;
+  --primary-foreground: #0A1A16;
+  --secondary: #1F3A32;
+  --secondary-foreground: #EEF5F2;
+  --muted: #1F3A32;
+  --muted-foreground: #A9BDB6;
+  --accent: #1F3A32;
+  --accent-foreground: #F29B52;
   --destructive: oklch(0.396 0.141 25.723);
   --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: #2E2445;
-  --input: #2E2445;
-  --ring: #B89BE6;
+  --border: #1F3A32;
+  --input: #1F3A32;
+  --ring: #7CC4AE;
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -169,7 +170,7 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  /* Pi brand and category accents as utilities (bg-pi-gold-100, text-cat-cafe-ink…). */
+  /* Brand and category accents as utilities (bg-pi-gold-100, text-cat-cafe-ink…). */
   --color-pi-violet-900: var(--pi-violet-900);
   --color-pi-violet-700: var(--pi-violet-700);
   --color-pi-violet-600: var(--pi-violet-600);

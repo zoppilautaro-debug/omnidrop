@@ -198,7 +198,7 @@ export function RiderMap({
         <Circle
           center={DEFAULT_CENTER}
           radius={ACTIVE_CITY.maxRadiusKm * 1000}
-          pathOptions={{ color: "#593B8B", weight: 2, dashArray: "6 8", fillOpacity: 0.03 }}
+          pathOptions={{ color: "#154036", weight: 2, dashArray: "6 8", fillOpacity: 0.03 }}
         >
           <Tooltip>
             {language === "es"
@@ -211,7 +211,7 @@ export function RiderMap({
             key={zone.name}
             center={[zone.center.latitude, zone.center.longitude]}
             radius={5}
-            pathOptions={{ color: "#593B8B", fillColor: "#ffffff", fillOpacity: 0.9, weight: 2 }}
+            pathOptions={{ color: "#154036", fillColor: "#ffffff", fillOpacity: 0.9, weight: 2 }}
           >
             <Tooltip>{zone.name}</Tooltip>
           </CircleMarker>
@@ -229,7 +229,7 @@ export function RiderMap({
           <>
             <Polyline
               positions={routePoints}
-              pathOptions={{ color: "#593B8B", dashArray: "8 8", weight: 4 }}
+              pathOptions={{ color: "#154036", dashArray: "8 8", weight: 4 }}
             />
             <Marker
               position={deliveryPoint}
@@ -249,7 +249,7 @@ export function RiderMap({
           radius={7}
           pathOptions={{
             color: "#ffffff",
-            fillColor: gpsStatus === "active" ? "#FBB44A" : "#593B8B",
+            fillColor: gpsStatus === "active" ? "#E8833A" : "#154036",
             fillOpacity: 1,
             weight: 3,
           }}
@@ -267,7 +267,7 @@ export function RiderMap({
       <div className="pointer-events-none absolute left-14 right-3 top-[4.75rem] z-[1100] mx-auto max-w-md rounded-2xl border border-border/70 bg-card/95 p-3 shadow-lg backdrop-blur">
         <div className="flex flex-col gap-2">
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-[#593B8B]">
+            <p className="text-xs font-semibold text-[#154036]">
               {order
                 ? t(
                     order.pickedUp
@@ -295,8 +295,8 @@ export function RiderMap({
               variant={gpsEnabled ? "default" : "outline"}
               className={`pointer-events-auto h-8 px-2.5 text-[11px] ${
                 gpsEnabled
-                  ? "bg-[#593B8B] text-white hover:bg-[#4b3075]"
-                  : "border-[#593B8B]/30 text-[#593B8B]"
+                  ? "bg-[#154036] text-white hover:bg-[#0D2B24]"
+                  : "border-[#154036]/30 text-[#154036]"
               }`}
               onClick={() => setGpsEnabled((enabled) => !enabled)}
             >
@@ -327,7 +327,7 @@ export function RiderMap({
               href={routeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="pointer-events-auto shrink-0 rounded-lg px-2 py-1.5 text-xs font-semibold text-[#593B8B] hover:bg-[#F3EFF8]"
+              className="pointer-events-auto shrink-0 rounded-lg px-2 py-1.5 text-xs font-semibold text-[#154036] hover:bg-[#E8F2EF]"
             >
               {t("rider.gpsRoute")}
             </a>

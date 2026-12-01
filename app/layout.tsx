@@ -29,7 +29,7 @@ export const viewport: Viewport = {
   // Immersive top on phones: content can draw under the status bar / notch;
   // headers add the safe-area inset themselves.
   viewportFit: "cover",
-  themeColor: "#2A1A47",
+  themeColor: "#0D2B24",
 };
 
 export default function RootLayout({

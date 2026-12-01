@@ -242,7 +242,7 @@ export function CartSheet({
         <div
           role="status"
           aria-live="off"
-          className="mx-4 mt-3 rounded-xl border border-pi-violet-100 bg-pi-violet-50 px-3 py-2.5 text-xs leading-relaxed text-pi-violet-700 dark:border-[#593B8B]/50 dark:bg-[#593B8B]/20 dark:text-[#E9DDF7]"
+          className="mx-4 mt-3 rounded-xl border border-pi-violet-100 bg-pi-violet-50 px-3 py-2.5 text-xs leading-relaxed text-pi-violet-700 dark:border-[#154036]/50 dark:bg-[#154036]/20 dark:text-[#D5E8E1]"
         >
           {rateLock ? (
             <p>

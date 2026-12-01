@@ -214,9 +214,9 @@ export function OrderChatThread({
   return (
     <section
       aria-label={es ? "Chat del pedido" : "Order chat"}
-      className="flex flex-col gap-2 rounded-xl border border-violet-200 bg-white p-3 dark:border-violet-800 dark:bg-violet-950/40"
+      className="flex flex-col gap-2 rounded-xl border border-pi-violet-600/25 bg-white p-3 dark:border-pi-violet-700 dark:bg-pi-violet-900/40"
     >
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-violet-900 dark:text-violet-100">
+      <p className="flex items-center gap-1.5 text-xs font-semibold text-pi-violet-900 dark:text-pi-violet-100">
         <MessageSquare className="size-3.5" aria-hidden="true" />
         {viewer === "rider"
           ? es
@@ -243,7 +243,7 @@ export function OrderChatThread({
                 <div
                   className={`max-w-[85%] rounded-2xl px-3 py-1.5 text-sm ${
                     mine
-                      ? "rounded-br-sm bg-violet-600 text-white"
+                      ? "rounded-br-sm bg-pi-violet-600 text-white"
                       : "rounded-bl-sm bg-secondary text-foreground"
                   }`}
                 >
@@ -253,7 +253,7 @@ export function OrderChatThread({
                   <p className="whitespace-pre-wrap break-words">{message.text}</p>
                   <p
                     className={`mt-0.5 text-right text-[10px] tabular-nums ${
-                      mine ? "text-violet-100" : "text-muted-foreground"
+                      mine ? "text-pi-violet-100" : "text-muted-foreground"
                     }`}
                   >
                     {!mine && `${otherName} · `}
@@ -291,7 +291,7 @@ export function OrderChatThread({
               type="submit"
               disabled={!draft.trim()}
               aria-label={es ? "Enviar" : "Send"}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-violet-600 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-pi-violet-600 px-3 py-2 text-xs font-semibold text-white hover:bg-pi-violet-700 disabled:opacity-50"
             >
               <Send className="size-3.5" aria-hidden="true" />
               {es ? "Enviar" : "Send"}

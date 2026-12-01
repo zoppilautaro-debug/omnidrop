@@ -110,7 +110,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
     <div className="sticky top-0 z-30">
       {/* Evaluation/demo strip above the real app header: role tabs + "Demo ▾". */}
       {showDemoStrip && (
-        <div className="border-b border-pi-gold-400/30 bg-[#1E1136] pt-[env(safe-area-inset-top)] text-white">
+        <div className="border-b border-pi-gold-400/30 bg-[#0B241E] pt-[env(safe-area-inset-top)] text-white">
           <div className="mx-auto max-w-md px-3 py-1">
             <div className="flex flex-nowrap items-center gap-1.5">
               {roleTabs ? (

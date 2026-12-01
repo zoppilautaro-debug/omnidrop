@@ -1371,13 +1371,13 @@ export function PeriodAnalyticsPanel({
         <div className="h-44 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={rows} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E7E3EF" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E1E8E5" />
               <XAxis dataKey="label" tick={{ fontSize: 9 }} interval="preserveStartEnd" minTickGap={8} />
               <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
               <Tooltip />
               <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Bar dataKey="entregados" name={es ? "Entregados" : "Delivered"} fill="#593B8B" radius={[3, 3, 0, 0]} />
-              <Bar dataKey="cancelados" name={es ? "Cancelados" : "Cancelled"} fill="#E0B25A" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="entregados" name={es ? "Entregados" : "Delivered"} fill="#154036" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="cancelados" name={es ? "Cancelados" : "Cancelled"} fill="#E8833A" radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -1390,7 +1390,7 @@ export function PeriodAnalyticsPanel({
         <div className="h-44 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={rows} margin={{ top: 4, right: 0, bottom: 0, left: -12 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E7E3EF" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E1E8E5" />
               <XAxis dataKey="label" tick={{ fontSize: 9 }} interval="preserveStartEnd" minTickGap={8} />
               {/* Own axis per line and a domain around the data, so no curve looks flat. */}
               <YAxis yAxisId="main" tick={{ fontSize: 10 }} width={44} domain={TIGHT_DOMAIN} />
@@ -1401,11 +1401,11 @@ export function PeriodAnalyticsPanel({
               <Legend wrapperStyle={{ fontSize: 11 }} />
               {showMoney ? (
                 <>
-                  <Line yAxisId="main" type="monotone" dataKey="ventas" name={es ? "Ventas" : "Sales"} stroke="#5B2C83" strokeWidth={2.5} dot={false} />
-                  <Line yAxisId="second" type="monotone" dataKey={secondLine} name={secondLabel} stroke="#B8801E" strokeWidth={2.5} dot={false} />
+                  <Line yAxisId="main" type="monotone" dataKey="ventas" name={es ? "Ventas" : "Sales"} stroke="#1E5649" strokeWidth={2.5} dot={false} />
+                  <Line yAxisId="second" type="monotone" dataKey={secondLine} name={secondLabel} stroke="#A84F14" strokeWidth={2.5} dot={false} />
                 </>
               ) : (
-                <Line yAxisId="main" type="monotone" dataKey="entregados" name={es ? "Entregados" : "Delivered"} stroke="#5B2C83" strokeWidth={2.5} dot={false} />
+                <Line yAxisId="main" type="monotone" dataKey="entregados" name={es ? "Entregados" : "Delivered"} stroke="#1E5649" strokeWidth={2.5} dot={false} />
               )}
             </LineChart>
           </ResponsiveContainer>
@@ -2781,13 +2781,13 @@ function RiderFullPage({
         <div className="h-48 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={patternData} margin={{ top: 4, right: 4, bottom: 0, left: -24 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E7E3EF" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E1E8E5" />
               <XAxis dataKey="day" tick={{ fontSize: 10 }} />
               <YAxis tick={{ fontSize: 10 }} />
               <Tooltip />
               <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Bar dataKey="horas" name="Horas promedio" fill="#593B8B" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="entregas" name="Entregas" fill="#E0B25A" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="horas" name="Horas promedio" fill="#154036" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="entregas" name="Entregas" fill="#E8833A" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

@@ -2781,7 +2781,7 @@ export function RiderView() {
             <>
               <SheetHeader
                 className="border-b-0 p-5 pr-14 text-left text-white"
-                style={{ backgroundColor: "#593B8B" }}
+                style={{ backgroundColor: "#154036" }}
               >
                 <SheetTitle className="text-2xl font-bold text-white">
                   {language === "es" ? "¡Hola, Pioneer!" : "Hi, Pioneer!"} 👋
@@ -2815,8 +2815,8 @@ export function RiderView() {
                         <span
                           className="absolute right-3 top-3 min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-bold"
                           style={{
-                            backgroundColor: "#E0B25A",
-                            color: "#2A1A47",
+                            backgroundColor: "#E8833A",
+                            color: "#0D2B24",
                           }}
                           aria-label={`${t("rider.menuCards.messages")}: ${messages.length}`}
                         >

@@ -16,19 +16,25 @@ export default function PrivacyPage() {
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 bg-background px-4 py-8 text-foreground">
       <Link
         href="/"
-        className="w-fit rounded-lg border border-[#593B8B]/30 px-3 py-2 text-sm font-semibold text-[#593B8B] hover:bg-[#F3EFF8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#593B8B]"
+        className="w-fit rounded-lg border border-[#154036]/30 px-3 py-2 text-sm font-semibold text-[#154036] hover:bg-[#E8F2EF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#154036]"
       >
         ← Volver a OmniDrop π
       </Link>
 
       <header>
-        <h1 className="text-2xl font-bold text-[#593B8B]">Política de Privacidad</h1>
+        <h1 className="text-2xl font-bold text-[#154036]">Política de Privacidad</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           OmniDrop π · Última actualización: {LAST_UPDATED}
         </p>
+        <p className="mt-2 text-sm font-semibold text-[#154036]">
+          Independent application compatible with Pi Network
+          <span className="block text-xs font-normal text-muted-foreground">
+            Aplicación independiente compatible con Pi Network; no es un producto oficial de Pi Network.
+          </span>
+        </p>
       </header>
 
-      <section className="rounded-2xl border border-[#FBB44A]/60 bg-[#FFF9ED] p-4 text-sm text-[#593B8B]">
+      <section className="rounded-2xl border border-[#E8833A]/60 bg-[#FDF3EC] p-4 text-sm text-[#154036]">
         <p className="font-semibold">OmniDrop π está en etapa de prueba (piloto).</p>
         <p className="mt-1">
           Hoy no se procesan pagos reales. Los saldos, cobros, comisiones y
@@ -164,10 +170,10 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <footer className="flex flex-wrap gap-4 border-t border-border pt-4 text-sm">
-        <Link href="/terms" className="font-semibold text-[#593B8B] underline underline-offset-4">
+        <Link href="/terms" className="font-semibold text-[#154036] underline underline-offset-4">
           Términos y Condiciones
         </Link>
-        <Link href="/" className="font-semibold text-[#593B8B] underline underline-offset-4">
+        <Link href="/" className="font-semibold text-[#154036] underline underline-offset-4">
           Volver al inicio
         </Link>
       </footer>

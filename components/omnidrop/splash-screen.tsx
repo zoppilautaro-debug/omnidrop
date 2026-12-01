@@ -15,7 +15,7 @@ const FADE_MS = 350;
 const SKIP_ROUTES = new Set(["/privacy", "/terms"]);
 
 /**
- * Opening screen: the OmniDrop logo on deep violet with a soft gold glow for
+ * Opening screen: the OmniDrop logo on deep forest green with a soft copper glow for
  * ~1.2 s, once per session, then fades out. A tap skips it, so quick tests are
  * never blocked.
  */
@@ -60,8 +60,8 @@ export function SplashScreen() {
       style={{ transitionDuration: `${FADE_MS}ms` }}
     >
       <span className="relative flex items-center justify-center">
-        {/* Soft gold ring and glow behind the logo. */}
-        <span className="absolute size-48 rounded-[2.5rem] border border-pi-gold-400/60 shadow-[0_0_60px_10px_rgba(224,178,90,0.35)] motion-safe:animate-pulse" />
+        {/* Soft copper ring and glow behind the logo. */}
+        <span className="absolute size-48 rounded-[2.5rem] border border-pi-gold-400/60 shadow-[0_0_60px_10px_rgba(232,131,58,0.35)] motion-safe:animate-pulse" />
         {/* eslint-disable-next-line @next/next/no-img-element -- local static logo */}
         <img
           src="/logo-omnidrop.png"
@@ -73,6 +73,9 @@ export function SplashScreen() {
       </span>
       <span className="text-2xl font-extrabold tracking-tight text-white">
         OmniDrop <span className="text-pi-gold-400">π</span>
+      </span>
+      <span className="absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1.5rem)] px-6 text-center text-[11px] font-medium text-white/75">
+        Independent application compatible with Pi Network
       </span>
     </div>
   );
