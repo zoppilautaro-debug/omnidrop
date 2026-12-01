@@ -318,12 +318,15 @@ export function OrderCard({
   footer,
   accent,
   showCustomerTracking = false,
+  customerReceipt = false,
 }: {
   order: Order;
   showCustomer?: boolean;
   footer?: ReactNode;
   accent?: "pi";
   showCustomerTracking?: boolean;
+  /** Customer view: the receipt hides the internal merchant/rider/platform split. */
+  customerReceipt?: boolean;
 }) {
   const { config } = usePlatformConfig();
   const { products, getStoreDetails } = useMerchantOperations();
@@ -660,7 +663,9 @@ export function OrderCard({
         {t("orders.referenceValue")}: {formatPi(financials.referenceTotal)}
       </p>
 
-      {order.status === "delivered" && <PiReadyReceipt order={order} />}
+      {order.status === "delivered" && (
+        <PiReadyReceipt order={order} showInternalSplit={!customerReceipt} />
+      )}
 
       {footer && <div className="mt-3">{footer}</div>}
     </article>
@@ -672,7 +677,14 @@ export function OrderCard({
  * Pi equivalent, the calculated three-way split and the $OMNI credited.
  * The split is a local calculation; nothing is settled on Mainnet.
  */
-function PiReadyReceipt({ order }: { order: Order }) {
+function PiReadyReceipt({
+  order,
+  showInternalSplit = true,
+}: {
+  order: Order;
+  /** False for the customer: the split is internal (shown in /admin). */
+  showInternalSplit?: boolean;
+}) {
   const { config } = usePlatformConfig();
   const { products } = useMerchantOperations();
   const { language } = useTranslation();
@@ -732,6 +744,7 @@ function PiReadyReceipt({ order }: { order: Order }) {
           </div>
         </dl>
 
+        {showInternalSplit && (
         <div>
           <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {es ? "Distribución" : "Split"}
@@ -757,6 +770,7 @@ function PiReadyReceipt({ order }: { order: Order }) {
               : "Calculated breakdown — pilot without Mainnet settlement."}
           </p>
         </div>
+        )}
 
         <div>
           <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">

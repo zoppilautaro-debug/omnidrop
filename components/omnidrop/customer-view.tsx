@@ -320,6 +320,10 @@ export function CustomerView() {
   const [profilePage, setProfilePage] = useState<ProfilePage | null>(null);
   const [deliveryAddress, setDeliveryAddress] = useState(DEFAULT_ADDRESS);
   const [selectedPromotionId, setSelectedPromotionId] = useState<string | null>(null);
+  // "auto": applied by the cart itself; "manual": chosen by the customer (carousel, list or cart).
+  const [promotionSource, setPromotionSource] = useState<"auto" | "manual">("manual");
+  // Stores in the cart when the customer tapped "Remove": no auto-apply for that same cart.
+  const [promotionDismissedFor, setPromotionDismissedFor] = useState<string | null>(null);
   const [courierPickupAddress, setCourierPickupAddress] = useState("");
   const [courierDropoffAddress, setCourierDropoffAddress] = useState("");
   const [courierDescription, setCourierDescription] = useState("");
@@ -366,6 +370,75 @@ export function CustomerView() {
     const estimate = getDeliveryEstimate(store, "bike", deliveryAddress);
     return { estimate, fee: calculateRiderFee(estimate.distanceKm, config) };
   };
+
+  // --- Automatic promotions for the stores in the cart (any section, any store) ---
+  const cartStoreSubtotals = new Map<string, number>();
+  for (const [productId, qty] of Object.entries(cart)) {
+    const product = getProduct(productId, products);
+    if (!product || qty <= 0) continue;
+    cartStoreSubtotals.set(
+      product.storeId,
+      (cartStoreSubtotals.get(product.storeId) ?? 0) + product.price * qty,
+    );
+  }
+  const cartStoreKey = [...cartStoreSubtotals.keys()].sort().join("|");
+  /** Estimated saving with the current cart: % of that store's items, or its delivery fee. */
+  const estimatePromotionSaving = (promotion: MerchantPromotion) => {
+    const storeSubtotal = cartStoreSubtotals.get(promotion.storeId);
+    if (storeSubtotal === undefined) return 0;
+    if (promotion.kind === "discount") {
+      return (storeSubtotal * (promotion.discountPercent ?? 0)) / 100;
+    }
+    const store = getStoreDetails(promotion.storeId);
+    return store ? getStoreDelivery(store).fee : 0;
+  };
+  // Approved promotions of stores in the cart, best saving first.
+  const cartPromotions = approvedPromotions
+    .filter(
+      (promotion) =>
+        cartStoreSubtotals.has(promotion.storeId) && !isStorePaused(promotion.storeId),
+    )
+    .sort((a, b) => estimatePromotionSaving(b) - estimatePromotionSaving(a));
+  const bestCartPromotionId = cartPromotions[0]?.id ?? null;
+  const selectedStoreInCart =
+    selectedPromotion !== null && cartStoreSubtotals.has(selectedPromotion.storeId);
+  const hasSelectedPromotion = selectedPromotion !== null;
+
+  useEffect(() => {
+    if (cartStoreKey === "") {
+      // Empty cart: forget the "Remove" choice and drop an auto-applied promotion.
+      setPromotionDismissedFor(null);
+      if (promotionSource === "auto" && selectedPromotionId !== null) setSelectedPromotionId(null);
+      return;
+    }
+    // Keep the customer choice; keep an auto choice while it is still the best one.
+    if (hasSelectedPromotion && promotionSource === "manual") return;
+    if (hasSelectedPromotion && selectedStoreInCart && selectedPromotionId === bestCartPromotionId) {
+      return;
+    }
+    if (promotionDismissedFor === cartStoreKey) {
+      if (promotionSource === "auto" && selectedPromotionId !== null) setSelectedPromotionId(null);
+      return;
+    }
+    if (bestCartPromotionId !== selectedPromotionId) {
+      setSelectedPromotionId(bestCartPromotionId);
+      setPromotionSource("auto");
+    }
+  }, [
+    bestCartPromotionId,
+    cartStoreKey,
+    hasSelectedPromotion,
+    promotionDismissedFor,
+    promotionSource,
+    selectedPromotionId,
+    selectedStoreInCart,
+  ]);
+
+  /** Customer picks a promotion (carousel, promotions list or cart). */
+  function choosePromotion(promotionId: string) {
+    setSelectedPromotionId(promotionId);
+    setPromotionSource("manual");
+  }
   const username = user?.username ?? "demo";
   const customerOmniBalance = getOmniBalance("customer");
   const freeDeliveryCoupons = omni.benefits.customer?.freeDeliveryCoupons ?? 0;
@@ -978,7 +1051,7 @@ export function CustomerView() {
                   <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-pi-gold-100 px-2.5 py-1 text-xs font-bold text-pi-gold-700">
                     <TicketPercent className="size-3.5" aria-hidden="true" />
                     {promotion.kind === "discount"
-                      ? `${promotion.discountPercent}% OFF`
+                      ? t("common.percentOff").replace("{pct}", String(promotion.discountPercent))
                       : t("customer.promotions.freeDelivery")}
                   </p>
                   <Button
@@ -987,7 +1060,7 @@ export function CustomerView() {
                     disabled={!isActorActive(store.id) || isStorePaused(store.id)}
                     aria-pressed={isSelected}
                     onClick={() => {
-                      setSelectedPromotionId(promotion.id);
+                      choosePromotion(promotion.id);
                       setTab("home");
                       setHomeCategory(null);
                       setHomeQuery("");
@@ -1352,6 +1425,7 @@ export function CustomerView() {
               showCustomer={false}
               accent="pi"
               showCustomerTracking={orderFilter === "active"}
+              customerReceipt
               footer={
                 <div className="flex flex-col gap-3">
                   <OrderSettlement order={order} role="customer" />
@@ -1702,13 +1776,13 @@ export function CustomerView() {
                           theme: getStoreTheme(promoStore.icon),
                           badge:
                             promotion.kind === "discount"
-                              ? `${promotion.discountPercent}% OFF`
+                              ? t("common.percentOff").replace("{pct}", String(promotion.discountPercent))
                               : t("customer.promotions.freeDelivery"),
                           title: getPromotionTitle(promotion),
                           subtitle: promoStore.name,
                           disabled: !isActorActive(promoStore.id) || isStorePaused(promoStore.id),
                           onClick: () => {
-                            setSelectedPromotionId(promotion.id);
+                            choosePromotion(promotion.id);
                             setHomeCategory(null);
                             setHomeQuery("");
                             setActiveStore(promoStore);
@@ -1955,13 +2029,25 @@ export function CustomerView() {
             ? { ...selectedPromotion, title: getPromotionTitle(selectedPromotion) }
             : null
         }
-        onRemovePromotion={() => setSelectedPromotionId(null)}
+        availablePromotions={cartPromotions.map((promotion) => ({
+          ...promotion,
+          title: getPromotionTitle(promotion),
+        }))}
+        onSelectPromotion={choosePromotion}
+        onRemovePromotion={() => {
+          // Manual "Remove": no auto-apply again while the cart keeps these stores.
+          setSelectedPromotionId(null);
+          setPromotionSource("manual");
+          setPromotionDismissedFor(cartStoreKey);
+        }}
         onPlaced={() => {
           setJustPlaced(true);
           setTab("orders");
           setOrderFilter("active");
           setActiveStore(null);
           setSelectedPromotionId(null);
+          setPromotionSource("manual");
+          setPromotionDismissedFor(null);
         }}
       />
 

@@ -266,7 +266,11 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
                 />
               )}
             </span>
-            <h1 className="truncate text-base font-bold leading-none tracking-tight text-white">
+            {/* Brand name: translate="no" keeps browser translators from changing it. */}
+            <h1
+              translate="no"
+              className="notranslate truncate text-base font-bold leading-none tracking-tight text-white"
+            >
               {t("app.name")}
             </h1>
             {/* Save state only for screen readers; a gold dot shows when not saved. */}

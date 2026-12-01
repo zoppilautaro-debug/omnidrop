@@ -672,9 +672,9 @@ const translations: Record<TextLanguage, TranslationMap> = {
       splitStorageError: "No se pudo guardar el estado del Split Bill en este navegador.",
     },
     orders: {
-      splitTitle: "Liquidación en 3 bandas",
-      splitMerchant: "Pago al Comercio",
-      splitRider: "Pago al Repartidor",
+      splitTitle: "Cálculo de reparto en 3 bandas (informativo)",
+      splitMerchant: "Parte del Comercio",
+      splitRider: "Parte del Repartidor",
       splitAdmin: "Comisión OmniDrop",
       rateLocked: "Tasa Pi congelada",
       referenceValue: "Valor de referencia",
@@ -789,6 +789,7 @@ const translations: Record<TextLanguage, TranslationMap> = {
       unit: "unidad",
     },
     common: {
+      percentOff: "{pct}% OFF",
       testPi: "Test-Pi",
       local: "equivalente",
       loading: "Cargando tus pedidos…",
@@ -1432,9 +1433,9 @@ const translations: Record<TextLanguage, TranslationMap> = {
       splitStorageError: "Could not save Split Bill state in this browser.",
     },
     orders: {
-      splitTitle: "Three-way settlement",
-      splitMerchant: "Merchant payment",
-      splitRider: "Rider payment",
+      splitTitle: "3-way split calculation (informational)",
+      splitMerchant: "Merchant share",
+      splitRider: "Rider share",
       splitAdmin: "OmniDrop commission",
       rateLocked: "Locked Pi rate",
       referenceValue: "Reference value",
@@ -1549,6 +1550,7 @@ const translations: Record<TextLanguage, TranslationMap> = {
       unit: "unit",
     },
     common: {
+      percentOff: "{pct}% OFF",
       testPi: "Test-Pi",
       local: "local equivalent",
       loading: "Loading your orders…",
@@ -2119,9 +2121,9 @@ const ZH: TranslationMap = {
     splitStorageError: "无法在此浏览器中保存分摊账单状态。",
   },
   orders: {
-    splitTitle: "三方结算",
-    splitMerchant: "商家款项",
-    splitRider: "骑手款项",
+    splitTitle: "三方分账计算（仅供参考）",
+    splitMerchant: "商家分成",
+    splitRider: "骑手分成",
     splitAdmin: "OmniDrop 佣金",
     rateLocked: "锁定的 Pi 汇率",
     referenceValue: "参考价值",
@@ -2218,6 +2220,7 @@ const ZH: TranslationMap = {
   status: { new: "新订单", preparing: "准备中", ready: "已备好", delivered: "已送达", cancelled: "已取消" },
   product: { add: "添加", outOfStock: "商品暂时下架。", unit: "单位" },
   common: {
+    percentOff: "{pct}% 优惠",
     local: "本地等值",
     loading: "正在加载你的订单…",
     save: "已保存到你的 Pi 账户",
@@ -2268,7 +2271,7 @@ const HI: TranslationMap = {
       pharmacyHint: "दवाइयाँ और पर्सनल केयर",
       errandsHint: "जो चाहिए, हम पहुँचाएँ",
     },
-    categories: { restaurants: "रेस्टोरेंट", supermarket: "सुपरमार्केट", kiosks: "सुविधा स्टोर", drinks: "पेय", iceCream: "आइसक्रीम", coffee: "कॉफ़ी", greengrocer: "फल-सब्ज़ी", bakery: "बेकरी और खाना", pharmacy: "फ़ार्मेसी", errands: "एक्सप्रेस काम" },
+    categories: { restaurants: "रेस्टोरेंट", supermarket: "सुपरमार्केट", kiosks: "सुविधा स्टोर", drinks: "पेय", iceCream: "आइसक्रीम", coffee: "कॉफ़ी", greengrocer: "फल-सब्ज़ी", bakery: "बेकरी और खाना", pharmacy: "फ़ार्मेसी", errands: "क्विक पार्सल" },
     catalog: {
       stores: {
         greenleaf: { tagline: "ताज़ी सब्ज़ियाँ और रोज़मर्रा का राशन" },
@@ -2361,7 +2364,7 @@ const HI: TranslationMap = {
       reviewShareFailed: "साझा करने का विकल्प नहीं खुल सका।",
     },
     courier: {
-      title: "एक्सप्रेस काम — पड़ोसी से पड़ोसी तक डिलीवरी",
+      title: "एक्सप्रेस पार्सल — पड़ोसियों के बीच डिलीवरी",
       subtitle: "बिना दुकान रुके सीधी डिलीवरी।",
       description: "पिकअप और ड्रॉप पता डालें। अनुमानित दूरी से शुल्क अपने-आप अपडेट होता है।",
       pickup: "पिकअप पता",
@@ -2378,7 +2381,7 @@ const HI: TranslationMap = {
       request: "राइडर बुलाएँ",
       configLoading: "प्लेटफ़ॉर्म दरें लोड हो रही हैं।",
       invalid: "दोनों पते, विवरण और सही दूरी डालें।",
-      failed: "एक्सप्रेस काम नहीं बन सका।",
+      failed: "एक्सप्रेस पार्सल नहीं बन सका।",
     },
     help: {
       description: "एक समस्या चुनें। हेल्प सेंटर एडमिन को श्रेणीबद्ध टिकट भेजेगा।",
@@ -2785,9 +2788,9 @@ const HI: TranslationMap = {
     splitStorageError: "Split Bill की स्थिति इस ब्राउज़र में सहेजी नहीं जा सकी।",
   },
   orders: {
-    splitTitle: "तीन-तरफ़ा सेटलमेंट",
-    splitMerchant: "दुकान को भुगतान",
-    splitRider: "राइडर को भुगतान",
+    splitTitle: "तीन-तरफ़ा बँटवारे की गणना (केवल जानकारी के लिए)",
+    splitMerchant: "दुकान का हिस्सा",
+    splitRider: "राइडर का हिस्सा",
     splitAdmin: "OmniDrop कमीशन",
     rateLocked: "लॉक की गई Pi दर",
     referenceValue: "संदर्भ मूल्य",
@@ -2884,6 +2887,7 @@ const HI: TranslationMap = {
   status: { new: "नया", preparing: "तैयारी में", ready: "तैयार", delivered: "डिलीवर हुआ", cancelled: "रद्द" },
   product: { add: "जोड़ें", outOfStock: "उत्पाद अस्थायी रूप से रुका है।", unit: "इकाई" },
   common: {
+    percentOff: "{pct}% छूट",
     local: "स्थानीय बराबर मूल्य",
     loading: "आपके ऑर्डर लोड हो रहे हैं…",
     save: "आपके Pi अकाउंट में सहेजा गया",
@@ -3451,9 +3455,9 @@ const KO: TranslationMap = {
     splitStorageError: "이 브라우저에 더치페이 상태를 저장할 수 없습니다.",
   },
   orders: {
-    splitTitle: "3자 정산",
-    splitMerchant: "매장 지급액",
-    splitRider: "라이더 지급액",
+    splitTitle: "3자 배분 계산 (참고용)",
+    splitMerchant: "매장 배분액",
+    splitRider: "라이더 배분액",
     splitAdmin: "OmniDrop 수수료",
     rateLocked: "고정된 Pi 환율",
     referenceValue: "참고 금액",
@@ -3550,6 +3554,7 @@ const KO: TranslationMap = {
   status: { new: "신규", preparing: "준비 중", ready: "준비 완료", delivered: "배달 완료", cancelled: "취소됨" },
   product: { add: "담기", outOfStock: "상품이 일시 품절되었습니다.", unit: "단위" },
   common: {
+    percentOff: "{pct}% 할인",
     local: "현지 통화 환산",
     loading: "주문을 불러오는 중…",
     save: "Pi 계정에 저장됨",

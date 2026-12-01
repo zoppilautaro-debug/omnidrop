@@ -19,7 +19,10 @@ export function OrderSettlement({
   const { products } = useMerchantOperations();
   const { t } = useTranslation();
   const financials = calculateOrderFinancials(order, config, products);
-  const showFullSplit = role === "customer" || role === "admin";
+  // The 3-way split is internal: only /admin shows it. The customer keeps the locked rate.
+  const showFullSplit = role === "admin";
+  const lockedRate = order.pi_rate_locked ?? order.piExchangeRate;
+  if (role === "customer" && lockedRate === undefined) return null;
 
   return (
     <dl className="grid gap-1 rounded-xl bg-secondary/60 p-3 text-sm">
@@ -73,10 +76,14 @@ export function OrderSettlement({
           <dd><Price amount={financials.productSubtotal} /></dd>
         </div>
       )}
-      {showFullSplit && (order.pi_rate_locked ?? order.piExchangeRate) !== undefined && (
-        <div className="flex items-center justify-between gap-3 border-t border-border pt-1 text-xs text-muted-foreground">
+      {(showFullSplit || role === "customer") && lockedRate !== undefined && (
+        <div
+          className={`flex items-center justify-between gap-3 text-xs text-muted-foreground ${
+            showFullSplit ? "border-t border-border pt-1" : ""
+          }`}
+        >
           <dt>{t("orders.rateLocked")}</dt>
-          <dd>1 π = {formatPi(order.pi_rate_locked ?? order.piExchangeRate ?? 0)}</dd>
+          <dd>1 π = {formatPi(lockedRate)}</dd>
         </div>
       )}
     </dl>
