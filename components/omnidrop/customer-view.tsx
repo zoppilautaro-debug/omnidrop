@@ -43,6 +43,7 @@ import {
   CATEGORY_THEMES,
   DEMO_PROMOTION_PHOTO,
   PROMO_PHOTOS,
+  getProductPhoto,
   getStoreCoverPhoto,
   getStoreTheme,
   type CategoryTheme,
@@ -60,8 +61,10 @@ import {
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import {
+  PLACEMENT_OFFER_PROMOTION_PREFIX,
   useMerchantOperations,
   type MerchantPromotion,
+  type PlacementOffer,
 } from "@/contexts/merchant-operations-context";
 import { useTranslation } from "@/lib/i18n";
 import {
@@ -307,6 +310,8 @@ export function CustomerView() {
     isStorePaused,
     isStoreClosed,
     getLivePlacementStoreIds,
+    getLivePlacements,
+    getProductImage,
   } = useMerchantOperations();
   const [tab, setTab] = useState<CustomerTab>("home");
   const [activeStore, setActiveStore] = useState<Store | null>(null);
@@ -345,11 +350,40 @@ export function CustomerView() {
   const [storageError, setStorageError] = useState(false);
 
   const myOrders = orders.filter((order) => order.mine);
+  // Cart promotions created by paid placements count only while the campaign is live.
+  const liveOfferPromotionIds = new Set(
+    (["hero", "category", "promos"] as const).flatMap((slot) =>
+      getLivePlacements(slot).flatMap((request) => (request.offer?.promotionId ? [request.offer.promotionId] : [])),
+    ),
+  );
   const approvedPromotions = getApprovedPromotions().filter(
     (promotion) =>
       isActorActive(promotion.storeId) &&
-      getStoreDetails(promotion.storeId) !== undefined,
+      getStoreDetails(promotion.storeId) !== undefined &&
+      (!promotion.id.startsWith(PLACEMENT_OFFER_PROMOTION_PREFIX) || liveOfferPromotionIds.has(promotion.id)),
   );
+  /** Real offer badge of a paid placement ("20% OFF" or "Envío gratis"). */
+  function placementOfferLabel(offer: PlacementOffer | undefined): string | null {
+    if (!offer) return null;
+    return offer.kind === "discount"
+      ? t("common.percentOff").replace("{pct}", String(offer.discountPercent))
+      : t("customer.promotions.freeDelivery");
+  }
+  /** Best approved promotion of a store, shown as a badge on its card. */
+  function storePromotionBadge(storeId: string): string | null {
+    const storePromotions = approvedPromotions.filter((promotion) => promotion.storeId === storeId);
+    const best =
+      [...storePromotions]
+        .filter((promotion) => promotion.kind === "discount")
+        .sort((a, b) => (b.discountPercent ?? 0) - (a.discountPercent ?? 0))[0] ??
+      storePromotions.find((promotion) => promotion.kind === "free_delivery");
+    if (!best) return null;
+    const label =
+      best.kind === "discount"
+        ? t("common.percentOff").replace("{pct}", String(best.discountPercent))
+        : t("customer.promotions.freeDelivery");
+    return best.targetProductName ? `${label} · ${best.targetProductName}` : label;
+  }
   const selectedPromotion = approvedPromotions.find(
     (promotion) => promotion.id === selectedPromotionId,
   ) ?? null;
@@ -388,7 +422,11 @@ export function CustomerView() {
     const storeSubtotal = cartStoreSubtotals.get(promotion.storeId);
     if (storeSubtotal === undefined) return 0;
     if (promotion.kind === "discount") {
-      return (storeSubtotal * (promotion.discountPercent ?? 0)) / 100;
+      // A promotion on one product only counts that product's units.
+      const base = promotion.targetProductId
+        ? (getProduct(promotion.targetProductId, products)?.price ?? 0) * (cart[promotion.targetProductId] ?? 0)
+        : storeSubtotal;
+      return (base * (promotion.discountPercent ?? 0)) / 100;
     }
     const store = getStoreDetails(promotion.storeId);
     return store ? getStoreDelivery(store).fee : 0;
@@ -799,6 +837,8 @@ export function CustomerView() {
     onClick,
     disabled = false,
     pulse = false,
+    tag,
+    src,
   }: {
     photo: string;
     theme: CategoryTheme;
@@ -808,6 +848,10 @@ export function CustomerView() {
     onClick: () => void;
     disabled?: boolean;
     pulse?: boolean;
+    /** Small corner tag, e.g. "Destacado" for paid placements. */
+    tag?: string;
+    /** Direct photo (the merchant's own product photo), over `photo`. */
+    src?: string;
   }) {
     return (
       <button
@@ -819,6 +863,7 @@ export function CustomerView() {
         <span className="absolute inset-0">
           <FoodPhoto
             photo={photo}
+            src={src}
             theme={theme}
             width={720}
             height={360}
@@ -837,6 +882,11 @@ export function CustomerView() {
         >
           {badge}
         </span>
+        {tag && (
+          <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-pi-violet-900 shadow-sm">
+            {tag}
+          </span>
+        )}
         <span className="absolute inset-x-0 bottom-0 p-3">
           <span className="line-clamp-2 text-lg font-extrabold leading-tight text-white drop-shadow">{title}</span>
           <span className="mt-0.5 line-clamp-1 text-xs text-white/85">{subtitle}</span>
@@ -953,12 +1003,13 @@ export function CustomerView() {
                   className="pointer-events-none absolute inset-0 bg-linear-to-t from-pi-violet-900/60 via-transparent to-pi-violet-900/20"
                 />
                 <span className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
-                  {isFeatured && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-pi-gold-400 bg-pi-violet-900 px-2 py-0.5 text-[11px] font-bold text-pi-gold-400">
-                      <Star className="size-3 fill-current" aria-hidden="true" />
-                      {language === "es" ? "Destacado" : "Featured"}
+                  {storePromotionBadge(store.id) && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-pi-gold-400 px-2 py-0.5 text-[11px] font-extrabold text-pi-violet-900">
+                      <TicketPercent className="size-3" aria-hidden="true" />
+                      {storePromotionBadge(store.id)}
                     </span>
                   )}
+
                   {store.kycVerified && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-pi-violet-700">
                       <BadgeCheck className="size-3" aria-hidden="true" />
@@ -1041,9 +1092,9 @@ export function CustomerView() {
 
   /** "Sección Promociones y Zona" placements live now, shown on top of Promociones. */
   function renderFeaturedPromoStores() {
-    const featured = getLivePlacementStoreIds("promos").flatMap((storeId) => {
-      const store = getStoreDetails(storeId);
-      return store && isActorActive(store.id) ? [store] : [];
+    const featured = getLivePlacements("promos").flatMap((placement) => {
+      const store = getStoreDetails(placement.storeId);
+      return store && isActorActive(store.id) ? [{ ...store, offer: placement.offer, placementId: placement.id }] : [];
     });
     if (featured.length === 0) return null;
     return (
@@ -1053,7 +1104,7 @@ export function CustomerView() {
         </h3>
         <ul className="flex flex-col gap-2">
           {featured.map((store) => (
-            <li key={store.id}>
+            <li key={store.placementId}>
               <button
                 type="button"
                 disabled={isStorePaused(store.id)}
@@ -1067,11 +1118,20 @@ export function CustomerView() {
               >
                 <StoreIcon icon={store.icon} className="size-11 rounded-xl" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-bold text-pi-violet-900">{store.name}</span>
-                  <span className="block truncate text-xs text-pi-violet-900/75">{store.tagline}</span>
+                  <span className="block truncate font-bold text-pi-violet-900">
+                    {store.offer?.targetProductName ?? store.name}
+                  </span>
+                  <span className="block truncate text-xs text-pi-violet-900/75">
+                    {store.offer?.targetProductName ? store.name : store.offer?.text || store.tagline}
+                  </span>
                 </span>
-                <span className="shrink-0 rounded-full bg-pi-violet-900 px-2 py-0.5 text-[11px] font-bold text-pi-gold-400">
-                  {language === "es" ? "★ Destacado" : "★ Featured"}
+                <span className="flex shrink-0 flex-col items-end gap-1">
+                  {placementOfferLabel(store.offer) && (
+                    <span className="rounded-full bg-pi-gold-400 px-2 py-0.5 text-[11px] font-extrabold text-pi-violet-900">
+                      {placementOfferLabel(store.offer)}
+                    </span>
+                  )}
+
                 </span>
               </button>
             </li>
@@ -1862,19 +1922,32 @@ export function CustomerView() {
                   className="flex cursor-grab snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-1 pr-4 select-none [scrollbar-width:none]"
                 >
                   {/* "Portada Principal (Hero)" placements live now: first cards of the carousel. */}
-                  {getLivePlacementStoreIds("hero").map((storeId) => {
-                    const heroStore = getStoreDetails(storeId);
+                  {getLivePlacements("hero").map((placement) => {
+                    const heroStore = getStoreDetails(placement.storeId);
                     if (!heroStore || !isActorActive(heroStore.id)) return null;
+                    const offerPromotionId = placement.offer?.promotionId;
                     return (
-                      <li key={`hero-${storeId}`} className="w-[82%] shrink-0 snap-start">
+                      <li key={`hero-${placement.id}`} className="w-[82%] shrink-0 snap-start">
                         {renderPromoCard({
-                          photo: getStoreCoverPhoto(heroStore.id, heroStore.icon),
+                          photo: placement.offer?.targetProductId
+                            ? getProductPhoto(placement.offer.targetProductId, heroStore.id, heroStore.icon)
+                            : getStoreCoverPhoto(heroStore.id, heroStore.icon),
+                          // A product photo uploaded by the merchant wins over the generic one.
+                          src: placement.offer?.targetProductId ? getProductImage(placement.offer.targetProductId) : undefined,
                           theme: getStoreTheme(heroStore.icon),
-                          badge: language === "es" ? "★ Destacado" : "★ Featured",
-                          title: heroStore.name,
-                          subtitle: heroStore.tagline,
+                          badge: placementOfferLabel(placement.offer) ?? (language === "es" ? "★ Destacado" : "★ Featured"),
+                          // One product: its name, with the store below. Whole store: name + optional text.
+                          title: placement.offer?.targetProductName
+                            ? placement.offer.targetProductName
+                            : placement.offer?.text
+                              ? `${heroStore.name} · ${placement.offer.text}`
+                              : heroStore.name,
+                          subtitle: placement.offer?.targetProductName ? heroStore.name : heroStore.tagline,
                           disabled: isStorePaused(heroStore.id),
                           onClick: () => {
+                            if (offerPromotionId && approvedPromotions.some((promotion) => promotion.id === offerPromotionId)) {
+                              choosePromotion(offerPromotionId);
+                            }
                             setHomeCategory(null);
                             setHomeQuery("");
                             setActiveStore(heroStore);
@@ -1883,37 +1956,10 @@ export function CustomerView() {
                       </li>
                     );
                   })}
-                  {approvedPromotions.map((promotion: MerchantPromotion) => {
-                    const promoStore = getStoreDetails(promotion.storeId);
-                    if (!promoStore) return null;
-                    return (
-                      <li key={promotion.id} className="w-[82%] shrink-0 snap-start">
-                        {renderPromoCard({
-                          photo:
-                            DEMO_PROMOTION_PHOTO[promotion.id] ??
-                            getStoreCoverPhoto(promoStore.id, promoStore.icon),
-                          theme: getStoreTheme(promoStore.icon),
-                          badge:
-                            promotion.kind === "discount"
-                              ? t("common.percentOff").replace("{pct}", String(promotion.discountPercent))
-                              : t("customer.promotions.freeDelivery"),
-                          title: getPromotionTitle(promotion),
-                          subtitle: promoStore.name,
-                          disabled: !isActorActive(promoStore.id) || isStorePaused(promoStore.id),
-                          onClick: () => {
-                            choosePromotion(promotion.id);
-                            setHomeCategory(null);
-                            setHomeQuery("");
-                            setActiveStore(promoStore);
-                          },
-                        })}
-                      </li>
-                    );
-                  })}
                   {(() => {
                     const bakery = getStoreDetails("risebake");
                     // An approved bakery promotion already covers the merienda.
-                    if (!bakery || approvedPromotions.some((promotion) => promotion.storeId === bakery.id)) {
+                    if (!bakery || getLivePlacementStoreIds("hero").includes(bakery.id)) {
                       return null;
                     }
                     return (
@@ -1952,13 +1998,6 @@ export function CustomerView() {
                     { photo: PROMO_PHOTOS.iceCream, category: "iceCream" as const, theme: CATEGORY_THEMES.icecream },
                     { photo: PROMO_PHOTOS.burger, category: "bakery" as const, theme: CATEGORY_THEMES.bakery },
                   ]
-                    // Skip a craving whose photo an approved demo promotion already shows.
-                    .filter(
-                      (craving) =>
-                        !approvedPromotions.some(
-                          (promotion) => DEMO_PROMOTION_PHOTO[promotion.id] === craving.photo,
-                        ),
-                    )
                     .map((craving) => (
                     <li key={craving.photo} className="w-[82%] shrink-0 snap-start">
                       {renderPromoCard({

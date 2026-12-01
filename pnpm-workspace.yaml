@@ -1,3 +1,5 @@
 allowBuilds:
-  '@tailwindcss/oxide': set this to true or false
-  sharp: set this to true or false
+  # Prebuilt native binary already installed (@tailwindcss/oxide-win32-x64-msvc); no install script needed.
+  '@tailwindcss/oxide': false
+  # Not used: next.config.mjs sets images.unoptimized, so Next.js does not run sharp.
+  sharp: false

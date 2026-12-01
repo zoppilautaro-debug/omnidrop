@@ -144,9 +144,14 @@ export function CartSheet({
   const feeForStore = (storeId: string) =>
     storeDeliveries.find((item) => item.storeId === storeId)?.fee ?? 0;
   const deliveryFee = storeDeliveries.reduce((sum, item) => sum + item.fee, 0);
+  // Same rule as checkout: a promotion on one product discounts only that product.
   const promotionStoreSubtotal = selectedPromotion
     ? lines
-        .filter((line) => line.product.storeId === selectedPromotion.storeId)
+        .filter(
+          (line) =>
+            line.product.storeId === selectedPromotion.storeId &&
+            (!selectedPromotion.targetProductId || line.product.id === selectedPromotion.targetProductId),
+        )
         .reduce((sum, line) => sum + line.product.price * line.qty, 0)
     : 0;
   const promoDiscount =
@@ -278,6 +283,9 @@ export function CartSheet({
                       {selectedPromotion.kind === "discount"
                         ? `${t("common.percentOff").replace("{pct}", String(selectedPromotion.discountPercent))} · `
                         : `${t("customer.promotions.freeDelivery")} · `}
+                      {selectedPromotion.targetProductName
+                        ? `${selectedPromotion.targetProductName} · `
+                        : ""}
                       {getStoreDetails(selectedPromotion.storeId)?.name}
                     </span>
                   </span>

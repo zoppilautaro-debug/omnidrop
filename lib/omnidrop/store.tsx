@@ -344,7 +344,28 @@ type Action =
       chatMessage?: OrderChatMessage;
     }
   | { type: "customerChat"; orderId: string; message: OrderChatMessage }
+  | {
+      /** Merchant $OMNI debit (negative) or refund (positive), e.g. paid advertising. */
+      type: "adjustOmni";
+      roleKey: string;
+      delta: number;
+      reason: string;
+      timestamp: string;
+    }
   | { type: "topUp" };
+
+/** Founder decision (01/12/2026): each demo store starts with 45 $OMNI to try redemptions. */
+const MERCHANT_STARTING_OMNI = 45;
+
+/** Adds the starting $OMNI to stores that have no balance yet (a spent balance stays as is). */
+function withMerchantStartingOmni(balances: Record<string, number>): Record<string, number> {
+  const next = { ...balances };
+  for (const store of STORES) {
+    const key = `merchant_${store.id}`;
+    if (next[key] === undefined) next[key] = MERCHANT_STARTING_OMNI;
+  }
+  return next;
+}
 
 /** Starts with zero orders; the 8 sample orders load only when asked for. */
 function initialState(withSamples = false): DomainState {
@@ -353,7 +374,7 @@ function initialState(withSamples = false): DomainState {
     orders: withSamples ? buildSeedOrders() : [],
     supportTickets: [],
     balance: STARTING_BALANCE,
-    omniBalances: {},
+    omniBalances: withMerchantStartingOmni({}),
     omniEvents: [],
     omniRedemptions: [],
     omniBenefits: {},
@@ -962,6 +983,28 @@ function reducer(state: DomainState, action: Action): DomainState {
         ],
       };
     }
+    case "adjustOmni": {
+      const balance = state.omniBalances[action.roleKey] ?? 0;
+      // A debit never leaves the balance below zero.
+      if (action.delta === 0 || balance + action.delta < 0) return state;
+      const balanceAfter = round2(balance + action.delta);
+      return {
+        ...state,
+        omniBalances: { ...state.omniBalances, [action.roleKey]: balanceAfter },
+        omniEvents: [
+          ...state.omniEvents,
+          {
+            id: createId("OMNI-ADJUST"),
+            roleKey: action.roleKey,
+            kind: action.delta < 0 ? "redeemed" : "earned",
+            amount: action.delta,
+            reason: action.reason,
+            timestamp: action.timestamp,
+            balanceAfter,
+          },
+        ],
+      };
+    }
     case "topUp":
       return { ...state, balance: round2(state.balance + TOP_UP_AMOUNT) };
   }
@@ -1433,7 +1476,7 @@ function parseSaved(
     orders,
     supportTickets: parseSupportTickets(raw.supportTickets),
     balance,
-    omniBalances: parseOmniBalances(raw.omniBalances),
+    omniBalances: withMerchantStartingOmni(parseOmniBalances(raw.omniBalances)),
     omniEvents: parseOmniEvents(raw.omniEvents),
     omniRedemptions: parseOmniRedemptions(raw.omniRedemptions),
     omniBenefits: parseOmniBenefits(raw.omniBenefits),
@@ -1519,6 +1562,12 @@ interface OmnidropContextValue {
     amount: number,
     reason: string,
   ) => OmniActionResult;
+  /**
+   * Debits (negative `delta`) or refunds (positive) whole $OMNI of a store,
+   * logged in the $OMNI history. Used by paid advertising (debit on request,
+   * refund when /admin rejects it).
+   */
+  adjustMerchantOmni: (storeId: string, delta: number, reason: string) => OmniActionResult;
   /**
    * Records in the order's events, with its timestamp, that the assigned
    * rider messaged or called the customer. Only while the order is picked up
@@ -2084,12 +2133,16 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             sum + lines.reduce((lineSum, line) => lineSum + line.price * line.qty, 0),
           0,
         );
+        // A promotion on one product discounts only that product's units.
         const selectedStoreSubtotal = selectedPromotion
           ? round2(
-              (byStore.get(selectedPromotion.storeId) ?? []).reduce(
-                (sum, line) => sum + line.price * line.qty,
-                0,
-              ),
+              (byStore.get(selectedPromotion.storeId) ?? [])
+                .filter(
+                  (line) =>
+                    !selectedPromotion.targetProductId ||
+                    line.productId === selectedPromotion.targetProductId,
+                )
+                .reduce((sum, line) => sum + line.price * line.qty, 0),
             )
           : 0;
         const requestedPromoDiscount = selectedPromotion
@@ -2678,6 +2731,31 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           timestamp: new Date().toISOString(),
         });
         return { ok: true, amountDeducted };
+      },
+      adjustMerchantOmni: (storeId, delta, reason) => {
+        const normalizedReason = reason.trim();
+        if (!STORES.some((store) => store.id === storeId)) {
+          return { ok: false, message: "Select a valid store." };
+        }
+        if (!Number.isInteger(delta) || delta === 0 || !normalizedReason) {
+          return { ok: false, message: "A whole, non-zero $OMNI amount and a reason are required." };
+        }
+        const roleKey = `merchant_${storeId}`;
+        const balance = latest.current.omniBalances[roleKey] ?? 0;
+        if (balance + delta < 0) {
+          return { ok: false, message: "Insufficient $OMNI balance." };
+        }
+        const action: Action = {
+          type: "adjustOmni",
+          roleKey,
+          delta,
+          reason: normalizedReason,
+          timestamp: new Date().toISOString(),
+        };
+        act(action);
+        // Keep the ref in step so a second call before re-render sees the new balance.
+        latest.current = reducer(latest.current, action);
+        return { ok: true };
       },
       logRiderContactAttempt: (orderId, channel, note) =>
         recordRiderContact(orderId, channel, note),

@@ -8,7 +8,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ACTIVE_CITY, CITIES, type CityCurrency } from "@/lib/omnidrop/cities";
+import { CITIES, type CityCurrency } from "@/lib/omnidrop/cities";
+
+/** Currency the user chose in this browser; without one the app starts in USD. */
+const CURRENCY_STORAGE_KEY = "omnidrop_currency";
 
 export type CurrencyCode =
   | "USD"
@@ -96,14 +99,26 @@ export function CurrencyProvider({
 
   const currentRate = rates[currency] ?? DEFAULT_RATES[currency] ?? 1;
 
-  // The active city's reference currency, applied after mount so the server
-  // render (default city) and the first client render match.
+  // Founder decision (01/12/2026): start in USD; a saved choice is applied after
+  // mount so the server render and the first client render match.
   useEffect(() => {
-    setCurrencyState(ACTIVE_CITY.currency);
+    try {
+      const saved = window.localStorage.getItem(CURRENCY_STORAGE_KEY);
+      if (saved && (CURRENCY_CODES as string[]).includes(saved)) {
+        setCurrencyState(saved as CurrencyCode);
+      }
+    } catch {
+      // Without storage the default currency is used.
+    }
   }, []);
 
   const setCurrency = useCallback((code: CurrencyCode) => {
     setCurrencyState(code);
+    try {
+      window.localStorage.setItem(CURRENCY_STORAGE_KEY, code);
+    } catch {
+      // The choice still applies for this session.
+    }
   }, []);
 
   const setRate = useCallback(

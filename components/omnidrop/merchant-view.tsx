@@ -26,6 +26,7 @@ import {
   Trophy,
   Users,
   Wallet,
+  Trash2,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -49,6 +50,9 @@ import { StatusBadge } from "@/components/omnidrop/status-badge";
 import {
   AD_SLOTS,
   PLACEMENT_DAYS,
+  PLACEMENT_DISCOUNT_OPTIONS,
+  PLACEMENT_OFFER_PROMOTION_PREFIX,
+  getOfferAdDiscount,
   getPlacementTotal,
   placementWeekOptions,
   useMerchantOperations,
@@ -512,6 +516,7 @@ export function MerchantView() {
     omni,
     getOmniBalance,
     redeemOmniTokens,
+    adjustMerchantOmni,
     createSupportTicket,
     supportTickets,
   } = useOmnidrop();
@@ -521,6 +526,10 @@ export function MerchantView() {
     ready: operationsReady,
     storageError: operationsStorageError,
     addProduct,
+    removeProduct,
+    restoreProduct,
+    isProductRemoved,
+    getProductImage,
     setProductInStock,
     addPromotion,
     updateStoreDetails,
@@ -560,6 +569,12 @@ export function MerchantView() {
   const [productUnit, setProductUnit] = useState("");
   const [productPrice, setProductPrice] = useState("");
   const [productFormError, setProductFormError] = useState(false);
+  // Product photo for "Agregar producto": resized data URL or an https link.
+  const [productImage, setProductImage] = useState("");
+  const [productImageError, setProductImageError] = useState<string | null>(null);
+  // Two-step removal and an undo for the last removed product.
+  const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null);
+  const [lastRemovedId, setLastRemovedId] = useState<string | null>(null);
   const [promotionTitle, setPromotionTitle] = useState("");
   const [promotionKind, setPromotionKind] = useState<MerchantPromotionKind>("discount");
   const [promotionDiscount, setPromotionDiscount] = useState("10");
@@ -588,10 +603,19 @@ export function MerchantView() {
   // Index into placementWeekOptions(): 0 this week, 1 next week, 2 in two weeks.
   // Starts on "Esta semana" so an approved placement shows in Customer right away.
   const [placementWeekIndex, setPlacementWeekIndex] = useState(0);
+  // Mandatory real offer of the campaign: link an approved promotion or define one.
+  const [offerMode, setOfferMode] = useState<"linked" | "custom">("custom");
+  const [linkedPromotionId, setLinkedPromotionId] = useState("");
+  const [offerKind, setOfferKind] = useState<"discount" | "free_delivery">("discount");
+  const [offerPercent, setOfferPercent] = useState<number>(20);
+  const [offerText, setOfferText] = useState("");
+  // "% OFF" scope: the whole store or one product of its catalog.
+  const [offerScope, setOfferScope] = useState<"store" | "product">("store");
+  const [offerProductId, setOfferProductId] = useState("");
   const [placementPayment, setPlacementPayment] = useState<"pi" | "omni">("pi");
   const [placementMessage, setPlacementMessage] = useState<string | null>(null);
   const [openOwnerSection, setOpenOwnerSection] = useState<
-    "analytics" | "omni" | "financials" | null
+    "analytics" | "omni" | "financials" | "placement" | null
   >("analytics");
   const [openCounterQueue, setOpenCounterQueue] = useState<
     "new" | "preparing" | "ready" | null
@@ -695,7 +719,9 @@ export function MerchantView() {
   const merchantOmniBalance = getOmniBalance(merchantRoleKey);
   const storeFeaturedUntil =
     omni.benefits[merchantRoleKey]?.storeFeaturedUntil ?? null;
-  const menuProducts = products.filter((product) => product.storeId === storeId);
+  const menuProducts = products.filter(
+    (product) => product.storeId === storeId && !isProductRemoved(product.id),
+  );
   const storePromotions = promotions.filter((promotion) => promotion.storeId === storeId);
   const visibleTabs =
     merchantView === "counter"
@@ -740,20 +766,53 @@ export function MerchantView() {
       return;
     }
     try {
-      addProduct({
-        storeId,
-        name: productName,
-        unit: productUnit,
-        price: parsedPrice,
-      });
+      addProduct(
+        {
+          storeId,
+          name: productName,
+          unit: productUnit,
+          price: parsedPrice,
+        },
+        productImage || undefined,
+      );
       setProductName("");
       setProductUnit("");
       setProductPrice("");
+      setProductImage("");
+      setProductImageError(null);
       setProductFormError(false);
     } catch (error) {
       console.error("Could not add merchant product:", error);
       setProductFormError(true);
     }
+  }
+
+  /** Reads a photo and keeps a square-ish JPEG of at most 400 px (small enough for local storage). */
+  function loadProductImage(file: File | undefined) {
+    setProductImageError(null);
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setProductImageError(language === "es" ? "Elegí un archivo de imagen." : "Choose an image file.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const image = new Image();
+      image.onload = () => {
+        const scale = Math.min(1, 400 / Math.max(image.width, image.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) return;
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        setProductImage(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      image.onerror = () =>
+        setProductImageError(language === "es" ? "No se pudo leer la imagen." : "The image could not be read.");
+      image.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
   }
 
   function submitPromotion(event: FormEvent<HTMLFormElement>) {
@@ -1083,7 +1142,7 @@ export function MerchantView() {
           const es = language === "es";
           const statusLabels = {
             open: es ? "Abierto" : "Open",
-            paused: es ? "Pausado por demanda" : "Paused (demand)",
+            paused: es ? "Alta demanda" : "High demand",
             closed: es ? "Cerrado" : "Closed",
           };
           const tone =
@@ -1137,7 +1196,7 @@ export function MerchantView() {
                       }
                       if (option === "closed") closeStore(storeId);
                     }}
-                    className={`min-h-10 rounded-lg px-1 text-xs font-semibold leading-tight transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-violet-700 ${
+                    className={`min-h-10 whitespace-nowrap rounded-lg px-1 text-xs font-semibold leading-tight transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-violet-700 ${
                       status === option
                         ? "bg-pi-violet-700 text-white shadow-sm"
                         : "text-pi-violet-700 hover:bg-pi-violet-50"
@@ -1409,7 +1468,15 @@ export function MerchantView() {
                 const name = orderProductName(product, t);
                 return (
                   <li key={product.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3">
-                    <div className="min-w-0">
+                    {getProductImage(product.id) && (
+                      // eslint-disable-next-line @next/next/no-img-element -- merchant's own product photo
+                      <img
+                        src={getProductImage(product.id)}
+                        alt=""
+                        className="size-12 shrink-0 rounded-lg object-cover"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{name}</p>
                       <p className="text-sm text-muted-foreground">{product.unit}</p>
                       <Price amount={product.price} className="text-sm" />
@@ -1440,10 +1507,64 @@ export function MerchantView() {
                         />
                       </span>
                     </button>
+                    {/* Take a discontinued product off the menu (two taps; undo below). */}
+                    {pendingRemoveId === product.id ? (
+                      <span className="flex shrink-0 flex-col gap-1">
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="h-7 bg-destructive px-2 text-xs text-white hover:bg-destructive/90"
+                          onClick={() => {
+                            removeProduct(product.id);
+                            setPendingRemoveId(null);
+                            setLastRemovedId(product.id);
+                          }}
+                        >
+                          {language === "es" ? "Sí, quitar" : "Yes, remove"}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 px-2 text-xs"
+                          onClick={() => setPendingRemoveId(null)}
+                        >
+                          {language === "es" ? "No" : "No"}
+                        </Button>
+                      </span>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={!operationsReady}
+                        onClick={() => setPendingRemoveId(product.id)}
+                        aria-label={`${language === "es" ? "Quitar del menú" : "Remove from menu"}: ${name}`}
+                        className="h-8 shrink-0 px-2 text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 className="size-4" aria-hidden="true" />
+                        <span className="text-xs">{language === "es" ? "Quitar" : "Remove"}</span>
+                      </Button>
+                    )}
                   </li>
                 );
               })}
             </ul>
+          )}
+          {lastRemovedId && (
+            <p role="status" className="flex items-center justify-between gap-2 rounded-xl bg-pi-violet-100 px-3 py-2 text-xs text-pi-violet-900">
+              {language === "es" ? "Producto quitado del menú." : "Product removed from the menu."}
+              <button
+                type="button"
+                onClick={() => {
+                  restoreProduct(lastRemovedId);
+                  setLastRemovedId(null);
+                }}
+                className="font-bold underline underline-offset-2"
+              >
+                {language === "es" ? "Deshacer" : "Undo"}
+              </button>
+            </p>
           )}
           <form onSubmit={submitProduct} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
             <h3 className="font-bold">{t("merchant.addProduct")}</h3>
@@ -1480,6 +1601,60 @@ export function MerchantView() {
                   className="rounded-lg border border-border bg-background px-3 py-2"
                 />
               </label>
+            </div>
+            <div className="flex flex-col gap-2">
+              <p className="text-sm font-medium">
+                {language === "es" ? "Foto del producto" : "Product photo"}{" "}
+                <span className="text-xs font-normal text-muted-foreground">
+                  {language === "es"
+                    ? "(Recomendado: fotografía en alta resolución, nítida y con presentación profesional del producto)"
+                    : "(Recommended: high-resolution, sharp photo with a professional presentation of the product)"}
+                </span>
+              </p>
+              <div className="flex items-start gap-3">
+                <span className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-border bg-pi-violet-50 text-[11px] text-muted-foreground">
+                  {productImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen photo
+                    <img src={productImage} alt="" className="size-full object-cover" />
+                  ) : (
+                    <span className="px-2 text-center">{language === "es" ? "Vista previa" : "Preview"}</span>
+                  )}
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    aria-label={language === "es" ? "Subir foto del producto" : "Upload product photo"}
+                    onChange={(event) => loadProductImage(event.target.files?.[0])}
+                    className="w-full text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-pi-violet-700 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+                  />
+                  <input
+                    type="url"
+                    inputMode="url"
+                    placeholder={language === "es" ? "o pegá un enlace https de la foto" : "or paste an https photo link"}
+                    value={productImage.startsWith("data:") ? "" : productImage}
+                    onChange={(event) => {
+                      setProductImageError(null);
+                      setProductImage(event.target.value.trim());
+                    }}
+                    className="w-full rounded-lg border border-border bg-background px-2 py-1.5 text-xs"
+                  />
+                  {productImage && (
+                    <button
+                      type="button"
+                      onClick={() => setProductImage("")}
+                      className="w-fit text-xs font-medium text-destructive"
+                    >
+                      {language === "es" ? "Quitar foto" : "Remove photo"}
+                    </button>
+                  )}
+                </div>
+              </div>
+              {productImageError && (
+                <p role="alert" className="text-xs text-destructive">
+                  {productImageError}
+                </p>
+              )}
             </div>
             {productFormError && <p role="alert" className="text-sm text-destructive">{t("merchant.invalidProduct")}</p>}
             <Button type="submit" disabled={!operationsReady}>
@@ -1760,23 +1935,50 @@ export function MerchantView() {
               return (
                 <section
                   aria-labelledby="merchant-placement-title"
-                  className="flex flex-col gap-3 rounded-2xl border border-pi-gold-400/70 bg-card p-4 shadow-sm"
+                  className="overflow-hidden rounded-2xl border border-pi-gold-400/70 bg-card shadow-sm"
                 >
-                  <div className="flex items-start gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-pi-violet-900 text-pi-gold-400">
-                      <Megaphone className="size-5" aria-hidden="true" />
+                  {/* Collapsed by default: the header shows the campaign status. */}
+                  <button
+                    type="button"
+                    aria-expanded={openOwnerSection === "placement"}
+                    onClick={() =>
+                      setOpenOwnerSection((current) => (current === "placement" ? null : "placement"))
+                    }
+                    className="flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-pi-gold-100/40"
+                  >
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-pi-violet-900 text-pi-gold-400">
+                        <Megaphone className="size-5" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0">
+                        <span id="merchant-placement-title" className="block font-bold">
+                          {es ? "Posicionamiento Destacado (Publicidad Pi)" : "Featured Placement (Pi advertising)"}
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {pendingRequest
+                            ? es ? "Solicitud pendiente de aprobación" : "Request pending approval"
+                            : featuredUntil !== null
+                              ? es ? `Activo hasta el ${formatDay(featuredUntil)}` : `Live until ${formatDay(featuredUntil)}`
+                              : es
+                                ? `Sin campaña activa · desde ${adPricing.promos.pricePi7d} π / 7 días`
+                                : `No active campaign · from ${adPricing.promos.pricePi7d} π / 7 days`}
+                        </span>
+                      </span>
                     </span>
-                    <div>
-                      <h3 id="merchant-placement-title" className="font-bold">
-                        {es ? "Posicionamiento Destacado (Publicidad Pi)" : "Featured Placement (Pi advertising)"}
-                      </h3>
-                      <p className="text-xs text-muted-foreground">
-                        {es
-                          ? "Opcional: tras la aprobación de Admin, tu local aparece primero en el listado de Cliente con la insignia Destacado."
-                          : "Optional: once Admin approves it, your store is listed first in Customer with the Featured badge."}
-                      </p>
-                    </div>
-                  </div>
+                    <ChevronDown
+                      className={`size-5 shrink-0 text-pi-violet-700 transition-transform ${
+                        openOwnerSection === "placement" ? "rotate-180" : ""
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {openOwnerSection === "placement" && (
+                  <div className="flex flex-col gap-3 border-t border-pi-gold-400/40 p-4">
+                  <p className="text-xs text-muted-foreground">
+                    {es
+                      ? "Opcional: tras la aprobación de Admin, tu local aparece en el espacio elegido de Cliente con su oferta."
+                      : "Optional: once Admin approves it, your store shows in the chosen Customer spot with its offer."}
+                  </p>
                   {featuredUntil !== null && (
                     <p role="status" className="rounded-xl bg-pi-violet-100 px-3 py-2 text-xs font-semibold text-pi-violet-700">
                       {es ? `Destacado activo hasta el ${formatDay(featuredUntil)}.` : `Featured until ${formatDay(featuredUntil)}.`}
@@ -1793,6 +1995,12 @@ export function MerchantView() {
                       {lastReviewed?.approval === "rejected" && (
                         <p className="text-xs text-destructive">
                           {es ? "Tu última solicitud fue rechazada. Podés enviar otra." : "Your last request was rejected. You can send another."}
+                          {lastReviewed.rejectionNote && (
+                            <span className="block font-semibold">
+                              {es ? "Motivo: " : "Reason: "}
+                              {lastReviewed.rejectionNote}
+                            </span>
+                          )}
                         </p>
                       )}
                       {(() => {
@@ -1820,7 +2028,33 @@ export function MerchantView() {
                           return usage.booked >= usage.cap;
                         };
                         const selectionFull = coveredWeeks.some((week) => weekFull(placementSlot, week));
-                        const total = getPlacementTotal(adPricing[placementSlot], placementDays, placementPayment);
+                        const baseTotal = getPlacementTotal(adPricing[placementSlot], placementDays, placementPayment);
+                        const linkedPromotion = promotions.find(
+                          (promotion) =>
+                            promotion.id === linkedPromotionId &&
+                            promotion.storeId === storeId &&
+                            promotion.approval === "approved",
+                        );
+                        // A chosen % or free delivery is enough; the short text is optional.
+                        // "One product" also needs the product.
+                        const targetProduct =
+                          offerMode === "custom" && offerKind === "discount" && offerScope === "product"
+                            ? menuProducts.find((product) => product.id === offerProductId)
+                            : undefined;
+                        const offerValid =
+                          offerMode === "linked"
+                            ? linkedPromotion !== undefined
+                            : !(offerKind === "discount" && offerScope === "product" && !targetProduct);
+                        // Better customer offer → cheaper ad (30% OFF → -30%, 25% → -20%, 20% → -10%).
+                        const chosenKind = offerMode === "linked" && linkedPromotion ? linkedPromotion.kind : offerKind;
+                        const chosenPercent =
+                          offerMode === "linked" && linkedPromotion ? linkedPromotion.discountPercent : offerPercent;
+                        const adDiscount = offerValid ? getOfferAdDiscount(chosenKind, chosenPercent) : 0;
+                        const total = getPlacementTotal(adPricing[placementSlot], placementDays, placementPayment, adDiscount);
+                        const otherCurrency = placementPayment === "pi" ? "omni" : "pi";
+                        const otherTotal = getPlacementTotal(adPricing[placementSlot], placementDays, otherCurrency, adDiscount);
+                        const formatAmount = (amount: number, currency: "pi" | "omni") =>
+                          currency === "pi" ? `${amount} π` : `${amount} $OMNI`;
                         return (
                           <>
                             <fieldset className="flex flex-col gap-2">
@@ -1932,19 +2166,216 @@ export function MerchantView() {
                               ))}
                             </div>
 
-                            <p className="flex items-center justify-between gap-2 rounded-xl bg-pi-violet-900 px-3 py-2 text-sm text-white">
-                              <span className="text-xs text-white/80">
-                                {adPricing[placementSlot].label} · {placementDays} {es ? "días" : "days"}
-                              </span>
-                              <span className="shrink-0 font-bold text-pi-gold-400">
-                                {placementPayment === "pi" ? `${total} π` : `${total} $OMNI`}
-                              </span>
+                            {(() => {
+                              // Approved promotions of this store that can back the ad.
+                              const linkable = promotions.filter(
+                                (promotion) =>
+                                  promotion.storeId === storeId &&
+                                  promotion.approval === "approved" &&
+                                  !promotion.id.startsWith(PLACEMENT_OFFER_PROMOTION_PREFIX),
+                              );
+                              return (
+                                <fieldset className="flex flex-col gap-2 rounded-xl border border-pi-gold-400/60 bg-pi-gold-100/40 p-2.5">
+                                  <legend className="px-1 text-xs font-semibold text-pi-violet-900">
+                                    {t("merchant.placement.campaignOffer")}
+                                  </legend>
+                                  <p className="text-[11px] text-muted-foreground">
+                                    {t("merchant.placement.offerHint")}
+                                  </p>
+                                  <div className="grid grid-cols-2 gap-2">
+                                    {(["custom", "linked"] as const).map((mode) => (
+                                      <Button
+                                        key={mode}
+                                        type="button"
+                                        size="sm"
+                                        variant={offerMode === mode ? "default" : "outline"}
+                                        aria-pressed={offerMode === mode}
+                                        onClick={() => setOfferMode(mode)}
+                                        className="h-auto rounded-xl px-2 py-1.5 text-xs"
+                                      >
+                                        {mode === "custom" ? t("merchant.placement.defineOffer") : t("merchant.placement.usePromo")}
+                                      </Button>
+                                    ))}
+                                  </div>
+                                  {offerMode === "linked" ? (
+                                    linkable.length === 0 ? (
+                                      <p className="text-xs text-pi-gold-700">
+                                        {t("merchant.placement.noPromos")}
+                                      </p>
+                                    ) : (
+                                      <select
+                                        value={linkedPromotionId}
+                                        onChange={(event) => setLinkedPromotionId(event.target.value)}
+                                        aria-label={es ? "Promoción vinculada" : "Linked promotion"}
+                                        className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
+                                      >
+                                        <option value="">{t("merchant.placement.choosePromo")}</option>
+                                        {linkable.map((promotion) => (
+                                          <option key={promotion.id} value={promotion.id}>
+                                            {promotion.kind === "discount"
+                                              ? `${promotion.discountPercent}% OFF`
+                                              : t("customer.promotions.freeDelivery")}
+                                            {" · "}
+                                            {promotion.title}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    )
+                                  ) : (
+                                    <>
+                                      <div className="grid grid-cols-5 gap-1">
+                                        {PLACEMENT_DISCOUNT_OPTIONS.map((percent) => (
+                                          <Button
+                                            key={percent}
+                                            type="button"
+                                            size="sm"
+                                            variant={offerKind === "discount" && offerPercent === percent ? "default" : "outline"}
+                                            aria-pressed={offerKind === "discount" && offerPercent === percent}
+                                            onClick={() => {
+                                              setOfferKind("discount");
+                                              setOfferPercent(percent);
+                                            }}
+                                            className="h-auto rounded-lg px-1 py-1.5 text-xs"
+                                          >
+                                            {percent}%
+                                          </Button>
+                                        ))}
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant={offerKind === "free_delivery" ? "default" : "outline"}
+                                          aria-pressed={offerKind === "free_delivery"}
+                                          onClick={() => setOfferKind("free_delivery")}
+                                          className="h-auto rounded-lg px-1 py-1.5 text-[11px] leading-tight"
+                                        >
+                                          {t("customer.promotions.freeDelivery")}
+                                        </Button>
+                                      </div>
+                                      {offerKind === "discount" && (
+                                        <div className="flex flex-col gap-1.5">
+                                          <div className="grid grid-cols-2 gap-2">
+                                            {(["store", "product"] as const).map((scope) => (
+                                              <Button
+                                                key={scope}
+                                                type="button"
+                                                size="sm"
+                                                variant={offerScope === scope ? "default" : "outline"}
+                                                aria-pressed={offerScope === scope}
+                                                onClick={() => setOfferScope(scope)}
+                                                className="h-auto rounded-lg px-2 py-1.5 text-xs"
+                                              >
+                                                {scope === "store"
+                                                  ? es ? "Todo el local" : "Whole store"
+                                                  : es ? "Un producto" : "One product"}
+                                              </Button>
+                                            ))}
+                                          </div>
+                                          {offerScope === "product" && (
+                                            <select
+                                              value={offerProductId}
+                                              onChange={(event) => setOfferProductId(event.target.value)}
+                                              aria-label={es ? "Producto en oferta" : "Product on offer"}
+                                              className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
+                                            >
+                                              <option value="">{es ? "Elegí un producto" : "Choose a product"}</option>
+                                              {menuProducts.map((product) => (
+                                                <option key={product.id} value={product.id}>
+                                                  {product.name} · π {product.price.toFixed(2)}
+                                                </option>
+                                              ))}
+                                            </select>
+                                          )}
+                                        </div>
+                                      )}
+                                      <label className="text-xs font-medium">
+                                        {t("merchant.placement.offerTextLabel")}{" "}
+                                        <span className="font-normal text-muted-foreground">({es ? "opcional" : "optional"})</span>
+                                        <input
+                                          value={offerText}
+                                          onChange={(event) => setOfferText(event.target.value)}
+                                          maxLength={60}
+                                          placeholder={t("merchant.placement.offerTextPlaceholder")}
+                                          className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1.5 text-sm font-normal"
+                                        />
+                                      </label>
+                                    </>
+                                  )}
+                                </fieldset>
+                              );
+                            })()}
+
+                            <div className="flex flex-col gap-0.5 rounded-xl bg-pi-violet-900 px-3 py-2 text-sm text-white">
+                              <p className="flex items-center justify-between gap-2">
+                                <span className="text-xs text-white/80">
+                                  {adPricing[placementSlot].label} · {placementDays} {es ? "días" : "days"}
+                                </span>
+                                <span className="shrink-0 font-bold text-pi-gold-400">
+                                  {adDiscount > 0 && (
+                                    <span className="mr-1 font-medium text-white/60 line-through">
+                                      {formatAmount(baseTotal, placementPayment)}
+                                    </span>
+                                  )}
+                                  {formatAmount(total, placementPayment)}
+                                </span>
+                              </p>
+                              {adDiscount > 0 && (
+                                <p className="text-[11px] font-semibold text-pi-gold-400">
+                                  {es
+                                    ? `-${Math.round(adDiscount * 100)}% por ofrecer ${chosenPercent}% OFF`
+                                    : `-${Math.round(adDiscount * 100)}% for offering ${chosenPercent}% OFF`}
+                                </p>
+                              )}
+                              <p className="text-[11px] text-white/70">
+                                {es ? "Equivale a " : "Equals "}
+                                {formatAmount(otherTotal, otherCurrency)}
+                              </p>
+                            </div>
+                            <p className="text-[11px] text-muted-foreground">
+                              {es
+                                ? "Bonificación por oferta: 20% OFF → -10% · 25% OFF → -20% · 30% OFF → -30% en el precio de la publicidad."
+                                : "Offer bonus: 20% OFF → -10% · 25% OFF → -20% · 30% OFF → -30% on the ad price."}
                             </p>
                             {placementPayment === "omni" && total > merchantOmniBalance && (
                               <p className="text-xs text-pi-gold-700">
-                                {es
-                                  ? `Tu saldo es ${merchantOmniBalance} $OMNI: no alcanza para este total.`
-                                  : `Your balance is ${merchantOmniBalance} $OMNI: not enough for this total.`}
+                                {t("merchant.placement.omniInsufficient").replace("{balance}", String(merchantOmniBalance))}
+                              </p>
+                            )}
+                            {offerValid && (() => {
+                              const previewBadge =
+                                (offerMode === "linked" && linkedPromotion ? linkedPromotion.kind : offerKind) === "discount"
+                                  ? t("common.percentOff").replace(
+                                      "{pct}",
+                                      String(offerMode === "linked" && linkedPromotion ? linkedPromotion.discountPercent : offerPercent),
+                                    )
+                                  : t("customer.promotions.freeDelivery");
+                              const previewText =
+                                offerMode === "linked" && linkedPromotion ? linkedPromotion.title : offerText.trim();
+                              return (
+                                <div className="flex flex-col gap-1">
+                                  <p className="text-xs font-semibold text-muted-foreground">
+                                    {t("merchant.placement.preview")} · {adPricing[placementSlot].label}
+                                  </p>
+                                  <div className="relative overflow-hidden rounded-2xl bg-linear-to-br from-pi-violet-900 to-pi-violet-700 p-3 text-white shadow-md">
+                                    <span className="inline-block rounded-full border border-pi-gold-400 bg-pi-violet-900/85 px-2.5 py-0.5 text-xs font-extrabold text-pi-gold-400">
+                                      {previewBadge}
+                                    </span>
+                                    <p className="mt-2 line-clamp-1 text-base font-extrabold">
+                                      {targetProduct
+                                        ? targetProduct.name
+                                        : previewText
+                                          ? `${activeStore.name} · ${previewText}`
+                                          : activeStore.name}
+                                    </p>
+                                    <p className="line-clamp-1 text-xs text-white/80">
+                                      {targetProduct ? activeStore.name : activeStore.tagline}
+                                    </p>
+                                  </div>
+                                </div>
+                              );
+                            })()}
+                            {!offerValid && (
+                              <p className="text-xs text-pi-gold-700">
+                                {t("merchant.placement.offerRequired")}
                               </p>
                             )}
                             {selectionFull && (
@@ -1960,22 +2391,58 @@ export function MerchantView() {
                               disabled={
                                 !operationsReady ||
                                 selectionFull ||
+                                !offerValid ||
                                 (placementPayment === "omni" && total > merchantOmniBalance)
                               }
                               onClick={() => {
+                                // Paid with $OMNI: debit now (refunded by /admin if it rejects).
+                                const chargeOmni = placementPayment === "omni";
+                                if (chargeOmni) {
+                                  const debit = adjustMerchantOmni(
+                                    storeId,
+                                    -Math.round(total),
+                                    `Publicidad: ${adPricing[placementSlot].label} · ${placementDays} días`,
+                                  );
+                                  if (!debit.ok) {
+                                    setPlacementMessage(
+                                      t("merchant.placement.omniInsufficient").replace("{balance}", String(merchantOmniBalance)),
+                                    );
+                                    return;
+                                  }
+                                }
                                 try {
                                   requestPlacement(storeId, {
                                     slot: placementSlot,
                                     weekStart,
                                     days: placementDays,
                                     paymentPreference: placementPayment,
+                                    offer:
+                                      offerMode === "linked" && linkedPromotion
+                                        ? { kind: linkedPromotion.kind, text: linkedPromotion.title, promotionId: linkedPromotion.id }
+                                        : offerKind === "discount"
+                                          ? {
+                                              kind: "discount",
+                                              discountPercent: offerPercent,
+                                              text: offerText.trim(),
+                                              ...(targetProduct ? { targetProductId: targetProduct.id } : {}),
+                                            }
+                                          : { kind: "free_delivery", text: offerText.trim() },
+                                    omniCharged: chargeOmni,
                                   });
                                   setPlacementMessage(
-                                    es ? "Solicitud enviada a /admin." : "Request sent to /admin.",
+                                    chargeOmni
+                                      ? t("merchant.placement.omniCharged").replace("{amount}", String(Math.round(total)))
+                                      : t("merchant.placement.sent"),
                                   );
-                                } catch {
+                                } catch (error) {
+                                  // Not created: give the $OMNI back.
+                                  if (chargeOmni) {
+                                    adjustMerchantOmni(storeId, Math.round(total), "Reintegro: solicitud de publicidad no enviada");
+                                  }
                                   setPlacementMessage(
-                                    es ? "No se pudo enviar la solicitud: esa semana ya está completa." : "The request could not be sent: that week is full.",
+                                    error instanceof Error && error.message === "DUPLICATE_PLACEMENT"
+                                      ? t("merchant.placement.duplicate")
+                                      : t("merchant.placement.failed"),
                                   );
                                 }
                               }}
@@ -2007,6 +2474,8 @@ export function MerchantView() {
                       ? "¿Tenés una consulta operativa sobre tu campaña? Escribir a Soporte"
                       : "Operational question about your campaign? Write to Support"}
                   </button>
+                  </div>
+                  )}
                 </section>
               );
             })()}

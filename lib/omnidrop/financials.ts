@@ -65,13 +65,10 @@ export function calculateOmniTokenRewards(
 
   const merchantOnTime = isOrderDeliveredOnTime(order, deliveredAt);
   const riderRecordTime = isRiderRecordTime(order, deliveredAt);
-  const customerUsedPromotion =
-    (order.promoDiscountPi ?? 0) > 0 || order.freeDelivery === true;
-
+  // Founder decision (01/12/2026): Mandados Express is the top customer reward
+  // (+10 $OMNI); every store order gives a flat +5 $OMNI.
   return {
-    customer: order.mine
-      ? 5 + (customerUsedPromotion || order.total > 15 ? 10 : 0)
-      : 0,
+    customer: order.mine ? (order.isCourier === true ? 10 : 5) : 0,
     merchant: merchantOnTime ? 8 : 0,
     rider: order.riderId ? 10 + (riderRecordTime ? 5 : 0) : 0,
     merchantOnTime,

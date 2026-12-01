@@ -25,6 +25,7 @@ import {
  */
 export function FoodPhoto({
   photo,
+  src,
   theme,
   width,
   height,
@@ -32,6 +33,8 @@ export function FoodPhoto({
   iconClassName = "size-8",
 }: {
   photo: string;
+  /** Direct image (e.g. the merchant's own product photo); overrides `photo`. */
+  src?: string;
   theme: CategoryTheme;
   width: number;
   height?: number;
@@ -48,7 +51,7 @@ export function FoodPhoto({
       {!failed && (
         // eslint-disable-next-line @next/next/no-img-element -- external CDN photo with fallback
         <img
-          src={getPhotoUrl(photo, width, height)}
+          src={src ?? getPhotoUrl(photo, width, height)}
           alt=""
           loading="lazy"
           decoding="async"
@@ -74,12 +77,16 @@ export function StoreMenu({
   const estimate = getDeliveryEstimate(store, "bike", deliveryAddress);
   const { cart, setQty } = useOmnidrop();
   const { isActorActive } = usePlatformConfig();
-  const { products: catalogProducts, isProductInStock, isStorePaused } = useMerchantOperations();
+  const { products: catalogProducts, isProductInStock, isStorePaused, isProductRemoved, getProductImage } =
+    useMerchantOperations();
   const { t, language } = useTranslation();
   // Admin suspension or the store's own saturation pause: no new items.
   const temporarilyPaused = isStorePaused(store.id);
   const merchantActive = isActorActive(store.id) && !temporarilyPaused;
-  const products = catalogProducts.filter((product) => product.storeId === store.id);
+  // Products taken off the menu by the merchant are not listed.
+  const products = catalogProducts.filter(
+    (product) => product.storeId === store.id && !isProductRemoved(product.id),
+  );
   const look = getStoreTheme(store.icon);
 
   return (
@@ -160,6 +167,7 @@ export function StoreMenu({
               {/* Square photo thumbnail with rounded corners. */}
               <FoodPhoto
                 photo={getProductPhoto(product.id, store.id, store.icon)}
+                src={getProductImage(product.id)}
                 theme={look}
                 width={200}
                 height={200}

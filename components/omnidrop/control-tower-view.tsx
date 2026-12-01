@@ -8,6 +8,7 @@ import {
   Bike,
   Building2,
   CheckCircle2,
+  ChevronDown,
   Eye,
   CalendarDays,
   Check,
@@ -84,6 +85,7 @@ import {
 } from "@/components/omnidrop/role-onboarding-form";
 import {
   AD_SLOTS,
+  getOfferAdDiscount,
   useMerchantOperations,
   type AdSlotId,
   type MerchantPromotionApproval,
@@ -3812,6 +3814,129 @@ function ShiftIntegrityAudit({
   );
 }
 
+/**
+ * Accordion block: title, status badge and a chevron. Keeps long admin and
+ * merchant pages as a short index; each block opens with one tap.
+ */
+export function CollapsibleSection({
+  title,
+  badge,
+  badgeTone = "neutral",
+  defaultOpen = false,
+  children,
+}: {
+  title: string;
+  badge?: string | number;
+  /** "alert" for items waiting for review. */
+  badgeTone?: "neutral" | "alert" | "ok";
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const tone =
+    badgeTone === "alert"
+      ? "bg-pi-gold-400 text-pi-violet-900"
+      : badgeTone === "ok"
+        ? "bg-emerald-50 text-emerald-800"
+        : "bg-secondary text-secondary-foreground";
+  return (
+    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-secondary/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
+        <span className="min-w-0 truncate text-sm font-bold">{title}</span>
+        <span className="flex shrink-0 items-center gap-2">
+          {badge !== undefined && (
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${tone}`}>{badge}</span>
+          )}
+          <ChevronDown
+            className={`size-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          />
+        </span>
+      </button>
+      {open && <div className="border-t border-border p-3">{children}</div>}
+    </section>
+  );
+}
+
+/**
+ * Simulated orders of the morning shift (deterministic per day) so the
+ * chronological history is never empty: PIN pickups, deliveries, one
+ * reassignment and one cancellation. Shown with the "simulado" tag.
+ */
+function demoMorningOrders(): Order[] {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  // Before 8 am the latest morning shift is yesterday's.
+  const day = Date.now() < today.getTime() + 8 * 3_600_000 ? today.getTime() - 86_400_000 : today.getTime();
+  const at = (hour: number, minute: number) => new Date(day + hour * 3_600_000 + minute * 60_000).toISOString();
+  const stores = STORES.slice(0, 6);
+  const riders = DEMO_RIDER_FLEET;
+  const customers = ["Lucía", "Martín", "Sofía", "Diego", "Valeria", "Tomás"];
+  return stores.map((store, index) => {
+    const pick = (key: string, length: number) =>
+      Math.floor(seededUnit(`morning:${dayKey(day)}:${index}:${key}`) * length);
+    const hour = 8 + Math.floor(index * 0.6);
+    const minute = pick("min", 40);
+    const rider = riders[pick("rider", riders.length)];
+    const otherRider = riders[(pick("rider", riders.length) + 3) % riders.length];
+    const status: Order["status"] = index === 4 ? "cancelled" : "delivered";
+    const events: Order["events"] = [
+      { status: "new", actor: `cliente_${customers[index]}`, timestamp: at(hour, minute) },
+      { status: "preparing", actor: `comercio_${store.id}`, timestamp: at(hour, minute + 2) },
+    ];
+    if (status === "cancelled") {
+      events.push({
+        status: "cancelled",
+        actor: "Moderador Principal",
+        timestamp: at(hour, minute + 9),
+        note: "Sin stock del producto principal · reembolso al cliente",
+      });
+    } else {
+      events.push({ status: "ready", actor: `comercio_${store.id}`, timestamp: at(hour, minute + 14) });
+      if (index === 2) {
+        events.push({ status: "claimed", actor: `rider_${otherRider.name}`, timestamp: at(hour, minute + 15) });
+        events.push({
+          status: "reassigned",
+          actor: "Soporte",
+          timestamp: at(hour, minute + 19),
+          note: "Rider con demora en el retiro · liberado antes del PIN",
+        });
+      }
+      events.push({ status: "claimed", actor: `rider_${rider.name}`, timestamp: at(hour, minute + 20) });
+      events.push({
+        status: "picked_up",
+        actor: `rider_${rider.name}`,
+        timestamp: at(hour, minute + 27),
+        note: "PIN de retiro verificado",
+      });
+      events.push({
+        status: "delivered",
+        actor: `rider_${rider.name}`,
+        timestamp: at(hour, minute + 41),
+        note: "PIN de entrega verificado",
+      });
+    }
+    return {
+      id: `DEMO-${String(hour).padStart(2, "0")}${String(minute).padStart(2, "0")}-${index + 1}`,
+      storeId: store.id,
+      customer: customers[index],
+      address: "Simulado",
+      items: "",
+      total: 0,
+      status,
+      claimed: status === "delivered",
+      mine: false,
+      createdAt: Date.parse(at(hour, minute)),
+      events,
+    };
+  });
+}
+
 function OrderEventAudit({
   orders,
   getStoreDetails,
@@ -3823,7 +3948,11 @@ function OrderEventAudit({
   language: "es" | "en";
   t: (key: string) => string;
 }) {
-  const sortedOrders = [...orders].sort((a, b) => b.createdAt - a.createdAt);
+  // Real orders first; the simulated morning shift fills the history.
+  const simulatedIds = new Set<string>();
+  const simulated = orders.length < 6 ? demoMorningOrders() : [];
+  simulated.forEach((order) => simulatedIds.add(order.id));
+  const sortedOrders = [...orders, ...simulated].sort((a, b) => b.createdAt - a.createdAt);
   return (
     <section aria-labelledby="admin-order-event-audit" className="flex flex-col gap-3">
       <div>
@@ -3850,7 +3979,14 @@ function OrderEventAudit({
                   <summary className="cursor-pointer list-none p-3">
                     <span className="flex flex-wrap items-center justify-between gap-2">
                       <span>
-                        <span className="block font-semibold">{order.id}</span>
+                        <span className="block font-semibold">
+                          {order.id}
+                          {simulatedIds.has(order.id) && (
+                            <span className="ml-1.5 rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                              simulado
+                            </span>
+                          )}
+                        </span>
                         <span className="text-xs text-muted-foreground">
                           {getStoreDetails(order.storeId)?.name ?? order.storeId}
                           {" · "}
@@ -3998,6 +4134,8 @@ function SupportPreview({
   promotionsReady: boolean;
   role: AdminPreviewMode;
 }) {
+  const { placementRequests } = useMerchantOperations();
+  const pendingPlacementCount = placementRequests.filter((request) => request.approval === "pending").length;
   return (
     <div className="flex flex-col gap-5">
       <header className="rounded-2xl border border-border bg-card p-4">
@@ -4016,6 +4154,57 @@ function SupportPreview({
         )}
       </header>
 
+      <div className="flex flex-col gap-2">
+      {role !== "support" && (
+        <CollapsibleSection
+          title="Posicionamiento Destacado (Publicidad Pi)"
+          badge={pendingPlacementCount > 0 ? `Pendientes: ${pendingPlacementCount}` : undefined}
+          badgeTone="alert"
+          defaultOpen={pendingPlacementCount > 0}
+        >
+      <PlacementRequests role={role} language={language} />
+        </CollapsibleSection>
+      )}
+      <CollapsibleSection
+        title="Promociones"
+        badge={promotions.filter((promotion) => promotion.approval === "pending").length > 0 ? `Pendientes: ${promotions.filter((promotion) => promotion.approval === "pending").length}` : promotions.length}
+        badgeTone={promotions.filter((promotion) => promotion.approval === "pending").length > 0 ? "alert" : "neutral"}
+        defaultOpen={role !== "support" && promotions.filter((promotion) => promotion.approval === "pending").length > 0}
+      >
+      <PromotionReview
+        promotions={promotions}
+        getStoreDetails={getStoreDetails}
+        setPromotionApproval={setPromotionApproval}
+        ready={promotionsReady}
+        t={t}
+        canReview={role !== "support"}
+      />
+      </CollapsibleSection>
+      <CollapsibleSection
+        title="Tickets de soporte"
+        badge={supportTickets.filter((ticket) => ticket.resolvedAt === undefined).length > 0 ? `Abiertos: ${supportTickets.filter((ticket) => ticket.resolvedAt === undefined).length}` : supportTickets.length}
+        badgeTone={supportTickets.filter((ticket) => ticket.resolvedAt === undefined).length > 0 ? "alert" : "neutral"}
+        defaultOpen={role === "support" && supportTickets.filter((ticket) => ticket.resolvedAt === undefined).length > 0}
+      >
+      <SupportTicketAudit
+        tickets={supportTickets}
+        resolveSupportTicket={resolveSupportTicket}
+        getStoreDetails={getStoreDetails}
+        language={language}
+        t={t}
+        ready={supportTicketsReady}
+        role={role}
+      />
+      </CollapsibleSection>
+      <CollapsibleSection title="Historial cronológico de pedidos" badge={Math.max(orders.length, 6)}>
+      <OrderEventAudit
+        orders={orders}
+        getStoreDetails={getStoreDetails}
+        language={language}
+        t={t}
+      />
+      </CollapsibleSection>
+      <CollapsibleSection title="Disputas e incidentes" badge={incidents.length}>
       <section aria-labelledby="admin-support-disputes" className="flex flex-col gap-3">
         <h3 id="admin-support-disputes" className="flex items-center gap-2 font-bold">
           <MessageSquare className="size-4 text-primary" aria-hidden="true" />
@@ -4056,35 +4245,8 @@ function SupportPreview({
           </ul>
         )}
       </section>
-
-      <SupportTicketAudit
-        tickets={supportTickets}
-        resolveSupportTicket={resolveSupportTicket}
-        getStoreDetails={getStoreDetails}
-        language={language}
-        t={t}
-        ready={supportTicketsReady}
-        role={role}
-      />
-
-      <OrderEventAudit
-        orders={orders}
-        getStoreDetails={getStoreDetails}
-        language={language}
-        t={t}
-      />
-
-      <PromotionReview
-        promotions={promotions}
-        getStoreDetails={getStoreDetails}
-        setPromotionApproval={setPromotionApproval}
-        ready={promotionsReady}
-        t={t}
-        canReview={role !== "support"}
-      />
-
-      <PlacementRequests role={role} language={language} />
-
+      </CollapsibleSection>
+      <CollapsibleSection title="Pedidos del turno" badge={orders.length}>
       <section aria-labelledby="admin-support-order-audit" className="flex flex-col gap-3">
         <h3 id="admin-support-order-audit" className="font-bold">
           {t("admin.supportOrderAudit")}
@@ -4113,6 +4275,8 @@ function SupportPreview({
           </ul>
         )}
       </section>
+      </CollapsibleSection>
+      </div>
     </div>
   );
 }
@@ -4398,6 +4562,40 @@ function AdPricingEditor() {
 function PlacementRequests({ role, language }: { role: AdminPreviewMode; language: string }) {
   const { placementRequests, setPlacementApproval, getStoreDetails, ready, adPricing, getPlacementWeekUsage } =
     useMerchantOperations();
+  const { adjustMerchantOmni, createSupportTicket, replySupportTicket } = useOmnidrop();
+  // Per pending request: offer text as edited by /admin, and the rejection reason.
+  const [editedTexts, setEditedTexts] = useState<Record<string, string>>({});
+  const [rejectNotes, setRejectNotes] = useState<Record<string, string>>({});
+  const REJECT_REASONS = [
+    "Texto muy largo, acortarlo",
+    "Oferta poco clara",
+    "Precios a revisar antes del descuento",
+    "Cupo no disponible esa semana",
+  ];
+  /** Rejecting frees the spot and gives back the $OMNI debited at request time. */
+  function rejectPlacement(request: (typeof placementRequests)[number]) {
+    const note = (rejectNotes[request.id] ?? "").trim();
+    if (note) {
+      // The reason reaches the store's ticket list as an answer from /admin.
+      const ticket = createSupportTicket({
+        source: "merchant",
+        storeId: request.storeId,
+        category: "Publicidad (aviso de /admin)",
+        issue: "Solicitud de Posicionamiento Destacado rechazada",
+        details: `${request.slot ? adPricing[request.slot].label : "Destacado"} · ${request.days} días`,
+      });
+      if (ticket.ok && ticket.ticketId) replySupportTicket(ticket.ticketId, ADMIN_ROLE_LABELS[role], note);
+    }
+    if (
+      request.paymentPreference === "omni" &&
+      request.omniCharged &&
+      !request.omniRefunded &&
+      request.totalAmount !== undefined
+    ) {
+      adjustMerchantOmni(request.storeId, Math.round(request.totalAmount), "Reintegro: publicidad rechazada por /admin");
+    }
+    setPlacementApproval(request.id, "rejected", { rejectionNote: note });
+  }
   const canReview = role === "owner" || role === "moderator";
   const formatWeek = (weekStart: number) =>
     new Date(weekStart).toLocaleDateString(language === "es" ? "es-AR" : "en-US", { day: "numeric", month: "short" });
@@ -4429,7 +4627,11 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
           desde la semana reservada. Demo: el total queda registrado, todavía no se cobra.
         </p>
       </div>
-      {role === "owner" && <AdPricingEditor />}
+      {role === "owner" && (
+        <CollapsibleSection title="Tarifario semanal de publicidad" badge="Propietario">
+          <AdPricingEditor />
+        </CollapsibleSection>
+      )}
       {placementRequests.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-3 text-sm text-muted-foreground">
           Todavía no hay solicitudes de destacado.
@@ -4480,12 +4682,37 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                         </p>
                       );
                     })()}
+                    <p className="text-xs">
+                      Oferta:{" "}
+                      {request.offer ? (
+                        <span className="font-semibold text-pi-gold-700">
+                          {request.offer.kind === "discount" ? `${request.offer.discountPercent}% OFF` : "Envío gratis"}
+                          {" · "}
+                          {request.offer.text}
+                          {request.offer.promotionId && !request.offer.promotionId.startsWith("placement-offer-")
+                            ? " (promo vinculada)"
+                            : ""}
+                          {" · "}
+                          {request.offer.targetProductName
+                            ? `Producto: ${request.offer.targetProductName}`
+                            : "Todo el local"}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">sin oferta (solicitud anterior)</span>
+                      )}
+                    </p>
+                    {request.offer && getOfferAdDiscount(request.offer.kind, request.offer.discountPercent) > 0 && (
+                      <p className="text-xs text-pi-gold-700">
+                        Bonificación aplicada: -{Math.round(getOfferAdDiscount(request.offer.kind, request.offer.discountPercent) * 100)}%
+                        por ofrecer {request.offer.discountPercent}% OFF
+                      </p>
+                    )}
                     <p className="text-xs font-semibold">
                       Total:{" "}
                       {request.totalAmount !== undefined
                         ? request.paymentPreference === "pi"
                           ? `${request.totalAmount} π`
-                          : `${request.totalAmount} $OMNI`
+                          : `${request.totalAmount} $OMNI${request.omniRefunded ? " · reintegrado" : request.omniCharged ? " · ya debitado" : ""}`
                         : `a definir · pago ${request.paymentPreference === "pi" ? "Pi" : "$OMNI"}`}
                     </p>
                     {request.featuredUntil !== null && (
@@ -4497,12 +4724,56 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>{label}</span>
                 </div>
                 {canReview && request.approval === "pending" && (
+                  <div className="mt-3 flex flex-col gap-2 rounded-xl bg-secondary/60 p-2.5">
+                    <label className="text-xs font-medium">
+                      Texto de la oferta (editable antes de aprobar; puede quedar vacío)
+                      <input
+                        value={editedTexts[request.id] ?? request.offer?.text ?? ""}
+                        onChange={(event) =>
+                          setEditedTexts((current) => ({ ...current, [request.id]: event.target.value }))
+                        }
+                        maxLength={80}
+                        placeholder="Sin texto: se muestra solo el local y la oferta"
+                        className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1.5 text-sm font-normal"
+                      />
+                    </label>
+                    <label className="text-xs font-medium">
+                      Motivo si se rechaza (llega a los tickets del comercio)
+                      <input
+                        value={rejectNotes[request.id] ?? ""}
+                        onChange={(event) =>
+                          setRejectNotes((current) => ({ ...current, [request.id]: event.target.value }))
+                        }
+                        maxLength={160}
+                        placeholder="Opcional"
+                        className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1.5 text-sm font-normal"
+                      />
+                    </label>
+                    <div className="flex flex-wrap gap-1">
+                      {REJECT_REASONS.map((reason) => (
+                        <button
+                          key={reason}
+                          type="button"
+                          onClick={() => setRejectNotes((current) => ({ ...current, [request.id]: reason }))}
+                          className="rounded-full border border-border bg-card px-2 py-0.5 text-[11px] hover:bg-secondary"
+                        >
+                          {reason}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {canReview && request.approval === "pending" && (
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <Button
                       type="button"
                       size="sm"
                       disabled={!ready}
-                      onClick={() => setPlacementApproval(request.id, "approved")}
+                      onClick={() =>
+                        setPlacementApproval(request.id, "approved", {
+                          offerText: editedTexts[request.id] ?? request.offer?.text ?? "",
+                        })
+                      }
                     >
                       <CheckCircle2 className="size-4" aria-hidden="true" />
                       Aprobar y publicar
@@ -4512,7 +4783,7 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                       size="sm"
                       variant="outline"
                       disabled={!ready}
-                      onClick={() => setPlacementApproval(request.id, "rejected")}
+                      onClick={() => rejectPlacement(request)}
                     >
                       <X className="size-4" aria-hidden="true" />
                       Rechazar
@@ -4759,6 +5030,7 @@ export function ControlTowerView() {
     getStoreDetails,
     ready: merchantOperationsReady,
     setPromotionApproval,
+    placementRequests,
     isStoreClosed,
     getStorePause,
   } = useMerchantOperations();
@@ -4862,6 +5134,10 @@ export function ControlTowerView() {
   const isSupport = adminPreviewMode !== "owner";
   const isSupportRole = adminPreviewMode === "support";
   const canManageActors = adminPreviewMode === "owner" || adminPreviewMode === "moderator";
+  // Audit accordion badges.
+  const pendingPlacements = placementRequests.filter((request) => request.approval === "pending").length;
+  const pendingPromotions = promotions.filter((promotion) => promotion.approval === "pending").length;
+  const openTickets = supportTickets.filter((ticket) => ticket.resolvedAt === undefined).length;
   /** Commissions, Team (support account setup) and rider slots are for the Owner only. */
   const isOwnerOnlySection = (id: AdminSection) =>
     id === "finance" || id === "team" || id === "shifts";
@@ -5634,12 +5910,14 @@ export function ControlTowerView() {
       )}
 
       {activeSection === "audit" && (
-        <ShiftIntegrityAudit
-          orders={orders}
-          promotions={promotions}
-          last24h={todayTotals}
-          language={language}
-        />
+        <CollapsibleSection title="Integridad operativa del turno" badge="24 h" badgeTone="ok">
+          <ShiftIntegrityAudit
+            orders={orders}
+            promotions={promotions}
+            last24h={todayTotals}
+            language={language}
+          />
+        </CollapsibleSection>
       )}
 
       {activeSection === "audit" && (
@@ -5661,6 +5939,51 @@ export function ControlTowerView() {
           />
         ) : (
           <>
+
+
+          <div className="flex flex-col gap-2">
+          <CollapsibleSection
+            title="Posicionamiento Destacado (Publicidad Pi)"
+            badge={pendingPlacements > 0 ? `Pendientes: ${pendingPlacements}` : placementRequests.length}
+            badgeTone={pendingPlacements > 0 ? "alert" : "neutral"}
+            defaultOpen={pendingPlacements > 0}
+          >
+            <PlacementRequests role={adminPreviewMode} language={language} />
+          </CollapsibleSection>
+          <CollapsibleSection
+            title="Promociones"
+            badge={pendingPromotions > 0 ? `Pendientes: ${pendingPromotions}` : promotions.length}
+            badgeTone={pendingPromotions > 0 ? "alert" : "neutral"}
+            defaultOpen={pendingPromotions > 0}
+          >
+            <PromotionReview
+              promotions={promotions}
+              getStoreDetails={getStoreDetails}
+              setPromotionApproval={setPromotionApproval}
+              ready={merchantOperationsReady}
+              t={t}
+              canReview={canManageActors}
+            />
+          </CollapsibleSection>
+          <CollapsibleSection title="Historial cronológico de pedidos" badge={Math.max(orders.length, 6)}>
+            <OrderEventAudit orders={orders} getStoreDetails={getStoreDetails} language={language} t={t} />
+          </CollapsibleSection>
+          <CollapsibleSection
+            title="Tickets de soporte"
+            badge={openTickets > 0 ? `Abiertos: ${openTickets}` : supportTickets.length}
+            badgeTone={openTickets > 0 ? "alert" : "neutral"}
+          >
+            <SupportTicketAudit
+              tickets={supportTickets}
+              resolveSupportTicket={resolveSupportTicket}
+              getStoreDetails={getStoreDetails}
+              language={language}
+              t={t}
+              ready={omnidropReady}
+              role={adminPreviewMode}
+            />
+          </CollapsibleSection>
+          <CollapsibleSection title="Incidentes de riders" badge={incidents.length}>
       <section aria-labelledby="admin-rider-audit" className="flex flex-col gap-3">
         <div>
           <h3 id="admin-rider-audit" className="text-base font-bold">
@@ -5708,7 +6031,8 @@ export function ControlTowerView() {
           </ul>
         )}
       </section>
-
+          </CollapsibleSection>
+          <CollapsibleSection title="Auditoría de pedidos (desglose)" badge={filteredOrders.length}>
       <section aria-labelledby="admin-audit" className="flex flex-col gap-3">
         <div>
           <h3 id="admin-audit" className="text-base font-bold">
@@ -5748,32 +6072,8 @@ export function ControlTowerView() {
           </ul>
         )}
       </section>
-
-          <SupportTicketAudit
-            tickets={supportTickets}
-            resolveSupportTicket={resolveSupportTicket}
-            getStoreDetails={getStoreDetails}
-            language={language}
-            t={t}
-            ready={omnidropReady}
-            role={adminPreviewMode}
-          />
-
-          <OrderEventAudit
-            orders={orders}
-            getStoreDetails={getStoreDetails}
-            language={language}
-            t={t}
-          />
-          <PromotionReview
-            promotions={promotions}
-            getStoreDetails={getStoreDetails}
-            setPromotionApproval={setPromotionApproval}
-            ready={merchantOperationsReady}
-            t={t}
-            canReview={canManageActors}
-          />
-          <PlacementRequests role={adminPreviewMode} language={language} />
+          </CollapsibleSection>
+          </div>
           </>
         )
       )}

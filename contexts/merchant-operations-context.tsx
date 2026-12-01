@@ -32,6 +32,9 @@ export interface MerchantPromotion {
   discountPercent?: number;
   createdAt: number;
   approval: MerchantPromotionApproval;
+  /** When set, the % applies only to this product's units (else to the whole store). */
+  targetProductId?: string;
+  targetProductName?: string;
 }
 
 type StoreDetails = Partial<Pick<Store, (typeof STORE_FIELDS)[number]>>;
@@ -64,26 +67,29 @@ export interface AdSlotPricing {
   weeklyCap: number;
 }
 
+/** Version of the default price list; a saved list from an older version is replaced. */
+const AD_PRICING_VERSION = 2;
+
 export const DEFAULT_AD_PRICING: Record<AdSlotId, AdSlotPricing> = {
   hero: {
     label: "Portada Principal (Hero Banner)",
     description: "Máxima exposición en la portada del Cliente.",
-    pricePi7d: 25,
-    priceOmni7d: 100,
+    pricePi7d: 50,
+    priceOmni7d: 200,
     weeklyCap: 2,
   },
   category: {
     label: "Top de Categoría / Rubro",
     description: "Primeros puestos en el listado de tu rubro.",
-    pricePi7d: 12,
-    priceOmni7d: 48,
+    pricePi7d: 25,
+    priceOmni7d: 100,
     weeklyCap: 3,
   },
   promos: {
     label: "Sección Promociones y Zona",
     description: "Visible en Promociones y en tu zona.",
-    pricePi7d: 6,
-    priceOmni7d: 24,
+    pricePi7d: 12,
+    priceOmni7d: 48,
     weeklyCap: 5,
   },
 };
@@ -105,10 +111,29 @@ export function placementWeekOptions(now = Date.now()): number[] {
 }
 
 /** Total for a duration: the 7-day price prorated by day (Pi to 2 decimals, $OMNI whole). */
-export function getPlacementTotal(pricing: AdSlotPricing, days: PlacementDays, currency: "pi" | "omni"): number {
+/**
+ * Advertising discount for a better customer offer: 30% OFF or more → 30%
+ * off the ad; 25% → 20%; 20% → 10%; 15% or free delivery → full price.
+ */
+export function getOfferAdDiscount(kind: MerchantPromotionKind, discountPercent?: number): number {
+  if (kind !== "discount" || discountPercent === undefined) return 0;
+  if (discountPercent >= 30) return 0.3;
+  if (discountPercent >= 25) return 0.2;
+  if (discountPercent >= 20) return 0.1;
+  return 0;
+}
+
+/** Total for a duration and an ad discount: the 7-day price prorated by day (Pi to 2 decimals, $OMNI whole). */
+export function getPlacementTotal(
+  pricing: AdSlotPricing,
+  days: PlacementDays,
+  currency: "pi" | "omni",
+  adDiscount = 0,
+): number {
+  const factor = (days / 7) * (1 - Math.min(Math.max(adDiscount, 0), 0.9));
   return currency === "pi"
-    ? Math.round(((pricing.pricePi7d * days) / 7) * 100) / 100
-    : Math.ceil((pricing.priceOmni7d * days) / 7);
+    ? Math.round(pricing.pricePi7d * factor * 100) / 100
+    : Math.ceil(pricing.priceOmni7d * factor);
 }
 
 /** Stable pseudo-random number in [0, 1) for a key (demo bookings of other stores). */
@@ -121,8 +146,11 @@ function seededFraction(key: string): number {
   return (hash >>> 0) / 4294967296;
 }
 
-/** Simulated bookings of other stores this week: always leaves at least 1 spot (1/2, 2/3, 3/5). */
-const THIS_WEEK_DEMO_BOOKINGS: Record<AdSlotId, number> = { hero: 1, category: 2, promos: 3 };
+/**
+ * Simulated bookings of other stores this week (0/2, 2/3, 3/5). The Hero keeps
+ * both spots free so a store-wide and a product campaign can go live this week.
+ */
+const THIS_WEEK_DEMO_BOOKINGS: Record<AdSlotId, number> = { hero: 0, category: 2, promos: 3 };
 
 /**
  * Stores of the demo already booked in a placement for a week (simulated, so
@@ -135,6 +163,27 @@ function demoPlacementBookings(slot: AdSlotId, weekStart: number, cap: number): 
     return Math.max(0, Math.min(cap - 1, THIS_WEEK_DEMO_BOOKINGS[slot]));
   }
   return Math.min(cap, Math.floor(seededFraction(`${slot}:${new Date(weekStart).toDateString()}`) * cap));
+}
+
+/** Discount options a paid placement can carry (the offer is mandatory). */
+export const PLACEMENT_DISCOUNT_OPTIONS = [15, 20, 25, 30] as const;
+/** Prefix of the cart promotion created when a placement with its own offer is approved. */
+export const PLACEMENT_OFFER_PROMOTION_PREFIX = "placement-offer-";
+
+/**
+ * Real offer of a paid placement: an approved promotion of the store
+ * (`promotionId`) or an offer defined for this campaign. Required to book.
+ */
+export interface PlacementOffer {
+  kind: MerchantPromotionKind;
+  discountPercent?: number;
+  /** Optional short text (may be ""): the ad then shows only the store and the offer. */
+  text: string;
+  /** "% OFF" on one product of the store; without it the offer covers the whole store. */
+  targetProductId?: string;
+  targetProductName?: string;
+  /** Linked or created cart promotion (created on approval for a new offer). */
+  promotionId?: string;
 }
 
 /**
@@ -154,14 +203,35 @@ export interface PlacementRequest {
   weekStart?: number;
   /** Total in the chosen currency, calculated from the catalog price. */
   totalAmount?: number;
+  /** Mandatory real offer shown with the ad and applied in the cart. */
+  offer?: PlacementOffer;
+  /** $OMNI were debited from the store when it was requested (paid with $OMNI). */
+  omniCharged?: boolean;
+  /** Those $OMNI were refunded after a rejection. */
+  omniRefunded?: boolean;
+  /** Reason given by /admin when rejecting (also sent to the store's tickets). */
+  rejectionNote?: string;
   createdAt: number;
   approval: MerchantPromotionApproval;
   reviewedAt: number | null;
   featuredUntil: number | null;
 }
 
+/** A product photo: a small data URL (resized in the browser) or an https link. */
+function validProductImage(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    ((value.startsWith("data:image/") && value.length <= 400_000) ||
+      (/^https:\/\/\S+$/.test(value) && value.length <= 500))
+  );
+}
+
 interface MerchantOperationsState {
   customProducts: Product[];
+  /** Products taken off the menu (kept so past orders still show their names). */
+  removedProductIds: string[];
+  /** Photos uploaded by the merchant, by product id. */
+  productImages: Record<string, string>;
   stockStatus: Record<string, boolean>;
   promotions: MerchantPromotion[];
   storeDetails: Record<string, StoreDetails>;
@@ -171,6 +241,8 @@ interface MerchantOperationsState {
   placementRequests: PlacementRequest[];
   /** Advertising price list (editable from /admin). */
   adPricing: Record<AdSlotId, AdSlotPricing>;
+  /** Version of the defaults the price list was based on. */
+  adPricingVersion: number;
 }
 
 function isPauseActive(pause: StorePause | undefined, now: number): pause is StorePause {
@@ -184,7 +256,14 @@ interface MerchantOperationsContextValue {
   promotions: MerchantPromotion[];
   getStoreDetails: (storeId: string) => Store | undefined;
   isProductInStock: (productId: string) => boolean;
-  addProduct: (input: Omit<Product, "id">) => Product;
+  /** Adds a product; `image` is an optional photo (data URL or https link). */
+  addProduct: (input: Omit<Product, "id">, image?: string) => Product;
+  /** Takes a product off the menu (it stays in past orders); restoreProduct undoes it. */
+  removeProduct: (productId: string) => void;
+  restoreProduct: (productId: string) => void;
+  isProductRemoved: (productId: string) => boolean;
+  /** Merchant photo of a product, if one was uploaded. */
+  getProductImage: (productId: string) => string | undefined;
   setProductInStock: (productId: string, inStock: boolean) => void;
   addPromotion: (
     input: Omit<MerchantPromotion, "id" | "createdAt" | "approval">,
@@ -217,8 +296,13 @@ interface MerchantOperationsContextValue {
       weekStart: number;
       days: PlacementDays;
       paymentPreference: PlacementRequest["paymentPreference"];
+      offer: PlacementOffer;
+      /** True when Comercio already debited the $OMNI total. */
+      omniCharged?: boolean;
     },
   ) => PlacementRequest;
+  /** Approved placements live now in a slot (with their offer). */
+  getLivePlacements: (slot: AdSlotId) => PlacementRequest[];
   /** Advertising price list and its editor (for /admin). */
   adPricing: Record<AdSlotId, AdSlotPricing>;
   updateAdPricing: (slot: AdSlotId, patch: Partial<Omit<AdSlotPricing, "label" | "description">>) => void;
@@ -232,13 +316,23 @@ interface MerchantOperationsContextValue {
   getLivePlacementStoreIds: (slot: AdSlotId) => string[];
   /** "Reiniciar demo": clears the Featured Placement requests (prices and catalog stay). */
   resetMerchantDemoState: () => void;
-  setPlacementApproval: (requestId: string, approval: MerchantPromotionApproval) => void;
+  /**
+   * Approves or rejects. On approval /admin may edit the offer text (or leave
+   * it empty); on rejection it may add a short reason.
+   */
+  setPlacementApproval: (
+    requestId: string,
+    approval: MerchantPromotionApproval,
+    options?: { offerText?: string; rejectionNote?: string },
+  ) => void;
   /** End of the active approved Featured Placement, or null. */
   getPlacementFeaturedUntil: (storeId: string) => number | null;
 }
 
 const EMPTY_STATE: MerchantOperationsState = {
   customProducts: [],
+  removedProductIds: [],
+  productImages: {},
   stockStatus: {},
   promotions: [],
   storeDetails: {},
@@ -246,6 +340,7 @@ const EMPTY_STATE: MerchantOperationsState = {
   storeClosures: {},
   placementRequests: [],
   adPricing: DEFAULT_AD_PRICING,
+  adPricingVersion: AD_PRICING_VERSION,
 };
 
 const MerchantOperationsContext =
@@ -348,6 +443,12 @@ function parseState(serialized: string): MerchantOperationsState {
         title: title.trim(),
         kind,
         ...(kind === "discount" ? { discountPercent: discountPercent as number } : {}),
+        ...(kind === "discount" && validText(rawPromotion.targetProductId, 80)
+          ? {
+              targetProductId: rawPromotion.targetProductId,
+              ...(validText(rawPromotion.targetProductName, 120) ? { targetProductName: rawPromotion.targetProductName } : {}),
+            }
+          : {}),
         createdAt,
         approval:
           approval === "approved" || approval === "rejected"
@@ -405,7 +506,27 @@ function parseState(serialized: string): MerchantOperationsState {
   if (Array.isArray(parsed.placementRequests)) {
     for (const raw of parsed.placementRequests) {
       if (!isRecord(raw)) continue;
-      const { id, storeId, days, paymentPreference, createdAt, approval, reviewedAt, featuredUntil, slot, weekStart, totalAmount } = raw;
+      const { id, storeId, days, paymentPreference, createdAt, approval, reviewedAt, featuredUntil, slot, weekStart, totalAmount, offer } = raw;
+      const parsedOffer: PlacementOffer | undefined =
+        isRecord(offer) &&
+        (offer.kind === "discount" || offer.kind === "free_delivery") &&
+        typeof offer.text === "string" &&
+        offer.text.length <= 80 &&
+        (offer.kind === "free_delivery" ||
+          (typeof offer.discountPercent === "number" && offer.discountPercent >= 1 && offer.discountPercent <= 90))
+          ? {
+              kind: offer.kind,
+              text: offer.text,
+              ...(offer.kind === "discount" ? { discountPercent: offer.discountPercent as number } : {}),
+              ...(typeof offer.promotionId === "string" ? { promotionId: offer.promotionId } : {}),
+              ...(offer.kind === "discount" && validText(offer.targetProductId, 80)
+                ? {
+                    targetProductId: offer.targetProductId,
+                    ...(validText(offer.targetProductName, 120) ? { targetProductName: offer.targetProductName } : {}),
+                  }
+                : {}),
+            }
+          : undefined;
       const finiteOrNull = (value: unknown): value is number | null =>
         value === null || (typeof value === "number" && Number.isFinite(value));
       if (
@@ -434,12 +555,17 @@ function parseState(serialized: string): MerchantOperationsState {
         ...(slot === "hero" || slot === "category" || slot === "promos" ? { slot } : {}),
         ...(typeof weekStart === "number" && Number.isFinite(weekStart) ? { weekStart } : {}),
         ...(typeof totalAmount === "number" && Number.isFinite(totalAmount) && totalAmount >= 0 ? { totalAmount } : {}),
+        ...(parsedOffer ? { offer: parsedOffer } : {}),
+        ...(raw.omniCharged === true ? { omniCharged: true } : {}),
+        ...(raw.omniRefunded === true ? { omniRefunded: true } : {}),
+        ...(validText(raw.rejectionNote, 160) ? { rejectionNote: raw.rejectionNote } : {}),
       });
     }
   }
 
   const adPricing: Record<AdSlotId, AdSlotPricing> = { ...DEFAULT_AD_PRICING };
-  if (isRecord(parsed.adPricing)) {
+  // A list saved with older defaults is replaced by the current price list.
+  if (isRecord(parsed.adPricing) && parsed.adPricingVersion === AD_PRICING_VERSION) {
     for (const slotId of AD_SLOTS) {
       const raw = parsed.adPricing[slotId];
       if (!isRecord(raw)) continue;
@@ -454,8 +580,20 @@ function parseState(serialized: string): MerchantOperationsState {
     }
   }
 
+  const removedProductIds = Array.isArray(parsed.removedProductIds)
+    ? parsed.removedProductIds.filter((id): id is string => typeof id === "string").slice(0, 500)
+    : [];
+  const productImages: Record<string, string> = {};
+  if (isRecord(parsed.productImages)) {
+    for (const [productId, image] of Object.entries(parsed.productImages)) {
+      if (validProductImage(image)) productImages[productId] = image;
+    }
+  }
+
   return {
     customProducts,
+    removedProductIds,
+    productImages,
     stockStatus,
     promotions,
     storeDetails,
@@ -463,6 +601,7 @@ function parseState(serialized: string): MerchantOperationsState {
     storeClosures,
     placementRequests,
     adPricing,
+    adPricingVersion: AD_PRICING_VERSION,
   };
 }
 
@@ -566,13 +705,39 @@ export function MerchantOperationsProvider({
     [state.storeDetails],
   );
 
+  const isProductRemoved = useCallback(
+    (productId: string) => state.removedProductIds.includes(productId),
+    [state.removedProductIds],
+  );
+
+  // A product taken off the menu can no longer be bought (also blocks it in a cart).
   const isProductInStock = useCallback(
-    (productId: string) => state.stockStatus[productId] ?? true,
-    [state.stockStatus],
+    (productId: string) => !state.removedProductIds.includes(productId) && (state.stockStatus[productId] ?? true),
+    [state.removedProductIds, state.stockStatus],
+  );
+
+  const removeProduct = useCallback((productId: string) => {
+    setState((current) =>
+      current.removedProductIds.includes(productId)
+        ? current
+        : { ...current, removedProductIds: [...current.removedProductIds, productId] },
+    );
+  }, []);
+
+  const restoreProduct = useCallback((productId: string) => {
+    setState((current) => ({
+      ...current,
+      removedProductIds: current.removedProductIds.filter((id) => id !== productId),
+    }));
+  }, []);
+
+  const getProductImage = useCallback(
+    (productId: string) => state.productImages[productId],
+    [state.productImages],
   );
 
   const addProduct = useCallback(
-    (input: Omit<Product, "id">) => {
+    (input: Omit<Product, "id">, image?: string) => {
       const name = input.name.trim();
       const unit = input.unit.trim();
       if (!ready) throw new Error("Merchant data is still loading.");
@@ -585,6 +750,9 @@ export function MerchantOperationsProvider({
       if (!Number.isFinite(input.price) || input.price <= 0) {
         throw new Error("Product price is invalid.");
       }
+      if (image !== undefined && !validProductImage(image)) {
+        throw new Error("Product photo is invalid or too large.");
+      }
 
       const product: Product = {
         ...input,
@@ -595,6 +763,7 @@ export function MerchantOperationsProvider({
       setState((current) => ({
         ...current,
         customProducts: [...current.customProducts, product],
+        ...(image ? { productImages: { ...current.productImages, [product.id]: image } } : {}),
       }));
       return product;
     },
@@ -748,25 +917,32 @@ export function MerchantOperationsProvider({
     [state.adPricing, state.placementRequests],
   );
 
-  const getLivePlacementStoreIds = useCallback(
+  const getLivePlacements = useCallback(
     (slot: AdSlotId) => {
       const now = Date.now();
-      const ids = state.placementRequests
-        .filter(
-          (request) =>
-            request.approval === "approved" &&
-            (request.slot ?? "category") === slot &&
-            (request.weekStart ?? request.reviewedAt ?? 0) <= now &&
-            (request.featuredUntil ?? 0) > now,
-        )
-        .map((request) => request.storeId);
-      return [...new Set(ids)];
+      return state.placementRequests.filter(
+        (request) =>
+          request.approval === "approved" &&
+          (request.slot ?? "category") === slot &&
+          (request.weekStart ?? request.reviewedAt ?? 0) <= now &&
+          (request.featuredUntil ?? 0) > now,
+      );
     },
     [state.placementRequests],
   );
 
+  const getLivePlacementStoreIds = useCallback(
+    (slot: AdSlotId) => [...new Set(getLivePlacements(slot).map((request) => request.storeId))],
+    [getLivePlacements],
+  );
+
   const resetMerchantDemoState = useCallback(() => {
-    setState((current) => ({ ...current, placementRequests: [] }));
+    // Also drops the cart promotions created by approved placements.
+    setState((current) => ({
+      ...current,
+      placementRequests: [],
+      promotions: current.promotions.filter((promotion) => !promotion.id.startsWith(PLACEMENT_OFFER_PROMOTION_PREFIX)),
+    }));
   }, []);
 
   const updateAdPricing = useCallback(
@@ -796,14 +972,74 @@ export function MerchantOperationsProvider({
         weekStart: number;
         days: PlacementDays;
         paymentPreference: PlacementRequest["paymentPreference"];
+        offer: PlacementOffer;
+        omniCharged?: boolean;
       },
     ) => {
       const { slot, weekStart, days, paymentPreference } = booking;
+      // A paid placement must carry a real offer: a linked approved promotion
+      // of this store, or a discount / free delivery defined for the campaign.
+      const linked = booking.offer.promotionId
+        ? state.promotions.find(
+            (promotion) =>
+              promotion.id === booking.offer.promotionId &&
+              promotion.storeId === storeId &&
+              promotion.approval === "approved",
+          )
+        : undefined;
+      if (booking.offer.promotionId && !linked) throw new Error("The linked promotion is not approved.");
+      // The short text is optional ("" is valid): the ad then shows only store + offer.
+      const offerText = (linked?.title ?? booking.offer.text).trim().slice(0, 80);
+      const offer: PlacementOffer = linked
+        ? {
+            kind: linked.kind,
+            text: linked.title,
+            promotionId: linked.id,
+            ...(linked.kind === "discount" ? { discountPercent: linked.discountPercent } : {}),
+          }
+        : booking.offer.kind === "discount"
+          ? (() => {
+              const percent = booking.offer.discountPercent;
+              if (!PLACEMENT_DISCOUNT_OPTIONS.includes(percent as (typeof PLACEMENT_DISCOUNT_OPTIONS)[number])) {
+                throw new Error("Choose one of the allowed discounts.");
+              }
+              // Optional target: one product of this store (checked against its catalog).
+              const target = booking.offer.targetProductId
+                ? products.find(
+                    (product) => product.id === booking.offer.targetProductId && product.storeId === storeId,
+                  )
+                : undefined;
+              if (booking.offer.targetProductId && !target) throw new Error("The chosen product is not in this store.");
+              return {
+                kind: "discount" as const,
+                discountPercent: percent,
+                text: offerText,
+                ...(target ? { targetProductId: target.id, targetProductName: target.name } : {}),
+              };
+            })()
+          : { kind: "free_delivery" as const, text: offerText };
       if (!ready) throw new Error("Merchant data is still loading.");
       if (!getStore(storeId)) throw new Error("The selected store does not exist.");
       if (!PLACEMENT_DAYS.includes(days)) throw new Error("Placement length is invalid.");
       if (!AD_SLOTS.includes(slot)) throw new Error("Placement type is invalid.");
       if (!placementWeekOptions().includes(weekStart)) throw new Error("Start week is not bookable.");
+      // One request per store, placement, period and target (whole store or the same
+      // product): no duplicates while pending or approved. A store-wide campaign and a
+      // product campaign can run together.
+      const bookingEnd = weekStart + days * DAY_MS;
+      const bookingTarget = booking.offer.targetProductId ?? null;
+      const duplicate = state.placementRequests.some(
+        (request) =>
+          request.storeId === storeId &&
+          request.slot === slot &&
+          (request.offer?.targetProductId ?? null) === bookingTarget &&
+          request.weekStart !== undefined &&
+          request.approval !== "rejected" &&
+          (request.approval === "pending" || (request.featuredUntil ?? 0) > Date.now()) &&
+          request.weekStart < bookingEnd &&
+          request.weekStart + request.days * DAY_MS > weekStart,
+      );
+      if (duplicate) throw new Error("DUPLICATE_PLACEMENT");
       // Every week the booking covers must have a free spot.
       for (let week = weekStart; week < weekStart + days * DAY_MS; week += WEEK_MS) {
         const usage = getPlacementWeekUsage(slot, startOfPlacementWeek(week + 2 * 3_600_000));
@@ -816,7 +1052,14 @@ export function MerchantOperationsProvider({
         paymentPreference,
         slot,
         weekStart,
-        totalAmount: getPlacementTotal(state.adPricing[slot], days, paymentPreference),
+        totalAmount: getPlacementTotal(
+          state.adPricing[slot],
+          days,
+          paymentPreference,
+          getOfferAdDiscount(offer.kind, offer.discountPercent),
+        ),
+        offer,
+        ...(paymentPreference === "omni" && booking.omniCharged ? { omniCharged: true } : {}),
         createdAt: Date.now(),
         approval: "pending",
         reviewedAt: null,
@@ -828,21 +1071,77 @@ export function MerchantOperationsProvider({
       }));
       return request;
     },
-    [getPlacementWeekUsage, ready, state.adPricing],
+    [getPlacementWeekUsage, products, ready, state.adPricing, state.placementRequests, state.promotions],
   );
 
   const setPlacementApproval = useCallback(
-    (requestId: string, approval: MerchantPromotionApproval) => {
+    (
+      requestId: string,
+      approval: MerchantPromotionApproval,
+      options: { offerText?: string; rejectionNote?: string } = {},
+    ) => {
       if (!state.placementRequests.some((request) => request.id === requestId)) {
         throw new Error("The selected placement request does not exist.");
       }
       const now = Date.now();
-      setState((current) => ({
+      // Text edited by /admin before approving (trimmed; may be empty).
+      const editedText =
+        approval === "approved" && options.offerText !== undefined
+          ? options.offerText.trim().slice(0, 80)
+          : undefined;
+      const note =
+        approval === "rejected" && options.rejectionNote?.trim()
+          ? options.rejectionNote.trim().slice(0, 160)
+          : undefined;
+      setState((current) => {
+        const found = current.placementRequests.find((request) => request.id === requestId);
+        const target =
+          found && found.offer && editedText !== undefined
+            ? { ...found, offer: { ...found.offer, text: editedText } }
+            : found;
+        // Approving a placement whose offer was defined for the campaign creates
+        // the matching approved promotion, so the cart applies it automatically.
+        const offerPromotionId = `${PLACEMENT_OFFER_PROMOTION_PREFIX}${requestId}`;
+        const needsPromotion =
+          approval === "approved" &&
+          target?.offer !== undefined &&
+          target.offer.promotionId === undefined &&
+          !current.promotions.some((promotion) => promotion.id === offerPromotionId);
+        const promotions =
+          needsPromotion && target?.offer
+            ? [
+                {
+                  id: offerPromotionId,
+                  storeId: target.storeId,
+                  // The promotion needs a title: the offer text, or the offer itself.
+                  title:
+                    target.offer.text ||
+                    (target.offer.kind === "discount" ? `${target.offer.discountPercent}% OFF` : "Envío gratis"),
+                  kind: target.offer.kind,
+                  ...(target.offer.kind === "discount" ? { discountPercent: target.offer.discountPercent } : {}),
+                  ...(target.offer.targetProductId
+                    ? { targetProductId: target.offer.targetProductId, targetProductName: target.offer.targetProductName }
+                    : {}),
+                  createdAt: now,
+                  approval: "approved" as const,
+                },
+                ...current.promotions,
+              ].slice(0, 100)
+            : current.promotions;
+        return {
         ...current,
+        promotions,
         placementRequests: current.placementRequests.map((request) =>
           request.id === requestId
             ? {
                 ...request,
+                ...(target?.offer ? { offer: target.offer } : {}),
+                ...(needsPromotion && target?.offer
+                  ? { offer: { ...target.offer, promotionId: offerPromotionId } }
+                  : {}),
+                ...(note ? { rejectionNote: note } : {}),
+                // /admin refunds the $OMNI when it rejects; mark it so it happens once.
+                ...(approval === "rejected" && request.omniCharged ? { omniRefunded: true } : {}),
                 approval,
                 reviewedAt: approval === "pending" ? null : now,
                 // Starts at the booked week (or at approval, if later).
@@ -853,7 +1152,8 @@ export function MerchantOperationsProvider({
               }
             : request,
         ),
-      }));
+        };
+      });
     },
     [state.placementRequests],
   );
@@ -934,6 +1234,10 @@ export function MerchantOperationsProvider({
       getStoreDetails,
       isProductInStock,
       addProduct,
+      removeProduct,
+      restoreProduct,
+      isProductRemoved,
+      getProductImage,
       setProductInStock,
       addPromotion,
       setPromotionApproval,
@@ -954,9 +1258,11 @@ export function MerchantOperationsProvider({
       updateAdPricing,
       getPlacementWeekUsage,
       getLivePlacementStoreIds,
+      getLivePlacements,
       resetMerchantDemoState,
     }),
     [
+      getLivePlacements,
       getLivePlacementStoreIds,
       resetMerchantDemoState,
       state.adPricing,
@@ -977,6 +1283,10 @@ export function MerchantOperationsProvider({
       addPromotion,
       getStoreDetails,
       isProductInStock,
+      removeProduct,
+      restoreProduct,
+      isProductRemoved,
+      getProductImage,
       products,
       ready,
       setPromotionApproval,
