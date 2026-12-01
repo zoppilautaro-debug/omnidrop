@@ -47,8 +47,12 @@ import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
 import { StatusBadge } from "@/components/omnidrop/status-badge";
 import {
+  AD_SLOTS,
   PLACEMENT_DAYS,
+  getPlacementTotal,
+  placementWeekOptions,
   useMerchantOperations,
+  type AdSlotId,
   type MerchantPromotionKind,
   type PlacementDays,
 } from "@/contexts/merchant-operations-context";
@@ -71,6 +75,7 @@ import {
   type Store as StoreModel,
 } from "@/lib/omnidrop/data";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
+import { PeriodAnalyticsPanel, buildPeriodAnalytics } from "@/components/omnidrop/control-tower-view";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 
 type MerchantTab = "orders" | "menu" | "promos" | "dashboard" | "store";
@@ -530,6 +535,8 @@ export function MerchantView() {
     placementRequests,
     requestPlacement,
     getPlacementFeaturedUntil,
+    adPricing,
+    getPlacementWeekUsage,
   } = useMerchantOperations();
   const {
     config,
@@ -577,12 +584,15 @@ export function MerchantView() {
   const [omniRewardMessage, setOmniRewardMessage] = useState<string | null>(null);
   // Featured Placement request (optional advertising, reviewed in /admin).
   const [placementDays, setPlacementDays] = useState<PlacementDays>(7);
+  const [placementSlot, setPlacementSlot] = useState<AdSlotId>("category");
+  // Index into placementWeekOptions(): 0 this week, 1 next week, 2 in two weeks.
+  // Starts on "Esta semana" so an approved placement shows in Customer right away.
+  const [placementWeekIndex, setPlacementWeekIndex] = useState(0);
   const [placementPayment, setPlacementPayment] = useState<"pi" | "omni">("pi");
   const [placementMessage, setPlacementMessage] = useState<string | null>(null);
   const [openOwnerSection, setOpenOwnerSection] = useState<
     "analytics" | "omni" | "financials" | null
   >("analytics");
-  const [analyticsRange, setAnalyticsRange] = useState<"today" | "7d">("today");
   const [openCounterQueue, setOpenCounterQueue] = useState<
     "new" | "preparing" | "ready" | null
   >("new");
@@ -667,6 +677,17 @@ export function MerchantView() {
       0,
     );
   const todayNet = calculateNet(todayOrders);
+  // "Hoy" (last 24 h): same calculation as /admin (simulated base shift + live orders).
+  const todayAnalytics = buildPeriodAnalytics({
+    storeIds: [storeId],
+    orders,
+    period: "today",
+    commissionPercent: config.platformCommissionPercent,
+    getFinancials: (order) => calculateOrderFinancials(order, config, products),
+    locale: language === "es" ? "es-AR" : "en-US",
+  }).totals;
+  const todayGross = Math.round(todayAnalytics.gmv * 100) / 100;
+  const todayNetIncome = Math.round((todayAnalytics.gmv - todayAnalytics.commission) * 100) / 100;
   const totalNet = calculateNet(inStoreOrders);
   const activeOrdersCount =
     newOrders.length + preparingOrders.length + readyOrders.length;
@@ -674,82 +695,6 @@ export function MerchantView() {
   const merchantOmniBalance = getOmniBalance(merchantRoleKey);
   const storeFeaturedUntil =
     omni.benefits[merchantRoleKey]?.storeFeaturedUntil ?? null;
-  const analyticsSeries = useMemo(() => {
-    const activeNonCancelled = inStoreOrders.filter(
-      (order) => order.status !== "cancelled",
-    );
-    const totalSalesPi = activeNonCancelled.reduce(
-      (sum, order) =>
-        sum + calculateOrderFinancials(order, config, products).merchantNetPi,
-      0,
-    );
-    const baseSeed =
-      STORES.findIndex((item) => item.id === storeId) + 1 || 1;
-
-    if (analyticsRange === "today") {
-      const hourBuckets = [
-        { label: "09h", start: 0, end: 11, baseVisits: 14, baseOrders: 1 },
-        { label: "11h", start: 11, end: 13, baseVisits: 22, baseOrders: 2 },
-        { label: "13h", start: 13, end: 15, baseVisits: 31, baseOrders: 3 },
-        { label: "15h", start: 15, end: 17, baseVisits: 19, baseOrders: 2 },
-        { label: "17h", start: 17, end: 19, baseVisits: 28, baseOrders: 3 },
-        { label: "19h", start: 19, end: 24, baseVisits: 36, baseOrders: 4 },
-      ];
-      return hourBuckets.map((bucket, idx) => {
-        const bucketOrders = todayOrders.filter((order) => {
-          const hour = new Date(order.createdAt).getHours();
-          return hour >= bucket.start && hour < bucket.end && order.status !== "cancelled";
-        });
-        const liveSales = bucketOrders.reduce(
-          (sum, order) =>
-            sum + calculateOrderFinancials(order, config, products).merchantNetPi,
-          0,
-        );
-        const baselinePi =
-          Math.round(((bucket.baseOrders * 2.1 + baseSeed * 0.4 + idx * 0.35) * 100)) / 100;
-        const ordersCount = bucket.baseOrders + bucketOrders.length;
-        const visits = bucket.baseVisits + bucketOrders.length * 4;
-        return {
-          label: bucket.label,
-          ventasPi: Math.round((baselinePi + liveSales) * 100) / 100,
-          pedidos: ordersCount,
-          visitas: visits,
-        };
-      });
-    }
-
-    const dayLabels =
-      language === "es"
-        ? ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
-        : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-    const nowDay = new Date().getDay();
-    const todayIndex = nowDay === 0 ? 6 : nowDay - 1;
-    return dayLabels.map((label, index) => {
-      const isToday = index === todayIndex;
-      const dayOrders = isToday ? activeNonCancelled.length : 3 + ((index + baseSeed) % 5);
-      const daySales = isToday
-        ? Math.max(totalSalesPi, 8.5 + baseSeed * 1.4)
-        : Math.round((7.2 + ((index * 2 + baseSeed) % 6) * 2.3) * 100) / 100;
-      return {
-        label,
-        ventasPi: Math.round(daySales * 100) / 100,
-        pedidos: dayOrders,
-        visitas: dayOrders * 7 + 12,
-      };
-    });
-  }, [analyticsRange, config, inStoreOrders, language, products, storeId, todayOrders]);
-
-  const analyticsSummary = useMemo(() => {
-    const salesTotal = analyticsSeries.reduce((sum, item) => sum + item.ventasPi, 0);
-    const ordersTotal = analyticsSeries.reduce((sum, item) => sum + item.pedidos, 0);
-    const visitsTotal = analyticsSeries.reduce((sum, item) => sum + item.visitas, 0);
-    const conversion = visitsTotal > 0 ? Math.round((ordersTotal / visitsTotal) * 1000) / 10 : 0;
-    return {
-      salesTotal: Math.round(salesTotal * 100) / 100,
-      ordersTotal,
-      conversion,
-    };
-  }, [analyticsSeries]);
   const menuProducts = products.filter((product) => product.storeId === storeId);
   const storePromotions = promotions.filter((promotion) => promotion.storeId === storeId);
   const visibleTabs =
@@ -1637,7 +1582,7 @@ export function MerchantView() {
                   {language === "es" ? "Ventas Hoy" : "Today Sales"}
                 </p>
                 <p className="mt-1 text-base font-extrabold tabular-nums text-pi-violet-700">
-                  <Price amount={todayNet} className="text-base font-extrabold text-pi-violet-700" />
+                  <Price amount={todayGross} className="text-base font-extrabold text-pi-violet-700" />
                 </p>
               </div>
               <div className="px-1">
@@ -1697,141 +1642,17 @@ export function MerchantView() {
                 />
               </button>
               {openOwnerSection === "analytics" && (
-                <div className="flex flex-col gap-4 border-t border-border p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      {language === "es" ? "Rendimiento del local" : "Store performance"}
-                    </span>
-                    <div
-                      role="group"
-                      aria-label={language === "es" ? "Rango de analíticas" : "Analytics range"}
-                      className="inline-flex rounded-xl border border-border bg-pi-violet-50 p-0.5"
-                    >
-                      {(["today", "7d"] as const).map((range) => (
-                        <button
-                          key={range}
-                          type="button"
-                          aria-pressed={analyticsRange === range}
-                          onClick={() => setAnalyticsRange(range)}
-                          className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
-                            analyticsRange === range
-                              ? "bg-pi-violet-700 text-white shadow-xs"
-                              : "text-muted-foreground hover:text-foreground"
-                          }`}
-                        >
-                          {range === "today"
-                            ? language === "es"
-                              ? "Hoy"
-                              : "Today"
-                            : language === "es"
-                              ? "7 días"
-                              : "7 days"}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="rounded-xl bg-pi-violet-100 p-2.5 text-center">
-                      <p className="text-[10px] font-medium text-pi-violet-700">
-                        {language === "es" ? "Ventas" : "Sales"}
-                      </p>
-                      <p className="mt-0.5 text-sm font-bold tabular-nums text-pi-violet-700">
-                        π {analyticsSummary.salesTotal.toFixed(2)}
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-pi-gold-100 p-2.5 text-center">
-                      <p className="text-[10px] font-medium text-pi-violet-900">
-                        {language === "es" ? "Pedidos" : "Orders"}
-                      </p>
-                      <p className="mt-0.5 text-sm font-bold tabular-nums text-pi-violet-900">
-                        {analyticsSummary.ordersTotal}
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-pi-violet-50 p-2.5 text-center border border-border">
-                      <p className="text-[10px] font-medium text-muted-foreground">
-                        {language === "es" ? "Conversión" : "Conversion"}
-                      </p>
-                      <p className="mt-0.5 text-sm font-bold tabular-nums text-foreground">
-                        {analyticsSummary.conversion}%
-                      </p>
-                    </div>
-                  </div>
-
-                  <div>
-                    <p className="mb-2 text-xs font-semibold text-pi-violet-700">
-                      {language === "es" ? "Evolución de ventas (π)" : "Sales trend (π)"}
-                    </p>
-                    <div className="h-40 w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={analyticsSeries} margin={{ top: 6, right: 6, left: -24, bottom: 0 }}>
-                          <defs>
-                            <linearGradient id="omniSalesGradient" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#593B8B" stopOpacity={0.35} />
-                              <stop offset="95%" stopColor="#593B8B" stopOpacity={0.02} />
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#E7E3EF" vertical={false} />
-                          <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#5F5872" }} axisLine={false} tickLine={false} />
-                          <YAxis tick={{ fontSize: 10, fill: "#5F5872" }} axisLine={false} tickLine={false} />
-                          <Tooltip
-                            contentStyle={{
-                              borderRadius: "12px",
-                              borderColor: "#E7E3EF",
-                              fontSize: "12px",
-                            }}
-                          />
-                          <Area
-                            type="monotone"
-                            dataKey="ventasPi"
-                            name={language === "es" ? "Ventas (π)" : "Sales (π)"}
-                            stroke="#593B8B"
-                            strokeWidth={2.5}
-                            fillOpacity={1}
-                            fill="url(#omniSalesGradient)"
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-
-                  <div>
-                    <p className="mb-2 text-xs font-semibold text-foreground">
-                      {language === "es" ? "Tráfico y pedidos" : "Traffic & orders"}
-                    </p>
-                    <div className="h-36 w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={analyticsSeries} margin={{ top: 6, right: 6, left: -24, bottom: 0 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#E7E3EF" vertical={false} />
-                          <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#5F5872" }} axisLine={false} tickLine={false} />
-                          <YAxis tick={{ fontSize: 10, fill: "#5F5872" }} axisLine={false} tickLine={false} />
-                          <Tooltip
-                            contentStyle={{
-                              borderRadius: "12px",
-                              borderColor: "#E7E3EF",
-                              fontSize: "12px",
-                            }}
-                          />
-                          <Line
-                            type="monotone"
-                            dataKey="visitas"
-                            name={language === "es" ? "Visitas" : "Visits"}
-                            stroke="#593B8B"
-                            strokeWidth={2}
-                            dot={false}
-                          />
-                          <Line
-                            type="monotone"
-                            dataKey="pedidos"
-                            name={language === "es" ? "Pedidos" : "Orders"}
-                            stroke="#E0B25A"
-                            strokeWidth={2.5}
-                            dot={{ r: 3, fill: "#E0B25A" }}
-                          />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
+                <div className="border-t border-border p-3">
+                  <PeriodAnalyticsPanel
+                    title={language === "es" ? "Rendimiento del local" : "Store performance"}
+                    storeIds={[storeId]}
+                    orders={orders}
+                    getFinancials={(order) => calculateOrderFinancials(order, config, products)}
+                    commissionPercent={config.platformCommissionPercent}
+                    audience="merchant"
+                    showMoney
+                    language={language}
+                  />
                 </div>
               )}
             </section>
@@ -1964,7 +1785,7 @@ export function MerchantView() {
                   {pendingRequest ? (
                     <p role="status" className="rounded-xl bg-pi-gold-100 px-3 py-2 text-xs font-semibold text-pi-gold-700">
                       {es
-                        ? `Solicitud de ${pendingRequest.days} días pendiente de aprobación en /admin.`
+                        ? `Solicitud de ${pendingRequest.days} días${pendingRequest.slot ? ` en ${adPricing[pendingRequest.slot].label}` : ""}${pendingRequest.weekStart ? ` desde el ${formatDay(pendingRequest.weekStart)}` : ""}${pendingRequest.totalAmount !== undefined ? ` · total ${pendingRequest.paymentPreference === "pi" ? `${pendingRequest.totalAmount} π` : `${pendingRequest.totalAmount} $OMNI`}` : ""} pendiente de aprobación en /admin.`
                         : `${pendingRequest.days}-day request pending approval in /admin.`}
                     </p>
                   ) : (
@@ -1974,55 +1795,197 @@ export function MerchantView() {
                           {es ? "Tu última solicitud fue rechazada. Podés enviar otra." : "Your last request was rejected. You can send another."}
                         </p>
                       )}
-                      <div role="group" aria-label={es ? "Duración" : "Length"} className="grid grid-cols-3 gap-2">
-                        {PLACEMENT_DAYS.map((days) => (
-                          <Button
-                            key={days}
-                            type="button"
-                            size="sm"
-                            variant={placementDays === days ? "default" : "outline"}
-                            aria-pressed={placementDays === days}
-                            onClick={() => setPlacementDays(days)}
-                            className="rounded-xl"
-                          >
-                            {es ? `${days} días` : `${days} days`}
-                          </Button>
-                        ))}
-                      </div>
-                      <div role="group" aria-label={es ? "Forma de pago preferida" : "Preferred payment"} className="grid grid-cols-2 gap-2">
-                        {(["pi", "omni"] as const).map((method) => (
-                          <Button
-                            key={method}
-                            type="button"
-                            size="sm"
-                            variant={placementPayment === method ? "default" : "outline"}
-                            aria-pressed={placementPayment === method}
-                            onClick={() => setPlacementPayment(method)}
-                            className="rounded-xl"
-                          >
-                            {method === "pi" ? "Pi" : "$OMNI"}
-                          </Button>
-                        ))}
-                      </div>
-                      <Button
-                        type="button"
-                        disabled={!operationsReady}
-                        onClick={() => {
-                          try {
-                            requestPlacement(storeId, placementDays, placementPayment);
-                            setPlacementMessage(
-                              es ? "Solicitud enviada a /admin." : "Request sent to /admin.",
-                            );
-                          } catch {
-                            setPlacementMessage(
-                              es ? "No se pudo enviar la solicitud." : "The request could not be sent.",
-                            );
-                          }
-                        }}
-                        className="w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
-                      >
-                        {es ? "Solicitar Posicionamiento Destacado" : "Request Featured Placement"}
-                      </Button>
+                      {(() => {
+                        const weeks = placementWeekOptions();
+                        const weekLabels = es
+                          ? ["Esta semana", "Próxima semana", "En 2 semanas"]
+                          : ["This week", "Next week", "In 2 weeks"];
+                        const weekFullFor = (slot: AdSlotId, week: number) => {
+                          const usage = getPlacementWeekUsage(slot, week);
+                          return usage.booked >= usage.cap;
+                        };
+                        // If the chosen week is full for this placement, use the first week with a spot.
+                        const firstFreeIndex = weeks.findIndex((week) => !weekFullFor(placementSlot, week));
+                        const weekIndex =
+                          weekFullFor(placementSlot, weeks[placementWeekIndex] ?? weeks[0]) && firstFreeIndex >= 0
+                            ? firstFreeIndex
+                            : placementWeekIndex;
+                        const weekStart = weeks[weekIndex] ?? weeks[0];
+                        // Weeks the chosen length covers must all have a free spot.
+                        const coveredWeeks = weeks.filter(
+                          (week) => week >= weekStart && week < weekStart + placementDays * 86_400_000,
+                        );
+                        const weekFull = (slot: AdSlotId, week: number) => {
+                          const usage = getPlacementWeekUsage(slot, week);
+                          return usage.booked >= usage.cap;
+                        };
+                        const selectionFull = coveredWeeks.some((week) => weekFull(placementSlot, week));
+                        const total = getPlacementTotal(adPricing[placementSlot], placementDays, placementPayment);
+                        return (
+                          <>
+                            <fieldset className="flex flex-col gap-2">
+                              <legend className="pb-1 text-xs font-semibold text-muted-foreground">
+                                {es ? "1. Ubicación" : "1. Placement"}
+                              </legend>
+                              {AD_SLOTS.map((slot) => {
+                                const pricing = adPricing[slot];
+                                const usage = getPlacementWeekUsage(slot, weekStart);
+                                const selected = placementSlot === slot;
+                                return (
+                                  <button
+                                    key={slot}
+                                    type="button"
+                                    aria-pressed={selected}
+                                    onClick={() => setPlacementSlot(slot)}
+                                    className={`flex items-start justify-between gap-2 rounded-xl border p-2.5 text-left ${
+                                      selected ? "border-pi-violet-700 bg-pi-violet-50 ring-1 ring-pi-violet-700" : "border-border bg-card"
+                                    }`}
+                                  >
+                                    <span className="min-w-0">
+                                      <span className="block text-sm font-semibold">{pricing.label}</span>
+                                      <span className="block text-xs text-muted-foreground">{pricing.description}</span>
+                                    </span>
+                                    <span className="shrink-0 text-right text-xs">
+                                      <span className="block font-bold text-pi-violet-700">
+                                        {pricing.pricePi7d} π · {pricing.priceOmni7d} $OMNI
+                                      </span>
+                                      <span className="block text-muted-foreground">{es ? "por 7 días" : "per 7 days"}</span>
+                                      <span
+                                        className={`block font-medium ${usage.booked >= usage.cap ? "text-destructive" : "text-muted-foreground"}`}
+                                      >
+                                        {usage.booked >= usage.cap
+                                          ? es ? "Semana completa" : "Week full"
+                                          : es
+                                            ? `${usage.cap - usage.booked} de ${usage.cap} cupos libres`
+                                            : `${usage.cap - usage.booked} of ${usage.cap} spots free`}
+                                      </span>
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </fieldset>
+
+                            <fieldset className="flex flex-col gap-1">
+                              <legend className="pb-1 text-xs font-semibold text-muted-foreground">
+                                {es ? "2. Semana de inicio (agenda)" : "2. Start week (schedule)"}
+                              </legend>
+                              <div className="grid grid-cols-3 gap-2">
+                                {weeks.map((week, index) => {
+                                  const full = weekFull(placementSlot, week);
+                                  const usage = getPlacementWeekUsage(placementSlot, week);
+                                  return (
+                                    <button
+                                      key={week}
+                                      type="button"
+                                      aria-pressed={weekIndex === index}
+                                      disabled={full}
+                                      onClick={() => setPlacementWeekIndex(index)}
+                                      className={`rounded-xl border px-1.5 py-2 text-center text-xs disabled:cursor-not-allowed disabled:opacity-60 ${
+                                        weekIndex === index && !full
+                                          ? "border-pi-violet-700 bg-pi-violet-700 text-white"
+                                          : "border-border bg-card"
+                                      }`}
+                                    >
+                                      <span className="block font-semibold">{weekLabels[index]}</span>
+                                      <span className="block">{formatDay(week)}</span>
+                                      <span className="block font-medium">
+                                        {full
+                                          ? es ? "Completa" : "Full"
+                                          : es
+                                            ? `${usage.cap - usage.booked} libres`
+                                            : `${usage.cap - usage.booked} free`}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </fieldset>
+
+                            <div role="group" aria-label={es ? "3. Duración" : "3. Length"} className="grid grid-cols-3 gap-2">
+                              {PLACEMENT_DAYS.map((days) => (
+                                <Button
+                                  key={days}
+                                  type="button"
+                                  size="sm"
+                                  variant={placementDays === days ? "default" : "outline"}
+                                  aria-pressed={placementDays === days}
+                                  onClick={() => setPlacementDays(days)}
+                                  className="rounded-xl"
+                                >
+                                  {es ? `${days} días` : `${days} days`}
+                                </Button>
+                              ))}
+                            </div>
+                            <div role="group" aria-label={es ? "4. Medio de pago" : "4. Payment"} className="grid grid-cols-2 gap-2">
+                              {(["pi", "omni"] as const).map((method) => (
+                                <Button
+                                  key={method}
+                                  type="button"
+                                  size="sm"
+                                  variant={placementPayment === method ? "default" : "outline"}
+                                  aria-pressed={placementPayment === method}
+                                  onClick={() => setPlacementPayment(method)}
+                                  className="rounded-xl"
+                                >
+                                  {method === "pi" ? "Pi" : "$OMNI"}
+                                </Button>
+                              ))}
+                            </div>
+
+                            <p className="flex items-center justify-between gap-2 rounded-xl bg-pi-violet-900 px-3 py-2 text-sm text-white">
+                              <span className="text-xs text-white/80">
+                                {adPricing[placementSlot].label} · {placementDays} {es ? "días" : "days"}
+                              </span>
+                              <span className="shrink-0 font-bold text-pi-gold-400">
+                                {placementPayment === "pi" ? `${total} π` : `${total} $OMNI`}
+                              </span>
+                            </p>
+                            {placementPayment === "omni" && total > merchantOmniBalance && (
+                              <p className="text-xs text-pi-gold-700">
+                                {es
+                                  ? `Tu saldo es ${merchantOmniBalance} $OMNI: no alcanza para este total.`
+                                  : `Your balance is ${merchantOmniBalance} $OMNI: not enough for this total.`}
+                              </p>
+                            )}
+                            {selectionFull && (
+                              <p className="text-xs text-destructive">
+                                {es
+                                  ? "Alguna semana de ese período está completa para esta ubicación. Elegí otra semana o duración."
+                                  : "A week in that period is full for this placement. Pick another week or length."}
+                              </p>
+                            )}
+
+                            <Button
+                              type="button"
+                              disabled={
+                                !operationsReady ||
+                                selectionFull ||
+                                (placementPayment === "omni" && total > merchantOmniBalance)
+                              }
+                              onClick={() => {
+                                try {
+                                  requestPlacement(storeId, {
+                                    slot: placementSlot,
+                                    weekStart,
+                                    days: placementDays,
+                                    paymentPreference: placementPayment,
+                                  });
+                                  setPlacementMessage(
+                                    es ? "Solicitud enviada a /admin." : "Request sent to /admin.",
+                                  );
+                                } catch {
+                                  setPlacementMessage(
+                                    es ? "No se pudo enviar la solicitud: esa semana ya está completa." : "The request could not be sent: that week is full.",
+                                  );
+                                }
+                              }}
+                              className="w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
+                            >
+                              {es ? "Solicitar Posicionamiento Destacado" : "Request Featured Placement"}
+                            </Button>
+                          </>
+                        );
+                      })()}
                     </>
                   )}
                   {placementMessage && (
@@ -2032,9 +1995,18 @@ export function MerchantView() {
                   )}
                   <p className="text-xs text-muted-foreground">
                     {es
-                      ? "Demo: no se cobra nada. Pi o $OMNI queda registrado solo como preferencia de pago."
-                      : "Demo: nothing is charged. Pi or $OMNI is only recorded as a payment preference."}
+                      ? "Demo: todavía no se cobra. La solicitud registra ubicación, semana, duración, medio de pago y total; la agenda incluye reservas simuladas de otros locales."
+                      : "Demo: nothing is charged yet. The request records placement, week, length, payment and total; the schedule includes simulated bookings of other stores."}
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => setMerchantHelpOpen(true)}
+                    className="w-fit text-left text-xs font-medium text-pi-violet-700 underline-offset-2 hover:underline"
+                  >
+                    {es
+                      ? "¿Tenés una consulta operativa sobre tu campaña? Escribir a Soporte"
+                      : "Operational question about your campaign? Write to Support"}
+                  </button>
                 </section>
               );
             })()}
@@ -2078,7 +2050,7 @@ export function MerchantView() {
               {openOwnerSection === "financials" && (
                 <div className="flex flex-col gap-4 border-t border-border p-4">
                   <div className="grid grid-cols-2 gap-3">
-                    <Metric label={t("merchant.todayNet")} value={<Price amount={todayNet} className="text-base" />} Icon={CircleDollarSign} />
+                    <Metric label={t("merchant.todayNet")} value={<Price amount={todayNetIncome} className="text-base" />} Icon={CircleDollarSign} />
                     <Metric label={t("merchant.totalNet")} value={<Price amount={totalNet} className="text-base" />} Icon={Wallet} />
                     <Metric label={t("merchant.totalOrders")} value={inStoreOrders.length} Icon={Truck} />
                     <Metric label={t("merchant.completedOrders")} value={deliveredOrders.length} Icon={Check} />

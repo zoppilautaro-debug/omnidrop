@@ -30,12 +30,17 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { OrderCard } from "@/components/omnidrop/order-card";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import {
@@ -78,7 +83,9 @@ import {
   type RiderApplication,
 } from "@/components/omnidrop/role-onboarding-form";
 import {
+  AD_SLOTS,
   useMerchantOperations,
+  type AdSlotId,
   type MerchantPromotionApproval,
 } from "@/contexts/merchant-operations-context";
 import {
@@ -95,6 +102,7 @@ type SupportActor = {
 
 type AdminSection =
   | "dashboard"
+  | "messages"
   | "finance"
   | "actors"
   | "audit"
@@ -616,32 +624,35 @@ function StaleReadyOrders({ orders, role }: { orders: Order[]; role: AdminPrevie
   );
 }
 
-function OperationalFunnel({ orders }: { orders: Order[] }) {
+function OperationalFunnel({
+  orders,
+  last24h,
+}: {
+  orders: Order[];
+  /** Delivered / cancelled in the last 24 h (simulated base + live), same as "Hoy". */
+  last24h: { delivered: number; cancelled: number };
+}) {
   const now = Date.now();
+  // A few simulated orders moving right now, plus the live ones of this demo.
+  const pipeline = demoLivePipeline(now);
   const stages = [
-    { label: "Nuevos", count: orders.filter((order) => order.status === "new").length },
-    { label: "Preparando", count: orders.filter((order) => order.status === "preparing").length },
+    { label: "Nuevos", count: pipeline.created + orders.filter((order) => order.status === "new").length },
+    {
+      label: "Preparando",
+      count: pipeline.preparing + orders.filter((order) => order.status === "preparing").length,
+    },
     {
       label: "Listos sin rider",
-      count: orders.filter((order) => order.status === "ready" && !order.claimed).length,
+      count:
+        pipeline.readyWithoutRider +
+        orders.filter((order) => order.status === "ready" && !order.claimed).length,
     },
     {
       label: "En camino",
-      count: orders.filter((order) => order.status === "ready" && order.claimed).length,
+      count: pipeline.onTheWay + orders.filter((order) => order.status === "ready" && order.claimed).length,
     },
-    {
-      label: "Entregados hoy",
-      count: orders.filter(
-        (order) =>
-          order.status === "delivered" && isToday(order.deliveredAt ?? order.createdAt, now),
-      ).length,
-    },
-    {
-      label: "Cancelados hoy",
-      count: orders.filter(
-        (order) => order.status === "cancelled" && isToday(getCancelledAt(order), now),
-      ).length,
-    },
+    { label: "Entregados hoy", count: last24h.delivered },
+    { label: "Cancelados hoy", count: last24h.cancelled },
   ];
   return (
     <section aria-labelledby="admin-funnel" className="flex flex-col gap-2">
@@ -651,7 +662,8 @@ function OperationalFunnel({ orders }: { orders: Order[] }) {
           Embudo Operativo en Vivo
         </h3>
         <p className="text-xs text-muted-foreground">
-          Pedidos en cada etapa ahora. &quot;En camino&quot; incluye al rider que va a retirar.
+          Pedidos en cada etapa ahora. &quot;En camino&quot; incluye al rider que va a retirar. &quot;Hoy&quot; = últimas
+          24 h. Incluye operación base simulada del turno más los pedidos reales de esta demo.
         </p>
       </div>
       <ol className="grid grid-cols-3 gap-2">
@@ -858,6 +870,7 @@ function MerchantDetail({
   getFinancials,
   active,
   isSupport,
+  hideStats = false,
   language,
 }: {
   storeId: string;
@@ -868,6 +881,8 @@ function MerchantDetail({
   getFinancials: (order: Order) => OrderFinancials;
   active: boolean;
   isSupport: boolean;
+  /** Support role: no performance numbers, only operational data. */
+  hideStats?: boolean;
   language: string;
 }) {
   const store = getStoreDetails(storeId);
@@ -921,11 +936,13 @@ function MerchantDetail({
         </dl>
       </DetailBlock>
 
+      {!hideStats && (
       <div className="grid grid-cols-3 gap-2">
         <StatTile label="Entregados" value={String(delivered.length)} />
         <StatTile label="Cancelados" value={String(cancelled.length)} />
         <StatTile label="En curso" value={String(inProgress)} />
       </div>
+      )}
 
       {!isSupport && (
         <div className="grid grid-cols-2 gap-2">
@@ -985,6 +1002,1898 @@ function MerchantDetail({
   );
 }
 
+// ---------------------------------------------------------------------------
+// Period analytics (Hoy · 7d · 30d · 6m · 1a · Todo), shared by /admin and the
+// merchant view so a store shows the same numbers in both places.
+// Base history is SIMULATED and deterministic per store id (same numbers on
+// every render and reload); real orders of this demo are added on top.
+// ---------------------------------------------------------------------------
+
+export type AnalyticsPeriod = "today" | "7d" | "30d" | "6m" | "1y" | "all";
+
+const ANALYTICS_PERIODS: { id: AnalyticsPeriod; es: string; en: string }[] = [
+  { id: "today", es: "Hoy", en: "Today" },
+  { id: "7d", es: "7d", en: "7d" },
+  { id: "30d", es: "30d", en: "30d" },
+  { id: "6m", es: "6m", en: "6m" },
+  { id: "1y", es: "1a", en: "1y" },
+  { id: "all", es: "Todo", en: "All" },
+];
+
+const ANALYTICS_DAY_MS = 24 * 60 * 60 * 1000;
+/** Months of simulated history behind "Todo". */
+const DEMO_HISTORY_MONTHS = 24;
+/** Share of a day's orders per 2-hour block (00-02 h … 22-24 h). */
+const HOUR_BLOCK_WEIGHTS = [0.5, 0.2, 0.1, 0.3, 1, 2, 3.5, 2.5, 2, 2.5, 3.5, 2.5];
+const HOUR_BLOCK_TOTAL = HOUR_BLOCK_WEIGHTS.reduce((sum, weight) => sum + weight, 0);
+
+/** Y domain from 85 % of the lowest value to 110 % of the highest. */
+const TIGHT_DOMAIN: [(dataMin: number) => number, (dataMax: number) => number] = [
+  (dataMin) => Math.max(0, Math.floor(dataMin * 0.85)),
+  (dataMax) => Math.ceil(dataMax * 1.1) || 1,
+];
+
+/** Stable pseudo-random number in [0, 1) for a text key (FNV-1a). */
+function seededUnit(key: string): number {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < key.length; index += 1) {
+    hash ^= key.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0) / 4294967296;
+}
+
+function localDayStart(time: number): number {
+  const date = new Date(time);
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
+}
+
+function dayKey(dayStart: number): string {
+  const date = new Date(dayStart);
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+
+interface AnalyticsValues {
+  delivered: number;
+  cancelled: number;
+  gmv: number;
+  commission: number;
+}
+
+const EMPTY_VALUES: AnalyticsValues = { delivered: 0, cancelled: 0, gmv: 0, commission: 0 };
+
+/** Simulated full day of one store (fractional; rounded per chart bucket). */
+function demoStoreDay(storeId: string, dayStart: number, commissionPercent: number): AnalyticsValues {
+  const now = Date.now();
+  const monthsAgo = Math.max(0, (now - dayStart) / (30 * ANALYTICS_DAY_MS));
+  if (monthsAgo > DEMO_HISTORY_MONTHS) return EMPTY_VALUES;
+  const storeRate = 6 + 16 * seededUnit(`${storeId}:rate`);
+  const ticket = 2.5 + 6 * seededUnit(`${storeId}:ticket`);
+  const cancelRate = 0.03 + 0.05 * seededUnit(`${storeId}:cancel`);
+  const weekday = new Date(dayStart).getDay();
+  const weekdayFactor = weekday === 5 ? 1.15 : weekday === 6 ? 1.3 : weekday === 0 ? 1.2 : 1;
+  const trend = Math.max(0.45, 1 - monthsAgo * 0.025);
+  const noise = 0.8 + 0.4 * seededUnit(`${storeId}:${dayKey(dayStart)}`);
+  const delivered = storeRate * weekdayFactor * trend * noise;
+  const gmv = delivered * ticket * (0.9 + 0.2 * seededUnit(`${storeId}:${dayKey(dayStart)}:t`));
+  return {
+    delivered,
+    cancelled: delivered * cancelRate,
+    gmv,
+    commission: (gmv * commissionPercent) / 100,
+  };
+}
+
+/** Share of a day's activity between two times of that day (by hour-block weights). */
+function dayShare(dayStart: number, from: number, to: number): number {
+  let share = 0;
+  for (let block = 0; block < 12; block += 1) {
+    const blockStart = dayStart + block * 2 * 60 * 60 * 1000;
+    const blockEnd = blockStart + 2 * 60 * 60 * 1000;
+    const overlap = Math.max(0, Math.min(to, blockEnd) - Math.max(from, blockStart));
+    share += (HOUR_BLOCK_WEIGHTS[block] / HOUR_BLOCK_TOTAL) * (overlap / (blockEnd - blockStart));
+  }
+  return share;
+}
+
+/** Simulated activity of some stores between two moments (only up to now). */
+function demoValuesBetween(
+  storeIds: readonly string[],
+  from: number,
+  to: number,
+  commissionPercent: number,
+): AnalyticsValues {
+  const end = Math.min(to, Date.now());
+  const total = { ...EMPTY_VALUES };
+  for (let day = localDayStart(from); day < end; day += ANALYTICS_DAY_MS) {
+    const dayStart = localDayStart(day + 2 * 60 * 60 * 1000);
+    const share = dayShare(dayStart, Math.max(from, dayStart), Math.min(end, dayStart + ANALYTICS_DAY_MS));
+    if (share <= 0) continue;
+    for (const storeId of storeIds) {
+      const values = demoStoreDay(storeId, dayStart, commissionPercent);
+      total.delivered += values.delivered * share;
+      total.cancelled += values.cancelled * share;
+      total.gmv += values.gmv * share;
+      total.commission += values.commission * share;
+    }
+  }
+  return total;
+}
+
+interface AnalyticsBucket {
+  label: string;
+  from: number;
+  to: number;
+}
+
+function analyticsBuckets(period: AnalyticsPeriod, now: number, locale: string): AnalyticsBucket[] {
+  const today = localDayStart(now);
+  const days = (count: number) =>
+    Array.from({ length: count }, (_, index) => {
+      const from = today - (count - 1 - index) * ANALYTICS_DAY_MS;
+      return {
+        label: new Date(from).toLocaleDateString(locale, count <= 7 ? { weekday: "short" } : { day: "numeric", month: "numeric" }),
+        from,
+        to: from + ANALYTICS_DAY_MS,
+      };
+    });
+  const months = (count: number) =>
+    Array.from({ length: count }, (_, index) => {
+      const date = new Date(now);
+      const from = new Date(date.getFullYear(), date.getMonth() - (count - 1 - index), 1).getTime();
+      const to = new Date(date.getFullYear(), date.getMonth() - (count - 1 - index) + 1, 1).getTime();
+      return {
+        label: new Date(from).toLocaleDateString(locale, { month: "short", ...(count > 12 ? { year: "2-digit" } : {}) }),
+        from,
+        to,
+      };
+    });
+  switch (period) {
+    case "today": {
+      // Last 24 hours in 2-hour blocks, so "Hoy" always shows the latest shift.
+      const currentBlockEnd = Math.ceil(now / (2 * 60 * 60 * 1000)) * 2 * 60 * 60 * 1000;
+      return Array.from({ length: 12 }, (_, index) => {
+        const from = currentBlockEnd - (12 - index) * 2 * 60 * 60 * 1000;
+        return {
+          label: `${String(new Date(from).getHours()).padStart(2, "0")}h`,
+          from,
+          to: from + 2 * 60 * 60 * 1000,
+        };
+      });
+    }
+    case "7d":
+      return days(7);
+    case "30d":
+      return days(30);
+    case "6m": {
+      // 26 weeks, Monday to Sunday.
+      const monday = today - ((new Date(today).getDay() + 6) % 7) * ANALYTICS_DAY_MS;
+      return Array.from({ length: 26 }, (_, index) => {
+        const from = monday - (25 - index) * 7 * ANALYTICS_DAY_MS;
+        return {
+          label: new Date(from).toLocaleDateString(locale, { day: "numeric", month: "numeric" }),
+          from,
+          to: from + 7 * ANALYTICS_DAY_MS,
+        };
+      });
+    }
+    case "1y":
+      return months(12);
+    case "all":
+      return months(DEMO_HISTORY_MONTHS);
+  }
+}
+
+/**
+ * Chart rows and totals for a period: simulated base history of the stores
+ * plus the real orders of this demo (delivered and cancelled).
+ */
+export function buildPeriodAnalytics({
+  storeIds,
+  orders,
+  period,
+  commissionPercent,
+  getFinancials,
+  locale,
+}: {
+  storeIds: readonly string[];
+  orders: readonly Order[];
+  period: AnalyticsPeriod;
+  commissionPercent: number;
+  getFinancials: (order: Order) => { productSubtotal: number; platformCommissionPi: number };
+  locale: string;
+}) {
+  const now = Date.now();
+  const stores = new Set(storeIds);
+  const liveOrders = orders.filter((order) => stores.has(order.storeId));
+  const rows = analyticsBuckets(period, now, locale).map((bucket) => {
+    const base = demoValuesBetween(storeIds, bucket.from, bucket.to, commissionPercent);
+    const inBucket = liveOrders.filter((order) => order.createdAt >= bucket.from && order.createdAt < bucket.to);
+    const live = inBucket.reduce(
+      (sum, order) => {
+        if (order.status === "cancelled") sum.cancelled += 1;
+        if (order.status === "delivered") {
+          const row = getFinancials(order);
+          sum.delivered += 1;
+          sum.gmv += row.productSubtotal;
+          sum.commission += row.platformCommissionPi;
+        }
+        return sum;
+      },
+      { ...EMPTY_VALUES },
+    );
+    const gmv = Math.round((base.gmv + live.gmv) * 100) / 100;
+    const commission = Math.round((base.commission + live.commission) * 100) / 100;
+    return {
+      label: bucket.label,
+      entregados: Math.round(base.delivered) + live.delivered,
+      cancelados: Math.round(base.cancelled) + live.cancelled,
+      ventas: gmv,
+      comision: commission,
+      neto: Math.round((gmv - commission) * 100) / 100,
+    };
+  });
+  const totals = rows.reduce(
+    (sum, row) => ({
+      delivered: sum.delivered + row.entregados,
+      cancelled: sum.cancelled + row.cancelados,
+      gmv: sum.gmv + row.ventas,
+      commission: sum.commission + row.comision,
+    }),
+    { ...EMPTY_VALUES },
+  );
+  return { rows, totals };
+}
+
+/**
+ * KPIs + bar chart (delivered vs cancelled) + line chart (sales and the
+ * platform commission, or the merchant's net) for the chosen period.
+ */
+export function PeriodAnalyticsPanel({
+  title,
+  storeIds,
+  orders,
+  getFinancials,
+  commissionPercent,
+  audience,
+  showMoney,
+  language,
+  defaultPeriod = "7d",
+}: {
+  title: string;
+  storeIds: readonly string[];
+  orders: readonly Order[];
+  getFinancials: (order: Order) => { productSubtotal: number; platformCommissionPi: number };
+  commissionPercent: number;
+  /** "admin" shows the OmniDrop commission; "merchant" shows the store's net income. */
+  audience: "admin" | "merchant";
+  showMoney: boolean;
+  language: string;
+  defaultPeriod?: AnalyticsPeriod;
+}) {
+  const [period, setPeriod] = useState<AnalyticsPeriod>(defaultPeriod);
+  const es = language === "es";
+  const locale = es ? "es-AR" : "en-US";
+  const { rows, totals } = buildPeriodAnalytics({
+    storeIds,
+    orders,
+    period,
+    commissionPercent,
+    getFinancials,
+    locale,
+  });
+  const secondLine = audience === "admin" ? "comision" : "neto";
+  const secondLabel = audience === "admin" ? (es ? "Comisión OmniDrop" : "OmniDrop commission") : es ? "Ingreso neto" : "Net income";
+  const secondTotal = audience === "admin" ? totals.commission : totals.gmv - totals.commission;
+
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3">
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-bold">{title}</p>
+        <div
+          role="group"
+          aria-label={es ? "Período de analíticas" : "Analytics period"}
+          className="grid grid-cols-6 gap-0.5 rounded-xl border border-border bg-pi-violet-50 p-0.5"
+        >
+          {ANALYTICS_PERIODS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={period === item.id}
+              onClick={() => setPeriod(item.id)}
+              className={`rounded-lg px-1 py-1 text-xs font-semibold transition-colors ${
+                period === item.id ? "bg-pi-violet-700 text-white shadow-xs" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {es ? item.es : item.en}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        {showMoney && <StatTile label={es ? "Ventas brutas" : "Gross sales"} value={`π ${formatPi(totals.gmv)}`} />}
+        <StatTile label={es ? "Pedidos entregados" : "Delivered orders"} value={totals.delivered.toLocaleString(locale)} />
+        <StatTile label={es ? "Cancelados" : "Cancelled"} value={totals.cancelled.toLocaleString(locale)} />
+        {showMoney && <StatTile label={secondLabel} value={`π ${formatPi(secondTotal)}`} />}
+      </div>
+
+      <div>
+        <p className="pb-1 text-xs font-semibold text-muted-foreground">{es ? "Actividad" : "Activity"}</p>
+        <div className="h-44 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={rows} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E7E3EF" />
+              <XAxis dataKey="label" tick={{ fontSize: 9 }} interval="preserveStartEnd" minTickGap={8} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
+              <Tooltip />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
+              <Bar dataKey="entregados" name={es ? "Entregados" : "Delivered"} fill="#593B8B" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="cancelados" name={es ? "Cancelados" : "Cancelled"} fill="#E0B25A" radius={[3, 3, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      <div>
+        <p className="pb-1 text-xs font-semibold text-muted-foreground">
+          {showMoney ? (es ? "Evolución (π)" : "Trend (π)") : es ? "Evolución de entregas" : "Deliveries trend"}
+        </p>
+        <div className="h-44 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={rows} margin={{ top: 4, right: 0, bottom: 0, left: -12 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E7E3EF" />
+              <XAxis dataKey="label" tick={{ fontSize: 9 }} interval="preserveStartEnd" minTickGap={8} />
+              {/* Own axis per line and a domain around the data, so no curve looks flat. */}
+              <YAxis yAxisId="main" tick={{ fontSize: 10 }} width={44} domain={TIGHT_DOMAIN} />
+              {showMoney && (
+                <YAxis yAxisId="second" orientation="right" tick={{ fontSize: 10 }} width={36} domain={TIGHT_DOMAIN} />
+              )}
+              <Tooltip />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
+              {showMoney ? (
+                <>
+                  <Line yAxisId="main" type="monotone" dataKey="ventas" name={es ? "Ventas" : "Sales"} stroke="#5B2C83" strokeWidth={2.5} dot={false} />
+                  <Line yAxisId="second" type="monotone" dataKey={secondLine} name={secondLabel} stroke="#B8801E" strokeWidth={2.5} dot={false} />
+                </>
+              ) : (
+                <Line yAxisId="main" type="monotone" dataKey="entregados" name={es ? "Entregados" : "Delivered"} stroke="#5B2C83" strokeWidth={2.5} dot={false} />
+              )}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      <p className="text-[11px] text-muted-foreground">
+        {es
+          ? "Incluye histórico base de demostración (simulado) más los pedidos reales de esta demo. Cálculo local, no es una liquidación."
+          : "Includes simulated demo base history plus the real orders of this demo. Local calculation, not a settlement."}
+      </p>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Internal team messaging (demo, this browser): Soporte ↔ Moderador Principal
+// and Moderador Principal ↔ Propietario. Support never writes to the Owner.
+// ---------------------------------------------------------------------------
+
+type InternalChannelId = "support-moderator" | "moderator-owner";
+
+interface InternalMessage {
+  id: string;
+  from: AdminPreviewMode;
+  text: string;
+  at: number;
+}
+
+const INTERNAL_MESSAGES_STORAGE_KEY = "omnidrop_internal_messages";
+const INTERNAL_MESSAGES_EVENT = "omnidrop-internal-messages";
+const INTERNAL_MESSAGE_MAX_LENGTH = 500;
+
+const INTERNAL_CHANNELS: Record<
+  InternalChannelId,
+  { title: string; members: AdminPreviewMode[] }
+> = {
+  "support-moderator": { title: "Soporte ↔ Moderador Principal", members: ["support", "moderator"] },
+  "moderator-owner": { title: "Moderador Principal ↔ Propietario", members: ["moderator", "owner"] },
+};
+
+function readInternalMessages(): Record<InternalChannelId, InternalMessage[]> {
+  const empty: Record<InternalChannelId, InternalMessage[]> = {
+    "support-moderator": [],
+    "moderator-owner": [],
+  };
+  try {
+    const raw = window.localStorage.getItem(INTERNAL_MESSAGES_STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    if (typeof parsed !== "object" || parsed === null) return empty;
+    for (const channel of Object.keys(empty) as InternalChannelId[]) {
+      const list = (parsed as Record<string, unknown>)[channel];
+      if (!Array.isArray(list)) continue;
+      empty[channel] = list.filter(
+        (item): item is InternalMessage =>
+          typeof item === "object" &&
+          item !== null &&
+          typeof (item as InternalMessage).id === "string" &&
+          ["owner", "moderator", "support"].includes((item as InternalMessage).from) &&
+          typeof (item as InternalMessage).text === "string" &&
+          typeof (item as InternalMessage).at === "number",
+      );
+    }
+    return empty;
+  } catch {
+    return empty;
+  }
+}
+
+/** Adds a message if the sender belongs to the channel. Returns false otherwise. */
+function postInternalMessage(channel: InternalChannelId, from: AdminPreviewMode, rawText: string): boolean {
+  const text = rawText.trim().slice(0, INTERNAL_MESSAGE_MAX_LENGTH);
+  if (!text || !INTERNAL_CHANNELS[channel].members.includes(from)) return false;
+  try {
+    const current = readInternalMessages();
+    current[channel] = [
+      ...current[channel],
+      { id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, from, text, at: Date.now() },
+    ].slice(-200);
+    window.localStorage.setItem(INTERNAL_MESSAGES_STORAGE_KEY, JSON.stringify(current));
+    window.dispatchEvent(new Event(INTERNAL_MESSAGES_EVENT));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Live copy of the internal messages (same tab and other tabs). */
+function useInternalMessages() {
+  const [messages, setMessages] = useState<Record<InternalChannelId, InternalMessage[]>>({
+    "support-moderator": [],
+    "moderator-owner": [],
+  });
+  useEffect(() => {
+    const load = () => setMessages(readInternalMessages());
+    load();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === INTERNAL_MESSAGES_STORAGE_KEY || event.key === null) load();
+    };
+    window.addEventListener(INTERNAL_MESSAGES_EVENT, load);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(INTERNAL_MESSAGES_EVENT, load);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+  return messages;
+}
+
+function InternalChannel({
+  channel,
+  role,
+  language,
+  readOnly = false,
+}: {
+  channel: InternalChannelId;
+  role: AdminPreviewMode;
+  language: string;
+  readOnly?: boolean;
+}) {
+  const messages = useInternalMessages()[channel];
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const info = INTERNAL_CHANNELS[channel];
+
+  function send(event: FormEvent) {
+    event.preventDefault();
+    if (postInternalMessage(channel, role, draft)) {
+      setDraft("");
+      setError(null);
+    } else {
+      setError("No se pudo enviar el mensaje.");
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
+      <h3 className="flex items-center gap-2 text-base font-bold">
+        <MessageSquare className="size-4 text-primary" aria-hidden="true" />
+        {info.title}
+      </h3>
+      {readOnly && (
+        <p className="text-xs text-muted-foreground">Supervisión: solo lectura (Soporte reporta al Moderador Principal).</p>
+      )}
+      {messages.length === 0 ? (
+        <p className="text-xs text-muted-foreground">Todavía no hay mensajes en este canal.</p>
+      ) : (
+        <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto text-sm">
+          {messages.map((message) => {
+            const mine = message.from === role;
+            return (
+              <li
+                key={message.id}
+                className={`rounded-xl p-2.5 ${mine ? "ml-8 bg-pi-violet-700 text-white" : "mr-8 bg-secondary"}`}
+              >
+                <p className={`text-[11px] font-semibold ${mine ? "text-white/75" : "text-muted-foreground"}`}>
+                  {ADMIN_ROLE_LABELS[message.from]} · {formatDateTime(message.at, language)}
+                </p>
+                <p className="whitespace-pre-wrap break-words">{message.text}</p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {!readOnly && (
+        <form onSubmit={send} className="flex flex-col gap-2">
+          <label className="sr-only" htmlFor={`internal-${channel}`}>
+            Mensaje en {info.title}
+          </label>
+          <textarea
+            id={`internal-${channel}`}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            maxLength={INTERNAL_MESSAGE_MAX_LENGTH}
+            rows={2}
+            placeholder="Escribí un mensaje interno"
+            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          />
+          <Button type="submit" size="sm" disabled={!draft.trim()}>
+            Enviar como {ADMIN_ROLE_LABELS[role]}
+          </Button>
+          {error && (
+            <p role="alert" className="text-xs text-destructive">
+              {error}
+            </p>
+          )}
+        </form>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Team messaging by role: Support ↔ Moderator; Moderator ↔ Owner (and
+ * Support); the Owner talks with the Moderator and only reads the support
+ * channel as supervision.
+ */
+function InternalMessagesPanel({ role, language }: { role: AdminPreviewMode; language: string }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-xs text-muted-foreground">
+        Cadena interna: Soporte → Moderador Principal → Propietario. Demo: los mensajes quedan en este navegador.
+      </p>
+      {role === "support" && <InternalChannel channel="support-moderator" role={role} language={language} />}
+      {role === "moderator" && (
+        <>
+          <InternalChannel channel="moderator-owner" role={role} language={language} />
+          <InternalChannel channel="support-moderator" role={role} language={language} />
+        </>
+      )}
+      {role === "owner" && (
+        <>
+          <InternalChannel channel="moderator-owner" role={role} language={language} />
+          <InternalChannel channel="support-moderator" role={role} language={language} readOnly />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Actors removed from the operation ("baja"), kept in this browser (demo). */
+const ACTOR_OFFBOARDING_STORAGE_KEY = "omnidrop_actor_offboarding";
+type ActorOffboarding = Record<string, { at: number; by: string }>;
+
+function readActorOffboarding(): ActorOffboarding {
+  try {
+    const raw = window.localStorage.getItem(ACTOR_OFFBOARDING_STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    if (typeof parsed !== "object" || parsed === null) return {};
+    const result: ActorOffboarding = {};
+    for (const [id, value] of Object.entries(parsed as Record<string, unknown>)) {
+      const item = value as { at?: unknown; by?: unknown } | null;
+      if (item && typeof item.at === "number" && typeof item.by === "string") {
+        result[id] = { at: item.at, by: item.by };
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Full-screen operational chat with one store or rider.
+// Thread = demo history (simulated, labelled) + the actor's support tickets
+// with their answers + Admin notes sent without an open ticket.
+// ---------------------------------------------------------------------------
+
+interface ActorChatTarget {
+  type: "merchant" | "rider";
+  id: string;
+  name: string;
+}
+
+interface ActorDirectMessage {
+  id: string;
+  at: number;
+  author: string;
+  text: string;
+}
+
+const ACTOR_DIRECT_MESSAGES_STORAGE_KEY = "omnidrop_actor_direct_messages";
+const ACTOR_CHAT_MAX_LENGTH = 500;
+
+function readActorDirectMessages(): Record<string, ActorDirectMessage[]> {
+  try {
+    const raw = window.localStorage.getItem(ACTOR_DIRECT_MESSAGES_STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    if (typeof parsed !== "object" || parsed === null) return {};
+    const result: Record<string, ActorDirectMessage[]> = {};
+    for (const [key, list] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!Array.isArray(list)) continue;
+      result[key] = list.filter(
+        (item): item is ActorDirectMessage =>
+          typeof item === "object" &&
+          item !== null &&
+          typeof (item as ActorDirectMessage).id === "string" &&
+          typeof (item as ActorDirectMessage).at === "number" &&
+          typeof (item as ActorDirectMessage).author === "string" &&
+          typeof (item as ActorDirectMessage).text === "string",
+      );
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+/** Short simulated past conversation, stable per actor (shown as demo history). */
+function demoChatHistory(target: ActorChatTarget) {
+  const now = Date.now();
+  const daysAgo = 2 + Math.floor(seededUnit(`${target.id}:chat`) * 5);
+  const start = localDayStart(now) - daysAgo * ANALYTICS_DAY_MS + 10 * 60 * 60 * 1000;
+  const lines =
+    target.type === "merchant"
+      ? [
+          { side: "actor" as const, text: "Hola, ¿pueden confirmar si el horario de cierre del sábado quedó actualizado en la app?" },
+          { side: "admin" as const, text: "Hola. Sí, quedó actualizado: el sábado cierran 23:30. Cualquier cambio lo podés hacer desde Tu local." },
+          { side: "actor" as const, text: "Perfecto, gracias. También queríamos saber cuándo se revisa la promo de la semana." },
+          { side: "admin" as const, text: "Se revisa dentro de las 24 h hábiles. Te avisamos por este canal." },
+        ]
+      : [
+          { side: "actor" as const, text: "Hola, ayer tuve una demora en el retiro por un local con mucha demanda." },
+          { side: "admin" as const, text: "Gracias por avisar. Quedó registrado y no afecta tu grupo semanal." },
+          { side: "actor" as const, text: "Genial. ¿Puedo tomar un turno extra el viernes a la noche?" },
+          { side: "admin" as const, text: "Sí, hay cupos disponibles en la franja nocturna. Reservalo desde Turnos." },
+        ];
+  return lines.map((line, index) => ({
+    id: `demo-${target.id}-${index}`,
+    at: start + index * 7 * 60 * 1000,
+    side: line.side,
+    author: line.side === "admin" ? "Soporte" : target.name,
+    text: line.text,
+    source: "demo" as const,
+  }));
+}
+
+function ActorChatScreen({
+  target,
+  supportTickets,
+  orders,
+  role,
+  language,
+  active,
+  onBack,
+}: {
+  target: ActorChatTarget;
+  supportTickets: SupportTicket[];
+  orders: Order[];
+  role: AdminPreviewMode;
+  language: string;
+  active: boolean;
+  onBack: () => void;
+}) {
+  const { replySupportTicket } = useOmnidrop();
+  const [directMessages, setDirectMessages] = useState<Record<string, ActorDirectMessage[]>>({});
+  const [draft, setDraft] = useState("");
+  const [status, setStatus] = useState<string | null>(null);
+  const listRef = React.useRef<HTMLDivElement | null>(null);
+  const actorKey = `${target.type}:${target.id}`;
+  const author = ADMIN_ROLE_LABELS[role];
+
+  useEffect(() => {
+    setDirectMessages(readActorDirectMessages());
+  }, []);
+
+  const actorOrderIds = new Set(
+    orders
+      .filter((order) => (target.type === "merchant" ? order.storeId === target.id : order.riderId === target.id))
+      .map((order) => order.id),
+  );
+  const tickets = supportTickets
+    .filter((ticket) =>
+      target.type === "merchant"
+        ? ticket.storeId === target.id || (ticket.orderId !== undefined && actorOrderIds.has(ticket.orderId))
+        : ticket.riderId === target.id || (ticket.orderId !== undefined && actorOrderIds.has(ticket.orderId)),
+    )
+    .sort((a, b) => b.createdAt - a.createdAt);
+  const openTicket = tickets.find((ticket) => ticket.resolvedAt === undefined) ?? null;
+
+  const lines = [
+    ...demoChatHistory(target),
+    ...tickets.flatMap((ticket) => [
+      {
+        id: ticket.id,
+        at: ticket.createdAt,
+        side: "actor" as const,
+        author: target.name,
+        text: `${ticket.issue}${ticket.details ? ` — ${ticket.details}` : ""}`,
+        source: "ticket" as const,
+      },
+      ...(ticket.replies ?? []).map((reply) => ({
+        id: reply.id,
+        at: reply.at,
+        side: "admin" as const,
+        author: reply.author,
+        text: reply.text,
+        source: "ticket" as const,
+      })),
+    ]),
+    ...(directMessages[actorKey] ?? []).map((message) => ({
+      id: message.id,
+      at: message.at,
+      side: "admin" as const,
+      author: message.author,
+      text: message.text,
+      source: "direct" as const,
+    })),
+  ].sort((a, b) => a.at - b.at);
+  const lastDemoIndex = lines.reduce((last, line, index) => (line.source === "demo" ? index : last), -1);
+
+  // Keep the newest message in view inside the conversation area.
+  useEffect(() => {
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [lines.length]);
+
+  function send(event: FormEvent) {
+    event.preventDefault();
+    const text = draft.trim().slice(0, ACTOR_CHAT_MAX_LENGTH);
+    if (!text) return;
+    if (openTicket) {
+      const result = replySupportTicket(openTicket.id, author, text);
+      if (!result.ok) {
+        setStatus(result.message ?? "No se pudo enviar el mensaje.");
+        return;
+      }
+    } else {
+      const next = {
+        ...directMessages,
+        [actorKey]: [
+          ...(directMessages[actorKey] ?? []),
+          { id: `direct-${Date.now()}`, at: Date.now(), author, text },
+        ].slice(-200),
+      };
+      setDirectMessages(next);
+      try {
+        window.localStorage.setItem(ACTOR_DIRECT_MESSAGES_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // It stays visible during this session.
+      }
+    }
+    setDraft("");
+    setStatus(null);
+  }
+
+  function escalate() {
+    const ok = postInternalMessage(
+      "support-moderator",
+      "support",
+      `Escalamiento: conversación con ${target.name} (${target.type === "merchant" ? "comercio" : "rider"} ${target.id})${
+        openTicket ? `, ticket "${openTicket.issue}"` : ""
+      }. ${draft.trim()}`,
+    );
+    setStatus(ok ? "Escalado al Moderador Principal (Mensajería interna)." : "No se pudo escalar.");
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <header className="flex items-start gap-3 rounded-2xl border border-border bg-card p-3">
+        <Button type="button" variant="outline" size="sm" onClick={onBack} className="shrink-0">
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Volver
+        </Button>
+        <div className="min-w-0 flex-1">
+          <h2 className="break-words text-lg font-bold leading-tight">{target.name}</h2>
+          <p className="text-xs text-muted-foreground">
+            {target.type === "merchant" ? "Comercio" : "Rider"} · ID {target.id}
+          </p>
+        </div>
+        <span
+          className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
+            active ? "bg-pi-violet-100 text-pi-violet-700" : "bg-pi-gold-100 text-pi-gold-700"
+          }`}
+        >
+          {active ? "Activo" : "Suspendido"}
+        </span>
+      </header>
+
+      <div
+        ref={listRef}
+        role="log"
+        aria-label={`Conversación con ${target.name}`}
+        className="flex max-h-[58dvh] min-h-64 flex-col gap-2 overflow-y-auto rounded-2xl border border-border bg-secondary/40 p-3"
+      >
+        {lines.map((line, index) => {
+          const admin = line.side === "admin";
+          return (
+            <React.Fragment key={line.id}>
+              <div className={`flex ${admin ? "justify-end" : "justify-start"}`}>
+                <div
+                  className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow-xs ${
+                    admin ? "rounded-br-md bg-pi-violet-700 text-white" : "rounded-bl-md border border-border bg-card"
+                  }`}
+                >
+                  <p className={`text-[11px] font-semibold ${admin ? "text-white/75" : "text-muted-foreground"}`}>
+                    {line.author} · {formatDateTime(line.at, language)}
+                    {line.source === "ticket" && !admin ? " · Ticket" : ""}
+                  </p>
+                  <p className="whitespace-pre-wrap break-words">{line.text}</p>
+                </div>
+              </div>
+              {index === lastDemoIndex && (
+                <p className="py-1 text-center text-[11px] text-muted-foreground">
+                  — Hasta acá: historial de demostración (simulado) —
+                </p>
+              )}
+            </React.Fragment>
+          );
+        })}
+      </div>
+
+      <form onSubmit={send} className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
+        <label className="sr-only" htmlFor="actor-chat-input">
+          Mensaje para {target.name}
+        </label>
+        <div className="flex items-end gap-2">
+          <textarea
+            id="actor-chat-input"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            maxLength={ACTOR_CHAT_MAX_LENGTH}
+            rows={2}
+            placeholder={`Escribí un mensaje para ${target.name}`}
+            className="min-w-0 flex-1 resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          />
+          <Button type="submit" disabled={!draft.trim()} className="shrink-0">
+            Enviar
+          </Button>
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          {openTicket
+            ? `Se envía como respuesta al ticket "${openTicket.issue}": ${target.name} lo ve en su lista de tickets.`
+            : `Sin ticket abierto: el mensaje queda registrado en /admin (${target.type === "merchant" ? "el comercio" : "el rider"} todavía no tiene bandeja de mensajes en su vista).`}
+        </p>
+        {role === "support" && (
+          <Button type="button" variant="outline" size="sm" onClick={escalate}>
+            Escalar al Moderador Principal
+          </Button>
+        )}
+        {status && (
+          <p role="status" className="text-xs font-semibold text-primary">
+            {status}
+          </p>
+        )}
+      </form>
+    </div>
+  );
+}
+
+/** Approval stage shown in the store and rider files. */
+type ApprovalStage = "pending" | "approved" | "paused" | "rejected" | "offboarded";
+
+/**
+ * Compact approval status + only the actions that make sense now:
+ * pending → Approve / Reject; approved → ✓ badge + Pause;
+ * paused or rejected → Reactivate (+ "Dar de baja"); offboarded → Reinstate.
+ * Only the Owner and the Main Moderator act; Support sees the status.
+ */
+function ApprovalStatusActions({
+  stage,
+  approveLabel,
+  approvedLabel,
+  approvedMeta,
+  canDecide,
+  onApprove,
+  onReject,
+  onPause,
+  onReactivate,
+  onOffboard,
+}: {
+  stage: ApprovalStage;
+  approveLabel: string;
+  approvedLabel: string;
+  approvedMeta?: string;
+  canDecide: boolean;
+  onApprove: () => void;
+  onReject: () => void;
+  onPause: () => void;
+  onReactivate: () => void;
+  onOffboard: (offboarded: boolean) => void;
+}) {
+  const [confirmOffboard, setConfirmOffboard] = useState(false);
+  const badge = {
+    pending: { text: "Pendiente de aprobación", className: "border-pi-gold-400/60 bg-pi-gold-100 text-pi-gold-700" },
+    approved: { text: `✓ ${approvedLabel}`, className: "border-emerald-200 bg-emerald-50 text-emerald-800" },
+    paused: { text: "Pausado / suspendido", className: "border-pi-gold-400/60 bg-pi-gold-100 text-pi-gold-700" },
+    rejected: { text: "Rechazado", className: "border-destructive/30 bg-destructive/10 text-destructive" },
+    offboarded: { text: "Dado de baja", className: "border-destructive/30 bg-destructive/10 text-destructive" },
+  }[stage];
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${badge.className}`}>
+        {badge.text}
+        {stage === "approved" && approvedMeta && (
+          <span className="block text-[11px] font-medium opacity-80">{approvedMeta}</span>
+        )}
+      </p>
+      {!canDecide ? (
+        <p className="text-xs text-muted-foreground">
+          Aprobar, pausar o dar de baja lo hacen el Propietario o el Moderador Principal.
+        </p>
+      ) : stage === "pending" ? (
+        <div className="grid grid-cols-2 gap-2">
+          <Button type="button" onClick={onApprove} className="h-auto px-4 py-2.5">
+            {approveLabel}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-auto border-destructive px-4 py-2.5 text-destructive hover:bg-destructive/10"
+            onClick={onReject}
+          >
+            Rechazar
+          </Button>
+        </div>
+      ) : stage === "approved" ? (
+        <Button type="button" size="sm" variant="outline" className="w-fit" onClick={onPause}>
+          <Pause className="size-4" aria-hidden="true" />
+          Pausar
+        </Button>
+      ) : stage === "offboarded" ? (
+        <Button type="button" size="sm" variant="outline" className="w-fit" onClick={() => onOffboard(false)}>
+          Reincorporar
+        </Button>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" onClick={onReactivate}>
+            <Play className="size-4" aria-hidden="true" />
+            Reactivar
+          </Button>
+          {confirmOffboard ? (
+            <Button
+              type="button"
+              size="sm"
+              className="bg-destructive text-white hover:bg-destructive/90"
+              onClick={() => {
+                setConfirmOffboard(false);
+                onOffboard(true);
+              }}
+            >
+              Confirmar baja
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="border-destructive text-destructive hover:bg-destructive/10"
+              onClick={() => setConfirmOffboard(true)}
+            >
+              Dar de baja
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Admin decision on a store's legal/hygiene file, kept in this browser (demo). */
+type MerchantComplianceStatus = "approved" | "paused" | "rejected";
+interface MerchantComplianceRecord {
+  status: MerchantComplianceStatus;
+  at: number;
+  by: string;
+}
+const MERCHANT_COMPLIANCE_STORAGE_KEY = "omnidrop_merchant_compliance";
+const COMPLIANCE_LABELS: Record<MerchantComplianceStatus, string> = {
+  approved: "Habilitación aprobada",
+  paused: "Pausado por Admin",
+  rejected: "Habilitación rechazada",
+};
+
+function readMerchantCompliance(): Record<string, MerchantComplianceRecord> {
+  try {
+    const raw = window.localStorage.getItem(MERCHANT_COMPLIANCE_STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    if (typeof parsed !== "object" || parsed === null) return {};
+    const result: Record<string, MerchantComplianceRecord> = {};
+    for (const [storeId, value] of Object.entries(parsed as Record<string, unknown>)) {
+      const item = value as Partial<MerchantComplianceRecord> | null;
+      if (
+        item &&
+        (item.status === "approved" || item.status === "paused" || item.status === "rejected") &&
+        typeof item.at === "number" &&
+        typeof item.by === "string"
+      ) {
+        result[storeId] = { status: item.status, at: item.at, by: item.by };
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Full-screen store file inside /admin: KPIs and charts from local orders,
+ * legal/hygiene/KYC review and the conversation with the store (its support
+ * tickets: the store sees the answers in its own ticket list).
+ */
+function MerchantFullPage({
+  storeId,
+  orders,
+  supportTickets,
+  promotions,
+  getStoreDetails,
+  getFinancials,
+  active,
+  role,
+  language,
+  commissionPercent,
+  statusNote,
+  onBack,
+  onSetActive,
+  onOpenChat,
+  offboarded,
+  onOffboard,
+}: {
+  storeId: string;
+  orders: Order[];
+  supportTickets: SupportTicket[];
+  promotions: ReturnType<typeof useMerchantOperations>["promotions"];
+  getStoreDetails: ReturnType<typeof useMerchantOperations>["getStoreDetails"];
+  getFinancials: (order: Order) => OrderFinancials;
+  active: boolean;
+  role: AdminPreviewMode;
+  language: string;
+  /** Platform commission (%) used for the simulated base history. */
+  commissionPercent: number;
+  /** Closed or paused by the store itself, if so. */
+  statusNote: string | null;
+  onBack: () => void;
+  onSetActive: (active: boolean) => void;
+  /** Opens the full-screen chat with this store. */
+  onOpenChat: () => void;
+  /** Removed from the operation ("baja"). */
+  offboarded: boolean;
+  onOffboard: (offboarded: boolean) => void;
+}) {
+  const [compliance, setCompliance] = useState<Record<string, MerchantComplianceRecord>>({});
+  const [complianceMessage, setComplianceMessage] = useState<string | null>(null);
+  useEffect(() => {
+    setCompliance(readMerchantCompliance());
+  }, []);
+
+  const store = getStoreDetails(storeId);
+  const showMoney = role === "owner";
+  const canDecide = role !== "support";
+  const reviewer = ADMIN_ROLE_LABELS[role];
+  const storeOrders = orders.filter((order) => order.storeId === storeId);
+
+  if (!store) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Button type="button" variant="outline" className="w-fit" onClick={onBack}>
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Volver a Comercios
+        </Button>
+        <p className="text-sm text-muted-foreground">Comercio no encontrado.</p>
+      </div>
+    );
+  }
+
+  const decision = compliance[storeId];
+  function decide(status: MerchantComplianceStatus) {
+    const next = { ...compliance, [storeId]: { status, at: Date.now(), by: reviewer } };
+    setCompliance(next);
+    try {
+      window.localStorage.setItem(MERCHANT_COMPLIANCE_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // The decision still applies to the store state below.
+    }
+    onSetActive(status === "approved");
+    setComplianceMessage(
+      status === "approved"
+        ? "Habilitación aprobada: el comercio puede recibir pedidos."
+        : status === "paused"
+          ? "Comercio pausado: no recibe pedidos nuevos."
+          : "Habilitación rechazada: el comercio queda pausado.",
+    );
+  }
+
+
+  const documents = [
+    { label: "Habilitación comercial municipal", value: "Sin archivo cargado (demo)" },
+    { label: "Certificado de higiene / bromatología", value: "Sin archivo cargado (demo)" },
+    { label: "Registro fiscal", value: "Sin archivo cargado (demo)" },
+    { label: "KYC del titular", value: store.kycVerified ? "Verificado" : "Pendiente" },
+  ];
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Button type="button" variant="outline" className="w-fit" onClick={onBack}>
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        Volver a Comercios
+      </Button>
+
+      <header className="flex flex-col gap-1">
+        <p className="text-xs font-semibold uppercase tracking-wide text-primary">Ficha del comercio</p>
+        <h2 className="break-words text-2xl font-bold">{store.name}</h2>
+        <p className="text-sm text-muted-foreground">{store.address}</p>
+        <p className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span
+            className={`rounded-full px-2 py-0.5 font-semibold ${
+              active ? "bg-pi-violet-100 text-pi-violet-700" : "bg-pi-gold-100 text-pi-gold-700"
+            }`}
+          >
+            {active ? "Activo" : "Pausado"}
+          </span>
+          {statusNote && (
+            <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 font-semibold text-pi-gold-700">
+              {statusNote}
+            </span>
+          )}
+          {decision && (
+            <span className="rounded-full bg-secondary px-2 py-0.5 font-medium">
+              {COMPLIANCE_LABELS[decision.status]} · {decision.by} · {formatDateTime(decision.at, language)}
+            </span>
+          )}
+          {!showMoney && <span className="text-muted-foreground">Vista sin cifras de dinero</span>}
+        </p>
+        <Button
+          type="button"
+          onClick={onOpenChat}
+          className="mt-2 w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
+        >
+          <MessageSquare className="size-4" aria-hidden="true" />
+          Abrir chat con el comercio
+        </Button>
+      </header>
+
+      {role !== "support" && (
+      <PeriodAnalyticsPanel
+        title="Analítica del comercio"
+        storeIds={[storeId]}
+        orders={orders}
+        getFinancials={getFinancials}
+        commissionPercent={commissionPercent}
+        audience="admin"
+        showMoney={showMoney}
+        language={language}
+      />
+      )}
+
+      <section aria-labelledby="merchant-compliance" className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
+        <h3 id="merchant-compliance" className="text-base font-bold">Habilitación legal, higiene y KYC</h3>
+        <dl className="divide-y divide-border">
+          {documents.map((item) => (
+            <DetailRow key={item.label} label={item.label} value={item.value} />
+          ))}
+        </dl>
+        <p className="rounded-lg bg-pi-gold-100 px-2 py-1.5 text-[11px] font-medium text-pi-violet-900">
+          Demo: la carga de documentos del comercio todavía no existe; la decisión queda registrada en este
+          navegador y activa o pausa el comercio.
+        </p>
+        <ApprovalStatusActions
+          stage={
+            offboarded
+              ? "offboarded"
+              : decision?.status === "rejected"
+                ? "rejected"
+                : decision?.status === "approved" && active
+                  ? "approved"
+                  : decision
+                    ? "paused"
+                    : "pending"
+          }
+          approveLabel="Aprobar habilitación"
+          approvedLabel="Habilitación aprobada y vigente"
+          approvedMeta={
+            decision ? `Registrado en auditoría · ${decision.by} · ${formatDateTime(decision.at, language)}` : undefined
+          }
+          canDecide={canDecide}
+          onApprove={() => decide("approved")}
+          onReject={() => decide("rejected")}
+          onPause={() => decide("paused")}
+          onReactivate={() => decide("approved")}
+          onOffboard={(next) => {
+            onOffboard(next);
+            setComplianceMessage(next ? "Comercio dado de baja: queda suspendido." : "Comercio reincorporado.");
+          }}
+        />
+        {complianceMessage && (
+          <p role="status" className="text-xs font-semibold text-primary">
+            {complianceMessage}
+          </p>
+        )}
+      </section>
+
+
+      <section aria-labelledby="merchant-operations" className="flex flex-col gap-2">
+        <h3 id="merchant-operations" className="text-base font-bold">Detalle operativo</h3>
+        <MerchantDetail
+          storeId={storeId}
+          orders={orders}
+          supportTickets={supportTickets}
+          promotions={promotions}
+          getStoreDetails={getStoreDetails}
+          getFinancials={getFinancials}
+          active={active}
+          isSupport={!showMoney}
+          hideStats={role === "support"}
+          language={language}
+        />
+      </section>
+    </div>
+  );
+}
+
+/** Merit awards granted from /admin, kept in this browser (demo record). */
+interface RiderAwardRecord {
+  id: string;
+  milestoneId: string;
+  label: string;
+  prize: string;
+  at: number;
+  by: string;
+}
+const RIDER_AWARDS_STORAGE_KEY = "omnidrop_rider_awards";
+const WEEK_DAY_LABELS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const HOUR_MS = 60 * 60 * 1000;
+const WEEKLY_HOURS_GOAL = 40;
+const DELIVERY_MILESTONES = [
+  { id: "deliveries-100", target: 100, prize: "Bono +50 $OMNI" },
+  { id: "deliveries-500", target: 500, prize: "Insignia Rider Élite + prioridad de despacho" },
+  { id: "deliveries-1000", target: 1000, prize: "Bono operativo 25 π (fondo de plataforma)" },
+] as const;
+const TIME_BANDS = [
+  { label: "Mañana (6-12 h)", from: 6, to: 12 },
+  { label: "Mediodía (12-16 h)", from: 12, to: 16 },
+  { label: "Tarde (16-20 h)", from: 16, to: 20 },
+  { label: "Noche (20-6 h)", from: 20, to: 30 },
+] as const;
+
+function readRiderAwards(): Record<string, RiderAwardRecord[]> {
+  try {
+    const raw = window.localStorage.getItem(RIDER_AWARDS_STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    if (typeof parsed !== "object" || parsed === null) return {};
+    const result: Record<string, RiderAwardRecord[]> = {};
+    for (const [riderId, list] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!Array.isArray(list)) continue;
+      result[riderId] = list.filter(
+        (item): item is RiderAwardRecord =>
+          typeof item === "object" &&
+          item !== null &&
+          typeof (item as RiderAwardRecord).id === "string" &&
+          typeof (item as RiderAwardRecord).milestoneId === "string" &&
+          typeof (item as RiderAwardRecord).label === "string" &&
+          typeof (item as RiderAwardRecord).prize === "string" &&
+          typeof (item as RiderAwardRecord).at === "number" &&
+          typeof (item as RiderAwardRecord).by === "string",
+      );
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+/** Monday 00:00 (local) of the week that contains `time`. */
+function startOfWeek(time: number): number {
+  const date = new Date(time);
+  date.setHours(0, 0, 0, 0);
+  const mondayOffset = (date.getDay() + 6) % 7;
+  return date.getTime() - mondayOffset * 24 * HOUR_MS;
+}
+
+/** Hours of a session that fall inside [from, to). */
+function overlapHours(startedAt: number, endedAt: number, from: number, to: number): number {
+  return Math.max(0, Math.min(endedAt, to) - Math.max(startedAt, from)) / HOUR_MS;
+}
+
+// ---------------------------------------------------------------------------
+// Simulated rider fleet and rider base history (deterministic per rider id).
+// Fleet riders are for /admin visualisation only: they never take orders
+// (checkout and claims accept only DEMO_RIDERS).
+// ---------------------------------------------------------------------------
+
+type RiderShiftProfileId = "fulltime" | "weekend" | "night" | "midday" | "partial";
+
+/** Weekdays 0 = Monday … 6 = Sunday; hours from–to (local, same day). */
+const RIDER_SHIFT_PROFILES: Record<
+  RiderShiftProfileId,
+  { label: string; days: number[]; from: number; to: number }
+> = {
+  fulltime: { label: "Turno completo L-V", days: [0, 1, 2, 3, 4], from: 9, to: 17 },
+  weekend: { label: "Refuerzo fin de semana V-D", days: [4, 5, 6], from: 12, to: 22 },
+  night: { label: "Turno nocturno L-S", days: [0, 1, 2, 3, 4, 5], from: 19, to: 24 },
+  midday: { label: "Pico de mediodía L-V", days: [0, 1, 2, 3, 4], from: 11, to: 15 },
+  partial: { label: "Turnos parciales Ma-Ju-Sá", days: [1, 3, 5], from: 16, to: 21 },
+};
+
+const DEMO_RIDER_FLEET: { id: string; name: string; vehicle: RiderVehicle; profile: RiderShiftProfileId }[] = [
+  { id: "fleet-01", name: "Lucía Benítez", vehicle: "motorcycle", profile: "fulltime" },
+  { id: "fleet-02", name: "Tomás Ferreyra", vehicle: "bike", profile: "midday" },
+  { id: "fleet-03", name: "Valentina Sosa", vehicle: "motorcycle", profile: "night" },
+  { id: "fleet-04", name: "Martín Acosta", vehicle: "car", profile: "weekend" },
+  { id: "fleet-05", name: "Camila Duarte", vehicle: "bike", profile: "partial" },
+  { id: "fleet-06", name: "Federico Ríos", vehicle: "motorcycle", profile: "fulltime" },
+  { id: "fleet-07", name: "Agustina Peralta", vehicle: "bike", profile: "weekend" },
+  { id: "fleet-08", name: "Nicolás Gómez", vehicle: "motorcycle", profile: "night" },
+  { id: "fleet-09", name: "Sofía Medina", vehicle: "car", profile: "midday" },
+  { id: "fleet-10", name: "Joaquín Herrera", vehicle: "bike", profile: "partial" },
+];
+
+/** Base shift profile of a rider with simulated history (demo riders and the fleet). */
+function getRiderBaseProfile(riderId: string): RiderShiftProfileId | null {
+  if (riderId === "rider-demo-001") return "fulltime";
+  if (riderId === "rider-demo-002") return "weekend";
+  return DEMO_RIDER_FLEET.find((rider) => rider.id === riderId)?.profile ?? null;
+}
+
+function isFleetRider(riderId: string): boolean {
+  return DEMO_RIDER_FLEET.some((rider) => rider.id === riderId);
+}
+
+/** True when the profile has this rider on shift right now. */
+function isOnProfileShift(profile: RiderShiftProfileId, now: number): boolean {
+  const shape = RIDER_SHIFT_PROFILES[profile];
+  const date = new Date(now);
+  const weekday = (date.getDay() + 6) % 7;
+  const hour = date.getHours();
+  return shape.days.includes(weekday) && hour >= shape.from && hour < shape.to;
+}
+
+interface RiderBaseTotals {
+  hours: number;
+  deliveries: number;
+  earnings: number;
+}
+
+/**
+ * Simulated activity of a rider between two moments: worked hours follow the
+ * profile (with a little day-to-day attendance), deliveries follow the pace.
+ */
+function riderBaseBetween(riderId: string, profile: RiderShiftProfileId, from: number, to: number): RiderBaseTotals {
+  const shape = RIDER_SHIFT_PROFILES[profile];
+  const now = Date.now();
+  const end = Math.min(to, now);
+  const hiredAt = localDayStart(now - (90 + 450 * seededUnit(`${riderId}:hired`)) * ANALYTICS_DAY_MS);
+  const pace = 1.4 + 0.8 * seededUnit(`${riderId}:pace`);
+  const feePerDelivery = 1.1 + 0.5 * seededUnit(`${riderId}:fee`);
+  const totals: RiderBaseTotals = { hours: 0, deliveries: 0, earnings: 0 };
+  for (let day = localDayStart(Math.max(from, hiredAt)); day < end; day += ANALYTICS_DAY_MS) {
+    const dayStart = localDayStart(day + 2 * 60 * 60 * 1000);
+    if (!shape.days.includes((new Date(dayStart).getDay() + 6) % 7)) continue;
+    const attendance = 0.82 + 0.18 * seededUnit(`${riderId}:${dayKey(dayStart)}`);
+    const shiftStart = dayStart + shape.from * 60 * 60 * 1000;
+    const shiftEnd = dayStart + shape.to * 60 * 60 * 1000;
+    const hours =
+      (Math.max(0, Math.min(end, shiftEnd) - Math.max(from, shiftStart)) / (60 * 60 * 1000)) * attendance;
+    totals.hours += hours;
+    totals.deliveries += hours * pace;
+    totals.earnings += hours * pace * feePerDelivery;
+  }
+  return {
+    hours: totals.hours,
+    deliveries: Math.round(totals.deliveries),
+    earnings: Math.round(totals.earnings * 100) / 100,
+  };
+}
+
+/** Average weekly hours per weekday (Mon…Sun) and per time band, from the profile. */
+function riderBaseWeeklyShape(riderId: string, profile: RiderShiftProfileId) {
+  const shape = RIDER_SHIFT_PROFILES[profile];
+  const attendance = 0.91;
+  const perDay = WEEK_DAY_LABELS.map((_, weekday) =>
+    shape.days.includes(weekday) ? (shape.to - shape.from) * attendance : 0,
+  );
+  const perBand = TIME_BANDS.map((band) => {
+    let hours = 0;
+    for (let hour = shape.from; hour < shape.to; hour += 1) {
+      if ((hour >= band.from && hour < band.to) || (band.to > 24 && hour < band.to - 24)) hours += 1;
+    }
+    return hours * shape.days.length * attendance;
+  });
+  const acceptance = 0.9 + 0.08 * seededUnit(`${riderId}:accept`);
+  return { perDay, perBand, acceptance };
+}
+
+/** Simulated live pipeline for the funnel: a few orders moving right now. */
+function demoLivePipeline(now: number) {
+  const block = Math.floor(now / (30 * 60 * 1000));
+  const hour = new Date(now).getHours();
+  const busy = HOUR_BLOCK_WEIGHTS[Math.floor(hour / 2)] / Math.max(...HOUR_BLOCK_WEIGHTS);
+  const pick = (key: string, min: number, max: number) =>
+    min + Math.round((max - min) * busy * seededUnit(`pipeline:${block}:${key}`));
+  return {
+    created: pick("new", 0, 3),
+    preparing: pick("preparing", 1, 4),
+    readyWithoutRider: pick("ready", 0, 1),
+    onTheWay: pick("road", 1, 4),
+  };
+}
+
+/**
+ * Full-screen rider file inside /admin: weekly and yearly KPIs, the weekly
+ * connection pattern, merit milestones with awards, documents and chat.
+ * The demo keeps one shift history on this device, shared by test riders.
+ */
+function RiderFullPage({
+  riderId,
+  name,
+  orders,
+  supportTickets,
+  omni,
+  getOmniBalance,
+  getFinancials,
+  active,
+  role,
+  language,
+  reviewer,
+  application,
+  hasApplication,
+  baseProfile,
+  onBack,
+  onOpenChat,
+  onSetActive,
+  offboarded,
+  onOffboard,
+}: {
+  riderId: string;
+  name: string;
+  orders: Order[];
+  supportTickets: SupportTicket[];
+  omni: ReturnType<typeof useOmnidrop>["omni"];
+  getOmniBalance: (roleKey: string) => number;
+  getFinancials: (order: Order) => OrderFinancials;
+  active: boolean;
+  role: AdminPreviewMode;
+  language: string;
+  reviewer: string;
+  application: RiderApplication | undefined;
+  hasApplication: boolean;
+  /** Simulated base history profile (demo riders and fleet), or null. */
+  baseProfile: RiderShiftProfileId | null;
+  onBack: () => void;
+  /** Opens the full-screen chat with this rider. */
+  onOpenChat: () => void;
+  onSetActive: (active: boolean) => void;
+  /** Removed from the operation ("baja"). */
+  offboarded: boolean;
+  onOffboard: (offboarded: boolean) => void;
+}) {
+  const { reviewApplication } = useOnboardingApplications();
+  const riderStage: ApprovalStage = offboarded
+    ? "offboarded"
+    : application?.status === "pending"
+      ? "pending"
+      : application?.status === "rejected"
+        ? "rejected"
+        : active
+          ? "approved"
+          : "paused";
+  function reviewRider(status: "approved" | "rejected") {
+    if (application) reviewApplication("rider", application.id, status, reviewer);
+    onSetActive(status === "approved");
+  }
+  const { shiftSessions, connectedSince, isOnline, riderMetrics, getRiderGroupSummary } =
+    useRiderOperations();
+  const [awards, setAwards] = useState<Record<string, RiderAwardRecord[]>>({});
+  const [awardMessage, setAwardMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAwards(readRiderAwards());
+  }, []);
+
+  const now = Date.now();
+  const showMoney = role === "owner";
+  const isOwner = role === "owner";
+  const weekStart = startOfWeek(now);
+  const yearStart = new Date(new Date(now).getFullYear(), 0, 1).getTime();
+
+  // Deliveries and earnings of this rider (orders on this device).
+  const riderOrders = orders.filter((order) => order.riderId === riderId);
+  const delivered = riderOrders.filter((order) => order.status === "delivered");
+  const deliveredAt = (order: Order) => order.deliveredAt ?? order.createdAt;
+  const weekDelivered = delivered.filter((order) => deliveredAt(order) >= weekStart);
+  const yearDelivered = delivered.filter((order) => deliveredAt(order) >= yearStart);
+  const earnings = (list: Order[]) =>
+    list.reduce(
+      (sum, order) => sum + getFinancials(order).splitRiderPi + (order.riderPerformanceBonusPi ?? 0),
+      0,
+    );
+
+  // Simulated base history (deterministic per rider), added to the live data.
+  const base = baseProfile
+    ? {
+        today: riderBaseBetween(riderId, baseProfile, localDayStart(now), now),
+        week: riderBaseBetween(riderId, baseProfile, weekStart, now),
+        year: riderBaseBetween(riderId, baseProfile, yearStart, now),
+        all: riderBaseBetween(riderId, baseProfile, 0, now),
+        shape: riderBaseWeeklyShape(riderId, baseProfile),
+      }
+    : null;
+  const todayDelivered = delivered.filter((order) => deliveredAt(order) >= localDayStart(now));
+  const baseAccepted = base ? base.all.deliveries : 0;
+  const baseRejected = base
+    ? Math.round((base.all.deliveries * (1 - base.shape.acceptance)) / base.shape.acceptance)
+    : 0;
+  const deliveriesPerHour = base && base.all.hours > 0 ? base.all.deliveries / base.all.hours : 0;
+
+  // Acceptance from the rider metrics (plus the base history).
+  const metric = riderMetrics[riderId];
+  const accepted = (metric?.accepted ?? 0) + baseAccepted;
+  const rejected = (metric?.rejected ?? 0) + baseRejected;
+  const acceptanceRate =
+    accepted + rejected > 0 ? Math.round((accepted / (accepted + rejected)) * 100) : null;
+  const groupSummary = getRiderGroupSummary(riderId, now);
+
+  // Connection hours (shared demo shift history, plus the open session).
+  const sessions = [
+    ...shiftSessions,
+    ...(isOnline && connectedSince !== null ? [{ startedAt: connectedSince, endedAt: now }] : []),
+  ];
+  const hoursIn = (from: number, to: number) =>
+    sessions.reduce((sum, session) => sum + overlapHours(session.startedAt, session.endedAt, from, to), 0);
+  const weekHours = hoursIn(weekStart, now) + (base?.week.hours ?? 0);
+  const yearHours = hoursIn(yearStart, now) + (base?.year.hours ?? 0);
+
+  // Weekly pattern: average hours per weekday over the weeks with history.
+  const firstSession = sessions.reduce((min, session) => Math.min(min, session.startedAt), now);
+  const weeksObserved = Math.max(1, Math.ceil((now - startOfWeek(firstSession)) / (7 * 24 * HOUR_MS)));
+  const dayHours = WEEK_DAY_LABELS.map(() => 0);
+  const bandHours: number[] = TIME_BANDS.map(() => 0);
+  for (const session of sessions) {
+    let cursor = session.startedAt;
+    while (cursor < session.endedAt) {
+      const hourEnd = Math.min(session.endedAt, Math.floor(cursor / HOUR_MS) * HOUR_MS + HOUR_MS);
+      const hours = (hourEnd - cursor) / HOUR_MS;
+      const date = new Date(cursor);
+      dayHours[(date.getDay() + 6) % 7] += hours;
+      const hour = date.getHours();
+      const bandIndex = TIME_BANDS.findIndex(
+        (band) => (hour >= band.from && hour < band.to) || (band.to > 24 && hour < band.to - 24),
+      );
+      if (bandIndex >= 0) bandHours[bandIndex] += hours;
+      cursor = hourEnd;
+    }
+  }
+  const deliveriesByDay = WEEK_DAY_LABELS.map(() => 0);
+  for (const order of delivered) deliveriesByDay[(new Date(deliveredAt(order)).getDay() + 6) % 7] += 1;
+  // Weekly averages: live sessions over the observed weeks + the base profile.
+  const avgDayHours = dayHours.map((hours, index) => hours / weeksObserved + (base?.shape.perDay[index] ?? 0));
+  const avgBandHours = bandHours.map((hours, index) => hours / weeksObserved + (base?.shape.perBand[index] ?? 0));
+  const patternData = WEEK_DAY_LABELS.map((day, index) => ({
+    day,
+    horas: Math.round(avgDayHours[index] * 10) / 10,
+    entregas:
+      Math.round((deliveriesByDay[index] / weeksObserved + (base?.shape.perDay[index] ?? 0) * deliveriesPerHour) * 10) / 10,
+  }));
+  const avgWeeklyHours = avgDayHours.reduce((sum, hours) => sum + hours, 0);
+  const totalPatternHours = avgWeeklyHours;
+  const weekdayShare = avgWeeklyHours > 0 ? avgDayHours.slice(0, 5).reduce((a, b) => a + b, 0) / avgWeeklyHours : 0;
+  const weekendShare = avgWeeklyHours > 0 ? (avgDayHours[4] + avgDayHours[5] + avgDayHours[6]) / avgWeeklyHours : 0;
+  const topBand = avgBandHours.some((hours) => hours > 0)
+    ? TIME_BANDS[avgBandHours.indexOf(Math.max(...avgBandHours))].label
+    : null;
+  const profileBadge =
+    totalPatternHours === 0
+      ? "Sin historial de conexión"
+      : weekdayShare >= 0.7 && avgWeeklyHours >= 30
+        ? `Turno completo L-V · ~${Math.round(avgWeeklyHours)} h/sem`
+        : avgBandHours[3] >= avgWeeklyHours * 0.6
+          ? `Turno nocturno · ~${Math.round(avgWeeklyHours)} h/sem`
+        : weekendShare >= 0.6
+          ? `Refuerzo fin de semana V-D · ~${Math.round(avgWeeklyHours)} h/sem`
+          : `Turnos parciales · ~${Math.round(avgWeeklyHours * 10) / 10} h/sem`;
+
+  // Milestones: deliveries (all time) and this week's hours.
+  const riderAwards = awards[riderId] ?? [];
+  const weekMilestoneId = `weekly-hours-${new Date(weekStart).toISOString().slice(0, 10)}`;
+  const milestones = [
+    ...DELIVERY_MILESTONES.map((item) => ({
+      id: item.id,
+      label: `${item.target.toLocaleString("es-AR")} entregas acumuladas`,
+      current: delivered.length + (base?.all.deliveries ?? 0),
+      target: item.target,
+      unit: "entregas",
+      prize: item.prize,
+    })),
+    {
+      id: weekMilestoneId,
+      label: `Meta semanal: ${WEEKLY_HOURS_GOAL} h conectado`,
+      current: Math.round(weekHours * 10) / 10,
+      target: WEEKLY_HOURS_GOAL,
+      unit: "h",
+      prize: "Bono +20 $OMNI de la semana",
+    },
+  ];
+
+  function grantAward(milestone: (typeof milestones)[number]) {
+    const record: RiderAwardRecord = {
+      id: `${milestone.id}-${Date.now()}`,
+      milestoneId: milestone.id,
+      label: milestone.label,
+      prize: milestone.prize,
+      at: Date.now(),
+      by: reviewer,
+    };
+    const next = { ...awards, [riderId]: [record, ...riderAwards] };
+    setAwards(next);
+    try {
+      window.localStorage.setItem(RIDER_AWARDS_STORAGE_KEY, JSON.stringify(next));
+      setAwardMessage(`Premio registrado: ${milestone.prize}.`);
+    } catch {
+      setAwardMessage("No se pudo guardar el premio en este navegador.");
+    }
+  }
+
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Button type="button" variant="outline" className="w-fit" onClick={onBack}>
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        Volver a Riders
+      </Button>
+
+      <header className="flex flex-col gap-1">
+        <p className="text-xs font-semibold uppercase tracking-wide text-primary">Ficha del repartidor</p>
+        <h2 className="break-words text-2xl font-bold">{name}</h2>
+        <p className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span
+            className={`rounded-full px-2 py-0.5 font-semibold ${
+              active ? "bg-pi-violet-100 text-pi-violet-700" : "bg-pi-gold-100 text-pi-gold-700"
+            }`}
+          >
+            {active ? "Activo" : "Pausado"}
+          </span>
+          <span className="rounded-full bg-pi-violet-900 px-2 py-0.5 font-semibold text-pi-gold-400">
+            {profileBadge}
+          </span>
+          <span className="rounded-full bg-secondary px-2 py-0.5 font-medium">
+            Grupo {groupSummary.group}
+            {groupSummary.simulated ? " (forzado en demo)" : ""}
+          </span>
+          {!showMoney && <span className="text-muted-foreground">Vista sin cifras de dinero</span>}
+        </p>
+        <Button type="button" onClick={onOpenChat} className="mt-2 w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600">
+          <MessageSquare className="size-4" aria-hidden="true" />
+          Abrir chat con el rider
+        </Button>
+      </header>
+
+      {role !== "support" && (
+      <>
+      <section aria-labelledby="rider-kpis" className="flex flex-col gap-2">
+        <h3 id="rider-kpis" className="text-base font-bold">Actividad: semana y año</h3>
+        <div className="grid grid-cols-2 gap-2">
+          <StatTile label="Entregas hoy" value={String(todayDelivered.length + (base?.today.deliveries ?? 0))} />
+          <StatTile label="Entregas esta semana" value={String(weekDelivered.length + (base?.week.deliveries ?? 0))} />
+          <StatTile
+            label={`Entregas ${new Date(now).getFullYear()}`}
+            value={String(yearDelivered.length + (base?.year.deliveries ?? 0))}
+          />
+          <StatTile
+            label="Aceptación"
+            value={acceptanceRate === null ? "—" : `${acceptanceRate}%`}
+            hint={`${accepted} aceptados · ${rejected} rechazos`}
+          />
+          <StatTile label="Horas esta semana" value={`${weekHours.toFixed(1)} h`} hint={`Año: ${yearHours.toFixed(1)} h`} />
+          {showMoney && (
+            <>
+              <StatTile
+                label="Ganancias esta semana"
+                value={`π ${formatPi(earnings(weekDelivered) + (base?.week.earnings ?? 0))}`}
+              />
+              <StatTile
+                label="Ganancias del año"
+                value={`π ${formatPi(earnings(yearDelivered) + (base?.year.earnings ?? 0))}`}
+                hint="Cálculo local, sin liquidar"
+              />
+            </>
+          )}
+        </div>
+      </section>
+
+      <section aria-labelledby="rider-pattern" className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
+        <h3 id="rider-pattern" className="text-base font-bold">Patrón de conexión semanal</h3>
+        <p className="text-xs text-muted-foreground">
+          Horas promedio por día (Lun a Dom) en {weeksObserved} semana{weeksObserved === 1 ? "" : "s"} con historial, y
+          entregas por día.{topBand ? ` Franja más frecuente: ${topBand}.` : ""}
+        </p>
+        <div className="h-48 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={patternData} margin={{ top: 4, right: 4, bottom: 0, left: -24 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E7E3EF" />
+              <XAxis dataKey="day" tick={{ fontSize: 10 }} />
+              <YAxis tick={{ fontSize: 10 }} />
+              <Tooltip />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
+              <Bar dataKey="horas" name="Horas promedio" fill="#593B8B" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="entregas" name="Entregas" fill="#E0B25A" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+          {TIME_BANDS.map((band, index) => (
+            <div key={band.label} className="flex justify-between gap-2">
+              <dt className="text-muted-foreground">{band.label}</dt>
+              <dd className="font-semibold tabular-nums">{avgBandHours[index].toFixed(1)} h/sem</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-[11px] text-muted-foreground">
+          {base
+            ? `Incluye historial base simulado (perfil "${RIDER_SHIFT_PROFILES[baseProfile ?? "partial"].label}") más la actividad real de esta demo.`
+            : "Demo: el historial de turnos es uno solo en este dispositivo y lo comparten los riders de prueba; las entregas sí son de este rider."}
+          {isFleetRider(riderId) ? " Flota simulada: este rider no toma pedidos en la demo." : ""}
+        </p>
+      </section>
+
+      <section aria-labelledby="rider-milestones" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3">
+        <h3 id="rider-milestones" className="text-base font-bold">Hitos y premios por mérito</h3>
+        <ul className="flex flex-col gap-3">
+          {milestones.map((milestone) => {
+            const percent = Math.min(100, Math.round((milestone.current / milestone.target) * 100));
+            const reached = milestone.current >= milestone.target;
+            const granted = riderAwards.find((award) => award.milestoneId === milestone.id);
+            return (
+              <li key={milestone.id} className="flex flex-col gap-1">
+                <div className="flex items-baseline justify-between gap-2 text-sm">
+                  <span className="font-semibold">{milestone.label}</span>
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                    {milestone.current}/{milestone.target} {milestone.unit}
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label={milestone.label}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={percent}
+                  className="h-2 overflow-hidden rounded-full bg-pi-violet-100"
+                >
+                  <div
+                    className={`h-full rounded-full ${reached ? "bg-pi-gold-400" : "bg-pi-violet-700"}`}
+                    style={{ width: `${percent}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-muted-foreground">Premio: {milestone.prize}</span>
+                  {granted ? (
+                    <span className="shrink-0 font-semibold text-primary">
+                      Otorgado · {formatDateTime(granted.at, language)}
+                    </span>
+                  ) : isOwner ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={reached ? "default" : "outline"}
+                      disabled={!reached}
+                      onClick={() => grantAward(milestone)}
+                      className="h-7 shrink-0 px-2 text-xs"
+                    >
+                      Otorgar premio
+                    </Button>
+                  ) : (
+                    <span className="shrink-0 text-muted-foreground">
+                      {reached ? "Lo otorga el Propietario" : "En progreso"}
+                    </span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="rounded-lg bg-pi-gold-100 px-2 py-1.5 text-[11px] font-medium text-pi-violet-900">
+          Demo: el premio queda registrado en este navegador. Acreditar $OMNI o Pi y aplicar la prioridad de
+          despacho todavía requiere el backend; no se mueve saldo real.
+        </p>
+        {awardMessage && (
+          <p role="status" className="text-xs font-semibold text-primary">
+            {awardMessage}
+          </p>
+        )}
+        {riderAwards.length > 0 && (
+          <div>
+            <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Historial de premios
+            </p>
+            <ul className="flex flex-col gap-1 text-xs">
+              {riderAwards.map((award) => (
+                <li key={award.id}>
+                  {award.prize} · {award.label} · {award.by} · {formatDateTime(award.at, language)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+
+      </>
+      )}
+
+      <section aria-labelledby="rider-approval" className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
+        <h3 id="rider-approval" className="text-base font-bold">Alta y habilitación</h3>
+        <ApprovalStatusActions
+          stage={riderStage}
+          approveLabel="Aprobar alta"
+          approvedLabel="Alta aprobada y vigente"
+          approvedMeta={
+            application?.reviewedAt && application.reviewedBy
+              ? `Registrado en auditoría · ${application.reviewedBy} · ${formatDateTime(application.reviewedAt, language)}`
+              : application
+                ? undefined
+                : isFleetRider(riderId)
+                  ? "Flota simulada de la demo"
+                  : "Rider de la operación demo"
+          }
+          canDecide={role !== "support"}
+          onApprove={() => reviewRider("approved")}
+          onReject={() => reviewRider("rejected")}
+          onPause={() => onSetActive(false)}
+          onReactivate={() => (application?.status === "rejected" ? reviewRider("approved") : onSetActive(true))}
+          onOffboard={onOffboard}
+        />
+      </section>
+
+      <section aria-labelledby="rider-documents" className="flex flex-col gap-2">
+        <h3 id="rider-documents" className="text-base font-bold">Documentación y seguridad</h3>
+        {application && <RiderOnboardingFile application={application} language={language} />}
+        <RiderDocumentReview
+          riderId={riderId}
+          role={role}
+          reviewer={reviewer}
+          language={language}
+          hasApplication={hasApplication}
+        />
+      </section>
+
+
+      <section aria-labelledby="rider-operations" className="flex flex-col gap-2">
+        <h3 id="rider-operations" className="text-base font-bold">Detalle operativo</h3>
+        <RiderDetail
+          riderId={riderId}
+          orders={orders}
+          omni={omni}
+          getOmniBalance={getOmniBalance}
+          getFinancials={getFinancials}
+          active={active}
+          isSupport={!showMoney}
+          language={language}
+          registeredName={application?.fullName ?? (isFleetRider(riderId) ? name : undefined)}
+          hideStats={role === "support"}
+        />
+      </section>
+    </div>
+  );
+}
+
 /**
  * Rider sheet. The demo keeps a single shift state on this device, shared by
  * the test riders, so the shift block says so. Incidents carry no rider id:
@@ -1000,6 +2909,7 @@ function RiderDetail({
   isSupport,
   language,
   registeredName,
+  hideStats = false,
 }: {
   riderId: string;
   orders: Order[];
@@ -1011,6 +2921,8 @@ function RiderDetail({
   language: string;
   /** Name of a rider registered through "Registrarme" (not a demo rider). */
   registeredName?: string;
+  /** Support role: no group score or performance numbers. */
+  hideStats?: boolean;
 }) {
   const {
     riderProfiles,
@@ -1131,6 +3043,7 @@ function RiderDetail({
         )}
       </DetailBlock>
 
+      {!hideStats && (
       <DetailBlock title="Grupo semanal y cumplimiento">
         <div className="flex items-center justify-between gap-3 py-1">
           <span className="text-sm text-muted-foreground">Grupo actual</span>
@@ -1208,6 +3121,7 @@ function RiderDetail({
           </label>
         )}
       </DetailBlock>
+      )}
 
       <DetailBlock title={`Revisiones de cuenta (${accountReviews.length})`}>
         {accountReviews.length === 0 ? (
@@ -1226,11 +3140,13 @@ function RiderDetail({
         )}
       </DetailBlock>
 
+      {!hideStats && (
       <div className="grid grid-cols-3 gap-2">
         <StatTile label="Entregas" value={String(delivered.length)} />
         <StatTile label="En curso" value={String(current.length)} />
         <StatTile label="Liberados" value={String(releases.length)} />
       </div>
+      )}
 
       <div className="grid grid-cols-2 gap-2">
         <StatTile
@@ -1302,12 +3218,15 @@ function PromotionReview({
   setPromotionApproval,
   ready,
   t,
+  canReview,
 }: {
   promotions: ReturnType<typeof useMerchantOperations>["promotions"];
   getStoreDetails: ReturnType<typeof useMerchantOperations>["getStoreDetails"];
   setPromotionApproval: ReturnType<typeof useMerchantOperations>["setPromotionApproval"];
   ready: boolean;
   t: (key: string) => string;
+  /** Owner and Main Moderator; Support only sees the status. */
+  canReview: boolean;
 }) {
   const [hasError, setHasError] = useState(false);
 
@@ -1359,7 +3278,12 @@ function PromotionReview({
                   {t(`admin.promoStatus.${promotion.approval}`)}
                 </p>
               </div>
-              {promotion.approval === "pending" && (
+              {promotion.approval === "pending" && !canReview && (
+                <p className="text-xs text-muted-foreground">
+                  La aprobación la hace el Moderador Principal o el Propietario.
+                </p>
+              )}
+              {promotion.approval === "pending" && canReview && (
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     type="button"
@@ -1750,6 +3674,144 @@ function SupportTicketAudit({
   );
 }
 
+/** Readable labels for order event statuses in the audit log. */
+const AUDIT_EVENT_LABELS: Record<string, string> = {
+  new: "Pedido creado",
+  preparing: "Comercio aceptó y prepara",
+  ready: "Pedido listo para retirar",
+  claimed: "Rider asignado",
+  picked_up: "Retiro validado con PIN/QR",
+  delivered: "Entrega validada con PIN",
+  cancelled: "Pedido cancelado",
+  reassigned: "Pedido reasignado",
+};
+
+/**
+ * Shift integrity: custody PIN checks, status changes and approvals of the
+ * last 24 h (real events of this demo + a simulated base for the shift), and
+ * a chronological log so the audit is never empty.
+ */
+function ShiftIntegrityAudit({
+  orders,
+  promotions,
+  last24h,
+  language,
+}: {
+  orders: Order[];
+  promotions: ReturnType<typeof useMerchantOperations>["promotions"];
+  last24h: { delivered: number; cancelled: number };
+  language: string;
+}) {
+  const { placementRequests, getStoreDetails } = useMerchantOperations();
+  const now = Date.now();
+  const since = now - 24 * 60 * 60 * 1000;
+  const block = Math.floor(now / (30 * 60 * 1000));
+
+  // Real events of this demo in the last 24 h.
+  const liveEvents = orders.flatMap((order) =>
+    (order.events ?? [])
+      .map((event) => ({ order, event, at: Date.parse(event.timestamp) }))
+      .filter(({ at }) => Number.isFinite(at) && at >= since),
+  );
+  const livePickups = liveEvents.filter(({ event }) => event.status === "picked_up").length;
+  const liveDeliveries = liveEvents.filter(({ event }) => event.status === "delivered").length;
+  const liveReviews =
+    promotions.filter((promotion) => promotion.approval !== "pending").length +
+    placementRequests.filter((request) => request.reviewedAt !== null && request.reviewedAt >= since).length;
+
+  // Simulated base of the shift (same volume as "Hoy" in the dashboard).
+  const pipeline = demoLivePipeline(now);
+  const pickupChecks = last24h.delivered + pipeline.onTheWay + livePickups;
+  const deliveryChecks = last24h.delivered;
+  const failedAttempts = Math.round(3 * seededUnit(`audit:failed:${block}`));
+  const statusChanges = last24h.delivered * 5 + last24h.cancelled * 2 + liveEvents.length;
+  const approvals = 2 + Math.round(4 * seededUnit(`audit:approvals:${Math.floor(now / (24 * 60 * 60 * 1000))}`)) + liveReviews;
+  const healthy = failedAttempts <= 2;
+
+  // Chronological log: real events + simulated shift entries, newest first.
+  const storeNames = STORES.map((store) => getStoreDetails(store.id)?.name ?? store.name);
+  const riderNames = DEMO_RIDER_FLEET.map((rider) => rider.name);
+  const templates = [
+    "Retiro validado con PIN/QR",
+    "Entrega validada con PIN",
+    "Comercio aceptó y prepara",
+    "Rider asignado",
+    "Pedido listo para retirar",
+    "Promoción revisada por Moderación",
+  ];
+  const simulated = Array.from({ length: 12 }, (_, index) => {
+    const slot = block - index;
+    const pick = (key: string, length: number) => Math.floor(seededUnit(`audit:${slot}:${key}`) * length);
+    return {
+      id: `sim-${slot}`,
+      at: slot * 30 * 60 * 1000 + pick("min", 25) * 60 * 1000,
+      label: templates[pick("kind", templates.length)],
+      detail: `${storeNames[pick("store", storeNames.length)]} · ${riderNames[pick("rider", riderNames.length)]}`,
+      simulated: true,
+    };
+  }).filter((entry) => entry.at <= now);
+  const real = liveEvents.map(({ order, event, at }) => ({
+    id: `${order.id}-${event.status}-${at}`,
+    at,
+    label: AUDIT_EVENT_LABELS[event.status] ?? event.status,
+    detail: `Pedido ${order.id} · ${getStoreDetails(order.storeId)?.name ?? order.storeId} · ${event.actor}`,
+    simulated: false,
+  }));
+  const log = [...real, ...simulated].sort((a, b) => b.at - a.at).slice(0, 15);
+
+  return (
+    <section aria-labelledby="admin-shift-integrity" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h3 id="admin-shift-integrity" className="flex items-center gap-2 text-base font-bold">
+            <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
+            Integridad operativa del turno
+          </h3>
+          <p className="text-xs text-muted-foreground">Últimas 24 h · custodia, estados y aprobaciones.</p>
+        </div>
+        <span
+          className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
+            healthy ? "bg-emerald-50 text-emerald-800" : "bg-pi-gold-100 text-pi-gold-700"
+          }`}
+        >
+          {healthy ? "✓ Sin incidencias de custodia" : "Revisar intentos de PIN"}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <StatTile label="PIN de retiro validados" value={String(pickupChecks)} />
+        <StatTile label="PIN de entrega validados" value={String(deliveryChecks)} />
+        <StatTile label="Intentos de PIN fallidos" value={String(failedAttempts)} />
+        <StatTile label="Cambios de estado" value={String(statusChanges)} />
+        <StatTile label="Aprobaciones registradas" value={String(approvals)} />
+        <StatTile label="Cancelaciones" value={String(last24h.cancelled)} />
+      </div>
+      <div>
+        <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Registro cronológico</p>
+        <ol className="flex flex-col divide-y divide-border rounded-xl border border-border">
+          {log.map((entry) => (
+            <li key={entry.id} className="flex items-start justify-between gap-2 px-3 py-2 text-sm">
+              <span className="min-w-0">
+                <span className="block font-medium">{entry.label}</span>
+                <span className="block truncate text-xs text-muted-foreground">{entry.detail}</span>
+              </span>
+              <span className="shrink-0 text-right text-[11px] text-muted-foreground">
+                {new Date(entry.at).toLocaleTimeString(language === "es" ? "es-AR" : "en-US", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+                {entry.simulated && <span className="block">simulado</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <p className="text-[11px] text-muted-foreground">
+        Incluye actividad base simulada del turno más los eventos reales de esta demo.
+      </p>
+    </section>
+  );
+}
+
 function OrderEventAudit({
   orders,
   getStoreDetails,
@@ -2018,7 +4080,10 @@ function SupportPreview({
         setPromotionApproval={setPromotionApproval}
         ready={promotionsReady}
         t={t}
+        canReview={role !== "support"}
       />
+
+      <PlacementRequests role={role} language={language} />
 
       <section aria-labelledby="admin-support-order-audit" className="flex flex-col gap-3">
         <h3 id="admin-support-order-audit" className="font-bold">
@@ -2280,9 +4345,72 @@ function OnboardingRequests({
  * Lead Moderator approve or reject; the featured window starts on approval.
  * DEMO: nothing is charged; the payment method is only a preference.
  */
+/**
+ * Advertising price list (Owner only): Pi and $OMNI per 7 days and weekly
+ * spots per placement. Changes apply at once; stores see the new prices.
+ */
+function AdPricingEditor() {
+  const { adPricing, updateAdPricing, ready } = useMerchantOperations();
+  const field = (slot: AdSlotId, key: "pricePi7d" | "priceOmni7d" | "weeklyCap", label: string, step: string) => (
+    <label className="flex flex-col gap-0.5 text-[11px] font-medium text-muted-foreground">
+      {label}
+      <input
+        type="number"
+        inputMode="decimal"
+        min={key === "pricePi7d" ? 0.5 : 1}
+        step={step}
+        disabled={!ready}
+        defaultValue={adPricing[slot][key]}
+        key={`${slot}-${key}-${adPricing[slot][key]}`}
+        onBlur={(event) => {
+          const value = Number(event.target.value);
+          if (Number.isFinite(value) && value > 0 && value !== adPricing[slot][key]) {
+            updateAdPricing(slot, { [key]: value });
+          }
+        }}
+        className="w-full rounded-lg border border-border bg-background px-2 py-1.5 text-sm font-semibold text-foreground tabular-nums"
+      />
+    </label>
+  );
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-pi-gold-400/60 bg-pi-gold-100/50 p-3">
+      <p className="text-sm font-bold">Tarifario publicitario (por 7 días)</p>
+      <ul className="flex flex-col gap-2">
+        {AD_SLOTS.map((slot) => (
+          <li key={slot} className="flex flex-col gap-1">
+            <span className="text-xs font-semibold text-pi-violet-900">{adPricing[slot].label}</span>
+            <div className="grid grid-cols-3 gap-2">
+              {field(slot, "pricePi7d", "Precio π", "0.5")}
+              {field(slot, "priceOmni7d", "Precio $OMNI", "1")}
+              {field(slot, "weeklyCap", "Cupos/semana", "1")}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="text-[11px] text-muted-foreground">
+        Se guarda al salir de cada campo; los comercios ven la tarifa nueva al instante. Las solicitudes ya enviadas
+        conservan su total.
+      </p>
+    </div>
+  );
+}
+
 function PlacementRequests({ role, language }: { role: AdminPreviewMode; language: string }) {
-  const { placementRequests, setPlacementApproval, getStoreDetails, ready } = useMerchantOperations();
+  const { placementRequests, setPlacementApproval, getStoreDetails, ready, adPricing, getPlacementWeekUsage } =
+    useMerchantOperations();
   const canReview = role === "owner" || role === "moderator";
+  const formatWeek = (weekStart: number) =>
+    new Date(weekStart).toLocaleDateString(language === "es" ? "es-AR" : "en-US", { day: "numeric", month: "short" });
+  if (!canReview) {
+    return (
+      <section aria-labelledby="admin-placements" className="flex flex-col gap-1">
+        <h3 id="admin-placements" className="text-base font-bold">Posicionamiento Destacado</h3>
+        <p className="text-xs text-muted-foreground">
+          Las solicitudes de publicidad las revisan el Propietario y el Moderador Principal.
+        </p>
+      </section>
+    );
+  }
   const now = Date.now();
   const pendingCount = placementRequests.filter((request) => request.approval === "pending").length;
   return (
@@ -2297,11 +4425,11 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
           )}
         </h3>
         <p className="text-xs text-muted-foreground">
-          Publicidad opcional pedida desde Comercio. Al aprobar, el local aparece primero en Cliente hasta la fecha
-          de fin. Demo: no se cobra; Pi o $OMNI es solo la preferencia de pago.
-          {canReview ? "" : " Solo Propietario o Moderador Principal pueden aprobar."}
+          Catálogo automático: el comercio elige ubicación, semana, duración y medio de pago. Al aprobar, se publica
+          desde la semana reservada. Demo: el total queda registrado, todavía no se cobra.
         </p>
       </div>
+      {role === "owner" && <AdPricingEditor />}
       {placementRequests.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-3 text-sm text-muted-foreground">
           Todavía no hay solicitudes de destacado.
@@ -2335,9 +4463,30 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                       <Megaphone className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       <span className="truncate">{store?.name ?? request.storeId}</span>
                     </p>
+                    {request.slot ? (
+                      <p className="text-xs font-semibold text-pi-violet-900">{adPricing[request.slot].label}</p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">Solicitud anterior al catálogo (sin ubicación)</p>
+                    )}
                     <p className="text-xs text-muted-foreground">
-                      {request.days} días · preferencia de pago {request.paymentPreference === "pi" ? "Pi" : "$OMNI"} ·
-                      pedida el {formatDateTime(request.createdAt, language)}
+                      {request.weekStart !== undefined ? `Semana del ${formatWeek(request.weekStart)} · ` : ""}
+                      {request.days} días · pedida el {formatDateTime(request.createdAt, language)}
+                    </p>
+                    {request.slot && request.weekStart !== undefined && (() => {
+                      const usage = getPlacementWeekUsage(request.slot, request.weekStart);
+                      return (
+                        <p className="text-xs text-muted-foreground">
+                          Cupos esa semana: {usage.booked}/{usage.cap} ocupados · {Math.max(0, usage.cap - usage.booked)} libres
+                        </p>
+                      );
+                    })()}
+                    <p className="text-xs font-semibold">
+                      Total:{" "}
+                      {request.totalAmount !== undefined
+                        ? request.paymentPreference === "pi"
+                          ? `${request.totalAmount} π`
+                          : `${request.totalAmount} $OMNI`
+                        : `a definir · pago ${request.paymentPreference === "pi" ? "Pi" : "$OMNI"}`}
                     </p>
                     {request.featuredUntil !== null && (
                       <p className="text-xs text-muted-foreground">
@@ -2356,7 +4505,7 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                       onClick={() => setPlacementApproval(request.id, "approved")}
                     >
                       <CheckCircle2 className="size-4" aria-hidden="true" />
-                      Aprobar destacado
+                      Aprobar y publicar
                     </Button>
                     <Button
                       type="button"
@@ -2637,6 +4786,30 @@ export function ControlTowerView() {
   const [query, setQuery] = useState("");
   const [activeSection, setActiveSection] = useState<AdminSection>("dashboard");
   const [selectedActor, setSelectedActor] = useState<SupportActor | null>(null);
+  // Store opened as a full-screen file (Comercios); riders keep the bottom sheet.
+  const [merchantPageId, setMerchantPageId] = useState<string | null>(null);
+  // Full-screen chat with a store or rider, opened from its file ("← Volver" returns to it).
+  const [activeActorChat, setActiveActorChat] = useState<ActorChatTarget | null>(null);
+  const [actorTab, setActorTab] = useState<"stores" | "riders">("stores");
+  // Actors removed from the operation ("baja"), demo record in this browser.
+  const [offboarding, setOffboarding] = useState<ActorOffboarding>({});
+  const [offboardingConfirm, setOffboardingConfirm] = useState<string | null>(null);
+  useEffect(() => {
+    setOffboarding(readActorOffboarding());
+  }, []);
+  function setActorOffboarded(actorId: string, offboarded: boolean) {
+    const next = { ...offboarding };
+    if (offboarded) next[actorId] = { at: Date.now(), by: ADMIN_ROLE_LABELS[adminPreviewMode] };
+    else delete next[actorId];
+    setOffboarding(next);
+    setOffboardingConfirm(null);
+    try {
+      window.localStorage.setItem(ACTOR_OFFBOARDING_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // The suspension below still applies.
+    }
+    setActorActive(actorId, !offboarded);
+  }
   const [supportUsernameInput, setSupportUsernameInput] = useState("");
   const [supportAccountSaved, setSupportAccountSaved] = useState<
     "saved" | "failed" | null
@@ -2675,38 +4848,25 @@ export function ControlTowerView() {
       ),
     [orders, config, products],
   );
-  const todayTotals = useMemo(() => {
-    const now = new Date();
-    const todayStart = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-    ).getTime();
-    const tomorrowStart = todayStart + 24 * 60 * 60 * 1000;
-    return orders.reduce(
-      (sum, order) => {
-        if (
-          order.status !== "delivered" ||
-          order.createdAt < todayStart ||
-          order.createdAt >= tomorrowStart
-        ) {
-          return sum;
-        }
-        const row = calculateOrderFinancials(order, config, products);
-        sum.gmv += row.productSubtotal;
-        sum.commission += row.platformCommissionPi;
-        return sum;
-      },
-      { gmv: 0, commission: 0 },
-    );
-  }, [orders, config, products]);
-  // Main Moderator and Support never see global finances; only the Owner does.
+  const todayTotals = buildPeriodAnalytics({
+    storeIds: STORES.map((store) => store.id),
+    orders,
+    period: "today",
+    commissionPercent: config.platformCommissionPercent,
+    getFinancials,
+    locale: "es-AR",
+  }).totals;
+  // Role matrix: the Owner sees everything; the Main Moderator runs operations
+  // (promotions, approvals, suspensions, no global finances); Support answers
+  // messages and escalates, with no analytics and no approve/suspend actions.
   const isSupport = adminPreviewMode !== "owner";
+  const isSupportRole = adminPreviewMode === "support";
+  const canManageActors = adminPreviewMode === "owner" || adminPreviewMode === "moderator";
   /** Commissions, Team (support account setup) and rider slots are for the Owner only. */
   const isOwnerOnlySection = (id: AdminSection) =>
     id === "finance" || id === "team" || id === "shifts";
   const canSeeSection = (id: AdminSection) =>
-    !isSupport || !isOwnerOnlySection(id);
+    (!isSupport || !isOwnerOnlySection(id)) && !(isSupportRole && id === "audience");
   const canSwitchAdminView =
     previewAccess?.module !== "admin" ||
     previewAccess.accessLevel !== "support";
@@ -2739,6 +4899,17 @@ export function ControlTowerView() {
       title: t("admin.sectionTeam"),
       description: t("admin.sectionTeamDescription"),
       Icon: UserPlus,
+    },
+    {
+      id: "messages",
+      title: "Mensajería interna",
+      description:
+        adminPreviewMode === "support"
+          ? "Canal con el Moderador Principal para escalar."
+          : adminPreviewMode === "moderator"
+            ? "Canales con Soporte y con el Propietario."
+            : "Canal ejecutivo con el Moderador Principal.",
+      Icon: MessageSquare,
     },
     {
       id: "audience",
@@ -2812,6 +4983,16 @@ export function ControlTowerView() {
         Icon: Bike,
       })),
   ];
+  const storeActors = actors.filter((actor) => actor.type === "Comercio");
+  const riderActors: SupportActor[] = [
+    ...actors.filter((actor) => actor.type === "Repartidor"),
+    ...DEMO_RIDER_FLEET.map((rider) => ({
+      id: rider.id,
+      name: rider.name,
+      type: "Repartidor" as const,
+      Icon: Bike,
+    })),
+  ];
   const onboardingReviewer = previewAccess?.username ?? ADMIN_ROLE_LABELS[adminPreviewMode];
   function getRiderApplication(riderId: string): RiderApplication | undefined {
     return riderApplications.find(
@@ -2831,7 +5012,73 @@ export function ControlTowerView() {
   return (
     // pb-24 keeps the fixed bottom navigation from covering the last content.
     <div className="mx-auto flex w-full max-w-md flex-col gap-5 pb-24">
-      {activeSection === "dashboard" ? (
+      {activeActorChat ? (
+        <ActorChatScreen
+          target={activeActorChat}
+          supportTickets={supportTickets}
+          orders={orders}
+          role={adminPreviewMode}
+          language={language}
+          active={isActorActive(activeActorChat.id)}
+          onBack={() => setActiveActorChat(null)}
+        />
+      ) : merchantPageId ? (
+        <MerchantFullPage
+          storeId={merchantPageId}
+          orders={orders}
+          supportTickets={supportTickets}
+          promotions={promotions}
+          getStoreDetails={getStoreDetails}
+          getFinancials={getFinancials}
+          active={isActorActive(merchantPageId)}
+          role={adminPreviewMode}
+          language={language}
+          commissionPercent={config.platformCommissionPercent}
+          statusNote={
+            isStoreClosed(merchantPageId)
+              ? "Cerrado por el comercio"
+              : getStorePause(merchantPageId)
+                ? "Pausado por demanda"
+                : null
+          }
+          onBack={() => setMerchantPageId(null)}
+          onSetActive={(next) => setActorActive(merchantPageId, next)}
+          offboarded={Boolean(offboarding[merchantPageId])}
+          onOffboard={(next) => setActorOffboarded(merchantPageId, next)}
+          onOpenChat={() =>
+            setActiveActorChat({
+              type: "merchant",
+              id: merchantPageId,
+              name: getStoreDetails(merchantPageId)?.name ?? merchantPageId,
+            })
+          }
+        />
+      ) : selectedActor && selectedActor.type === "Repartidor" ? (
+        <RiderFullPage
+          riderId={selectedActor.id}
+          name={selectedActor.name}
+          orders={orders}
+          supportTickets={supportTickets}
+          omni={omni}
+          getOmniBalance={getOmniBalance}
+          getFinancials={getFinancials}
+          active={isActorActive(selectedActor.id)}
+          role={adminPreviewMode}
+          language={language}
+          reviewer={onboardingReviewer}
+          // Latest sign-up of this rider (newest first), rejected included.
+          application={riderApplications.find((item) => item.riderId === selectedActor.id)}
+          hasApplication={riderApplications.some((item) => item.riderId === selectedActor.id)}
+          baseProfile={getRiderBaseProfile(selectedActor.id)}
+          onBack={() => setSelectedActor(null)}
+          onSetActive={(next) => setActorActive(selectedActor.id, next)}
+          offboarded={Boolean(offboarding[selectedActor.id])}
+          onOffboard={(next) => setActorOffboarded(selectedActor.id, next)}
+          onOpenChat={() =>
+            setActiveActorChat({ type: "rider", id: selectedActor.id, name: selectedActor.name })
+          }
+        />
+      ) : activeSection === "dashboard" ? (
         <>
           <header className="flex items-start justify-between gap-3">
             <div>
@@ -2892,7 +5139,20 @@ export function ControlTowerView() {
             </div>
           )}
 
-          <OperationalFunnel orders={orders} />
+          {!isSupportRole && (
+          <PeriodAnalyticsPanel
+            title="Analítica de la plataforma"
+            storeIds={STORES.map((store) => store.id)}
+            orders={orders}
+            getFinancials={getFinancials}
+            commissionPercent={config.platformCommissionPercent}
+            audience="admin"
+            showMoney={!isSupport}
+            language={language}
+          />
+          )}
+
+          <OperationalFunnel orders={orders} last24h={todayTotals} />
 
           <StaleReadyOrders orders={orders} role={adminPreviewMode} />
 
@@ -2912,9 +5172,36 @@ export function ControlTowerView() {
             </button>
           )}
 
+          {/* Shortcuts to the separated Comercios / Riders lists. */}
+          <div className="grid grid-cols-2 gap-3">
+            {(
+              [
+                { tab: "stores", label: "Comercios", count: storeActors.length, Icon: Building2 },
+                { tab: "riders", label: "Riders", count: riderActors.length, Icon: Bike },
+              ] as const
+            ).map(({ tab, label, count, Icon }) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => {
+                  setActorTab(tab);
+                  setActiveSection("actors");
+                }}
+                className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left shadow-sm hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <Icon className="size-5 text-primary" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block font-bold">{label}</span>
+                  <span className="text-xs text-muted-foreground">{count} en la demo</span>
+                </span>
+              </button>
+            ))}
+          </div>
+
           <nav aria-label={t("admin.dashboardTitle")} className="grid grid-cols-2 gap-3">
             {sectionCards
-              .filter(({ id }) => canSeeSection(id))
+              // "actors" is reached through the separate Comercios / Riders shortcuts above.
+              .filter(({ id }) => canSeeSection(id) && id !== "actors")
               .map(({ id, title, description, Icon }) => (
                 <button
                   key={id}
@@ -2949,9 +5236,13 @@ export function ControlTowerView() {
             <h2 className="mt-1 text-xl font-bold">{sectionTitle}</h2>
           </header>
 
+      {activeSection === "messages" && (
+        <InternalMessagesPanel role={adminPreviewMode} language={language} />
+      )}
+
       {activeSection === "shifts" && !isSupport && <ShiftCapacityPanel />}
 
-      {activeSection === "audience" && (
+      {activeSection === "audience" && !isSupportRole && (
         <AudienceInsights orders={orders} omni={omni} getFinancials={getFinancials} />
       )}
 
@@ -3162,7 +5453,46 @@ export function ControlTowerView() {
           })
         }
       />
-      <PlacementRequests role={adminPreviewMode} language={language} />
+      {/* Separate Comercios / Riders lists with their counts. */}
+      <div role="tablist" aria-label="Tipo de actor" className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
+        {(
+          [
+            { tab: "stores", label: "Comercios", count: storeActors.length },
+            { tab: "riders", label: "Riders", count: riderActors.length },
+          ] as const
+        ).map(({ tab, label, count }) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={actorTab === tab}
+            onClick={() => setActorTab(tab)}
+            className={`rounded-lg px-3 py-2 text-sm font-semibold ${
+              actorTab === tab ? "bg-card text-pi-violet-700 shadow-sm" : "text-muted-foreground"
+            }`}
+          >
+            {label} ({count})
+          </button>
+        ))}
+      </div>
+      {actorTab === "stores" && <PlacementRequests role={adminPreviewMode} language={language} />}
+      {actorTab === "riders" && (() => {
+        // Fleet summary: demo riders + simulated fleet + registered riders.
+        const onShiftNow = riderActors.filter((rider) => {
+          const profile = getRiderBaseProfile(rider.id);
+          return profile !== null && isOnProfileShift(profile, Date.now()) && isActorActive(rider.id);
+        }).length;
+        return (
+          <div className="grid grid-cols-3 gap-2">
+            <StatTile label={`Flota ${ACTIVE_CITY.name}`} value={String(riderActors.length)} />
+            <StatTile label="En turno ahora" value={String(onShiftNow)} />
+            <StatTile
+              label="Activos (no pausados)"
+              value={String(riderActors.filter((rider) => isActorActive(rider.id)).length)}
+            />
+          </div>
+        );
+      })()}
       <section aria-labelledby="admin-actors" className="flex flex-col gap-3">
         <div>
           <h3 id="admin-actors" className="text-base font-bold">
@@ -3173,7 +5503,7 @@ export function ControlTowerView() {
           </p>
         </div>
         <ul className="flex flex-col gap-2">
-          {actors.map(({ id, name, type, Icon }) => {
+          {(actorTab === "stores" ? storeActors : riderActors).map(({ id, name, type, Icon }) => {
             const active = isActorActive(id);
             const riderProfile = riderProfiles[id];
             const riderVerified = Boolean(
@@ -3189,7 +5519,11 @@ export function ControlTowerView() {
               >
                 <button
                   type="button"
-                  onClick={() => setSelectedActor({ id, name, type, Icon })}
+                  onClick={() =>
+                    type === "Comercio"
+                      ? setMerchantPageId(id)
+                      : setSelectedActor({ id, name, type, Icon })
+                  }
                   aria-label={`Ver ficha de ${name}`}
                   className="flex min-w-0 flex-1 items-start gap-3 rounded-lg text-left hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-ring"
                 >
@@ -3202,7 +5536,19 @@ export function ControlTowerView() {
                       {isStoreClosed(id) ? "Cerrado por el comercio" : "Pausado por demanda"}
                     </span>
                   )}
-                  {type === "Repartidor" && (
+                  {isFleetRider(id) && (() => {
+                    const fleetRider = DEMO_RIDER_FLEET.find((rider) => rider.id === id);
+                    return fleetRider ? (
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        {t(`rider.vehicles.${fleetRider.vehicle}`)} · {RIDER_SHIFT_PROFILES[fleetRider.profile].label}
+                        {isOnProfileShift(fleetRider.profile, Date.now()) ? " · En turno ahora" : ""}
+                        <span className="ml-1 rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold">
+                          Flota simulada
+                        </span>
+                      </span>
+                    ) : null;
+                  })()}
+                  {type === "Repartidor" && !isFleetRider(id) && (
                     <span className="mt-1 block text-xs text-muted-foreground">
                       {riderProfile && (
                         <>
@@ -3231,30 +5577,69 @@ export function ControlTowerView() {
                   </span>
                 </span>
                 </button>
-                <span className={active ? "text-xs text-primary" : "text-xs text-muted-foreground"}>
-                  {active ? "Activo" : "Pausado"}
-                </span>
-                <Button
-                  type="button"
-                  variant={active ? "outline" : "default"}
-                  size="sm"
-                  disabled={!ready}
-                  onClick={() => setActorActive(id, !active)}
-                  aria-label={`${active ? "Pausar" : "Activar"} ${name}`}
-                >
-                  {active ? (
-                    <Pause className="size-4" aria-hidden="true" />
-                  ) : (
-                    <Play className="size-4" aria-hidden="true" />
+                <span className="flex flex-col items-end gap-1">
+                  <span className={active ? "text-xs text-primary" : "text-xs text-muted-foreground"}>
+                    {offboarding[id] ? "De baja" : active ? "Activo" : "Suspendido"}
+                  </span>
+                  {canManageActors && (
+                    <span className="flex gap-1">
+                      {!offboarding[id] && (
+                        <Button
+                          type="button"
+                          variant={active ? "outline" : "default"}
+                          size="sm"
+                          disabled={!ready}
+                          onClick={() => setActorActive(id, !active)}
+                          aria-label={`${active ? "Suspender" : "Reactivar"} ${name}`}
+                        >
+                          {active ? (
+                            <Pause className="size-4" aria-hidden="true" />
+                          ) : (
+                            <Play className="size-4" aria-hidden="true" />
+                          )}
+                          <span className="sr-only">{active ? "Suspender" : "Reactivar"}</span>
+                        </Button>
+                      )}
+                      {offboardingConfirm === id ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="bg-destructive text-white hover:bg-destructive/90"
+                          onClick={() => setActorOffboarded(id, true)}
+                        >
+                          Confirmar baja
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className={offboarding[id] ? "" : "border-destructive text-destructive hover:bg-destructive/10"}
+                          onClick={() =>
+                            offboarding[id] ? setActorOffboarded(id, false) : setOffboardingConfirm(id)
+                          }
+                        >
+                          {offboarding[id] ? "Reincorporar" : "Dar de baja"}
+                        </Button>
+                      )}
+                    </span>
                   )}
-                  <span className="sr-only">{active ? "Pausar" : "Activar"}</span>
-                </Button>
+                </span>
               </li>
             );
           })}
         </ul>
       </section>
         </>
+      )}
+
+      {activeSection === "audit" && (
+        <ShiftIntegrityAudit
+          orders={orders}
+          promotions={promotions}
+          last24h={todayTotals}
+          language={language}
+        />
       )}
 
       {activeSection === "audit" && (
@@ -3386,85 +5771,15 @@ export function ControlTowerView() {
             setPromotionApproval={setPromotionApproval}
             ready={merchantOperationsReady}
             t={t}
+            canReview={canManageActors}
           />
+          <PlacementRequests role={adminPreviewMode} language={language} />
           </>
         )
       )}
         </>
       )}
 
-      <Sheet
-        open={selectedActor !== null}
-        onOpenChange={(open) => {
-          if (!open) setSelectedActor(null);
-        }}
-      >
-        <SheetContent
-          side="bottom"
-          closeLabel="Cerrar ficha"
-          // Centered at the same phone width as Admin, also on desktop.
-          className="mx-auto h-[90dvh] w-full max-w-md gap-0 overflow-y-auto rounded-t-3xl p-0"
-        >
-          {selectedActor && (
-            <>
-              <SheetHeader className="border-b border-border p-5 pr-14 text-left">
-                <SheetTitle className="text-xl font-bold">{selectedActor.name}</SheetTitle>
-                <SheetDescription>
-                  {selectedActor.type === "Comercio" ? "Ficha del comercio" : "Ficha del repartidor"}
-                  {isSupport ? " · vista Soporte (sin cifras de dinero)" : ""}
-                </SheetDescription>
-              </SheetHeader>
-              <div className="p-4 pb-10">
-                {selectedActor.type === "Comercio" ? (
-                  <MerchantDetail
-                    storeId={selectedActor.id}
-                    orders={orders}
-                    supportTickets={supportTickets}
-                    promotions={promotions}
-                    getStoreDetails={getStoreDetails}
-                    getFinancials={getFinancials}
-                    active={isActorActive(selectedActor.id)}
-                    isSupport={isSupport}
-                    language={language}
-                  />
-                ) : (
-                  <div className="flex flex-col gap-4">
-                    {(() => {
-                      // Latest sign-up of this rider (newest first), rejected included.
-                      const application = riderApplications.find(
-                        (item) => item.riderId === selectedActor.id,
-                      );
-                      return application ? (
-                        <RiderOnboardingFile application={application} language={language} />
-                      ) : null;
-                    })()}
-                    <RiderDocumentReview
-                      riderId={selectedActor.id}
-                      role={adminPreviewMode}
-                      reviewer={onboardingReviewer}
-                      language={language}
-                      hasApplication={riderApplications.some((item) => item.riderId === selectedActor.id)}
-                    />
-                    <RiderDetail
-                      riderId={selectedActor.id}
-                      orders={orders}
-                      omni={omni}
-                      getOmniBalance={getOmniBalance}
-                      getFinancials={getFinancials}
-                      active={isActorActive(selectedActor.id)}
-                      isSupport={isSupport}
-                      language={language}
-                      registeredName={
-                        riderApplications.find((item) => item.riderId === selectedActor.id)?.fullName
-                      }
-                    />
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
 
       {/* Nueva barra de navegación inferior */}
       <nav
@@ -3473,7 +5788,7 @@ export function ControlTowerView() {
       >
         <ul
           className={`mx-auto grid gap-1 px-2 py-1.5 max-w-md ${
-            isSupport ? "grid-cols-3" : "grid-cols-5"
+            isSupport ? "grid-cols-4" : "grid-cols-6"
           }`}
         >
           {(
@@ -3482,6 +5797,7 @@ export function ControlTowerView() {
               { id: "finance", label: "Comisiones", Icon: CircleDollarSign },
               { id: "actors", label: "Actores", Icon: Building2 },
               { id: "audit", label: "Auditoría", Icon: Search },
+              { id: "messages", label: "Mensajes", Icon: MessageSquare },
               { id: "team", label: "Equipo", Icon: UserPlus },
             ] satisfies { id: AdminSection; label: string; Icon: typeof Activity }[]
           )
@@ -3492,7 +5808,12 @@ export function ControlTowerView() {
               <button
                 type="button"
                 aria-current={activeSection === id ? "page" : undefined}
-                onClick={() => setActiveSection(id)}
+                onClick={() => {
+                  setActiveActorChat(null);
+                  setMerchantPageId(null);
+                  setSelectedActor(null);
+                  setActiveSection(id);
+                }}
                 className={`flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${
                   activeSection === id ? "bg-pi-violet-700 text-white" : "text-muted-foreground hover:bg-pi-violet-100"
                 }`}

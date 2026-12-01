@@ -25,6 +25,7 @@ import {
   Star,
   Store as StoreIconLucide,
   Tag,
+  Sparkles,
   TicketPercent,
   Truck,
   UserRound,
@@ -73,7 +74,7 @@ import {
   type Order,
   type Store,
 } from "@/lib/omnidrop/data";
-import { calculateRiderFee } from "@/lib/omnidrop/financials";
+import { calculateOmniTokenRewards, calculateRiderFee } from "@/lib/omnidrop/financials";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 
 type CustomerTab = "home" | "super" | "promotions" | "orders" | "profile";
@@ -305,7 +306,7 @@ export function CustomerView() {
     getApprovedPromotions,
     isStorePaused,
     isStoreClosed,
-    getPlacementFeaturedUntil,
+    getLivePlacementStoreIds,
   } = useMerchantOperations();
   const [tab, setTab] = useState<CustomerTab>("home");
   const [activeStore, setActiveStore] = useState<Store | null>(null);
@@ -447,6 +448,23 @@ export function CustomerView() {
     Number.isFinite(parsedCourierDistance) && parsedCourierDistance > 0
       ? calculateRiderFee(parsedCourierDistance, config)
       : 0;
+  // $OMNI the customer earns when this errand is delivered, from the same rule that
+  // credits it (calculateOmniTokenRewards): +10 for an errand (+5 for store orders).
+  const courierCouponUsed = freeDeliveryCoupons > 0;
+  const courierOmniReward = calculateOmniTokenRewards({
+    id: "courier-preview",
+    storeId: "courier",
+    customer: username,
+    address: "",
+    items: "",
+    total: courierCouponUsed ? 0 : courierFee,
+    status: "delivered",
+    claimed: false,
+    mine: true,
+    createdAt: 0,
+    isCourier: true,
+    ...(courierCouponUsed ? { freeDelivery: true } : {}),
+  }).customer;
 
   useEffect(() => {
     try {
@@ -893,11 +911,12 @@ export function CustomerView() {
       );
     }
 
-    // Featured stores first (approved Featured Placement or the $OMNI
-    // "featured store" reward); stores taking orders before paused/closed ones.
+    // Featured stores first ("Top de Categoría" placement live now, or the
+    // $OMNI "featured store" reward); stores taking orders before paused/closed ones.
     const now = Date.now();
+    const categoryTopIds = getLivePlacementStoreIds("category");
     const isStoreFeatured = (store: Store) =>
-      (getPlacementFeaturedUntil(store.id) ?? 0) > now ||
+      categoryTopIds.includes(store.id) ||
       (omni.benefits[`merchant_${store.id}`]?.storeFeaturedUntil ?? 0) > now;
     const rank = (store: Store) => (isStorePaused(store.id) ? 2 : 0) + (isStoreFeatured(store) ? 0 : 1);
     const orderedStores = [...stores].sort((a, b) => rank(a) - rank(b));
@@ -1017,6 +1036,48 @@ export function CustomerView() {
           );
         })}
       </ul>
+    );
+  }
+
+  /** "Sección Promociones y Zona" placements live now, shown on top of Promociones. */
+  function renderFeaturedPromoStores() {
+    const featured = getLivePlacementStoreIds("promos").flatMap((storeId) => {
+      const store = getStoreDetails(storeId);
+      return store && isActorActive(store.id) ? [store] : [];
+    });
+    if (featured.length === 0) return null;
+    return (
+      <section aria-labelledby="customer-featured-promos" className="flex flex-col gap-2">
+        <h3 id="customer-featured-promos" className="text-sm font-bold text-pi-violet-900">
+          {language === "es" ? "Locales destacados en tu zona" : "Featured stores near you"}
+        </h3>
+        <ul className="flex flex-col gap-2">
+          {featured.map((store) => (
+            <li key={store.id}>
+              <button
+                type="button"
+                disabled={isStorePaused(store.id)}
+                onClick={() => {
+                  setTab("home");
+                  setHomeCategory(null);
+                  setHomeQuery("");
+                  setActiveStore(store);
+                }}
+                className="flex w-full items-center gap-3 rounded-2xl border border-pi-gold-400/70 bg-pi-gold-100 p-3 text-left disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-pi-violet-700"
+              >
+                <StoreIcon icon={store.icon} className="size-11 rounded-xl" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-bold text-pi-violet-900">{store.name}</span>
+                  <span className="block truncate text-xs text-pi-violet-900/75">{store.tagline}</span>
+                </span>
+                <span className="shrink-0 rounded-full bg-pi-violet-900 px-2 py-0.5 text-[11px] font-bold text-pi-gold-400">
+                  {language === "es" ? "★ Destacado" : "★ Featured"}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
     );
   }
 
@@ -1658,30 +1719,64 @@ export function CustomerView() {
           </label>
 
           {/* Mandados Express banner: a real button, so Tab, Enter and Space work. */}
+          {/* Golden Ticket: compact satin-metal gold, diagonal sheen, perforated edge before the reward. */}
           <button
             type="button"
             aria-haspopup="dialog"
-            className="mt-2.5 block w-full rounded-2xl border border-pi-gold-400/60 bg-pi-gold-100 px-3.5 py-2 text-left shadow-sm transition-colors hover:bg-pi-gold-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-violet-700"
+            className="relative mt-2.5 block w-full overflow-hidden rounded-xl border border-[#F5D98B]/70 bg-linear-to-r from-[#C8922A] via-[#E8BE5A] to-[#B8801E] px-3 py-2 text-left shadow-md shadow-amber-950/25 transition-[filter] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             onClick={() => {
               setCourierError(null);
               setCourierOpen(true);
             }}
           >
-            <span className="flex items-center gap-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-pi-gold-400/20 text-pi-gold-700">
+            {/* Diagonal satin reflection (static, no animation). */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_30%,rgba(255,255,255,0.32)_48%,transparent_65%)]"
+            />
+            <span className="relative flex items-center gap-2.5">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#1E1136]/10 text-[#1E1136] ring-1 ring-[#1E1136]/20">
                 <Truck className="size-4" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-pi-violet-700">
+                <span className="block truncate text-sm font-bold leading-tight text-[#1E1136]">
                   {t("customer.courier.title")}
                 </span>
-                <span className="block text-xs text-pi-gold-700/80">
+                <span className="block truncate text-xs font-medium leading-tight text-[#2E1A52]/90">
                   {t("customer.courier.subtitle")}
                 </span>
               </span>
-              <ChevronRight className="size-4 shrink-0 text-pi-gold-700" aria-hidden="true" />
+              {/* Ticket stub: dashed perforation + the $OMNI the app credits on delivery. */}
+              <span className="flex shrink-0 items-center gap-1.5 border-l border-dashed border-[#1E1136]/35 pl-2.5">
+                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#1E1136] px-2 py-0.5 text-[11px] font-bold text-[#F6C453] shadow-sm">
+                  <Sparkles className="size-3" strokeWidth={1.5} aria-hidden="true" />
+                  +{courierOmniReward} $OMNI
+                </span>
+                <ChevronRight className="size-4 text-[#1E1136]" aria-hidden="true" />
+              </span>
             </span>
           </button>
+          {/* Join OmniDrop, inside the violet header: same action as the Mi Perfil entries. */}
+          <div className="mt-2 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setRole("rider")}
+                className="group flex min-w-0 items-center gap-1.5 rounded-xl border border-[#E8BE5A]/55 bg-[#2D1A54]/90 px-2.5 py-2 text-xs font-semibold text-white shadow-sm shadow-black/20 transition-colors hover:border-[#F5D98B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5D98B]"
+              >
+                <Bike className="size-4 shrink-0 text-[#F5D98B]" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate text-left">{t("customer.home.joinRider")}</span>
+                <ChevronRight className="size-3.5 shrink-0 text-[#E8BE5A] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setRole("merchant")}
+                className="group flex min-w-0 items-center gap-1.5 rounded-xl border border-[#E8BE5A]/55 bg-[#2D1A54]/90 px-2.5 py-2 text-xs font-semibold text-white shadow-sm shadow-black/20 transition-colors hover:border-[#F5D98B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5D98B]"
+              >
+                <StoreIconLucide className="size-4 shrink-0 text-[#F5D98B]" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate text-left">{t("customer.home.joinMerchant")}</span>
+                <ChevronRight className="size-3.5 shrink-0 text-[#E8BE5A] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </button>
+          </div>
         </header>
       )}
 
@@ -1715,6 +1810,8 @@ export function CustomerView() {
           </section>
         ) : (
           <>
+            {/* Promos start right under the violet header (tight 8 px gap). */}
+            <div className="-mt-3 flex flex-col gap-2">
             {/* Promos first, right under Mandados Express. A deep brand-violet plane
                 comes from the right edge to ~96% of the width and wraps the
                 whole carousel (12 px visible above, below and on the curved
@@ -1764,6 +1861,28 @@ export function CustomerView() {
                   onDragStart={(event) => event.preventDefault()}
                   className="flex cursor-grab snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-1 pr-4 select-none [scrollbar-width:none]"
                 >
+                  {/* "Portada Principal (Hero)" placements live now: first cards of the carousel. */}
+                  {getLivePlacementStoreIds("hero").map((storeId) => {
+                    const heroStore = getStoreDetails(storeId);
+                    if (!heroStore || !isActorActive(heroStore.id)) return null;
+                    return (
+                      <li key={`hero-${storeId}`} className="w-[82%] shrink-0 snap-start">
+                        {renderPromoCard({
+                          photo: getStoreCoverPhoto(heroStore.id, heroStore.icon),
+                          theme: getStoreTheme(heroStore.icon),
+                          badge: language === "es" ? "★ Destacado" : "★ Featured",
+                          title: heroStore.name,
+                          subtitle: heroStore.tagline,
+                          disabled: isStorePaused(heroStore.id),
+                          onClick: () => {
+                            setHomeCategory(null);
+                            setHomeQuery("");
+                            setActiveStore(heroStore);
+                          },
+                        })}
+                      </li>
+                    );
+                  })}
                   {approvedPromotions.map((promotion: MerchantPromotion) => {
                     const promoStore = getStoreDetails(promotion.storeId);
                     if (!promoStore) return null;
@@ -1819,12 +1938,12 @@ export function CustomerView() {
                     {renderPromoCard({
                       photo: PROMO_PHOTOS.omniBonus,
                       theme: CATEGORY_THEMES.icecream,
-                      badge: language === "es" ? "Hasta +15 $OMNI" : "Up to +15 $OMNI",
+                      badge: "+5 $OMNI",
                       title: language === "es" ? "Bono pagando con Pi" : "Bonus paying with Pi",
                       subtitle:
                         language === "es"
-                          ? "+5 por pedido entregado y +10 si supera 15 π o usás una promo"
-                          : "+5 per delivered order, +10 more above 15 π or with a promo",
+                          ? "+5 por pedido entregado · +10 en Mandados Express"
+                          : "+5 per delivered order · +10 on Express errands",
                       pulse: true,
                       onClick: () => chooseTab("promotions"),
                     })}
@@ -1855,17 +1974,16 @@ export function CustomerView() {
                 </ul>
               </div>
             </section>
+            </div>
 
             {/* Food categories with an even height: all five tiles share the
                 same row height (Helados is a thin panorama, not a giant
                 block). Supermercados follows as a thin panoramic banner. */}
             <section aria-labelledby="customer-categories-title" className="flex flex-col gap-3">
-              <div>
-                <h2 id="customer-categories-title" className="text-xl font-extrabold text-pi-violet-900">
-                  {t("customer.home.categoriesTitle")}
-                </h2>
-                <p className="text-sm text-muted-foreground">{t("customer.home.categoriesSubtitle")}</p>
-              </div>
+              {/* One compact line: the subtitle was removed to show more categories. */}
+              <h2 id="customer-categories-title" className="truncate text-lg font-extrabold text-pi-violet-900">
+                {t("customer.home.categoriesTitle")}
+              </h2>
               <div className="grid auto-rows-[8.5rem] grid-cols-2 gap-3">
                 {HOME_CATEGORIES.filter((category) => category.featured && category.id !== "supermarket").map(
                   (category, index) => renderCategoryTile(category, index === 0 ? "col-span-2" : ""),
@@ -1929,6 +2047,9 @@ export function CustomerView() {
                 })}
               </div>
             </section>
+
+            {/* "Promociones y Zona" placements also show on the home page. */}
+            {renderFeaturedPromoStores()}
           </>
         )
       )}
@@ -1985,6 +2106,7 @@ export function CustomerView() {
             <h2 className="mt-1 text-2xl font-bold">{t("customer.promotions.title")}</h2>
             <p className="mt-2 text-sm text-white/85">{t("customer.promotions.subtitle")}</p>
           </div>
+          {renderFeaturedPromoStores()}
           {renderPromotions()}
         </section>
       )}
@@ -2130,6 +2252,11 @@ export function CustomerView() {
                 {t("customer.courier.feeRule")
                   .replace("{base}", formatPi(config.riderBaseFeePi))
                   .replace("{km}", formatPi(config.riderBonusPerKmPi))}
+              </p>
+              {/* Same reward as the card, recalculated with the distance typed here. */}
+              <p className="mt-2 flex items-center gap-1.5 rounded-lg bg-[#1E1136] px-2.5 py-1.5 text-xs font-semibold text-[#F6C453]">
+                <Sparkles className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                {t("customer.courier.omniReward").replace("{omni}", String(courierOmniReward))}
               </p>
             </div>
             {courierError && (

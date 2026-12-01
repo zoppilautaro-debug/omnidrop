@@ -21,6 +21,7 @@ import { formatPi } from "@/lib/omnidrop/data";
 import { LANGUAGE_OPTIONS, useTranslation } from "@/lib/i18n";
 import { useCurrency, currencyCodes, type CurrencyCode } from "@/lib/currency-context";
 import { useSubAccounts } from "@/contexts/subaccount-context";
+import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 import { cn } from "@/lib/utils";
 
 const SYNC_LABEL: Record<string, { es: string; en: string }> = {
@@ -57,6 +58,9 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
   const { balance, sync, role, setRole, orders, resetPreviewDemo } = useOmnidrop();
   const [pendingReset, setPendingReset] = useState<"empty" | "seed" | null>(null);
   const { adminPreviewMode, previewAccess, setPreviewAccess } = useSubAccounts();
+  // Demo reset also clears Featured Placement requests; the 45 $OMNI per store
+  // come back with the order store's reset (its starting balance).
+  const { resetMerchantDemoState } = useMerchantOperations();
   // Without Pi preview mode there is no Admin tab and no demo menu.
   const visibleRoleTabs = previewMode ? ROLE_TABS : ROLE_TABS.filter((item) => item !== "admin");
   const showDemoStrip = roleTabs || previewMode;
@@ -207,6 +211,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
                               type="button"
                               onClick={() => {
                                 resetPreviewDemo({ withSamples: pendingReset === "seed" });
+                                resetMerchantDemoState();
                                 setPendingReset(null);
                                 setDemoOpen(false);
                               }}
@@ -314,7 +319,8 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
                 const next = LANGUAGE_OPTIONS.find((option) => option.id === event.target.value);
                 if (next) setLanguage(next.id);
               }}
-              className="absolute inset-0 cursor-pointer rounded-full opacity-0"
+              // Native option list: dark text on white (it inherited white text from the header).
+              className="absolute inset-0 cursor-pointer rounded-full bg-white text-pi-violet-900 opacity-0 [&_option]:bg-white [&_option]:text-pi-violet-900"
             >
               {LANGUAGE_OPTIONS.map((option) => (
                 <option key={option.id} value={option.id}>
@@ -389,7 +395,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
                   const next = event.target.value;
                   if (isCityId(next) && next !== cityId) setPendingCity(next);
                 }}
-                className="absolute inset-0 cursor-pointer opacity-0"
+                className="absolute inset-0 cursor-pointer bg-white text-pi-violet-900 opacity-0 [&_option]:bg-white [&_option]:text-pi-violet-900"
               >
                 {CITIES.map((item) => (
                   <option key={item.id} value={item.id}>
