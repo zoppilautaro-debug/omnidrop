@@ -13,17 +13,41 @@ const STORAGE_KEY = "platform_config";
 
 export interface PlatformConfig {
   platformCommissionPercent: number;
+  /**
+   * Rider fee by trip distance (Bloque 3B), like real delivery apps:
+   * tier 1 up to 2 km (~20 blocks) = riderBaseFeePi; tier 2 from 2 to 4 km
+   * = riderTier2FeePi; tier 3 over 4 km = riderTier3FeePi plus
+   * riderExtraPerKmPi for every km past 4. Orders keep their own snapshot.
+   */
   riderBaseFeePi: number;
-  riderBonusPerKmPi: number;
+  riderTier2FeePi: number;
+  riderTier3FeePi: number;
+  riderExtraPerKmPi: number;
   piExchangeRate: number;
+  /**
+   * OmniDrop treasury (Bloque 3B): the whole commission goes to OmniDrop.
+   * Orientative internal budget set by the Owner; the Owner/founder margin
+   * is the rest (100 - operations - reserve).
+   */
+  treasuryOperationsPercent: number;
+  treasuryReservePercent: number;
   actorStatuses: Record<string, boolean>;
 }
+
+/** Standard orientative treasury budget: 40 / 30 / 30. */
+export const DEFAULT_TREASURY_BUDGET = {
+  treasuryOperationsPercent: 40,
+  treasuryReservePercent: 30,
+} as const;
 
 export const DEFAULT_PLATFORM_CONFIG: PlatformConfig = {
   platformCommissionPercent: 5,
   riderBaseFeePi: 0.5,
-  riderBonusPerKmPi: 0,
+  riderTier2FeePi: 0.75,
+  riderTier3FeePi: 1,
+  riderExtraPerKmPi: 0.15,
   piExchangeRate: 1,
+  ...DEFAULT_TREASURY_BUDGET,
   actorStatuses: {},
 };
 
@@ -50,11 +74,17 @@ function parseStoredConfig(serialized: string): PlatformConfig {
     throw new Error("La configuración guardada no tiene un formato válido.");
   }
 
+  // Older saved configs may still carry riderBonusPerKmPi (linear bonus
+  // before Bloque 3B): it is ignored and the new fields take their defaults.
   const numericFields = [
     "platformCommissionPercent",
     "riderBaseFeePi",
-    "riderBonusPerKmPi",
+    "riderTier2FeePi",
+    "riderTier3FeePi",
+    "riderExtraPerKmPi",
     "piExchangeRate",
+    "treasuryOperationsPercent",
+    "treasuryReservePercent",
   ] as const;
   const config: PlatformConfig = {
     ...DEFAULT_PLATFORM_CONFIG,
@@ -96,16 +126,32 @@ function validateConfig(config: PlatformConfig): string | null {
   if (
     !Number.isFinite(config.platformCommissionPercent) ||
     !Number.isFinite(config.riderBaseFeePi) ||
-    !Number.isFinite(config.riderBonusPerKmPi) ||
-    !Number.isFinite(config.piExchangeRate)
+    !Number.isFinite(config.riderTier2FeePi) ||
+    !Number.isFinite(config.riderTier3FeePi) ||
+    !Number.isFinite(config.riderExtraPerKmPi) ||
+    !Number.isFinite(config.piExchangeRate) ||
+    !Number.isFinite(config.treasuryOperationsPercent) ||
+    !Number.isFinite(config.treasuryReservePercent)
   ) {
     return "Todos los valores de plataforma deben ser números válidos.";
   }
   if (config.platformCommissionPercent < 0 || config.platformCommissionPercent > 100) {
     return "La comisión de plataforma debe estar entre 0% y 100%.";
   }
-  if (config.riderBaseFeePi < 0 || config.riderBonusPerKmPi < 0) {
+  if (
+    config.riderBaseFeePi < 0 ||
+    config.riderTier2FeePi < 0 ||
+    config.riderTier3FeePi < 0 ||
+    config.riderExtraPerKmPi < 0
+  ) {
     return "Las tarifas del repartidor no pueden ser negativas.";
+  }
+  if (
+    config.treasuryOperationsPercent < 0 ||
+    config.treasuryReservePercent < 0 ||
+    config.treasuryOperationsPercent + config.treasuryReservePercent > 100
+  ) {
+    return "Las partidas de tesorería deben estar entre 0% y 100% y sumar como máximo 100%.";
   }
   if (config.piExchangeRate <= 0) {
     return "La tasa de cambio Pi debe ser mayor que cero.";

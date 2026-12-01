@@ -12,11 +12,39 @@ function roundPi(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-export function calculateRiderFee(
-  distanceKm: number,
-  config: Pick<PlatformConfig, "riderBaseFeePi" | "riderBonusPerKmPi">,
-): number {
-  return roundPi(config.riderBaseFeePi + config.riderBonusPerKmPi * distanceKm);
+/** Distance tiers of the rider fee (Bloque 3B). */
+export const RIDER_TIER_1_MAX_KM = 2;
+export const RIDER_TIER_2_MAX_KM = 4;
+
+export type RiderFeeConfig = Pick<
+  PlatformConfig,
+  "riderBaseFeePi" | "riderTier2FeePi" | "riderTier3FeePi" | "riderExtraPerKmPi"
+>;
+
+/**
+ * Rider fee by trip distance, like real delivery apps:
+ * up to 2 km (~20 blocks) the base fee; from 2 to 4 km the middle fee;
+ * over 4 km the long fee plus an extra per km past 4 km.
+ * Existing orders keep the fee saved with them (riderFeePi / split_rider_pi).
+ */
+export function calculateRiderFee(distanceKm: number, config: RiderFeeConfig): number {
+  const km = Number.isFinite(distanceKm) && distanceKm > 0 ? distanceKm : 0;
+  if (km <= RIDER_TIER_1_MAX_KM) return roundPi(config.riderBaseFeePi);
+  if (km <= RIDER_TIER_2_MAX_KM) return roundPi(config.riderTier2FeePi);
+  return roundPi(config.riderTier3FeePi + config.riderExtraPerKmPi * (km - RIDER_TIER_2_MAX_KM));
+}
+
+/**
+ * OmniDrop treasury budget (Bloque 3B): the whole commission goes to
+ * OmniDrop; these are orientative internal shares set by the Owner. The
+ * Owner/founder margin is whatever operations and reserve leave.
+ */
+export function treasuryBudget(
+  config: Pick<PlatformConfig, "treasuryOperationsPercent" | "treasuryReservePercent">,
+) {
+  const operations = Math.min(100, Math.max(0, config.treasuryOperationsPercent));
+  const reserve = Math.min(100 - operations, Math.max(0, config.treasuryReservePercent));
+  return { operations, reserve, margin: roundPi(100 - operations - reserve) };
 }
 
 export interface OmniTokenRewards {
@@ -81,8 +109,7 @@ export function calculateOrderFinancials(
   config: Pick<
     PlatformConfig,
     | "platformCommissionPercent"
-    | "riderBaseFeePi"
-    | "riderBonusPerKmPi"
+    | keyof RiderFeeConfig
     | "piExchangeRate"
   >,
   products: readonly Product[] = PRODUCTS,

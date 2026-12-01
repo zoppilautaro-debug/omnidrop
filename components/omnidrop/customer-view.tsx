@@ -2288,9 +2288,12 @@ export function CustomerView() {
                 )}
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
+                {/* Distance tiers of the rider fee (Bloque 3B). */}
                 {t("customer.courier.feeRule")
-                  .replace("{base}", formatPi(config.riderBaseFeePi))
-                  .replace("{km}", formatPi(config.riderBonusPerKmPi))}
+                  .replace("{t1}", formatPi(config.riderBaseFeePi))
+                  .replace("{t2}", formatPi(config.riderTier2FeePi))
+                  .replace("{t3}", formatPi(config.riderTier3FeePi))
+                  .replace("{km}", formatPi(config.riderExtraPerKmPi))}
               </p>
               {/* Same reward as the card, recalculated with the distance typed here. */}
               <p className="mt-2 flex items-center gap-1.5 rounded-lg bg-[#1E1136] px-2.5 py-1.5 text-xs font-semibold text-[#F6C453]">

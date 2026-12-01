@@ -65,8 +65,18 @@ import {
   getSupportTicketStatus,
   type SupportTicket,
 } from "@/lib/omnidrop/store";
-import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
-import { usePlatformConfig } from "@/contexts/platform-config-context";
+import {
+  RIDER_TIER_1_MAX_KM,
+  RIDER_TIER_2_MAX_KM,
+  calculateOrderFinancials,
+  calculateRiderFee,
+  treasuryBudget,
+} from "@/lib/omnidrop/financials";
+import {
+  DEFAULT_TREASURY_BUDGET,
+  usePlatformConfig,
+  type PlatformConfig,
+} from "@/contexts/platform-config-context";
 import {
   MAX_SLOT_CAPACITY,
   loadRiderDocumentFile,
@@ -3356,70 +3366,156 @@ function PromotionReview({
   );
 }
 
-/** Proposed split of the platform commission (Owner view, design only). */
-const BOOTSTRAP_FUND_SPLIT = [
-  { label: "Fondo de Soporte y Moderación", percent: 40, hint: "Paga por ticket o turno a moderadores y soporte, sin nómina fija." },
-  { label: "Infraestructura y operación", percent: 30, hint: "Servidores, mapas, notificaciones y herramientas." },
-  { label: "Reserva y crecimiento", percent: 30, hint: "Colchón para incidentes, promociones y expansión del piloto." },
-] as const;
+/** Delivered orders and money of the Comisiones tab (real, or real + demo base). */
+interface FinanceTotals {
+  delivered: number;
+  gmv: number;
+  commission: number;
+  merchants: number;
+  riders: number;
+  riderBonuses: number;
+}
 
 /**
- * Owner only: how the per-order commission would fund support and moderation
- * without an initial fixed payroll. Local calculation over delivered orders.
+ * Owner only: OmniDrop treasury. The whole commission goes to OmniDrop; the
+ * three items are an orientative internal budget the Owner sets freely
+ * (support and moderation are hired at a fixed rate or per ticket, never as
+ * an automatic share). Local calculation over delivered orders.
  */
-function BootstrapFundCard({
-  orders,
-  getFinancials,
+function TreasuryCard({
+  totals,
+  simulated,
+  config,
+  ready,
+  updateConfig,
 }: {
-  orders: Order[];
-  getFinancials: (order: Order) => OrderFinancials;
+  totals: FinanceTotals;
+  /** Demo mode: the figures include a labelled simulated base. */
+  simulated: boolean;
+  config: PlatformConfig;
+  ready: boolean;
+  updateConfig: (patch: Partial<PlatformConfig>) => void;
 }) {
-  const delivered = orders.filter((order) => order.status === "delivered");
-  const commission = delivered.reduce(
-    (sum, order) => sum + getFinancials(order).platformCommissionPi,
-    0,
-  );
-  const perOrder = delivered.length > 0 ? commission / delivered.length : 0;
+  const budget = treasuryBudget(config);
+  const perOrder = totals.delivered > 0 ? totals.commission / totals.delivered : 0;
+  const isStandard =
+    config.treasuryOperationsPercent === DEFAULT_TREASURY_BUDGET.treasuryOperationsPercent &&
+    config.treasuryReservePercent === DEFAULT_TREASURY_BUDGET.treasuryReservePercent;
+  const items = [
+    {
+      key: "treasuryOperationsPercent" as const,
+      label: "Operación, Infraestructura y Soporte",
+      percent: budget.operations,
+      hint: "Servidores, mapas, herramientas y contratación fija o por ticket de soporte y moderación.",
+    },
+    {
+      key: "treasuryReservePercent" as const,
+      label: "Reserva, Equipamiento y Crecimiento",
+      percent: budget.reserve,
+      hint: "Mochilas, promociones y apertura de nuevas ciudades.",
+    },
+    {
+      key: null,
+      label: "Margen Operativo / Fundador",
+      percent: budget.margin,
+      hint: "Utilidad neta de la plataforma: lo que no asignan las otras dos partidas.",
+    },
+  ];
+  function setPercent(key: "treasuryOperationsPercent" | "treasuryReservePercent", raw: string) {
+    if (raw.trim() === "") return;
+    const value = Number(raw);
+    if (!Number.isFinite(value)) return;
+    const other = key === "treasuryOperationsPercent" ? budget.reserve : budget.operations;
+    // The Owner/founder margin absorbs the rest, so the two items never pass 100%.
+    updateConfig({ [key]: Math.min(100 - other, Math.max(0, Math.round(value * 10) / 10)) });
+  }
   return (
     <section
-      aria-labelledby="admin-bootstrap-fund"
+      aria-labelledby="admin-treasury"
       className="flex flex-col gap-3 rounded-2xl border border-pi-violet-700/30 bg-pi-violet-700/5 p-4"
     >
       <div>
-        <h3 id="admin-bootstrap-fund" className="text-base font-bold text-pi-violet-700">
-          Modelo Autosustentable (Bootstrap Pi)
+        <h3 id="admin-treasury" className="flex flex-wrap items-center gap-2 text-base font-bold text-pi-violet-700">
+          Tesorería OmniDrop · Asignación Presupuestaria
+          {simulated && (
+            <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 text-[10px] font-semibold text-pi-gold-700">
+              Base simulada · Demo
+            </span>
+          )}
         </h3>
         <p className="text-xs text-muted-foreground">
-          La comisión de cada pedido entregado alimenta el Fondo de Soporte y Moderación: el
-          equipo cobra según la actividad real, sin nómina fija al arrancar.
+          El 100% de la comisión ingresa a la tesorería de OmniDrop. Esta asignación es un
+          presupuesto interno orientativo configurable por el Propietario; soporte y moderación se
+          contratan por acuerdo fijo o por ticket, sin participación porcentual automática.
         </p>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <StatTile label="Comisión acumulada" value={`π ${formatPi(commission)}`} hint={`${delivered.length} pedidos entregados`} />
+        <StatTile
+          label="Ingreso íntegro OmniDrop"
+          value={`π ${formatPi(totals.commission)}`}
+          hint={`${totals.delivered} pedidos entregados`}
+        />
+        <StatTile
+          label="Margen Operativo / Fundador"
+          value={`π ${formatPi((totals.commission * budget.margin) / 100)}`}
+          hint={`${budget.margin}% orientativo`}
+        />
         <StatTile label="Comisión promedio" value={`π ${formatPi(perOrder)}`} hint="por pedido entregado" />
+        <StatTile label="Comisión vigente" value={`${config.platformCommissionPercent}%`} hint="sobre productos (sin envío)" />
       </div>
       <ul className="flex flex-col gap-2">
-        {BOOTSTRAP_FUND_SPLIT.map((item) => (
+        {items.map((item) => (
           <li key={item.label} className="rounded-xl border border-border bg-card p-3">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-semibold">
-                {item.label} · {item.percent}%
-              </span>
-              <span className="text-sm font-bold tabular-nums">
-                π {formatPi((commission * item.percent) / 100)}
+              <span className="min-w-0 text-sm font-semibold">{item.label}</span>
+              <span className="shrink-0 text-sm font-bold tabular-nums">
+                π {formatPi((totals.commission * item.percent) / 100)}
               </span>
             </div>
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
-              <div className="h-full rounded-full bg-pi-violet-700" style={{ width: `${item.percent}%` }} />
+            <div className="mt-2 flex items-center gap-2">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">
+                <div className="h-full rounded-full bg-pi-violet-700" style={{ width: `${item.percent}%` }} />
+              </div>
+              {item.key ? (
+                <label className="flex shrink-0 items-center gap-1 text-xs font-semibold">
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value={item.percent}
+                    disabled={!ready}
+                    onChange={(event) => setPercent(item.key, event.target.value)}
+                    aria-label={`Porcentaje orientativo: ${item.label}`}
+                    className="w-16 rounded-lg border border-border bg-background px-2 py-1 text-right tabular-nums"
+                  />
+                  %
+                </label>
+              ) : (
+                <span className="w-[4.75rem] shrink-0 text-right text-xs font-semibold tabular-nums">
+                  {item.percent}%
+                </span>
+              )}
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">{item.hint}</p>
           </li>
         ))}
       </ul>
-      <p className="text-[11px] text-muted-foreground">
-        Modelo propuesto y cálculo local de la demo: no es una liquidación ni un fondo real en
-        Mainnet. Los porcentajes se definen antes del piloto.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] text-muted-foreground">
+          Presupuesto orientativo y cálculo local de la demo: no es una liquidación ni un fondo real
+          en Mainnet.
+        </p>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={!ready || isStandard}
+          onClick={() => updateConfig({ ...DEFAULT_TREASURY_BUDGET })}
+        >
+          Restablecer 40/30/30
+        </Button>
+      </div>
     </section>
   );
 }
@@ -5188,6 +5284,36 @@ export function ControlTowerView() {
     locale: "es-AR",
     includeBase: demo,
   }).totals;
+  // Comisiones tab: real delivered orders, plus (demo mode only) the same
+  // simulated base history of the last 30 days as the analytics panels.
+  const financeTotals = useMemo<FinanceTotals>(() => {
+    const delivered = orders.filter((order) => order.status === "delivered").length;
+    const real = { ...totals, delivered };
+    if (!demo) return real;
+    const base = buildPeriodAnalytics({
+      storeIds: STORES.map((store) => store.id),
+      orders: [],
+      period: "30d",
+      commissionPercent: config.platformCommissionPercent,
+      getFinancials: (order) => calculateOrderFinancials(order, config, products),
+      locale: "es-AR",
+      includeBase: true,
+    }).totals;
+    // Simulated trip mix: 60% up to 2 km, 30% from 2 to 4 km, 10% around 5.5 km.
+    const averageFee =
+      0.6 * calculateRiderFee(1.2, config) +
+      0.3 * calculateRiderFee(3, config) +
+      0.1 * calculateRiderFee(5.5, config);
+    const baseBonuses = base.delivered * 0.25 * 0.05;
+    return {
+      delivered: real.delivered + base.delivered,
+      gmv: real.gmv + base.gmv,
+      commission: real.commission + base.commission,
+      merchants: real.merchants + (base.gmv - base.commission),
+      riders: real.riders + base.delivered * averageFee + baseBonuses,
+      riderBonuses: real.riderBonuses + baseBonuses,
+    };
+  }, [demo, orders, totals, config, products]);
   // Role matrix: the Owner sees everything; the Main Moderator runs operations
   // (promotions, approvals, suspensions, no global finances); Support answers
   // messages and escalates, with no analytics and no approve/suspend actions.
@@ -5280,7 +5406,9 @@ export function ControlTowerView() {
     field:
       | "platformCommissionPercent"
       | "riderBaseFeePi"
-      | "riderBonusPerKmPi"
+      | "riderTier2FeePi"
+      | "riderTier3FeePi"
+      | "riderExtraPerKmPi"
       | "piExchangeRate",
     rawValue: string,
   ) {
@@ -5645,7 +5773,13 @@ export function ControlTowerView() {
 
       {activeSection === "finance" && !isSupport && (
         <>
-      <BootstrapFundCard orders={orders} getFinancials={getFinancials} />
+      <TreasuryCard
+        totals={financeTotals}
+        simulated={demo}
+        config={config}
+        ready={ready}
+        updateConfig={updateConfig}
+      />
 
       {storageError && (
         <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
@@ -5655,43 +5789,55 @@ export function ControlTowerView() {
 
       <section aria-labelledby="admin-income" className="flex flex-col gap-3">
         <div>
-          <h3 id="admin-income" className="text-base font-bold">
+          <h3 id="admin-income" className="flex flex-wrap items-center gap-2 text-base font-bold">
             Ingresos en tiempo real
+            {demo && (
+              <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 text-[10px] font-semibold text-pi-gold-700">
+                {simulatedBaseLabel(language)}
+              </span>
+            )}
           </h3>
           <p className="text-xs text-muted-foreground">
-            Actualizado al cambiar pedidos o parámetros de plataforma.
+            {demo
+              ? "Base simulada · Demo: incluye 30 días de actividad simulada más los pedidos reales entregados."
+              : "Solo pedidos reales entregados. Actualizado al cambiar pedidos o parámetros de plataforma."}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <MetricCard
             label="GMV (productos)"
-            value={totals.gmv}
-            referenceValue={totals.gmv * config.piExchangeRate}
+            value={financeTotals.gmv}
+            referenceValue={financeTotals.gmv * config.piExchangeRate}
             Icon={CircleDollarSign}
+            simulatedTag={demo ? simulatedBaseLabel(language) : undefined}
           />
           <MetricCard
             label="Comisiones netas OmniDrop"
-            value={totals.commission}
-            referenceValue={totals.commission * config.piExchangeRate}
+            value={financeTotals.commission}
+            referenceValue={financeTotals.commission * config.piExchangeRate}
             Icon={BadgePercent}
+            simulatedTag={demo ? simulatedBaseLabel(language) : undefined}
           />
           <MetricCard
             label="Total a comercios"
-            value={totals.merchants}
-            referenceValue={totals.merchants * config.piExchangeRate}
+            value={financeTotals.merchants}
+            referenceValue={financeTotals.merchants * config.piExchangeRate}
             Icon={Building2}
+            simulatedTag={demo ? simulatedBaseLabel(language) : undefined}
           />
           <MetricCard
             label="Total a repartidores (incluye bonos)"
-            value={totals.riders}
-            referenceValue={totals.riders * config.piExchangeRate}
+            value={financeTotals.riders}
+            referenceValue={financeTotals.riders * config.piExchangeRate}
             Icon={Bike}
+            simulatedTag={demo ? simulatedBaseLabel(language) : undefined}
           />
           <MetricCard
             label={t("admin.riderPerformanceBonuses")}
-            value={totals.riderBonuses}
-            referenceValue={totals.riderBonuses * config.piExchangeRate}
+            value={financeTotals.riderBonuses}
+            referenceValue={financeTotals.riderBonuses * config.piExchangeRate}
             Icon={Activity}
+            simulatedTag={demo ? simulatedBaseLabel(language) : undefined}
           />
         </div>
         <p className="text-right text-xs text-muted-foreground">
@@ -5729,31 +5875,61 @@ export function ControlTowerView() {
             />
           </label>
 
-          <label className="flex items-center justify-between gap-3 text-sm font-medium">
-            <span>Tarifa Base del Repartidor (Pi)</span>
-            <input
-              type="number"
-              min="0"
-              step="0.1"
-              value={config.riderBaseFeePi}
-              disabled={!ready}
-              onChange={(event) => updateNumber("riderBaseFeePi", event.target.value)}
-              className="w-24 rounded-lg border border-border bg-background px-2 py-1.5 text-right tabular-nums"
-            />
-          </label>
-
-          <label className="flex items-center justify-between gap-3 text-sm font-medium">
-            <span>Bono por Km (Pi)</span>
-            <input
-              type="number"
-              min="0"
-              step="0.1"
-              value={config.riderBonusPerKmPi}
-              disabled={!ready}
-              onChange={(event) => updateNumber("riderBonusPerKmPi", event.target.value)}
-              className="w-24 rounded-lg border border-border bg-background px-2 py-1.5 text-right tabular-nums"
-            />
-          </label>
+          <fieldset className="flex flex-col gap-3 rounded-xl border border-border p-3">
+            <legend className="px-1 text-sm font-semibold">Tarifa del repartidor por distancia</legend>
+            <p className="text-xs text-muted-foreground">
+              Como en las apps de delivery: tramos fijos por distancia del viaje. Los pedidos ya
+              creados conservan la tarifa con la que se cobraron.
+            </p>
+            {(
+              [
+                {
+                  field: "riderBaseFeePi",
+                  label: `Tramo 1 · hasta ${RIDER_TIER_1_MAX_KM} km (~20 cuadras)`,
+                  value: config.riderBaseFeePi,
+                },
+                {
+                  field: "riderTier2FeePi",
+                  label: `Tramo 2 · ${RIDER_TIER_1_MAX_KM} a ${RIDER_TIER_2_MAX_KM} km (~20 a 40 cuadras)`,
+                  value: config.riderTier2FeePi,
+                },
+                {
+                  field: "riderTier3FeePi",
+                  label: `Tramo 3 · más de ${RIDER_TIER_2_MAX_KM} km`,
+                  value: config.riderTier3FeePi,
+                },
+                {
+                  field: "riderExtraPerKmPi",
+                  label: `Adicional por km después de ${RIDER_TIER_2_MAX_KM} km`,
+                  value: config.riderExtraPerKmPi,
+                },
+              ] as const
+            ).map((tier) => (
+              <label key={tier.field} className="flex items-center justify-between gap-3 text-sm font-medium">
+                <span className="min-w-0">{tier.label} (Pi)</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.05"
+                  value={tier.value}
+                  disabled={!ready}
+                  onChange={(event) => updateNumber(tier.field, event.target.value)}
+                  className="w-24 shrink-0 rounded-lg border border-border bg-background px-2 py-1.5 text-right tabular-nums"
+                />
+              </label>
+            ))}
+            {(config.riderTier2FeePi < config.riderBaseFeePi ||
+              config.riderTier3FeePi < config.riderTier2FeePi) && (
+              <p role="status" className="text-xs font-medium text-pi-gold-700">
+                Atención: un tramo más largo cobra menos que uno más corto.
+              </p>
+            )}
+            <p className="rounded-lg bg-secondary px-3 py-2 text-xs tabular-nums">
+              Ejemplos: 1,5 km → π {formatPi(calculateRiderFee(1.5, config))} · 3 km → π{" "}
+              {formatPi(calculateRiderFee(3, config))} · 6 km → π{" "}
+              {formatPi(calculateRiderFee(6, config))}
+            </p>
+          </fieldset>
 
           <label className="flex items-center justify-between gap-3 text-sm font-medium">
             <span>Tasa de cambio Pi (unidades de referencia)</span>

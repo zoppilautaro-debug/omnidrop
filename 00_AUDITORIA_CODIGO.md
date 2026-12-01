@@ -1,4 +1,125 @@
-# Auditoría técnica OmniDrop π — corte post-Fase 5 (solo lectura)
+# Auditoría técnica OmniDrop π — estado actualizado (post-Bloques 1, 2, 3 y 3B)
+
+> Este archivo tiene dos partes:
+> - **Parte A (vigente):** el estado real tras los Bloques 1, 2, 3 y 3B, verificado contra el código el 01/12/2026.
+> - **Parte B (histórica):** la auditoría integral del corte post-Fase 5, sin cambios. Sus hallazgos se marcan acá como cerrados, parciales o abiertos.
+>
+> Lo que sigue siendo demo se dice explícitamente. Nada de esto es un pago real, una liquidación ni un escrow.
+
+---
+
+# Parte A — Estado vigente
+
+## A1. Cabecera
+
+| Dato | Valor |
+|---|---|
+| Fecha | 01/12/2026 |
+| Rama | `main` (commits locales, sin push) |
+| Commits de esta etapa | `178d3d9` Bloque 0 · `4ac48b1` Bloque 1 · `01bd7d4` Bloque 2 · `130aebb` Bloque 3 · Bloque 3B (checkpoint "bloque 3b tesoreria discrecional, tarifas por tramos y auditoria actualizada") |
+| TypeScript | `tsc --noEmit --incremental false` → 0 errores |
+| Build / tests / lint | `next build` no se ejecutó (convive con `pnpm dev`). No hay tests automáticos ni ESLint. |
+| Supabase | El fundador corrió el SQL del Bloque 2: `/api/health/supabase` informa `omnidrop_order_secrets` = ok. Falta confirmar que corrió el SQL del Bloque 3 (`omnidrop_users`, contadores de intentos, función `omnidrop_custody_attempt`, columnas `updated_by`). Sin ese SQL, la sincronización con `?sync=` falla al escribir. |
+
+## A2. Qué cambió en esta etapa
+
+**Bloque 1 — Modo demo separado** (`4ac48b1`)
+- Hay una sola bandera de demo: `previewMode`, la Vista Previa en el navegador.
+- El PIN demo `1234` y el cartel de credenciales solo existen en la demo.
+- En Pi Browser, Comercio y Rider quedan cerrados con el aviso "Acceso con rol verificado", y "Registrarme" solo registra la solicitud. Antes, fuera de la demo, la compuerta dejaba entrar sin nada.
+- En `/admin`, las bases simuladas se suman solo en la demo y llevan el rótulo "Base simulada · Demo": analíticas, GMV y comisión de hoy, embudo, integridad, historial, flota y chat.
+
+**Bloque 2 — Custodia en servidor** (`01bd7d4`)
+- **PINs y QR:** ningún pedido sincronizado lleva PINs ni el token QR. Se guardan como hash SHA-256 en `omnidrop_order_secrets`, una tabla sin Realtime y solo accesible desde el servidor.
+- **Retiro y entrega:** se validan en el servidor en `POST /api/orders/custody`. El PATCH normal ya no puede marcar "retirado" ni "entregado".
+- **`POST /api/orders`:** solo crea pedidos `new`, con una excepción: los mandados pueden llegar `ready`, pero sin rider asignado.
+- **Fechas del servidor:** creación, toma, entrega y eventos nuevos usan el reloj del servidor.
+- **Código de retiro:** si el dispositivo del comercio no tiene el código, lo emite al aceptar el pedido.
+- **Chequeo de salud:** `/api/health/supabase` exige la clave y detecta bien las tablas faltantes.
+- **"Ventas Hoy" del Comercio:** suma la base simulada solo en la demo.
+
+**Bloque 3 — Identidad Pi y límite de intentos** (`130aebb`)
+- **Inicio de sesión (`POST /api/session`):**
+  - Verifica el `accessToken` con Pi Platform (`GET https://api.minepi.com/v2/me`, 8 s).
+  - Registra al usuario en `omnidrop_users`. Los nuevos entran como `customer`, y un rol asignado nunca se pisa.
+  - Emite una cookie httpOnly firmada con HMAC que dura 12 h.
+  - `GET` consulta la sesión y `DELETE` la cierra.
+- **Token de Pi:** `pi-auth-context` lo pide con una segunda llamada a `Pi.authenticate` en segundo plano (autorizado por el fundador) y nunca bloquea el inicio de sesión. `lib/pi.ts` no se tocó.
+- **Actor en cada llamada (custodia y GPS):** `demo_sync` (clave compartida) o `pi:<uid>` (sesión), y queda guardado en `updated_by`. Con sesión Pi, el rider solo actúa como el rider vinculado a su cuenta (`actor_id`).
+- **Límite de intentos de PIN:** 5 por pedido y por tipo. El sexto devuelve 429 durante 15 minutos. El conteo es atómico en la base (`omnidrop_custody_attempt`).
+- **Apagar el modo demo:** la variable `OMNIDROP_DEMO_SYNC=off` desactiva la clave de prueba.
+
+**Bloque 3B — Tesorería y tarifas por tramos** (checkpoint de este bloque)
+- **Tesorería:** la tarjeta se llama "Tesorería OmniDrop · Asignación Presupuestaria". El 100 % de la comisión ingresa a OmniDrop.
+  - El Propietario ajusta dos partidas orientativas: Operación, Infraestructura y Soporte (40 %) y Reserva, Equipamiento y Crecimiento (30 %).
+  - El Margen Operativo / Fundador es el resto, y hay un botón para restablecer 40/30/30.
+  - Soporte y moderación se contratan por acuerdo fijo o por ticket, sin participación porcentual automática.
+- **Tarifa del rider por distancia:**
+  - Hasta 2 km: 0,50 π.
+  - De 2 a 4 km: 0,75 π.
+  - Más de 4 km: 1,00 π más 0,15 π por cada km extra.
+  - Los cuatro valores se editan en el Motor de comisiones. Los pedidos existentes conservan la tarifa guardada en el pedido (`riderFeePi` / `split_rider_pi`).
+  - El texto de Mandados del cliente muestra los tramos en los 5 idiomas.
+- **Base simulada en Comisiones:** en la demo, "Ingresos en tiempo real" y la Tesorería suman 30 días simulados, rotulados "Base simulada · Demo". Fuera de la demo, solo pedidos reales: arrancan en π 0.00.
+
+## A3. Estado de los hallazgos de la Parte B
+
+| Hallazgo | Estado | Detalle |
+|---|---|---|
+| C1. La sincronización entregaba los PINs | **Cerrado** | Respuestas sin secretos; validación en servidor con hash y límite de intentos. |
+| C2. El servidor no sabía quién llama | **Parcial** | Existe una sesión Pi verificada, una tabla de roles y el registro del actor. Pero `/api/orders` sigue aceptando solo la clave compartida, y la app sincroniza solo con `?sync=`: `store.tsx` todavía no usa la sesión Pi. Quien tenga la clave sigue operando como `demo_sync`. |
+| C3. Estado del negocio repartido entre navegadores | **Abierto** | Reembolsos, $OMNI, promociones, catálogo, configuración (incluidas las tarifas y la tesorería del 3B) y turnos siguen en cada navegador. |
+| A1. PIN demo `1234` en Pi Browser | **Cerrado** | Solo en la demo; fuera de ella no hay acceso operativo. |
+| A2. Datos simulados sin bandera | **Cerrado** | Una sola bandera y rótulos en `/admin`, en Comisiones y en "Ventas Hoy" del Comercio. Siguen en el navegador las reservas simuladas de la agenda de publicidad. |
+| A3. Secretos y operación | **Parcial** | `PI_API_KEY` es solo de servidor y el chequeo de salud está protegido. **Pendiente del fundador: rotar** la clave secreta de Supabase y la de sincronización, compartidas en el chat. Rotar la clave de Supabase cierra las sesiones, porque la firma deriva de ella salvo que exista `OMNIDROP_SESSION_SECRET`. |
+| A4. Reloj del cliente | **Parcial** | Los pedidos usan la hora del servidor. El Rate Lock sigue con el reloj del navegador. |
+| A5. Reglas de dinero duplicadas | **Abierto** | Igual que antes; la tarifa del rider sí está centralizada en `calculateRiderFee`. |
+| A6. Sin tests ni lint | **Abierto** | |
+| M1–M9, B1–B3 | Sin cambios | B1 se cerró en el Bloque 0. B2 queda en parte: un pedido sincronizado sin PIN de entrega se entrega sin PIN, igual que en local. |
+
+## A4. Mapa vigente del servidor
+
+| Ruta | Quién puede | Qué hace |
+|---|---|---|
+| `GET/POST/PATCH /api/orders` | Solo la clave de prueba | Pedidos sin secretos; POST solo `new` (los mandados, `ready`); fechas del servidor; `updated_by = demo_sync`. |
+| `POST /api/orders/custody` | Clave de prueba, o sesión Pi con rol rider y `actor_id` igual al `riderId` | Retiro o entrega con PIN o QR validado en el servidor; 403 si es incorrecto; 429 tras 5 intentos; 409 si el estado no corresponde. |
+| `GET/POST /api/rider-location` | Clave de prueba; con sesión Pi: el rider solo su posición, el staff lee todas | GPS con `updated_by`. |
+| `POST/GET/DELETE /api/session` | Público (POST exige un token Pi válido) | Sesión Pi verificada. |
+| `GET /api/health/supabase` | Solo la clave de prueba | Estado de variables y tablas, sin valores. |
+
+**Tablas de Supabase en uso:**
+- `omnidrop_orders` (+ `updated_by`)
+- `omnidrop_order_secrets` (+ contadores de intentos)
+- `omnidrop_users`
+- `omnidrop_rider_locations` (+ `updated_by`)
+
+`support_tickets`, `merchant_applications` y `rider_registrations` siguen sin uso. En todas las tablas, RLS niega todo a la clave pública.
+
+## A5. Limitaciones conocidas de esta etapa
+- **Sin probar en Pi Browser:** ni la sesión Pi ni la segunda llamada a `Pi.authenticate`. Hay que comprobar que Pi no vuelva a pedir permiso.
+- **Bloqueo 429:** no se probó contra la base hasta que el fundador corra el SQL del Bloque 3.
+- **Mensaje del rider:** ante un PIN incorrecto o un bloqueo por intentos, el rider ve el mismo mensaje.
+- **Código de retiro:** solo lo ve el dispositivo del comercio que aceptó el pedido.
+- **Roles:** se asignan a mano en el SQL Editor (`role`, `actor_id`). No hay pantalla para eso.
+- **Configuración por navegador:** tarifas por tramo y tesorería se guardan en el `localStorage` de cada navegador (C3). Cambiarlas en la PC no cambia el celular.
+- **Base simulada de Comisiones:** usa una mezcla fija de viajes (60 % hasta 2 km, 30 % de 2 a 4 km y 10 % a unos 5,5 km) para estimar lo pagado a riders. Es solo para presentación.
+
+## A6. Plan restante (aprobar de a uno)
+
+| # | Bloque | Alcance |
+|---|---|---|
+| 4 | Sesión Pi en la sincronización y entidades compartidas | `store.tsx` y `/api/orders` aceptan la sesión Pi con filtros por rol. Promociones, campañas, catálogo, stock y configuración (tarifas y tesorería) pasan a Supabase. |
+| 5 | Efectos en el servidor | Reembolsos, registro de $OMNI y saldos. |
+| 6 | Pagos Testnet | `Pi.createPayment` con aprobación y completado en servidor, tabla `payments` y recuperación de pagos incompletos (requiere autorizar `lib/pi.ts`). |
+| 7 | Deploy | https, dominio, Developer Portal (Testnet) y GPS en el celular. |
+| 8 | Calidad | Tests de precios, tramos, reparto, transiciones y custodia; ESLint; dividir `control-tower-view`. |
+| 9 | i18n | `/admin` y los textos fijos de Comercio y Rider al diccionario. |
+
+---
+
+# Parte B — Auditoría del corte post-Fase 5 (histórica, sin cambios)
+
+## Auditoría técnica OmniDrop π — corte post-Fase 5 (solo lectura)
 
 ## Contexto
 El fundador pidió una auditoría integral y autocrítica del estado real (HEAD + cambios sin commit) antes de una segunda revisión externa. No se modificó ningún archivo: solo `git`, `tsc`, `grep` y lecturas. Los valores de `.env.local` no se imprimieron; solo se verificó qué claves existen y si su valor aparece en los archivos del navegador. El informe se revisó en el chat y se guardó acá por autorización del fundador (Bloque 0, 01/12/2026).

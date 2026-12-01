@@ -135,11 +135,14 @@ No mostrar ni enviar secretos.
 
 Actualizado: 01/12/2026. Rama main, commits locales, sin push.
 La sección 4 queda como foto histórica del 28/11/2026.
-Todo lo de abajo sigue siendo demo: datos en el navegador
-(localStorage/IndexedDB) y, en prueba, solo pedidos y GPS
-espejados en Supabase con una clave compartida.
-No hay pagos, liquidación ni seguridad real.
-Auditoría vigente: 00_AUDITORIA_CODIGO.md (corte post-Fase 5, 01/12/2026).
+Todo lo de abajo sigue siendo demo: el resto de los datos vive en el
+navegador (localStorage/IndexedDB). En prueba, pedidos y GPS se
+espejan en Supabase con una clave compartida; los PINs se validan
+en el servidor y existe sesión Pi verificada (Bloques 2 y 3), pero
+la app todavía sincroniza solo con la clave compartida.
+No hay pagos, liquidación ni escrow.
+Auditoría vigente: 00_AUDITORIA_CODIGO.md, Parte A (estado tras los
+Bloques 1, 2, 3 y 3B, 01/12/2026); Parte B = corte post-Fase 5.
 
 ### Bloques terminados
 | Bloque | Resultado | Commit |
@@ -192,7 +195,11 @@ Auditoría vigente: 00_AUDITORIA_CODIGO.md (corte post-Fase 5, 01/12/2026).
 | UI: barra demo superior, wallet Test-Pi, cabecera compacta e íconos | Pestañas de rol y "Demo ▾" en una franja oscura arriba de todo (también en /admin, sin pestañas); píldora de billetera "Test-Pi 40.00" (con @usuario solo si hay sesión Pi real); cabecera en 2 filas (idioma, moneda+tasa, ciudad corta con indicador de piloto); se quitó el botón fijo "Entrar en Modo Vista Previa" de app/page.tsx; ícono de rubro ya no tapado por la foto; portada del Cliente compacta. | 774d510 |
 | i18n pulido, recibo limpio, sin Split Bill y promos automáticas | Hindi: "Mandados" como "क्विक पार्सल"; "% OFF" al diccionario; marca OmniDrop con translate="no"; "Liquidación en 3 bandas" pasa a "Cálculo de reparto en 3 bandas (informativo)" en los 5 idiomas; el Cliente ya no ve el reparto interno (solo /admin); se eliminó Dividir cuenta (Split Bill); el carrito aplica solo la mejor promoción aprobada de los locales del carrito, respetando "Quitar". | 55d36d4 |
 | Publicidad Pi, consola /admin, Golden Ticket e i18n | Catálogo de Posicionamiento Destacado (Hero, Top de Categoría, Promociones) con agenda semanal de cupos, oferta obligatoria, aprobación en /admin y aparición en Cliente; fichas a pantalla completa de comercio y rider (analíticas por período Hoy/7d/30d/6m/1a/Todo con histórico simulado rotulado, hitos y premios registrados, documentación), sub-pestañas Comercios/Riders con flota simulada, matriz de roles (Soporte sin analíticas ni aprobaciones, Moderador opera, Propietario total), mensajería interna y chat a pantalla completa; tarjeta Golden Ticket de Mandados; botones "Anotate como Rider" / "Agregá tu comercio". | 69aee28 |
-| Bloque 0: reglas de negocio $OMNI, auditoría post-Fase 5 e higiene | Reglas: Mandados +10 $OMNI y pedidos de locales +5 fijo (financials.ts); saldo inicial 45 $OMNI por comercio y débito/reintegro de $OMNI para publicidad (store.tsx, autorizado); descuento por producto puntual en carrito y pago (store.tsx y cart-sheet.tsx, autorizado); tarifas de publicidad 50/25/12 π con bonificación por oferta (-10/-20/-30 %), texto de oferta opcional y moderación con motivo de rechazo; productos quitables y con foto (store-menu.tsx, autorizado); acordeones en Auditoría y Tablero de Comercio; historial de pedidos simulado rotulado; arreglo de cupos Hero y duplicados. Decisión del fundador 01/12: idioma inicial inglés y moneda inicial USD que el usuario puede cambiar y queda recordada (currency-context.tsx); difiere de "conservar precios en moneda local" de CLAUDE.md (el piloto sigue en ARS a elección del usuario). Auditoría integral guardada en 00_AUDITORIA_CODIGO.md (OMNIDROP_PASO_01_BASELINE.md intacto). Higiene: .env.local con PI_API_KEY (antes NEXT_PUBLIC_PI_API_KEY, sin uso en código); tsconfig.tsbuildinfo fuera del índice y en .gitignore; allowBuilds definido. Pendiente del fundador: rotar claves compartidas en el chat (Supabase secret, clave de sincronización). | commit de este bloque ("checkpoint: reglas negocio omni, auditoria actualizada post-fase 5 e higiene") |
+| Bloque 0: reglas de negocio $OMNI, auditoría post-Fase 5 e higiene | Reglas: Mandados +10 $OMNI y pedidos de locales +5 fijo (financials.ts); saldo inicial 45 $OMNI por comercio y débito/reintegro de $OMNI para publicidad (store.tsx, autorizado); descuento por producto puntual en carrito y pago (store.tsx y cart-sheet.tsx, autorizado); tarifas de publicidad 50/25/12 π con bonificación por oferta (-10/-20/-30 %), texto de oferta opcional y moderación con motivo de rechazo; productos quitables y con foto (store-menu.tsx, autorizado); acordeones en Auditoría y Tablero de Comercio; historial de pedidos simulado rotulado; arreglo de cupos Hero y duplicados. Decisión del fundador 01/12: idioma inicial inglés y moneda inicial USD que el usuario puede cambiar y queda recordada (currency-context.tsx); difiere de "conservar precios en moneda local" de CLAUDE.md (el piloto sigue en ARS a elección del usuario). Auditoría integral guardada en 00_AUDITORIA_CODIGO.md (OMNIDROP_PASO_01_BASELINE.md intacto). Higiene: .env.local con PI_API_KEY (antes NEXT_PUBLIC_PI_API_KEY, sin uso en código); tsconfig.tsbuildinfo fuera del índice y en .gitignore; allowBuilds definido. Pendiente del fundador: rotar claves compartidas en el chat (Supabase secret, clave de sincronización). | 178d3d9 |
+| Bloque 1: modo demo separado y rótulos simulados | Una sola bandera de demo (previewMode). PIN demo 1234 solo en Vista Previa; en Pi Browser Comercio y Rider muestran "Acceso con rol verificado" (antes la compuerta dejaba entrar sin nada). Bases simuladas de /admin solo en demo y rotuladas "Base simulada · Demo". | 4ac48b1 |
+| Bloque 2: PINs y custodia en servidor, fechas del servidor | PINs y token QR fuera de los pedidos sincronizados (hash en omnidrop_order_secrets). Retiro y entrega validados en POST /api/orders/custody. POST solo crea pedidos "new" (mandados "ready", autorizado). Fechas del servidor. El comercio emite el código de retiro al aceptar (autorizado). rider-view espera la validación del servidor (autorizado). /api/health/supabase protegido y con detección correcta de tablas. "Ventas Hoy" sin base simulada fuera de demo. SQL ejecutado por el fundador. | 01bd7d4 |
+| Bloque 3: identidad Pi en servidor, usuarios y límite de intentos | /api/session verifica el accessToken con Pi Platform (/v2/me) y emite cookie httpOnly firmada (12 h). Tabla omnidrop_users (rol customer por defecto, roles asignados nunca se pisan, actor_id para comercio/rider). Segunda llamada a Pi.authenticate en pi-auth-context para obtener el token (autorizado; lib/pi.ts intacto). Custodia y GPS registran el actor (demo_sync o pi:<uid>) y validan rol con sesión Pi. 5 intentos de PIN por pedido y tipo, luego 429 por 15 min. Pendiente del fundador: correr el SQL del bloque y probar en Pi Browser. | 130aebb |
+| Bloque 3B: tesorería discrecional, tarifas por tramos y auditoría | "Tesorería OmniDrop · Asignación Presupuestaria": 100 % de la comisión a OmniDrop, partidas orientativas editables por el Propietario (Operación/Infraestructura/Soporte 40 %, Reserva/Equipamiento/Crecimiento 30 %, Margen Operativo/Fundador = resto) con restablecer 40/30/30; soporte y moderación por acuerdo fijo o por ticket. Tarifa del rider por tramos: hasta 2 km 0,50 π; 2 a 4 km 0,75 π; más de 4 km 1,00 π + 0,15 π/km extra, editables en /admin; pedidos existentes conservan su tarifa. Texto de Mandados con los tramos (customer-view e i18n, autorizado). Base simulada rotulada en Comisiones solo en demo. 00_AUDITORIA_CODIGO.md con estado vigente (Parte A). | commit de este bloque ("checkpoint: bloque 3b tesoreria discrecional, tarifas por tramos y auditoria actualizada") |
 
 Fase 2 (2A, 2B, 2C, 2D) completa.
 Comprobación en cada bloque: TypeScript sin errores.
@@ -231,10 +238,11 @@ No hay tests automáticos ni build ejecutado.
   y la revisión legal antes del lanzamiento abierto.
 
 ### Próximo bloque
-Bloque 1 del plan de 00_AUDITORIA_CODIGO.md (bandera demo única y
-rótulos "simulado"), a autorizar por el fundador. Los hallazgos
-críticos C1-C3 (PINs en la sincronización, identidad en servidor,
-estado repartido entre navegadores) siguen abiertos.
+Bloque 4 del plan de 00_AUDITORIA_CODIGO.md (Parte A6): sesión Pi en
+la sincronización y entidades compartidas en Supabase, a autorizar por
+el fundador. Estado de los críticos: C1 cerrado, C2 parcial, C3 abierto.
+Pendientes del fundador: correr el SQL del Bloque 3, probar la sesión
+en Pi Browser y rotar las claves compartidas en el chat.
 
 ---
 
