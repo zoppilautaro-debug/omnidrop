@@ -18,9 +18,10 @@
 --   * Montos en Pi y el tipo de cambio fijado (Rate Lock) se guardan
 --     tal como los calcula la app. El reparto comercio/rider/plataforma
 --     es informativo: NO es una liquidación ni un escrow.
---   * Los PIN de retiro/entrega no tienen columna propia. Desde el
---     bloque 2 viajan dentro de "payload" (pedido completo, modo demo);
---     en producción deben validarse en servidor y guardarse con hash.
+--   * Bloque 2 (01/12/2026): los PIN de retiro/entrega y el token QR ya
+--     NO viajan en "payload". Se guardan como hash SHA-256 en
+--     omnidrop_order_secrets (sin realtime, solo servidor) y el retiro y
+--     la entrega se validan en el servidor (/api/orders/custody).
 --   * De los documentos de identidad solo se guarda la versión
 --     enmascarada; los archivos no se suben a esta base.
 --   * "create table if not exists" no modifica tablas ya existentes:
@@ -91,15 +92,55 @@ create table if not exists public.omnidrop_orders (
   updated_at                  timestamptz not null default now()
 );
 
--- Fase 5, bloque 2 (decisión del fundador): pedido completo tal como lo usa
--- la app, PINs incluidos, para la prueba entre dispositivos. MODO DEMO:
--- quien tenga la clave de sincronización ve los PINs.
+-- Fase 5, bloque 2: pedido completo tal como lo usa la app, para la prueba
+-- entre dispositivos. Desde el Bloque 2 de la auditoría (01/12/2026) el
+-- payload ya no lleva PINs ni token QR (ver omnidrop_order_secrets).
 alter table public.omnidrop_orders add column if not exists payload jsonb;
 
 create index if not exists omnidrop_orders_status_idx     on public.omnidrop_orders (status);
 create index if not exists omnidrop_orders_store_idx      on public.omnidrop_orders (store_id);
 create index if not exists omnidrop_orders_rider_idx      on public.omnidrop_orders (claimed_by_rider_id);
 create index if not exists omnidrop_orders_created_at_idx on public.omnidrop_orders (created_at desc);
+
+-- ---------------------------------------------------------------------
+-- 1b. Secretos de custodia (Bloque 2, 01/12/2026)
+-- Hash SHA-256 de "idPedido:campo:valor" (campo = pickupPin,
+-- pickupQrToken o deliveryPin). Solo el servidor lee esta tabla: RLS sin
+-- políticas y fuera de Realtime. pickup_code_id = últimos 8 caracteres
+-- del token QR vigente (no es secreto: sirve para que cada dispositivo
+-- sepa si su código de retiro sigue siendo el actual).
+-- ---------------------------------------------------------------------
+create table if not exists public.omnidrop_order_secrets (
+  order_id           text primary key references public.omnidrop_orders (id) on delete cascade,
+  pickup_pin_hash    text,
+  pickup_qr_hash     text,
+  delivery_pin_hash  text,
+  pickup_code_id     text,
+  created_at         timestamptz not null default now(),
+  updated_at         timestamptz not null default now()
+);
+
+-- Migración idempotente: PINs que quedaron dentro de payload antes del
+-- Bloque 2 pasan a hash en omnidrop_order_secrets y se borran del payload.
+insert into public.omnidrop_order_secrets
+  (order_id, pickup_pin_hash, pickup_qr_hash, delivery_pin_hash, pickup_code_id)
+select
+  o.id,
+  case when coalesce(o.payload ->> 'pickupPin', '') <> ''
+    then encode(sha256(convert_to(o.id || ':pickupPin:' || (o.payload ->> 'pickupPin'), 'UTF8')), 'hex') end,
+  case when coalesce(o.payload ->> 'pickupQrToken', '') <> ''
+    then encode(sha256(convert_to(o.id || ':pickupQrToken:' || (o.payload ->> 'pickupQrToken'), 'UTF8')), 'hex') end,
+  case when coalesce(o.payload ->> 'deliveryPin', '') <> ''
+    then encode(sha256(convert_to(o.id || ':deliveryPin:' || (o.payload ->> 'deliveryPin'), 'UTF8')), 'hex') end,
+  case when coalesce(o.payload ->> 'pickupQrToken', '') <> ''
+    then right(o.payload ->> 'pickupQrToken', 8) end
+from public.omnidrop_orders o
+where o.payload ?| array['pickupPin', 'pickupQrToken', 'deliveryPin']
+on conflict (order_id) do nothing;
+
+update public.omnidrop_orders
+set payload = payload - 'pickupPin' - 'pickupQrToken' - 'deliveryPin'
+where payload ?| array['pickupPin', 'pickupQrToken', 'deliveryPin'];
 
 -- ---------------------------------------------------------------------
 -- 2. Última ubicación conocida de cada rider
@@ -213,6 +254,11 @@ create trigger omnidrop_orders_updated_at
   before update on public.omnidrop_orders
   for each row execute function public.omnidrop_set_updated_at();
 
+drop trigger if exists omnidrop_order_secrets_updated_at on public.omnidrop_order_secrets;
+create trigger omnidrop_order_secrets_updated_at
+  before update on public.omnidrop_order_secrets
+  for each row execute function public.omnidrop_set_updated_at();
+
 drop trigger if exists omnidrop_rider_locations_updated_at on public.omnidrop_rider_locations;
 create trigger omnidrop_rider_locations_updated_at
   before update on public.omnidrop_rider_locations
@@ -239,6 +285,7 @@ create trigger omnidrop_rider_registrations_updated_at
 -- pública). El servidor usa la service role key, que salta RLS.
 -- ---------------------------------------------------------------------
 alter table public.omnidrop_orders                enable row level security;
+alter table public.omnidrop_order_secrets         enable row level security;
 alter table public.omnidrop_rider_locations       enable row level security;
 alter table public.omnidrop_support_tickets       enable row level security;
 alter table public.omnidrop_merchant_applications enable row level security;
@@ -254,6 +301,7 @@ begin
     where schemaname = 'public'
       and tablename in (
         'omnidrop_orders',
+        'omnidrop_order_secrets',
         'omnidrop_rider_locations',
         'omnidrop_support_tickets',
         'omnidrop_merchant_applications',
@@ -301,6 +349,7 @@ $$;
 grant usage on schema public to service_role;
 grant select, insert, update, delete on table
   public.omnidrop_orders,
+  public.omnidrop_order_secrets,
   public.omnidrop_rider_locations,
   public.omnidrop_support_tickets,
   public.omnidrop_merchant_applications,

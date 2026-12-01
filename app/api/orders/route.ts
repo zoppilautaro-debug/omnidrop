@@ -1,28 +1,53 @@
-import { createHash, timingSafeEqual } from "node:crypto";
-import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
+import {
+  ID_PATTERN,
+  ROW_COLUMNS,
+  SECRETS_TABLE,
+  fetchCurrent,
+  fetchSecretRow,
+  fetchSecretRows,
+  finite,
+  isRecord,
+  isStatus,
+  readBody,
+  readSecrets,
+  rejectWithoutSyncToken,
+  reply,
+  storeSecrets,
+  stripSecrets,
+  supabaseFailure,
+  text,
+  toClientRow,
+  toColumns,
+  type CustodySecrets,
+  type JsonRecord,
+  type OrderRow,
+  type OrderStatus,
+} from "./shared";
 
 /**
- * /api/orders — shared orders for the multi-device test (Fase 5, bloque 2).
+ * /api/orders — shared orders for the multi-device test (Fase 5 + Bloque 2).
  *
- * GET   active and recent orders (last 24 h).
- * POST  { order }                    creates an order.
- * PATCH { order, baseUpdatedAt }     updates it only if nobody changed it
- *                                    since baseUpdatedAt (else 409 + current).
+ * GET   active and recent orders (last 24 h), without custody secrets.
+ * POST  { order, secrets }           creates an order (status "new"; a
+ *                                    mandado may arrive "ready").
+ * PATCH { order, baseUpdatedAt,      updates it only if nobody changed it
+ *         pickupCode? }              since baseUpdatedAt (else 409 + current).
+ *
+ * Pickup and delivery are not accepted here: they go through
+ * /api/orders/custody, which checks the PIN or QR on the server.
+ * Pickup PIN, pickup QR token and delivery PIN are stored hashed in
+ * omnidrop_order_secrets and never returned. Key times (createdAt,
+ * claimedAt, deliveredAt, event times, updated_at) come from the server clock.
  *
  * Access needs the shared test key (header x-omnidrop-sync-token, server
  * variable OMNIDROP_SYNC_TOKEN). It is NOT production authorization: there is
- * no verified Pi identity on the server yet. The full order (PINs included)
- * travels in "payload" by founder decision for this demo test.
+ * no verified Pi identity on the server yet (Bloque 3).
  */
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const NO_STORE = { "Cache-Control": "no-store" };
-const SYNC_TOKEN_HEADER = "x-omnidrop-sync-token";
-const ORDER_STATUSES = ["new", "preparing", "ready", "delivered", "cancelled"] as const;
-type OrderStatus = (typeof ORDER_STATUSES)[number];
 const STATUS_RANK: Record<OrderStatus, number> = {
   new: 0,
   preparing: 1,
@@ -30,70 +55,18 @@ const STATUS_RANK: Record<OrderStatus, number> = {
   delivered: 3,
   cancelled: 3,
 };
-const ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
 const MAX_PAYLOAD_CHARS = 64_000;
 const RECENT_MS = 24 * 60 * 60 * 1000;
 const LIST_LIMIT = 150;
-const ROW_COLUMNS = "id,payload,updated_at";
 
-type JsonRecord = Record<string, unknown>;
-
-interface OrderRow {
-  id: string;
-  payload: JsonRecord | null;
-  updated_at: string;
-}
-
-function reply(status: number, body: JsonRecord) {
-  return NextResponse.json(body, { status, headers: NO_STORE });
-}
-
-function digest(value: string) {
-  return createHash("sha256").update(value).digest();
-}
-
-/** null when the shared key is right; otherwise the response to send. */
-function rejectWithoutSyncToken(request: Request) {
-  const expected = process.env.OMNIDROP_SYNC_TOKEN;
-  if (!expected) return reply(503, { ok: false, reason: "sync_disabled" });
-  const given = request.headers.get(SYNC_TOKEN_HEADER) ?? "";
-  if (!given || !timingSafeEqual(digest(given), digest(expected))) {
-    return reply(401, { ok: false, reason: "unauthorized" });
-  }
-  return null;
-}
-
-function isRecord(value: unknown): value is JsonRecord {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isStatus(value: unknown): value is OrderStatus {
-  return typeof value === "string" && (ORDER_STATUSES as readonly string[]).includes(value);
-}
-
-function finite(value: unknown, min?: number, max?: number): number | null {
-  if (typeof value !== "number" || !Number.isFinite(value)) return null;
-  if (min !== undefined && value < min) return null;
-  if (max !== undefined && value > max) return null;
-  return value;
-}
-
-function timestamp(value: unknown): string | null {
-  const ms = finite(value, 0);
-  return ms === null ? null : new Date(ms).toISOString();
-}
-
-function text(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
-
-function coordinate(value: unknown, key: "latitude" | "longitude"): number | null {
-  if (!isRecord(value)) return null;
-  return key === "latitude" ? finite(value.latitude, -90, 90) : finite(value.longitude, -180, 180);
-}
-
-/** Shape checks shared by POST and PATCH. Returns the order without "mine". */
-function validateOrder(value: unknown): { order: JsonRecord } | { reason: string } {
+/**
+ * Shape checks shared by POST and PATCH. Returns the order without "mine"
+ * and without custody secrets; secrets sent inside the order by an older
+ * client are returned apart.
+ */
+function validateOrder(
+  value: unknown,
+): { order: JsonRecord; inlineSecrets: CustodySecrets | null } | { reason: string } {
   if (!isRecord(value)) return { reason: "invalid_order" };
   if (typeof value.id !== "string" || !ID_PATTERN.test(value.id)) return { reason: "invalid_id" };
   if (typeof value.storeId !== "string" || !value.storeId) return { reason: "invalid_store" };
@@ -104,16 +77,49 @@ function validateOrder(value: unknown): { order: JsonRecord } | { reason: string
   if (!isStatus(value.status)) return { reason: "invalid_status" };
   if (finite(value.createdAt, 0) === null) return { reason: "invalid_created_at" };
   // "mine" only means "created on this device"; each device decides it.
-  const { mine: _mine, ...order } = value;
+  const { mine: _mine, ...rest } = value;
+  const order = stripSecrets(rest);
   if (JSON.stringify(order).length > MAX_PAYLOAD_CHARS) return { reason: "order_too_large" };
-  return { order };
+  return { order, inlineSecrets: readSecrets(value) };
+}
+
+/**
+ * Creation rule: only a fresh order. Store orders start "new"; a mandado
+ * (isCourier) skips the store and may start "ready" (founder decision,
+ * Bloque 2), but never claimed, picked up or delivered.
+ */
+function creationError(order: JsonRecord): string | null {
+  const fresh =
+    order.claimed !== true &&
+    order.pickedUp !== true &&
+    !text(order.claimedByRiderId) &&
+    !text(order.riderId) &&
+    order.deliveredAt === undefined &&
+    (!Array.isArray(order.previousRiderAssignments) || order.previousRiderAssignments.length === 0);
+  if (!fresh) return "only_new_orders";
+  if (order.status === "new") return null;
+  if (order.status === "ready" && order.isCourier === true) return null;
+  return "only_new_orders";
+}
+
+/** Server clock for a new order: creation time and the times of its events. */
+function stampCreation(order: JsonRecord, now: number): JsonRecord {
+  const nowIso = new Date(now).toISOString();
+  const { claimedAt: _claimedAt, deliveredAt: _deliveredAt, ...rest } = order;
+  return {
+    ...rest,
+    createdAt: now,
+    events: Array.isArray(order.events)
+      ? order.events.map((event) => (isRecord(event) ? { ...event, timestamp: nowIso } : event))
+      : [],
+  };
 }
 
 /**
  * Server-side transition rules between the stored order and the update:
- * no going back in status, finished orders stay finished, price, store,
- * customer and creation time are fixed, and a rider cannot take an order
- * another rider holds (it must be released first).
+ * no going back in status, finished orders stay finished, price, store and
+ * customer are fixed, a rider cannot take an order another rider holds, and
+ * pickup or delivery only happen through /api/orders/custody.
  */
 function checkTransition(previous: JsonRecord, next: JsonRecord): string | null {
   if (!isStatus(previous.status) || !isStatus(next.status)) return "invalid_status";
@@ -123,82 +129,52 @@ function checkTransition(previous: JsonRecord, next: JsonRecord): string | null 
   if (next.total !== previous.total) return "price_locked";
   if (next.storeId !== previous.storeId) return "store_locked";
   if (next.customer !== previous.customer) return "customer_locked";
-  if (next.createdAt !== previous.createdAt) return "created_at_locked";
   const heldBy = text(previous.claimedByRiderId);
   const claimedBy = text(next.claimedByRiderId);
   if (heldBy && claimedBy && claimedBy !== heldBy) return "rider_conflict";
+  if (next.status === "delivered" && previous.status !== "delivered") return "custody_required";
+  if (next.pickedUp === true && previous.pickedUp !== true) return "custody_required";
+  if (previous.pickedUp === true && next.pickedUp !== true) return "custody_locked";
   return null;
 }
 
-/** Columns kept in step with the payload (for queries and the SQL Editor). */
-function toColumns(order: JsonRecord) {
-  return {
-    id: order.id as string,
-    store_id: order.storeId as string,
-    customer_username: order.customer as string,
-    customer_phone: text(order.customerPhone),
-    status: order.status as OrderStatus,
-    is_courier: order.isCourier === true,
-    items: order.items,
-    description: text(order.description),
-    address: order.address as string,
-    pickup_address: text(order.pickupAddress),
-    pickup_latitude: coordinate(order.pickupCoordinates, "latitude"),
-    pickup_longitude: coordinate(order.pickupCoordinates, "longitude"),
-    delivery_latitude: coordinate(order.deliveryCoordinates, "latitude"),
-    delivery_longitude: coordinate(order.deliveryCoordinates, "longitude"),
-    distance_km: finite(order.distanceKm, 0),
-    total_pi: order.total as number,
-    promo_discount_pi: finite(order.promoDiscountPi, 0),
-    promo_label: text(order.promoLabel),
-    free_delivery: order.freeDelivery === true,
-    rider_fee_pi: finite(order.riderFeePi, 0),
-    platform_commission_percent: finite(order.platformCommissionPercent, 0, 100),
-    platform_commission_pi: finite(order.platformCommissionPi),
-    pi_rate_locked: finite(order.pi_rate_locked, Number.MIN_VALUE),
-    split_merchant_pi: finite(order.split_merchant_pi),
-    split_rider_pi: finite(order.split_rider_pi),
-    split_admin_pi: finite(order.split_admin_pi),
-    claimed_by_rider_id: text(order.claimedByRiderId),
-    claimed_at: timestamp(order.claimedAt),
-    picked_up: order.pickedUp === true,
-    delivered_at: timestamp(order.deliveredAt),
-    previous_rider_assignments: Array.isArray(order.previousRiderAssignments)
-      ? order.previousRiderAssignments
-      : [],
-    prep_time_minutes: finite(order.prepTimeMinutes, 0),
-    prep_delay_minutes: finite(order.prepDelayMinutes, 0) ?? 0,
-    delayed: order.delayed === true,
-    events: Array.isArray(order.events) ? order.events : [],
-    created_at: timestamp(order.createdAt) ?? new Date().toISOString(),
-    payload: order,
+/**
+ * Server clock on an update: creation and delivery times stay as stored,
+ * a new claim gets the server time, and events added by this update get the
+ * server time (earlier events stay as stored).
+ */
+function stampUpdate(previous: JsonRecord, next: JsonRecord, now: number): JsonRecord {
+  const nowIso = new Date(now).toISOString();
+  const previousEvents = Array.isArray(previous.events) ? previous.events : [];
+  const nextEvents = Array.isArray(next.events) ? next.events : [];
+  const added = nextEvents
+    .slice(previousEvents.length)
+    .map((event) => (isRecord(event) ? { ...event, timestamp: nowIso } : event));
+
+  const {
+    claimedAt: _claimedAt,
+    deliveredAt: _deliveredAt,
+    riderPerformanceBonusPi: _bonus,
+    ...rest
+  } = next;
+  const stamped: JsonRecord = {
+    ...rest,
+    createdAt: previous.createdAt,
+    events: [...previousEvents, ...added],
   };
-}
-
-function toClientRow(row: OrderRow) {
-  return { id: row.id, payload: row.payload, updatedAt: row.updated_at };
-}
-
-/** Supabase error → response. status 0 means no HTTP answer (DNS/network). */
-function supabaseFailure(status: number, code: string | undefined) {
-  if (status === 0) return reply(503, { ok: false, reason: "supabase_unavailable" });
-  return reply(502, { ok: false, reason: "supabase_error", code: code || `HTTP_${status}` });
-}
-
-async function readBody(request: Request): Promise<JsonRecord | null> {
-  try {
-    const body: unknown = await request.json();
-    return isRecord(body) ? body : null;
-  } catch {
-    return null;
+  if (previous.deliveredAt !== undefined) stamped.deliveredAt = previous.deliveredAt;
+  if (previous.riderPerformanceBonusPi !== undefined) {
+    stamped.riderPerformanceBonusPi = previous.riderPerformanceBonusPi;
   }
-}
-
-async function fetchCurrent(id: string) {
-  const client = getSupabaseAdminClient();
-  if (!client) return null;
-  const { data } = await client.from("omnidrop_orders").select(ROW_COLUMNS).eq("id", id).maybeSingle();
-  return (data as OrderRow | null) ?? null;
+  if (next.claimedAt !== undefined) {
+    const sameClaim =
+      next.claimed === true &&
+      previous.claimed === true &&
+      text(next.riderId) === text(previous.riderId) &&
+      previous.claimedAt !== undefined;
+    stamped.claimedAt = sameClaim ? previous.claimedAt : now;
+  }
+  return stamped;
 }
 
 export async function GET(request: Request) {
@@ -216,7 +192,15 @@ export async function GET(request: Request) {
     .order("created_at", { ascending: false })
     .limit(LIST_LIMIT);
   if (error) return supabaseFailure(status, error.code);
-  return reply(200, { ok: true, orders: (data as OrderRow[]).map(toClientRow) });
+  const rows = data as OrderRow[];
+  const secrets = await fetchSecretRows(
+    client,
+    rows.map((row) => row.id),
+  );
+  return reply(200, {
+    ok: true,
+    orders: rows.map((row) => toClientRow(row, secrets.get(row.id) ?? null)),
+  });
 }
 
 export async function POST(request: Request) {
@@ -228,21 +212,42 @@ export async function POST(request: Request) {
   const body = await readBody(request);
   const checked = validateOrder(body?.order);
   if ("reason" in checked) return reply(422, { ok: false, reason: checked.reason });
+  const creation = creationError(checked.order);
+  if (creation) return reply(400, { ok: false, reason: creation });
+  const sentSecrets = readSecrets(body?.secrets);
+  if (sentSecrets === null || checked.inlineSecrets === null) {
+    return reply(422, { ok: false, reason: "invalid_secrets" });
+  }
+  const secrets = { ...checked.inlineSecrets, ...sentSecrets };
+  const id = checked.order.id as string;
 
   const { data, error, status } = await client
     .from("omnidrop_orders")
-    .insert(toColumns(checked.order))
+    .insert(toColumns(stampCreation(checked.order, Date.now())))
     .select(ROW_COLUMNS)
     .single();
   if (error) {
     if (error.code === "23505") {
       // Already created (by this or another device): return the stored one.
-      const current = await fetchCurrent(checked.order.id as string);
-      return reply(409, { ok: false, reason: "already_exists", order: current && toClientRow(current) });
+      const current = await fetchCurrent(client, id);
+      const stored = current ? await fetchSecretRow(client, id) : null;
+      return reply(409, {
+        ok: false,
+        reason: "already_exists",
+        order: current && toClientRow(current, stored?.row ?? null),
+      });
     }
     return supabaseFailure(status, error.code);
   }
-  return reply(201, { ok: true, order: toClientRow(data as OrderRow) });
+
+  const saved = await storeSecrets(client, id, secrets);
+  if (!saved.ok) {
+    // Without its secrets the order could be picked up or delivered with any
+    // code: undo the creation and let the device retry.
+    await client.from("omnidrop_orders").delete().eq("id", id);
+    return reply(503, { ok: false, reason: "custody_store_unavailable", table: SECRETS_TABLE });
+  }
+  return reply(201, { ok: true, order: toClientRow(data as OrderRow, saved.row) });
 }
 
 export async function PATCH(request: Request) {
@@ -256,24 +261,42 @@ export async function PATCH(request: Request) {
   if ("reason" in checked) return reply(422, { ok: false, reason: checked.reason });
   const baseUpdatedAt = text(body?.baseUpdatedAt);
   if (!baseUpdatedAt) return reply(422, { ok: false, reason: "missing_base_version" });
+  const pickupCode = readSecrets(body?.pickupCode, ["pickupPin", "pickupQrToken"]);
+  if (pickupCode === null) return reply(422, { ok: false, reason: "invalid_secrets" });
 
   const id = checked.order.id as string;
-  const current = await fetchCurrent(id);
+  const current = await fetchCurrent(client, id);
   if (!current) {
     const probe = await client.from("omnidrop_orders").select("id").limit(1);
     if (probe.error) return supabaseFailure(probe.status, probe.error.code);
     return reply(404, { ok: false, reason: "not_found" });
   }
+  const stored = await fetchSecretRow(client, id);
+  const currentRow = () => toClientRow(current, stored.row);
   if (current.updated_at !== baseUpdatedAt) {
-    return reply(409, { ok: false, reason: "conflict", order: toClientRow(current) });
+    return reply(409, { ok: false, reason: "conflict", order: currentRow() });
   }
-  const transitionError = current.payload ? checkTransition(current.payload, checked.order) : null;
+  const previous = current.payload ?? {};
+  const transitionError = current.payload ? checkTransition(previous, checked.order) : null;
   if (transitionError) {
-    return reply(422, { ok: false, reason: transitionError, order: toClientRow(current) });
+    return reply(422, { ok: false, reason: transitionError, order: currentRow() });
+  }
+
+  // A store device that never saw the customer's pickup code issues its own
+  // when it accepts the order (new → preparing), and only then.
+  let secretRow = stored.row;
+  if (pickupCode.pickupPin || pickupCode.pickupQrToken) {
+    const accepting =
+      previous.status === "new" && checked.order.status === "preparing" && previous.isCourier !== true;
+    if (!accepting) return reply(422, { ok: false, reason: "pickup_code_locked", order: currentRow() });
+    const saved = await storeSecrets(client, id, pickupCode);
+    if (!saved.ok) return reply(503, { ok: false, reason: "custody_store_unavailable", table: SECRETS_TABLE });
+    secretRow = saved.row;
   }
 
   // Compare-and-set: only writes if updated_at is still the version read.
-  const { id: _id, created_at: _createdAt, ...columns } = toColumns(checked.order);
+  const next = current.payload ? stampUpdate(previous, checked.order, Date.now()) : checked.order;
+  const { id: _id, created_at: _createdAt, ...columns } = toColumns(next);
   const { data, error, status } = await client
     .from("omnidrop_orders")
     .update(columns)
@@ -283,8 +306,8 @@ export async function PATCH(request: Request) {
     .maybeSingle();
   if (error) return supabaseFailure(status, error.code);
   if (!data) {
-    const latest = await fetchCurrent(id);
-    return reply(409, { ok: false, reason: "conflict", order: latest && toClientRow(latest) });
+    const latest = await fetchCurrent(client, id);
+    return reply(409, { ok: false, reason: "conflict", order: latest && toClientRow(latest, secretRow) });
   }
-  return reply(200, { ok: true, order: toClientRow(data as OrderRow) });
+  return reply(200, { ok: true, order: toClientRow(data as OrderRow, secretRow) });
 }

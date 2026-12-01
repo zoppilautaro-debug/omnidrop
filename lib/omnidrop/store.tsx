@@ -91,7 +91,28 @@ interface CloudOrderRow {
   id: string;
   payload: unknown;
   updatedAt: string;
+  /** Bloque 2: whether custody codes exist on the server (never their values). */
+  custody?: { pickupCodeId?: string | null; deliveryPin?: boolean };
 }
+
+interface CloudCustodyFlags {
+  /** Last 8 characters of the current pickup QR token on the server. */
+  pickupCodeId: string | null;
+  deliveryPin: boolean;
+}
+
+/** Pickup and delivery checked on the server while sync is on (Bloque 2). */
+const CLOUD_CUSTODY_PATH = "/api/orders/custody";
+
+interface CloudCustodyResult {
+  ok: boolean;
+  reason?: string;
+}
+
+type CloudCustodyCall = (
+  body: Record<string, unknown>,
+  commit: (served: Order, ok: boolean) => void,
+) => Promise<CloudCustodyResult>;
 
 function isCloudOrderRow(value: unknown): value is CloudOrderRow {
   return (
@@ -114,10 +135,33 @@ function stableStringify(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
-/** "mine" means "created on this device", so it never travels. */
-function sharedOrderFields(order: Order): Omit<Order, "mine"> {
-  const { mine: _mine, ...shared } = order;
+type CustodySecrets = Pick<Order, "pickupPin" | "pickupQrToken" | "deliveryPin">;
+
+/**
+ * "mine" means "created on this device", so it never travels. Custody
+ * secrets (pickup PIN, pickup QR, delivery PIN) never travel in the shared
+ * order either: they go apart to the server, which keeps only their hashes.
+ */
+function sharedOrderFields(
+  order: Order,
+): Omit<Order, "mine" | "pickupPin" | "pickupQrToken" | "deliveryPin"> {
+  const {
+    mine: _mine,
+    pickupPin: _pickupPin,
+    pickupQrToken: _pickupQrToken,
+    deliveryPin: _deliveryPin,
+    ...shared
+  } = order;
   return shared;
+}
+
+/** The custody secrets this device knows for an order. */
+function custodySecrets(order: Order): CustodySecrets {
+  return {
+    ...(order.pickupPin ? { pickupPin: order.pickupPin } : {}),
+    ...(order.pickupQrToken ? { pickupQrToken: order.pickupQrToken } : {}),
+    ...(order.deliveryPin ? { deliveryPin: order.deliveryPin } : {}),
+  };
 }
 
 function sharedOrderKey(order: Order): string {
@@ -275,7 +319,21 @@ type Action =
       freeDeliveryCouponsUsed: number;
       merchantDiscountsUsed: string[];
     }
-  | { type: "accept"; orderId: string; actor: string; at: number; prepTimeMinutes: number }
+  | {
+      type: "accept";
+      orderId: string;
+      actor: string;
+      at: number;
+      prepTimeMinutes: number;
+      /** Pickup code issued by this store device (synced order without one here). */
+      pickupCode?: { pin: string; qrToken: string };
+    }
+  | {
+      /** Server-verified pickup or delivery (or the server copy after a refusal). */
+      type: "custodyResult";
+      order: Order;
+      credits: OmniTokenCredit[];
+    }
   | { type: "prepDelay"; orderId: string; actor: string; at: number }
   | { type: "setStatus"; orderId: string; status: OrderStatus; actor: string; at: number }
   | { type: "claim"; orderId: string; riderId: string; at: number }
@@ -571,6 +629,12 @@ function reducer(state: DomainState, action: Action): DomainState {
                 ...o,
                 status: "preparing",
                 prepTimeMinutes: action.prepTimeMinutes,
+                ...(action.pickupCode
+                  ? {
+                      pickupPin: action.pickupCode.pin,
+                      pickupQrToken: action.pickupCode.qrToken,
+                    }
+                  : {}),
                 events: appendOrderEvent(
                   o,
                   "preparing",
@@ -582,6 +646,16 @@ function reducer(state: DomainState, action: Action): DomainState {
             : o,
         ),
       };
+    case "custodyResult": {
+      if (!state.orders.some((order) => order.id === action.order.id)) return state;
+      return {
+        ...state,
+        orders: state.orders.map((order) =>
+          order.id === action.order.id ? action.order : order,
+        ),
+        ...(action.credits.length > 0 ? addTokenCredits(state, action.credits) : {}),
+      };
+    }
     case "prepDelay":
       return {
         ...state,
@@ -1525,8 +1599,16 @@ interface OmnidropContextValue {
    */
   addPrepDelay: (orderId: string, actor: string) => OmniActionResult;
   claimOrder: (orderId: string, riderId?: string) => boolean;
-  /** Returns false, without changing the order, when pickup is not authorized. */
-  confirmPickup: (orderId: string, credentials?: PickupCredentials) => boolean;
+  /**
+   * Resolves false, without changing the order, when pickup is not authorized.
+   * With cloud sync on, a synced order is checked by the server (Bloque 2).
+   */
+  confirmPickup: (orderId: string, credentials?: PickupCredentials) => Promise<boolean>;
+  /**
+   * True for a synced order whose delivery PIN only the server knows (this
+   * device never saw it): the rider must still type the customer's PIN.
+   */
+  deliveryPinRequired: (orderId: string) => boolean;
   /**
    * Returns ok: false, without changing the order, unless it is picked up, not
    * yet delivered and has a valid assigned rider. The bonus must come from the
@@ -1536,7 +1618,7 @@ interface OmnidropContextValue {
     orderId: string,
     performanceBonusPi: number,
     credentials?: DeliveryCredentials,
-  ) => OmniActionResult;
+  ) => Promise<OmniActionResult>;
   cancelOrder: (
     orderId: string,
     reason: string,
@@ -1742,6 +1824,13 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
   const cloudVersions = useRef(new Map<string, string>());
   const cloudKick = useRef<(() => void) | null>(null);
   const deviceRiderId = useRef<string | null>(null);
+  /** Per order: custody flags from the server (Bloque 2). */
+  const cloudCustodyFlags = useRef(new Map<string, CloudCustodyFlags>());
+  /** Orders whose pickup code this store device issued and has not sent yet. */
+  const pendingPickupCodes = useRef(new Set<string>());
+  /** Server pickup/delivery check; null when cloud sync is off. */
+  const cloudCustodyCall = useRef<CloudCustodyCall | null>(null);
+  const custodyInFlight = useRef(new Map<string, Promise<CloudCustodyResult>>());
 
   useEffect(() => {
     if (!ready) return;
@@ -1752,11 +1841,17 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
     }
     setCloudSync("connecting");
     let stopped = false;
-    let busy = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    // One cloud task at a time (sync rounds and custody checks), in order.
+    let queue: Promise<unknown> = Promise.resolve();
+    const exclusive = <T,>(task: () => Promise<T>): Promise<T> => {
+      const run = queue.then(task);
+      queue = run.catch(() => undefined);
+      return run;
+    };
 
-    const request = (method: "GET" | "POST" | "PATCH", body?: unknown) =>
-      fetch("/api/orders", {
+    const request = (method: "GET" | "POST" | "PATCH", body?: unknown, path = "/api/orders") =>
+      fetch(path, {
         method,
         headers: { "content-type": "application/json", [SYNC_TOKEN_HEADER]: token },
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -1767,7 +1862,37 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
     const schedule = (delay: number) => {
       if (stopped) return;
       if (timer) clearTimeout(timer);
-      timer = setTimeout(() => void round(), delay);
+      timer = setTimeout(() => void exclusive(round), delay);
+    };
+
+    const rememberCustody = (row: CloudOrderRow) => {
+      if (!row.custody || typeof row.custody !== "object") return;
+      cloudCustodyFlags.current.set(row.id, {
+        pickupCodeId:
+          typeof row.custody.pickupCodeId === "string" ? row.custody.pickupCodeId : null,
+        deliveryPin: row.custody.deliveryPin === true,
+      });
+    };
+
+    /**
+     * Server copies carry no secrets: keep the ones this device knows. A
+     * pickup code that is no longer the server's current one is dropped
+     * (another store device issued the code), so it is never shown stale.
+     */
+    const mergeRemote = (parsed: Order, local: Order | undefined, row: CloudOrderRow): Order => {
+      const kept = local ? custodySecrets(local) : {};
+      const serverCodeId = row.custody?.pickupCodeId;
+      const localCodeId = local?.pickupQrToken?.slice(-8);
+      if (
+        typeof serverCodeId === "string" &&
+        localCodeId !== undefined &&
+        localCodeId !== serverCodeId &&
+        !pendingPickupCodes.current.has(row.id)
+      ) {
+        delete kept.pickupPin;
+        delete kept.pickupQrToken;
+      }
+      return { ...parsed, ...kept, mine: local?.mine ?? false };
     };
 
     /**
@@ -1781,6 +1906,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       const localById = new Map(current.orders.map((order) => [order.id, order]));
       const incoming = new Map<string, Order>();
       for (const row of rows) {
+        rememberCustody(row);
         const parsed = parseSaved({ orders: [row.payload] }, productsRef.current)?.orders[0];
         if (!parsed || parsed.id !== row.id) continue;
         const remoteKey = sharedOrderKey(parsed);
@@ -1798,7 +1924,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           // Both sides changed: keep the old version so the push gets a 409.
           if (localKey !== undefined && localKey !== agreed) continue;
         }
-        incoming.set(row.id, { ...parsed, mine: local?.mine ?? false });
+        incoming.set(row.id, mergeRemote(parsed, local, row));
         cloudAgreed.current.set(row.id, remoteKey);
         cloudVersions.current.set(row.id, row.updatedAt);
       }
@@ -1817,11 +1943,20 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         const key = sharedOrderKey(order);
         if (cloudAgreed.current.get(order.id) === key) continue;
         const base = cloudVersions.current.get(order.id);
+        // A pickup code issued here on accept goes to the server once, apart.
+        const pickupCode =
+          base && pendingPickupCodes.current.has(order.id) && order.pickupPin && order.pickupQrToken
+            ? { pickupPin: order.pickupPin, pickupQrToken: order.pickupQrToken }
+            : undefined;
         const response = await request(
           base ? "PATCH" : "POST",
           base
-            ? { order: sharedOrderFields(order), baseUpdatedAt: base }
-            : { order: sharedOrderFields(order) },
+            ? {
+                order: sharedOrderFields(order),
+                baseUpdatedAt: base,
+                ...(pickupCode ? { pickupCode } : {}),
+              }
+            : { order: sharedOrderFields(order), secrets: custodySecrets(order) },
         );
         const data = (await response.json().catch(() => null)) as {
           order?: unknown;
@@ -1829,13 +1964,17 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         } | null;
         const row = data?.order;
         if (response.ok && isCloudOrderRow(row)) {
+          rememberCustody(row);
+          pendingPickupCodes.current.delete(order.id);
           cloudAgreed.current.set(order.id, key);
           cloudVersions.current.set(order.id, row.updatedAt);
         } else if ((response.status === 409 || response.status === 422) && isCloudOrderRow(row)) {
           // Someone else changed it first, or the server refused the change.
+          pendingPickupCodes.current.delete(order.id);
           rejected.push(row);
           forced.add(order.id);
-        } else if (response.status === 422 || response.status === 404) {
+        } else if (response.status === 400 || response.status === 422 || response.status === 404) {
+          // 400: the server only creates fresh orders (e.g. old demo orders).
           // Invalid for the server and nothing to restore from: stop retrying it.
           console.warn(`Order ${order.id} not synced: ${data?.reason ?? response.status}`);
           cloudAgreed.current.set(order.id, key);
@@ -1847,13 +1986,20 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       }
     }
 
+    /** Server copy → local order (secrets kept), recorded as agreed. */
+    const adoptRow = (row: CloudOrderRow): Order | null => {
+      rememberCustody(row);
+      const parsed = parseSaved({ orders: [row.payload] }, productsRef.current)?.orders[0];
+      if (!parsed || parsed.id !== row.id) return null;
+      const local = latest.current.orders.find((order) => order.id === row.id);
+      const merged = mergeRemote(parsed, local, row);
+      cloudAgreed.current.set(row.id, sharedOrderKey(merged));
+      cloudVersions.current.set(row.id, row.updatedAt);
+      return merged;
+    };
+
     async function round() {
       if (stopped) return;
-      if (busy) {
-        schedule(CLOUD_PUSH_DELAY_MS);
-        return;
-      }
-      busy = true;
       try {
         const rejected: CloudOrderRow[] = [];
         const forced = new Set<string>();
@@ -1880,20 +2026,51 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           console.warn("Cloud sync disabled: the server rejected the sync key.");
           setCloudSync("rejected");
           stopped = true;
+          cloudCustodyCall.current = null;
           return;
         }
         setCloudSync("offline");
       } finally {
-        busy = false;
         schedule(CLOUD_POLL_MS);
       }
     }
 
+    /**
+     * Pickup or delivery checked by the server. Pending local changes (for
+     * example the claim) are pushed first; the answer is applied inside the
+     * same lock so no sync round can interleave.
+     */
+    cloudCustodyCall.current = (body, commit) =>
+      exclusive(async (): Promise<CloudCustodyResult> => {
+        if (stopped) return { ok: false, reason: "offline" };
+        const rejected: CloudOrderRow[] = [];
+        const forced = new Set<string>();
+        try {
+          await pushLocalChanges(rejected, forced);
+        } catch {
+          // The custody request below reports the problem.
+        }
+        if (rejected.length > 0) applyRows(rejected, forced);
+        const response = await request("POST", body, CLOUD_CUSTODY_PATH);
+        const data = (await response.json().catch(() => null)) as {
+          order?: unknown;
+          reason?: string;
+        } | null;
+        const row = data?.order;
+        const served = isCloudOrderRow(row) ? adoptRow(row) : null;
+        if (served) commit(served, response.ok);
+        return {
+          ok: response.ok && served !== null,
+          reason: data?.reason ?? (response.ok ? undefined : `HTTP_${response.status}`),
+        };
+      });
+
     cloudKick.current = () => schedule(CLOUD_PUSH_DELAY_MS);
-    void round();
+    void exclusive(round);
     return () => {
       stopped = true;
       cloudKick.current = null;
+      cloudCustodyCall.current = null;
       if (timer) clearTimeout(timer);
     };
     // act only touches refs and stable setters.
@@ -1968,6 +2145,89 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<OmnidropContextValue>(() => {
     const cartCount = Object.values(state.cart).reduce((a, b) => a + b, 0);
+
+    /** With cloud sync on, an order the server knows is picked up and delivered through it. */
+    const usesServerCustody = (orderId: string) =>
+      cloudCustodyCall.current !== null && cloudVersions.current.has(orderId);
+
+    const deliveryPinRequired = (orderId: string) =>
+      usesServerCustody(orderId) && cloudCustodyFlags.current.get(orderId)?.deliveryPin === true;
+
+    /** $OMNI credits of a completed delivery (customer, store, rider). */
+    const deliveryCredits = (order: Order, at: number): OmniTokenCredit[] => {
+      const orderId = order.id;
+      const completedOrder: Order = {
+        ...order,
+        status: "delivered",
+        deliveredAt: at,
+      };
+      const rewards = calculateOmniTokenRewards(completedOrder, at);
+      const timestamp = new Date(at).toISOString();
+      const credits: OmniTokenCredit[] = [];
+      if (rewards.customer > 0) {
+        credits.push({
+          id: createId("OMNI"),
+          roleKey: "customer",
+          amount: rewards.customer,
+          reason: "Completed order reward",
+          timestamp,
+          orderId,
+        });
+      }
+      if (rewards.merchant > 0) {
+        credits.push({
+          id: createId("OMNI"),
+          roleKey: `merchant_${order.storeId}`,
+          amount: rewards.merchant,
+          reason: "On-time delivery reward",
+          timestamp,
+          orderId,
+        });
+      }
+      if (rewards.rider > 0 && order.riderId) {
+        credits.push({
+          id: createId("OMNI"),
+          roleKey: `rider_${order.riderId}`,
+          amount: rewards.rider,
+          reason: rewards.riderRecordTime
+            ? "Delivery and record-time reward"
+            : "Completed delivery reward",
+          timestamp,
+          orderId,
+        });
+      }
+      return credits;
+    };
+
+    /** One server check per order and action at a time (double taps share it). */
+    const serverCustody = (
+      order: Order,
+      action: "pickup" | "deliver",
+      credentials: Record<string, unknown>,
+      creditsFor: (served: Order) => OmniTokenCredit[],
+    ): Promise<CloudCustodyResult> => {
+      const key = `${action}:${order.id}`;
+      const running = custodyInFlight.current.get(key);
+      if (running) return running;
+      const call = cloudCustodyCall.current;
+      if (!call || !order.riderId) return Promise.resolve({ ok: false, reason: "offline" });
+      const task = call(
+        { orderId: order.id, action, riderId: order.riderId, ...credentials },
+        (served, ok) => {
+          const result: Action = {
+            type: "custodyResult",
+            order: served,
+            credits: ok ? creditsFor(served) : [],
+          };
+          act(result);
+          latest.current = reducer(latest.current, result);
+        },
+      )
+        .catch((): CloudCustodyResult => ({ ok: false, reason: "offline" }))
+        .finally(() => custodyInFlight.current.delete(key));
+      custodyInFlight.current.set(key, task);
+      return task;
+    };
 
     /**
      * Records a rider contact on the order. A message with text is also added
@@ -2340,7 +2600,18 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         });
         return { ok: true };
       },
-      acceptOrder: (orderId, prepTimeMinutes) =>
+      acceptOrder: (orderId, prepTimeMinutes) => {
+        const order = latest.current.orders.find((item) => item.id === orderId);
+        // Synced order created on another device: the server never shares the
+        // customer's pickup code, so this store device issues its own on
+        // accept and sends it to the server apart (Bloque 2).
+        const issueCode =
+          order !== undefined &&
+          order.status === "new" &&
+          order.isCourier !== true &&
+          !order.pickupPin &&
+          !order.pickupQrToken;
+        if (issueCode) pendingPickupCodes.current.add(orderId);
         act({
           type: "accept",
           orderId,
@@ -2349,7 +2620,11 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           prepTimeMinutes: isPrepTimeOption(prepTimeMinutes)
             ? prepTimeMinutes
             : DEFAULT_PREP_TIME_MINUTES,
-        }),
+          ...(issueCode
+            ? { pickupCode: { pin: createPickupPin(), qrToken: createPickupQrToken(orderId) } }
+            : {}),
+        });
+      },
       addPrepDelay: (orderId, actor) => {
         const order = latest.current.orders.find((item) => item.id === orderId);
         if (!order) return { ok: false, message: "Order not found." };
@@ -2408,14 +2683,24 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         act({ type: "claim", orderId, riderId, at: Date.now() });
         return true;
       },
-      confirmPickup: (orderId, credentials = {}) => {
+      deliveryPinRequired,
+      confirmPickup: async (orderId, credentials = {}) => {
         const order = latest.current.orders.find((item) => item.id === orderId);
-        if (
-          !order ||
-          !order.riderId ||
-          !isActorActive(order.riderId) ||
-          !isPickupAuthorized(order, credentials)
-        ) {
+        if (!order || !order.riderId || !isActorActive(order.riderId)) return false;
+        if (usesServerCustody(orderId)) {
+          if (order.status !== "ready" || !order.claimed || order.pickedUp) return false;
+          const pin = credentials.pin?.trim() ?? "";
+          const qrToken = credentials.qrToken?.trim() ?? "";
+          if (!pin && !qrToken) return false;
+          const result = await serverCustody(
+            order,
+            "pickup",
+            { ...(pin ? { pin } : {}), ...(qrToken ? { qrToken } : {}) },
+            () => [],
+          );
+          return result.ok;
+        }
+        if (!isPickupAuthorized(order, credentials)) {
           return false;
         }
         const action: Action = {
@@ -2431,7 +2716,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         latest.current = reducer(latest.current, action);
         return true;
       },
-      markDelivered: (orderId, performanceBonusPi, credentials = {}) => {
+      markDelivered: async (orderId, performanceBonusPi, credentials = {}) => {
         if (!Number.isFinite(performanceBonusPi) || performanceBonusPi < 0) {
           return { ok: false, message: "Invalid performance bonus." };
         }
@@ -2450,6 +2735,27 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           };
         }
         const pin = credentials.pin?.trim() ?? "";
+        if (usesServerCustody(orderId)) {
+          if ((order.deliveryPin !== undefined || deliveryPinRequired(orderId)) && !pin) {
+            return { ok: false, message: "The customer's delivery PIN is required." };
+          }
+          const result = await serverCustody(
+            order,
+            "deliver",
+            { performanceBonusPi: Math.max(0, round2(performanceBonusPi)), ...(pin ? { pin } : {}) },
+            (served) => deliveryCredits(served, served.deliveredAt ?? Date.now()),
+          );
+          if (result.ok) return { ok: true };
+          return {
+            ok: false,
+            message:
+              result.reason === "invalid_credentials"
+                ? "The delivery PIN does not match."
+                : result.reason === "offline"
+                  ? "Could not reach the sync server. Try again."
+                  : `The server did not accept the delivery (${result.reason ?? "error"}).`,
+          };
+        }
         if (order.deliveryPin !== undefined && !pin) {
           return { ok: false, message: "The customer's delivery PIN is required." };
         }
@@ -2457,46 +2763,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           return { ok: false, message: "The delivery PIN does not match." };
         }
         const at = Date.now();
-        const completedOrder: Order = {
-          ...order,
-          status: "delivered",
-          deliveredAt: at,
-        };
-        const rewards = calculateOmniTokenRewards(completedOrder, at);
-        const timestamp = new Date(at).toISOString();
-        const credits: OmniTokenCredit[] = [];
-        if (rewards.customer > 0) {
-          credits.push({
-            id: createId("OMNI"),
-            roleKey: "customer",
-            amount: rewards.customer,
-            reason: "Completed order reward",
-            timestamp,
-            orderId,
-          });
-        }
-        if (rewards.merchant > 0) {
-          credits.push({
-            id: createId("OMNI"),
-            roleKey: `merchant_${order.storeId}`,
-            amount: rewards.merchant,
-            reason: "On-time delivery reward",
-            timestamp,
-            orderId,
-          });
-        }
-        if (rewards.rider > 0 && order.riderId) {
-          credits.push({
-            id: createId("OMNI"),
-            roleKey: `rider_${order.riderId}`,
-            amount: rewards.rider,
-            reason: rewards.riderRecordTime
-              ? "Delivery and record-time reward"
-              : "Completed delivery reward",
-            timestamp,
-            orderId,
-          });
-        }
+        const credits = deliveryCredits(order, at);
         const action: Action = {
           type: "deliver",
           orderId,

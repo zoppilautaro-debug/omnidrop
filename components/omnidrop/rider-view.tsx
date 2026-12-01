@@ -479,6 +479,7 @@ export function RiderView() {
     claimOrder,
     confirmPickup,
     markDelivered,
+    deliveryPinRequired,
     releaseOrder,
     penalizeRider,
     redeemOmniTokens,
@@ -996,7 +997,7 @@ export function RiderView() {
     setActionNotice(null);
   }
 
-  function finishDelivery(order: Order) {
+  async function finishDelivery(order: Order) {
     // The bonus follows the rider assigned to the order, not whoever is
     // selected on screen.
     const assignedRiderId = order.riderId;
@@ -1013,13 +1014,13 @@ export function RiderView() {
       assignedRiderId,
       riderMetrics[assignedRiderId]?.penaltyPoints ?? 0,
     );
-    const result = markDelivered(order.id, assignedPerformance.level.bonusPi, {
+    const result = await markDelivered(order.id, assignedPerformance.level.bonusPi, {
       pin: deliveryPinInputs[order.id] ?? "",
     });
     if (!result.ok) {
       setActionNotice(
         language === "es"
-          ? order.deliveryPin
+          ? order.deliveryPin !== undefined || deliveryPinRequired(order.id)
             ? "No se pudo confirmar la entrega: el PIN del cliente no coincide o el pedido no está listo para entregar."
             : "No se pudo marcar como entregado: el pedido debe estar retirado, sin entregar y con su repartidor asignado."
           : result.message ?? "Could not mark the order as delivered.",
@@ -1090,10 +1091,10 @@ export function RiderView() {
     );
   }
 
-  function handlePickupConfirmation(order: Order) {
+  async function handlePickupConfirmation(order: Order) {
     setSelectedRouteOrderId(order.id);
     const enteredPin = pickupPinInputs[order.id] ?? "";
-    if (!confirmPickup(order.id, { pin: enteredPin })) {
+    if (!(await confirmPickup(order.id, { pin: enteredPin }))) {
       setActionNotice(
         language === "es"
           ? "No se pudo confirmar el retiro: el PIN no coincide o el pedido no está disponible para retiro."
@@ -2535,15 +2536,15 @@ export function RiderView() {
                         ? {
                             label: t("rider.deliver"),
                             Icon: CheckCircle2,
-                            onClick: () => finishDelivery(order),
+                            onClick: () => void finishDelivery(order),
                             disabled:
-                              order.deliveryPin !== undefined &&
+                              (order.deliveryPin !== undefined || deliveryPinRequired(order.id)) &&
                               !/^\d{4}$/.test(deliveryPinInputs[order.id] ?? ""),
                           }
                         : {
                             label: t("rider.confirmPickup"),
                             Icon: CheckCircle2,
-                            onClick: () => handlePickupConfirmation(order),
+                            onClick: () => void handlePickupConfirmation(order),
                             disabled: !/^\d{4}$/.test(pickupPinInputs[order.id] ?? ""),
                           }
                     }
@@ -2593,7 +2594,7 @@ export function RiderView() {
                       ) : (
                         <>
                         {renderContactPanel(order)}
-                        {order.deliveryPin && (
+                        {(order.deliveryPin || deliveryPinRequired(order.id)) && (
                         <div className="mt-3 flex flex-col gap-2 rounded-xl bg-secondary/60 p-3">
                           <label className="flex flex-col gap-1 text-xs font-semibold">
                             {language === "es"
@@ -2622,7 +2623,7 @@ export function RiderView() {
                               ? "Pedile el código al cliente al entregar el pedido."
                               : "Ask the customer for the code when handing over the order."}
                           </p>
-                          {previewMode && (
+                          {previewMode && order.deliveryPin && (
                             <Button
                               type="button"
                               size="sm"

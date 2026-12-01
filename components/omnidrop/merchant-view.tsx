@@ -60,6 +60,7 @@ import {
   type MerchantPromotionKind,
   type PlacementDays,
 } from "@/contexts/merchant-operations-context";
+import { usePiAuth } from "@/contexts/pi-auth-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useRiderOperations } from "@/contexts/rider-operations-context";
 import { useSubAccounts } from "@/contexts/subaccount-context";
@@ -563,6 +564,7 @@ export function MerchantView() {
     previewAccess,
   } = useSubAccounts();
   const { language, t } = useTranslation();
+  const { previewMode } = usePiAuth();
   const [storeId, setStoreId] = useState(STORES[0].id);
   const [tab, setTab] = useState<MerchantTab>("dashboard");
   const [productName, setProductName] = useState("");
@@ -701,7 +703,8 @@ export function MerchantView() {
       0,
     );
   const todayNet = calculateNet(todayOrders);
-  // "Hoy" (last 24 h): same calculation as /admin (simulated base shift + live orders).
+  // "Hoy" (last 24 h): same calculation as /admin. The simulated base shift
+  // is added only in demo mode (Pi preview); otherwise live orders only.
   const todayAnalytics = buildPeriodAnalytics({
     storeIds: [storeId],
     orders,
@@ -709,6 +712,7 @@ export function MerchantView() {
     commissionPercent: config.platformCommissionPercent,
     getFinancials: (order) => calculateOrderFinancials(order, config, products),
     locale: language === "es" ? "es-AR" : "en-US",
+    includeBase: previewMode,
   }).totals;
   const todayGross = Math.round(todayAnalytics.gmv * 100) / 100;
   const todayNetIncome = Math.round((todayAnalytics.gmv - todayAnalytics.commission) * 100) / 100;
