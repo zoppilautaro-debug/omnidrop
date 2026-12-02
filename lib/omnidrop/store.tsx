@@ -57,11 +57,11 @@ import {
   calculateOmniTokenRewards,
   calculateRiderFee,
 } from "@/lib/omnidrop/financials";
-import { isTestnetEnv } from "@/lib/system-config";
+import { usesOwnPiLogin } from "@/lib/system-config";
 
 const STATE_KEY = "omnidrop";
 const PREVIEW_STORAGE_KEY = "omnidrop_preview_state_v1";
-/** Bloque 6A-fix: device storage of the Pi Testnet deploy, one key per Pi user. */
+/** Bloque 6A-fix: device storage with the app's own Pi login, one key per Pi user. */
 const TESTNET_STORAGE_KEY_PREFIX = "omnidrop_testnet_state_v1:";
 const CUSTOMER_ADDRESS_STORAGE_KEY = "omnidrop_delivery_address";
 const MIN_WRITE_GAP_MS = 5500;
@@ -1891,11 +1891,12 @@ const OmnidropContext = createContext<OmnidropContextValue | undefined>(undefine
 
 export function OmnidropProvider({ children }: { children: ReactNode }) {
   const { user, previewMode } = usePiAuth();
-  // Bloque 6A-fix: the self-hosted Pi Testnet deploy has no App Studio storage
-  // (pi.userState), so it keeps this state on the device, one key per Pi user,
-  // like the browser demo. Orders, shared state and the ledger still sync
-  // through Supabase with the Pi session.
-  const localPersistence = previewMode || isTestnetEnv();
+  // Bloque 6A-fix / 6A-fix2: with the app's own Pi login (every environment
+  // except the blocked Mainnet) there is no App Studio storage (pi.userState),
+  // so this state stays on the device, one key per Pi user, like the browser
+  // demo. Orders, shared state and the ledger still sync through Supabase
+  // with the Pi session.
+  const localPersistence = previewMode || usesOwnPiLogin();
   const storageKey = previewMode
     ? PREVIEW_STORAGE_KEY
     : `${TESTNET_STORAGE_KEY_PREFIX}${user?.uid ?? "anonymous"}`;

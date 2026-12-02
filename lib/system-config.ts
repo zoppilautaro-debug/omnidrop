@@ -44,6 +44,18 @@ export function isMainnetBlocked(): boolean {
   return OMNIDROP_ENV === "pi_mainnet";
 }
 
+/**
+ * Bloque 6A-fix2: every environment except the blocked Mainnet (demo_local and
+ * pi_testnet, inside Pi Browser or not) logs in with the app's own verified
+ * session (/api/session). The Pi App Studio backend (lib/pi.ts login and user
+ * state, SDKLite) is then never called: it only knows apps hosted by App
+ * Studio and answered 404 on Vercel. The store follows the same rule and keeps
+ * its data on the device.
+ */
+export function usesOwnPiLogin(): boolean {
+  return !isMainnetBlocked();
+}
+
 /** Short label for the visible environment badge. */
 export function omnidropEnvLabel(language: "es" | "en"): string {
   if (OMNIDROP_ENV === "pi_testnet") return "Pi Testnet";

@@ -7,7 +7,7 @@ import React, {
   useEffect,
   type ReactNode,
 } from "react";
-import { PI_NETWORK_CONFIG, isTestnetEnv } from "@/lib/system-config";
+import { PI_NETWORK_CONFIG, usesOwnPiLogin } from "@/lib/system-config";
 import { pi, type PiUser } from "@/lib/pi";
 import type {
   Product,
@@ -165,7 +165,7 @@ async function openServerSession(accessToken: string | null): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Bloque 6A-fix: login of the self-hosted Pi Testnet deploy
+// Bloque 6A-fix: the app's own Pi login (see usesOwnPiLogin)
 // ---------------------------------------------------------------------------
 
 /** Time limits per login step (Pi.authenticate leaves time for the consent screen). */
@@ -362,12 +362,13 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
   };
 
   /**
-   * Bloque 6A-fix: login of the self-hosted Pi Testnet deploy (Vercel). One
-   * Pi.authenticate and the app's own verified session (/api/session). The
-   * Pi App Studio backend and SDKLite are not used here: they only know apps
-   * hosted by App Studio (their login answered 404 on this deploy).
+   * Bloque 6A-fix: the app's own Pi login (every environment except the
+   * blocked Mainnet, see usesOwnPiLogin). One Pi.authenticate and the app's
+   * own verified session (/api/session). The Pi App Studio backend and
+   * SDKLite are not used here: they only know apps hosted by App Studio
+   * (their login answered 404 on Vercel).
    */
-  const initializeTestnet = async () => {
+  const initializeOwnLogin = async () => {
     setAuthMessage("Loading Pi SDK...");
     await withTimeout(loadPiSDK(), STEP_TIMEOUT_MS, "Pi SDK");
     if (typeof window.Pi === "undefined") throw new Error("Pi SDK: not available");
@@ -405,9 +406,10 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     setHasError(false);
     setRestoredPurchases(null);
     try {
-      // Bloque 6A-fix: the self-hosted Testnet deploy logs in on its own.
-      if (isTestnetEnv()) {
-        await initializeTestnet();
+      // Bloque 6A-fix2: own login everywhere except the blocked Mainnet, so the
+      // Pi App Studio backend (lib/pi.ts, SDKLite) is never called.
+      if (usesOwnPiLogin()) {
+        await initializeOwnLogin();
         return;
       }
 
