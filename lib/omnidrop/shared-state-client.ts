@@ -2,12 +2,14 @@
 
 import { useEffect, useRef } from "react";
 import { SYNC_TOKEN_HEADER, readCloudSyncToken } from "@/contexts/rider-operations-context";
+import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 
 /**
  * Client side of /api/shared-state (Bloque 4C), used by the platform config
  * and merchant operations contexts so PC and phone share the same rules.
  *
- * - On with the demo sync key (?sync=) or a verified Pi session cookie;
+ * - On with the demo sync key (?sync=) or a verified Pi session (cookie, or
+ *   its Bearer copy where the browser blocks the cookie, Bloque 6A-fix3);
  *   otherwise the context stays local (as before).
  * - Works per top-level section: only sections changed on this device are
  *   sent; sections changed elsewhere are applied here. If both changed, this
@@ -68,7 +70,10 @@ export function useSharedStateSync(
     const call = (method: "GET" | "PATCH", body?: unknown) =>
       fetch(PATH, {
         method,
-        headers: { "content-type": "application/json", ...(token ? { [SYNC_TOKEN_HEADER]: token } : {}) },
+        headers: {
+          "content-type": "application/json",
+          ...(token ? { [SYNC_TOKEN_HEADER]: token } : sessionAuthHeaders()),
+        },
         body: body === undefined ? undefined : JSON.stringify(body),
         credentials: "include",
         cache: "no-store",

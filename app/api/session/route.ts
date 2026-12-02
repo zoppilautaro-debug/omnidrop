@@ -7,11 +7,10 @@ import {
   isRecord,
   readBody,
   readPiUser,
-  readSessionCookie,
   reply,
   sessionCookieOptions,
   signSession,
-  verifySession,
+  verifyRequestSession,
   type AdminClient,
   type PiUserRow,
 } from "../orders/shared";
@@ -22,7 +21,10 @@ import {
  * POST   { accessToken }  checks the token with Pi Platform (GET /v2/me),
  *                         registers or reads the user in omnidrop_users and
  *                         sets an httpOnly session cookie (12 h, HMAC-signed).
- * GET                     the active session's user, or 401.
+ *                         Bloque 6A-fix3: the answer also carries the same
+ *                         signed value (sessionToken) for browsers that block
+ *                         the cookie; the app sends it back as a Bearer header.
+ * GET                     the active session's user (cookie or Bearer), or 401.
  * DELETE                  closes the session (clears the cookie).
  *
  * New users start as "customer". Roles assigned by the platform in the
@@ -133,13 +135,18 @@ export async function POST(request: Request) {
   const token = signSession({ uid: user.pi_uid, username: user.username, exp });
   if (!token) return reply(503, { ok: false, reason: "session_secret_missing" });
 
-  const response = reply(200, { ok: true, user: publicUser(user), expiresAt: exp * 1000 });
+  const response = reply(200, {
+    ok: true,
+    user: publicUser(user),
+    expiresAt: exp * 1000,
+    sessionToken: token,
+  });
   response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_TTL_SECONDS));
   return response;
 }
 
 export async function GET(request: Request) {
-  const claims = verifySession(readSessionCookie(request));
+  const claims = verifyRequestSession(request);
   if (!claims) return reply(401, { ok: false, reason: "no_session" });
   const client = getSupabaseAdminClient();
   if (!client) return reply(503, { ok: false, reason: "supabase_not_configured" });

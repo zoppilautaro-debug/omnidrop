@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import { PI_NETWORK_CONFIG, usesOwnPiLogin } from "@/lib/system-config";
 import { pi, type PiUser } from "@/lib/pi";
+import { clearSessionToken, saveSessionToken, sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import type {
   Product,
   SDKLiteInstance,
@@ -213,7 +214,9 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 /**
  * Opens the verified server session (POST /api/session: the server checks the
  * token with Pi and sets the httpOnly cookie) and returns the Pi user it
- * confirms. Throws "<reason> (<status>)" when the server refuses.
+ * confirms. Bloque 6A-fix3: also keeps the signed copy of the session the
+ * server returns, sent as a Bearer header where the browser blocks the cookie.
+ * Throws "<reason> (<status>)" when the server refuses.
  */
 async function verifyServerSession(accessToken: string): Promise<PiUser> {
   const response = await fetch("/api/session", {
@@ -231,19 +234,29 @@ async function verifyServerSession(accessToken: string): Promise<PiUser> {
     const reason = typeof data?.reason === "string" ? data.reason : "error";
     throw new Error(`${reason} (${response.status})`);
   }
+  saveSessionToken(typeof data?.sessionToken === "string" ? data.sessionToken : null);
   return { uid, username };
 }
 
 /**
- * Confirms the browser sends the session cookie back (GET /api/session). A 401
- * right after a successful POST means this browser did not keep the cookie.
+ * Confirms the session works for the next calls (GET /api/session), with the
+ * cookie or, where the browser blocks it, the Bearer copy (Bloque 6A-fix3).
+ * A 401 with no Bearer copy to send means this browser did not keep the cookie.
  */
 async function confirmServerSession(): Promise<void> {
-  const response = await fetch("/api/session", { credentials: "same-origin", cache: "no-store" });
+  const auth = sessionAuthHeaders();
+  const response = await fetch("/api/session", {
+    headers: auth,
+    credentials: "same-origin",
+    cache: "no-store",
+  });
   if (response.ok) return;
   const data = asRecord(await response.json().catch(() => null));
   const reason = typeof data?.reason === "string" ? data.reason : "error";
-  throw new Error(response.status === 401 ? `${reason} (cookie)` : `${reason} (${response.status})`);
+  const noBearer = !("Authorization" in auth);
+  throw new Error(
+    response.status === 401 && noBearer ? `${reason} (cookie)` : `${reason} (${response.status})`,
+  );
 }
 
 interface PiAuthContextType {
@@ -344,6 +357,8 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
   const enterPreviewMode = () => {
     // Browser demo mode: authenticate as a demo user without touching Pi SDK
     // (Pi.init, Pi.authenticate and Pi.createPayment are never called here).
+    // Bloque 6A-fix3: the demo never sends a Pi session's Bearer copy.
+    clearSessionToken();
     setUser({ uid: "demo-001", username: "demo" });
     setIsAuthenticated(true);
     setHasError(false);
@@ -402,6 +417,8 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     // Every attempt starts from a clean Pi session, so a retry re-authenticates instead of
     // reusing a user cached by an earlier, partially failed attempt.
     pi.auth.reset();
+    // Bloque 6A-fix3: each login attempt gets a new Bearer copy of the session.
+    clearSessionToken();
     setUser(null);
     setHasError(false);
     setRestoredPurchases(null);

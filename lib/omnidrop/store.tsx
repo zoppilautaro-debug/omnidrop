@@ -58,6 +58,7 @@ import {
   calculateRiderFee,
 } from "@/lib/omnidrop/financials";
 import { usesOwnPiLogin } from "@/lib/system-config";
+import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 
 const STATE_KEY = "omnidrop";
 const PREVIEW_STORAGE_KEY = "omnidrop_preview_state_v1";
@@ -2075,10 +2076,12 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           method,
           headers: {
             "content-type": "application/json",
-            ...(token ? { [SYNC_TOKEN_HEADER]: token } : {}),
+            // Demo sync key or, in Pi session mode, the Bearer copy of the
+            // session for browsers that block its cookie (Bloque 6A-fix3).
+            ...(token ? { [SYNC_TOKEN_HEADER]: token } : sessionAuthHeaders()),
           },
           body: body === undefined ? undefined : JSON.stringify(body),
-          // The Pi session travels as an httpOnly cookie.
+          // The Pi session travels as an httpOnly cookie (and the Bearer copy above).
           credentials: "include",
           cache: "no-store",
           signal: AbortSignal.timeout(CLOUD_REQUEST_TIMEOUT_MS),
@@ -2430,6 +2433,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       let active = false;
       try {
         const response = await fetch("/api/session", {
+          headers: sessionAuthHeaders(),
           credentials: "include",
           cache: "no-store",
           signal: AbortSignal.timeout(CLOUD_REQUEST_TIMEOUT_MS),

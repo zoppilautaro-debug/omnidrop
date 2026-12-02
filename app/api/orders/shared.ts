@@ -432,12 +432,62 @@ export function readSessionCookie(request: Request): string | null {
   return null;
 }
 
-/** httpOnly, sameSite lax, secure in production. maxAge 0 deletes it. */
+/**
+ * Bloque 6A-fix3: the signed session sent as "Authorization: Bearer <token>"
+ * (the same value as the cookie). The app sends it when the browser blocks
+ * the session cookie, as Pi Browser's embedded WebView does.
+ */
+export function readBearerSession(request: Request): string | null {
+  const header = request.headers.get("authorization");
+  if (!header) return null;
+  const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
+  return match ? match[1] : null;
+}
+
+/**
+ * Bloque 6A-fix3: the session cookie is SameSite=None on the HTTPS deploy, so
+ * a browser would also attach it to requests started by other sites. Those
+ * are ignored: the app only calls its own API from its own pages. (Other
+ * sites cannot set the Authorization header, so the Bearer copy needs no
+ * such check.)
+ */
+export function isCrossSiteRequest(request: Request): boolean {
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite) return fetchSite === "cross-site";
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "")
+    .split(",")[0]
+    .trim();
+  try {
+    return !host || new URL(origin).host !== host;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * The verified session of a request: the httpOnly cookie (requests from the
+ * app's own pages) or its Bearer copy. Both go through the same HMAC check
+ * (verifySession).
+ */
+export function verifyRequestSession(request: Request): SessionClaims | null {
+  const fromCookie = isCrossSiteRequest(request) ? null : verifySession(readSessionCookie(request));
+  return fromCookie ?? verifySession(readBearerSession(request));
+}
+
+/**
+ * httpOnly; maxAge 0 deletes it. Bloque 6A-fix3: on the HTTPS deploy
+ * (production) SameSite=None with Secure, because Pi Browser opens the app
+ * embedded and drops a SameSite=Lax cookie there. Local development
+ * (http://localhost) keeps SameSite=Lax without Secure.
+ */
 export function sessionCookieOptions(maxAge: number) {
+  const https = process.env.NODE_ENV === "production";
   return {
     httpOnly: true,
-    sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
+    sameSite: https ? ("none" as const) : ("lax" as const),
+    secure: https,
     path: "/",
     maxAge,
   };
@@ -456,7 +506,8 @@ export async function readPiUser(
  * Who is calling:
  * - a request with the demo sync header is "demo_sync" (only while demo
  *   sync is allowed; a wrong key is 401). The app sends it with ?sync=.
- * - otherwise a valid Pi session cookie is "pi:<uid>", with the role read
+ * - otherwise a valid Pi session is "pi:<uid>": the httpOnly cookie or, when
+ *   the browser blocks it, its Bearer copy (Bloque 6A-fix3). The role is read
  *   fresh from omnidrop_users on every request (suspended → 403).
  * - nothing valid → 401.
  */
@@ -468,7 +519,7 @@ export async function resolveActor(
     const rejected = rejectWithoutSyncToken(request);
     return rejected ? { response: rejected } : { actor: { kind: "demo_sync", label: "demo_sync" } };
   }
-  const claims = verifySession(readSessionCookie(request));
+  const claims = verifyRequestSession(request);
   if (!claims) return { response: reply(401, { ok: false, reason: "unauthorized" }) };
   const { user, failed } = await readPiUser(client, claims.uid);
   if (failed) return { response: reply(503, { ok: false, reason: "users_store_unavailable", table: USERS_TABLE }) };
