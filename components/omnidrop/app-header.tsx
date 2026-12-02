@@ -23,6 +23,7 @@ import { useCurrency, currencyCodes, type CurrencyCode } from "@/lib/currency-co
 import { useSubAccounts } from "@/contexts/subaccount-context";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 import { cn } from "@/lib/utils";
+import { OMNIDROP_ENV, omnidropEnvLabel } from "@/lib/system-config";
 
 const SYNC_LABEL: Record<string, { es: string; en: string }> = {
   saved: { es: "Guardado en tu cuenta Pi", en: "Saved to your Pi account" },
@@ -278,6 +279,24 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
             >
               {t("app.name")}
             </h1>
+            {/* Bloque 6A: execution environment, always visible (tests and jury video). */}
+            <span
+              title={
+                language === "es"
+                  ? `Entorno de ejecución: ${omnidropEnvLabel("es")}`
+                  : `Execution environment: ${omnidropEnvLabel("en")}`
+              }
+              className={cn(
+                "shrink-0 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[10px] font-bold leading-none",
+                OMNIDROP_ENV === "pi_mainnet"
+                  ? "border-destructive bg-destructive text-white"
+                  : OMNIDROP_ENV === "pi_testnet"
+                    ? "border-white/40 bg-white/15 text-white"
+                    : "border-dashed border-pi-gold-400/70 text-pi-gold-400",
+              )}
+            >
+              {omnidropEnvLabel(language === "es" ? "es" : "en")}
+            </span>
             {/* Save state only for screen readers; a gold dot shows when not saved. */}
             <span className="sr-only" role="status">
               {syncText}

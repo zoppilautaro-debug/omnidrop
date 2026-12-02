@@ -14,6 +14,9 @@ import { SECRETS_TABLE, rejectWithoutSyncToken } from "@/app/api/orders/shared";
  *
  * Bloque 2: protected with the same shared test key as /api/orders
  * (header x-omnidrop-sync-token). Without it: 401 and no details.
+ * Bloque 6A: also checks every table added later (custody secrets, users,
+ * shared state, quotes, ledger), so a deploy shows at a glance whether the
+ * database is fully migrated (supabase/schema.sql).
  */
 
 export const dynamic = "force-dynamic";
@@ -25,6 +28,16 @@ interface TableReport {
   state: TableState;
   code?: string;
 }
+
+/** Tables added after the first schema (Bloques 2 to 5). */
+const LATER_TABLES = [
+  SECRETS_TABLE,
+  "omnidrop_users",
+  "omnidrop_shared_state",
+  "omnidrop_quotes",
+  "omnidrop_ledger",
+] as const;
+type HealthTable = OmnidropTable | (typeof LATER_TABLES)[number];
 
 // PostgREST "table not in schema cache" and Postgres "undefined_table".
 const MISSING_TABLE_CODES = new Set(["PGRST205", "42P01"]);
@@ -50,10 +63,9 @@ export async function GET(request: Request) {
     );
   }
 
-  // Custody secrets table (Bloque 2) is checked with the others.
-  const tableNames: readonly (OmnidropTable | typeof SECRETS_TABLE)[] = [...OMNIDROP_TABLES, SECRETS_TABLE];
+  const tableNames: readonly HealthTable[] = [...OMNIDROP_TABLES, ...LATER_TABLES];
   const entries = await Promise.all(
-    tableNames.map(async (table): Promise<[OmnidropTable | typeof SECRETS_TABLE, TableReport]> => {
+    tableNames.map(async (table): Promise<[HealthTable, TableReport]> => {
       try {
         // limit(0): no rows are read. Not a HEAD request: supabase-js reports a
         // missing table as success when a HEAD answer is 404 with no body.
@@ -72,7 +84,7 @@ export async function GET(request: Request) {
     }),
   );
 
-  const tables = Object.fromEntries(entries) as Record<OmnidropTable | typeof SECRETS_TABLE, TableReport>;
+  const tables = Object.fromEntries(entries) as Record<HealthTable, TableReport>;
   const states = entries.map(([, report]) => report.state);
   // "missing" means Supabase answered (connection works) but schema.sql was not run yet.
   const connected = states.some((state) => state === "ok" || state === "missing");
