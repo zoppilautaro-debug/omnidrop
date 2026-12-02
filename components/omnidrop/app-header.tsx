@@ -77,6 +77,11 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
       previewAccess.accessLevel === "support");
 
   const syncText = SYNC_LABEL[sync][language];
+  // Bloque 6A-fix: demo mode shows "Demo Local" even on a Testnet deploy
+  // (everything there is simulated); the blocked Mainnet warning always wins.
+  const envBadge = OMNIDROP_ENV !== "pi_mainnet" && previewMode ? "demo_local" : OMNIDROP_ENV;
+  const envLabel =
+    envBadge === "demo_local" ? "Demo Local" : omnidropEnvLabel(language === "es" ? "es" : "en");
 
   // Active city, read after mount so the server render (default city) matches.
   const [cityId, setCityId] = useState<CityId>(DEFAULT_CITY_ID);
@@ -247,7 +252,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
       <div className="mx-auto max-w-md px-4 pb-1.5 pt-1.5">
         {/* Row 1: brand and one wallet pill. */}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {/* Violet square behind the logo: no gap while the PNG loads, icon if it fails. */}
             <span className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-pi-violet-900 ring-1 ring-pi-gold-400/50">
               {logoFailed ? (
@@ -272,31 +277,35 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
                 />
               )}
             </span>
-            {/* Brand name: translate="no" keeps browser translators from changing it. */}
-            <h1
-              translate="no"
-              className="notranslate truncate text-base font-bold leading-none tracking-tight text-white"
-            >
-              {t("app.name")}
-            </h1>
-            {/* Bloque 6A: execution environment, always visible (tests and jury video). */}
-            <span
-              title={
-                language === "es"
-                  ? `Entorno de ejecución: ${omnidropEnvLabel("es")}`
-                  : `Execution environment: ${omnidropEnvLabel("en")}`
-              }
-              className={cn(
-                "shrink-0 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[10px] font-bold leading-none",
-                OMNIDROP_ENV === "pi_mainnet"
-                  ? "border-destructive bg-destructive text-white"
-                  : OMNIDROP_ENV === "pi_testnet"
-                    ? "border-white/40 bg-white/15 text-white"
-                    : "border-dashed border-pi-gold-400/70 text-pi-gold-400",
-              )}
-            >
-              {omnidropEnvLabel(language === "es" ? "es" : "en")}
-            </span>
+            {/* Bloque 6A-fix: name and environment badge stacked, as tall as the
+                logo, so the badge never squeezes the brand name on narrow phones. */}
+            <div className="flex shrink-0 flex-col items-start gap-0.5">
+              {/* Brand name: translate="no" keeps browser translators from changing it. */}
+              <h1
+                translate="no"
+                className="notranslate truncate text-base font-bold leading-none tracking-tight text-white"
+              >
+                {t("app.name")}
+              </h1>
+              {/* Bloque 6A: execution environment, always visible (tests and jury video). */}
+              <span
+                title={
+                  language === "es"
+                    ? `Entorno de ejecución: ${envLabel}`
+                    : `Execution environment: ${envLabel}`
+                }
+                className={cn(
+                  "whitespace-nowrap rounded-full border px-1.5 py-px text-[10px] font-bold leading-none",
+                  envBadge === "pi_mainnet"
+                    ? "border-destructive bg-destructive text-white"
+                    : envBadge === "pi_testnet"
+                      ? "border-white/40 bg-white/15 text-white"
+                      : "border-dashed border-pi-gold-400/70 text-pi-gold-400",
+                )}
+              >
+                {envLabel}
+              </span>
+            </div>
             {/* Save state only for screen readers; a gold dot shows when not saved. */}
             <span className="sr-only" role="status">
               {syncText}
@@ -304,7 +313,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
           </div>
 
           <div
-            className="flex shrink-0 items-center gap-1.5 rounded-full border border-pi-gold-400/40 bg-white/10 py-0.5 pl-2 pr-2.5 text-xs"
+            className="flex min-w-0 items-center gap-1.5 rounded-full border border-pi-gold-400/40 bg-white/10 py-0.5 pl-2 pr-2.5 text-xs"
             aria-label={
               connected
                 ? `Pi wallet connected as ${user?.username}`

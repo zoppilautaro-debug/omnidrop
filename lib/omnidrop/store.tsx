@@ -57,9 +57,12 @@ import {
   calculateOmniTokenRewards,
   calculateRiderFee,
 } from "@/lib/omnidrop/financials";
+import { isTestnetEnv } from "@/lib/system-config";
 
 const STATE_KEY = "omnidrop";
 const PREVIEW_STORAGE_KEY = "omnidrop_preview_state_v1";
+/** Bloque 6A-fix: device storage of the Pi Testnet deploy, one key per Pi user. */
+const TESTNET_STORAGE_KEY_PREFIX = "omnidrop_testnet_state_v1:";
 const CUSTOMER_ADDRESS_STORAGE_KEY = "omnidrop_delivery_address";
 const MIN_WRITE_GAP_MS = 5500;
 const SAVE_DELAY_MS = 1500;
@@ -1888,6 +1891,14 @@ const OmnidropContext = createContext<OmnidropContextValue | undefined>(undefine
 
 export function OmnidropProvider({ children }: { children: ReactNode }) {
   const { user, previewMode } = usePiAuth();
+  // Bloque 6A-fix: the self-hosted Pi Testnet deploy has no App Studio storage
+  // (pi.userState), so it keeps this state on the device, one key per Pi user,
+  // like the browser demo. Orders, shared state and the ledger still sync
+  // through Supabase with the Pi session.
+  const localPersistence = previewMode || isTestnetEnv();
+  const storageKey = previewMode
+    ? PREVIEW_STORAGE_KEY
+    : `${TESTNET_STORAGE_KEY_PREFIX}${user?.uid ?? "anonymous"}`;
   const merchantOperations = useMerchantOperations();
   const { resetDemoShiftState, setSharedLocationTarget } = useRiderOperations();
   const {
@@ -1912,6 +1923,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
   productsRef.current = merchantOperations.products;
   const previewModeRef = useRef(previewMode);
   previewModeRef.current = previewMode;
+  const localPersistenceRef = useRef(localPersistence);
+  localPersistenceRef.current = localPersistence;
   const roleRef = useRef(role);
   roleRef.current = role;
   const lastPreviewSerialized = useRef<string | null>(null);
@@ -1921,9 +1934,9 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
     if (!merchantOperations.ready) return;
     let cancelled = false;
 
-    if (previewMode) {
+    if (localPersistence) {
       try {
-        const serialized = window.localStorage.getItem(PREVIEW_STORAGE_KEY);
+        const serialized = window.localStorage.getItem(storageKey);
         if (serialized !== null) {
           const parsed = parseSaved(
             JSON.parse(serialized) as unknown,
@@ -1970,27 +1983,27 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [merchantOperations.ready, previewMode]);
+  }, [merchantOperations.ready, localPersistence, storageKey]);
 
   useEffect(() => {
-    if (!previewMode || !ready || previewStorageBlocked.current) return;
+    if (!localPersistence || !ready || previewStorageBlocked.current) return;
     const serialized = JSON.stringify(serialize(state));
     if (serialized === lastPreviewSerialized.current) return;
     try {
-      window.localStorage.setItem(PREVIEW_STORAGE_KEY, serialized);
+      window.localStorage.setItem(storageKey, serialized);
       lastPreviewSerialized.current = serialized;
       setSync("saved");
     } catch (error) {
       console.error("Could not save preview Omnidrop data:", error);
       setSync("offline");
     }
-  }, [previewMode, ready, state]);
+  }, [localPersistence, storageKey, ready, state]);
 
   useEffect(() => {
-    if (!previewMode) return;
+    if (!localPersistence) return;
 
     function syncPreviewState(event: StorageEvent) {
-      if (event.key !== PREVIEW_STORAGE_KEY && event.key !== null) return;
+      if (event.key !== storageKey && event.key !== null) return;
       try {
         const serialized = event.key === null ? null : event.newValue;
         const parsed = serialized
@@ -2014,7 +2027,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
 
     window.addEventListener("storage", syncPreviewState);
     return () => window.removeEventListener("storage", syncPreviewState);
-  }, [previewMode]);
+  }, [localPersistence, storageKey]);
 
   // --- Cloud order sync (Fase 5, bloque 2) ---------------------------------
   const [cloudSync, setCloudSync] = useState<CloudSyncState>("off");
@@ -2478,7 +2491,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
   async function flush() {
     timer.current = null;
     if (!dirty.current) return;
-    if (previewModeRef.current) {
+    if (localPersistenceRef.current) {
       dirty.current = false;
       setSync("saved");
       return;
@@ -2502,7 +2515,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
 
   function act(action: Action) {
     dispatch(action);
-    if (previewModeRef.current) return;
+    if (localPersistenceRef.current) return;
     dirty.current = true;
     schedule();
   }

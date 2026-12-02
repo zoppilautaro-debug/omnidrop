@@ -7,7 +7,7 @@ import React, {
   useEffect,
   type ReactNode,
 } from "react";
-import { PI_NETWORK_CONFIG } from "@/lib/system-config";
+import { PI_NETWORK_CONFIG, isTestnetEnv } from "@/lib/system-config";
 import { pi, type PiUser } from "@/lib/pi";
 import type {
   Product,
@@ -164,6 +164,88 @@ async function openServerSession(accessToken: string | null): Promise<void> {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Bloque 6A-fix: login of the self-hosted Pi Testnet deploy
+// ---------------------------------------------------------------------------
+
+/** Time limits per login step (Pi.authenticate leaves time for the consent screen). */
+const STEP_TIMEOUT_MS = 15_000;
+const PI_AUTHENTICATE_TIMEOUT_MS = 90_000;
+
+/** Readable reason for any thrown value (the Pi SDK may reject with non-Errors). */
+function describeError(error: unknown): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === "string" && error) return error;
+  try {
+    const json = JSON.stringify(error);
+    if (json && json !== "{}") return json.slice(0, 200);
+  } catch {
+    // Not serializable: generic reason below.
+  }
+  return "unknown error";
+}
+
+/**
+ * Runs one login step with a time limit. Any failure comes back as
+ * "<step>: <reason>" (for example "Pi.init: timeout"); the login screen shows
+ * it as is, so the step that failed is named on screen.
+ */
+async function withTimeout<T>(task: Promise<T>, ms: number, step: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      task,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("timeout")), ms);
+      }),
+    ]);
+  } catch (error) {
+    throw new Error(`${step}: ${describeError(error)}`);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : null;
+}
+
+/**
+ * Opens the verified server session (POST /api/session: the server checks the
+ * token with Pi and sets the httpOnly cookie) and returns the Pi user it
+ * confirms. Throws "<reason> (<status>)" when the server refuses.
+ */
+async function verifyServerSession(accessToken: string): Promise<PiUser> {
+  const response = await fetch("/api/session", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ accessToken }),
+    credentials: "same-origin",
+    cache: "no-store",
+  });
+  const data = asRecord(await response.json().catch(() => null));
+  const user = asRecord(data?.user);
+  const uid = user?.uid;
+  const username = user?.username;
+  if (!response.ok || typeof uid !== "string" || !uid || typeof username !== "string" || !username) {
+    const reason = typeof data?.reason === "string" ? data.reason : "error";
+    throw new Error(`${reason} (${response.status})`);
+  }
+  return { uid, username };
+}
+
+/**
+ * Confirms the browser sends the session cookie back (GET /api/session). A 401
+ * right after a successful POST means this browser did not keep the cookie.
+ */
+async function confirmServerSession(): Promise<void> {
+  const response = await fetch("/api/session", { credentials: "same-origin", cache: "no-store" });
+  if (response.ok) return;
+  const data = asRecord(await response.json().catch(() => null));
+  const reason = typeof data?.reason === "string" ? data.reason : "error";
+  throw new Error(response.status === 401 ? `${reason} (cookie)` : `${reason} (${response.status})`);
+}
+
 interface PiAuthContextType {
   isAuthenticated: boolean;
   authMessage: string;
@@ -279,6 +361,42 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  /**
+   * Bloque 6A-fix: login of the self-hosted Pi Testnet deploy (Vercel). One
+   * Pi.authenticate and the app's own verified session (/api/session). The
+   * Pi App Studio backend and SDKLite are not used here: they only know apps
+   * hosted by App Studio (their login answered 404 on this deploy).
+   */
+  const initializeTestnet = async () => {
+    setAuthMessage("Loading Pi SDK...");
+    await withTimeout(loadPiSDK(), STEP_TIMEOUT_MS, "Pi SDK");
+    if (typeof window.Pi === "undefined") throw new Error("Pi SDK: not available");
+    setAuthMessage("Initializing Pi Network...");
+    await withTimeout(
+      Promise.resolve().then(() =>
+        window.Pi.init({ version: "2.0", sandbox: PI_NETWORK_CONFIG.SANDBOX }),
+      ),
+      STEP_TIMEOUT_MS,
+      "Pi.init",
+    );
+    setAuthMessage("Logging in...");
+    const auth = await withTimeout(
+      Promise.resolve().then(() => window.Pi.authenticate(SESSION_AUTH_SCOPES, () => {})),
+      PI_AUTHENTICATE_TIMEOUT_MS,
+      "Pi.authenticate",
+    );
+    const accessToken = typeof auth?.accessToken === "string" ? auth.accessToken : "";
+    if (!accessToken) throw new Error("Pi.authenticate: no access token");
+    setAuthMessage("Verifying session...");
+    const piUser = await withTimeout(verifyServerSession(accessToken), STEP_TIMEOUT_MS, "/api/session");
+    await withTimeout(confirmServerSession(), STEP_TIMEOUT_MS, "/api/session");
+    setUser(piUser);
+    setSdk(null);
+    setProducts([]);
+    setRestoredPurchases([]);
+    setIsAuthenticated(true);
+  };
+
   const initialize = async () => {
     // Every attempt starts from a clean Pi session, so a retry re-authenticates instead of
     // reusing a user cached by an earlier, partially failed attempt.
@@ -287,6 +405,12 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     setHasError(false);
     setRestoredPurchases(null);
     try {
+      // Bloque 6A-fix: the self-hosted Testnet deploy logs in on its own.
+      if (isTestnetEnv()) {
+        await initializeTestnet();
+        return;
+      }
+
       // Probe for parent credentials (App Studio iframe environment).
       // When running inside App Studio's restore-preview iframe, SDKLite.login()
       // cannot complete outside the Pi CDN wrapper and would hang indefinitely.
