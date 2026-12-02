@@ -383,7 +383,7 @@ export function CartSheet({
           )}
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-3">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
           {lines.length > 0 && (
             <div className="mb-3 flex flex-col gap-3">
               <label className="text-sm font-semibold">
@@ -535,114 +535,118 @@ export function CartSheet({
         </div>
 
         {lines.length > 0 && (
-          <div className="flex flex-col gap-3 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <dl className="flex flex-col gap-1 text-sm">
-              <div className="flex justify-between gap-3">
-                <dt className="min-w-0 text-muted-foreground">{t("cart.subtotal")}</dt>
-                <dd className="shrink-0 text-right">
-                  <Price amount={subtotal} />
-                </dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="min-w-0 text-muted-foreground">
-                  {t("cart.delivery")} ({storeIds.length}{" "}
-                  {t(storeIds.length === 1 ? "cart.store" : "cart.stores")})
-                </dt>
-                <dd className="shrink-0 text-right">
-                  {deliveryDue < deliveryFee && (
-                    <Price
-                      amount={deliveryFee}
-                      className="mr-2 text-xs text-muted-foreground line-through"
-                    />
-                  )}
-                  <Price amount={deliveryDue} />
-                </dd>
-              </div>
-              {storeDeliveries.map((item) => (
-                <div
-                  key={item.storeId}
-                  className="flex justify-between gap-3 text-xs text-muted-foreground"
-                >
-                  <dt className="min-w-0 truncate">
-                    {item.name} · {item.distanceKm} km
-                  </dt>
+          <div className="flex shrink-0 flex-col gap-3 border-t border-border px-4 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))]">
+            {/* Bloque 6C: room under the buttons for the phone's bottom bar (Android/iOS);
+                the summary scrolls on its own, so Clear and Pay always stay visible. */}
+            <div className="flex max-h-[38dvh] flex-col gap-3 overflow-y-auto overscroll-contain">
+              <dl className="flex flex-col gap-1 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="min-w-0 text-muted-foreground">{t("cart.subtotal")}</dt>
                   <dd className="shrink-0 text-right">
-                    {item.totalMinutes !== null &&
-                      (language === "es"
-                        ? `Entrega estimada ~${item.totalMinutes} min`
-                        : `Estimated delivery ~${item.totalMinutes} min`)}
+                    <Price amount={subtotal} />
                   </dd>
                 </div>
-              ))}
-              {/* Multi-store cart: one independent order per store (Bloque 4B). */}
-              {storeIds.length > 1 && (
-                <p
-                  role="note"
-                  className="rounded-lg border border-pi-gold-400/60 bg-pi-gold-100 px-3 py-2 text-xs font-medium text-pi-violet-900"
-                >
-                  {language === "es"
-                    ? `Se crearán ${storeIds.length} pedidos independientes, uno por comercio: cada uno con su envío según la distancia, su código de retiro y su propio seguimiento.`
-                    : `${storeIds.length} independent orders will be created, one per store: each with its own distance-based delivery fee, pickup code and tracking.`}
-                  {realPiPayments &&
-                    (language === "es"
-                      ? " Se paga todo junto, en un solo pago con Pi."
-                      : " Everything is paid together, in one Pi payment.")}
-                </p>
-              )}
-              {promoDiscount > 0 && (
-                <div className="flex justify-between gap-3 text-pi-violet-700">
-                  <dt>{t("cart.promotionDiscount")}</dt>
-                  <dd className="shrink-0 text-right">-<Price amount={promoDiscount} /></dd>
-                </div>
-              )}
-              {(omni.benefits.customer?.freeDeliveryCoupons ?? 0) > 0 && (
-                <p className="text-xs text-pi-violet-700">
-                  {t("cart.freeDeliveryRewards")
-                    .replace(
-                      "{count}",
-                      String(omni.benefits.customer?.freeDeliveryCoupons ?? 0),
+                <div className="flex justify-between gap-3">
+                  <dt className="min-w-0 text-muted-foreground">
+                    {t("cart.delivery")} ({storeIds.length}{" "}
+                    {t(storeIds.length === 1 ? "cart.store" : "cart.stores")})
+                  </dt>
+                  <dd className="shrink-0 text-right">
+                    {deliveryDue < deliveryFee && (
+                      <Price
+                        amount={deliveryFee}
+                        className="mr-2 text-xs text-muted-foreground line-through"
+                      />
                     )}
+                    <Price amount={deliveryDue} />
+                  </dd>
+                </div>
+                {storeDeliveries.map((item) => (
+                  <div
+                    key={item.storeId}
+                    className="flex justify-between gap-3 text-xs text-muted-foreground"
+                  >
+                    <dt className="min-w-0 truncate">
+                      {item.name} · {item.distanceKm} km
+                    </dt>
+                    <dd className="shrink-0 text-right">
+                      {item.totalMinutes !== null &&
+                        (language === "es"
+                          ? `Entrega estimada ~${item.totalMinutes} min`
+                          : `Estimated delivery ~${item.totalMinutes} min`)}
+                    </dd>
+                  </div>
+                ))}
+                {/* Multi-store cart: one independent order per store (Bloque 4B). */}
+                {storeIds.length > 1 && (
+                  <p
+                    role="note"
+                    className="rounded-lg border border-pi-gold-400/60 bg-pi-gold-100 px-3 py-2 text-xs font-medium text-pi-violet-900"
+                  >
+                    {language === "es"
+                      ? `Se crearán ${storeIds.length} pedidos independientes, uno por comercio: cada uno con su envío según la distancia, su código de retiro y su propio seguimiento.`
+                      : `${storeIds.length} independent orders will be created, one per store: each with its own distance-based delivery fee, pickup code and tracking.`}
+                    {realPiPayments &&
+                      (language === "es"
+                        ? " Se paga todo junto, en un solo pago con Pi."
+                        : " Everything is paid together, in one Pi payment.")}
+                  </p>
+                )}
+                {promoDiscount > 0 && (
+                  <div className="flex justify-between gap-3 text-pi-violet-700">
+                    <dt>{t("cart.promotionDiscount")}</dt>
+                    <dd className="shrink-0 text-right">-<Price amount={promoDiscount} /></dd>
+                  </div>
+                )}
+                {(omni.benefits.customer?.freeDeliveryCoupons ?? 0) > 0 && (
+                  <p className="text-xs text-pi-violet-700">
+                    {t("cart.freeDeliveryRewards")
+                      .replace(
+                        "{count}",
+                        String(omni.benefits.customer?.freeDeliveryCoupons ?? 0),
+                      )}
+                  </p>
+                )}
+                <div className="mt-1 flex items-center justify-between gap-3 rounded-xl border border-pi-gold-400/60 bg-pi-violet-50 px-3 py-2">
+                  <dt className="font-bold text-pi-violet-900">{t("cart.total")}</dt>
+                  <dd className="shrink-0 text-right">
+                    <Price amount={total} className="text-lg font-extrabold text-pi-violet-700" />
+                  </dd>
+                </div>
+              </dl>
+              <p className="text-right text-xs text-muted-foreground">
+                {t("orders.referenceValue")}: {formatPi(total * displayRate)}
+              </p>
+
+              {realPiPayments ? (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Wallet className="size-4 shrink-0" aria-hidden="true" />
+                  {language === "es"
+                    ? "Pagás con tu billetera Pi (Testnet) al confirmar. El saldo de prueba no se usa."
+                    : "You pay with your Pi wallet (Testnet) when you confirm. The test balance is not used."}
+                </p>
+              ) : (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Wallet className="size-4" aria-hidden="true" />
+                  {t("cart.balance")}: <Price amount={balance} />
                 </p>
               )}
-              <div className="mt-1 flex items-center justify-between gap-3 rounded-xl border border-pi-gold-400/60 bg-pi-violet-50 px-3 py-2">
-                <dt className="font-bold text-pi-violet-900">{t("cart.total")}</dt>
-                <dd className="shrink-0 text-right">
-                  <Price amount={total} className="text-lg font-extrabold text-pi-violet-700" />
-                </dd>
-              </div>
-            </dl>
-            <p className="text-right text-xs text-muted-foreground">
-              {t("orders.referenceValue")}: {formatPi(total * displayRate)}
-            </p>
 
-            {realPiPayments ? (
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Wallet className="size-4 shrink-0" aria-hidden="true" />
-                {language === "es"
-                  ? "Pagás con tu billetera Pi (Testnet) al confirmar. El saldo de prueba no se usa."
-                  : "You pay with your Pi wallet (Testnet) when you confirm. The test balance is not used."}
-              </p>
-            ) : (
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Wallet className="size-4" aria-hidden="true" />
-                {t("cart.balance")}: <Price amount={balance} />
-              </p>
-            )}
+              {(error || shortfall) && (
+                <p role="alert" className="rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground">
+                  {error ?? t("customer.lowBalance")}
+                </p>
+              )}
 
-            {(error || shortfall) && (
-              <p role="alert" className="rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground">
-                {error ?? t("customer.lowBalance")}
-              </p>
-            )}
+              {blockedLines.length > 0 && (
+                <p role="alert" className="rounded-lg border border-pi-gold-400 bg-pi-gold-100 px-3 py-2 text-xs font-semibold text-pi-gold-700">
+                  {language === "es"
+                    ? "Hay productos agotados o de un local pausado. Quitalos para poder pagar."
+                    : "Some items are sold out or from a paused store. Remove them to pay."}
+                </p>
+              )}
 
-            {blockedLines.length > 0 && (
-              <p role="alert" className="rounded-lg border border-pi-gold-400 bg-pi-gold-100 px-3 py-2 text-xs font-semibold text-pi-gold-700">
-                {language === "es"
-                  ? "Hay productos agotados o de un local pausado. Quitalos para poder pagar."
-                  : "Some items are sold out or from a paused store. Remove them to pay."}
-              </p>
-            )}
-
+            </div>
             <div className="flex gap-2">
               <Button
                 variant="outline"
@@ -663,7 +667,12 @@ export function CartSheet({
                   onClick={() => void handleCheckout()}
                   disabled={!configReady || !rateLock || blockedLines.length > 0 || submitting}
                   aria-busy={submitting}
-                  className="flex-[2] border border-pi-gold-400 bg-pi-violet-700 text-white hover:bg-pi-violet-600"
+                  className={
+                    realPiPayments
+                      ? // Bloque 6C: real payment, dark solid button with white text (also while processing).
+                        "flex-[2] border border-pi-gold-400 bg-pi-violet-900 text-white hover:bg-pi-violet-700 disabled:bg-pi-violet-700 disabled:text-white/85 disabled:opacity-100"
+                      : "flex-[2] border border-pi-gold-400 bg-pi-violet-700 text-white hover:bg-pi-violet-600"
+                  }
                 >
                   {submitting && realPiPayments ? (
                     language === "es" ? "Procesando pago con Pi…" : "Processing Pi payment…"

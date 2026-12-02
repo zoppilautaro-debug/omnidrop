@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
 import { AppHeader } from "@/components/omnidrop/app-header";
 import { ControlTowerView } from "@/components/omnidrop/control-tower-view";
 import { OmnidropProvider } from "@/lib/omnidrop/store";
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { useSubAccounts, type AdminPreviewMode } from "@/contexts/subaccount-context";
 import { PreviewAccessGate } from "@/components/omnidrop/preview-access-screen";
 import { isTestnetEnv } from "@/lib/system-config";
-import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
+import { useServerRole } from "@/lib/omnidrop/server-role";
 
-function AdminDashboard() {
+function AdminDashboard({ allowedModes }: { allowedModes?: readonly AdminPreviewMode[] }) {
   return (
     <OmnidropProvider>
       <div className="min-h-dvh bg-background">
@@ -22,55 +23,44 @@ function AdminDashboard() {
           >
             Volver a OmniDrop
           </Link>
-          <ControlTowerView />
+          <ControlTowerView allowedAdminModes={allowedModes} />
         </main>
       </div>
     </OmnidropProvider>
   );
 }
 
-type AdminAccess = "checking" | "admin" | "denied";
-
 /**
- * Bloque 6B: on the Pi Testnet deploy /admin opens only for a verified server
- * session (cookie, or its Bearer copy where Pi Browser blocks the cookie)
- * whose omnidrop_users role is "admin". The role is read fresh from the
- * server; every action inside goes through the API, which checks it again.
+ * Bloque 6C: /admin views by the role verified on the server (Pi Testnet;
+ * omnidrop_users read fresh through GET /api/session, cookie or Bearer):
+ * admin (Propietario) sees the three views; moderator, Moderador Principal
+ * and Soporte; support, only Soporte. Any other role stays blocked. The API
+ * checks the role again on every action (e.g. only admin writes the
+ * platform config; support changes no order).
  */
-function useServerAdminAccess(enabled: boolean): AdminAccess {
-  const [access, setAccess] = useState<AdminAccess>("checking");
-  useEffect(() => {
-    if (!enabled) {
-      setAccess("denied");
-      return;
-    }
-    let cancelled = false;
-    setAccess("checking");
-    void (async () => {
-      try {
-        const response = await fetch("/api/session", {
-          headers: sessionAuthHeaders(),
-          credentials: "same-origin",
-          cache: "no-store",
-        });
-        const data = (await response.json().catch(() => null)) as { user?: { role?: unknown } } | null;
-        if (!cancelled) setAccess(response.ok && data?.user?.role === "admin" ? "admin" : "denied");
-      } catch {
-        if (!cancelled) setAccess("denied");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled]);
-  return access;
+const OWNER_VIEWS: readonly AdminPreviewMode[] = ["owner", "moderator", "support"];
+const MODERATOR_VIEWS: readonly AdminPreviewMode[] = ["moderator", "support"];
+const SUPPORT_VIEWS: readonly AdminPreviewMode[] = ["support"];
+
+function adminViewsFor(role: string): readonly AdminPreviewMode[] | null {
+  if (role === "admin") return OWNER_VIEWS;
+  if (role === "moderator") return MODERATOR_VIEWS;
+  if (role === "support") return SUPPORT_VIEWS;
+  return null;
 }
 
 export default function AdminPage() {
   const { previewMode, user } = usePiAuth();
-  // Bloque 6B: real Pi session on the Testnet deploy → the server decides.
+  const { adminPreviewMode, setAdminPreviewMode } = useSubAccounts();
+  // Real Pi session on the Testnet deploy → the server decides.
   const serverCheck = !previewMode && isTestnetEnv() && user !== null;
-  const access = useServerAdminAccess(serverCheck);
+  const server = useServerRole(serverCheck);
+  const allowedViews = server.status === "ready" ? adminViewsFor(server.role) : null;
+
+  // Start in the highest view the role allows, never in one above it.
+  useEffect(() => {
+    if (allowedViews && !allowedViews.includes(adminPreviewMode)) setAdminPreviewMode(allowedViews[0]);
+  }, [allowedViews, adminPreviewMode, setAdminPreviewMode]);
 
   if (previewMode) {
     return (
@@ -80,17 +70,18 @@ export default function AdminPage() {
     );
   }
 
-  if (serverCheck && access === "admin") return <AdminDashboard />;
-
-  if (serverCheck && access === "checking") {
+  const adjusting = allowedViews !== null && !allowedViews.includes(adminPreviewMode);
+  if (serverCheck && (server.status === "checking" || adjusting)) {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-background px-6">
         <p role="status" className="text-sm text-muted-foreground">
-          Verificando el acceso de administrador en el servidor…
+          Verificando el acceso de administración en el servidor…
         </p>
       </main>
     );
   }
+
+  if (serverCheck && allowedViews) return <AdminDashboard allowedModes={allowedViews} />;
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background px-6">
@@ -102,7 +93,7 @@ export default function AdminPage() {
         </p>
         {serverCheck && (
           <p className="text-sm text-muted-foreground">
-            Tu cuenta Pi no tiene el rol de administrador en el servidor.
+            Tu cuenta Pi no tiene un rol de administración (admin, moderator o support) en el servidor.
           </p>
         )}
         <Link

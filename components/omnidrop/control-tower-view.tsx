@@ -4186,54 +4186,50 @@ function OrderEventAudit({
   );
 }
 
+const ADMIN_VIEW_BUTTONS: { mode: AdminPreviewMode; Icon: typeof ShieldCheck }[] = [
+  { mode: "owner", Icon: ShieldCheck },
+  { mode: "moderator", Icon: Scale },
+  { mode: "support", Icon: LifeBuoy },
+];
+
 function AdminViewSwitcher({
   mode,
   supportUsername,
   onChange,
   t,
+  allowed,
 }: {
   mode: AdminPreviewMode;
   supportUsername: string | null;
   onChange: (mode: AdminPreviewMode) => void;
   t: (key: string) => string;
+  /** Bloque 6C: views allowed by the role verified on the server (all three when absent). */
+  allowed?: readonly AdminPreviewMode[];
 }) {
+  const buttons = ADMIN_VIEW_BUTTONS.filter((item) => !allowed || allowed.includes(item.mode));
+  const columns = buttons.length === 3 ? "grid-cols-3" : buttons.length === 2 ? "grid-cols-2" : "grid-cols-1";
   return (
     <div
       role="group"
       aria-label={t("admin.previewView")}
       className="flex flex-col gap-2"
     >
-      <div className="grid grid-cols-3 gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant={mode === "owner" ? "default" : "outline"}
-          onClick={() => onChange("owner")}
-          className="h-auto flex-col gap-1 py-2 text-[11px]"
-        >
-          <ShieldCheck className="size-4" aria-hidden="true" />
-          {ADMIN_ROLE_LABELS.owner}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={mode === "moderator" ? "default" : "outline"}
-          onClick={() => onChange("moderator")}
-          className="h-auto flex-col gap-1 py-2 text-[11px]"
-        >
-          <Scale className="size-4" aria-hidden="true" />
-          {ADMIN_ROLE_LABELS.moderator}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={mode === "support" ? "default" : "outline"}
-          onClick={() => onChange("support")}
-          className="h-auto flex-col gap-1 py-2 text-[11px]"
-        >
-          <LifeBuoy className="size-4" aria-hidden="true" />
-          {supportUsername ? `${ADMIN_ROLE_LABELS.support} (${supportUsername})` : ADMIN_ROLE_LABELS.support}
-        </Button>
+      <div className={`grid ${columns} gap-2`}>
+        {buttons.map(({ mode: item, Icon }) => (
+          <Button
+            key={item}
+            type="button"
+            size="sm"
+            variant={mode === item ? "default" : "outline"}
+            onClick={() => onChange(item)}
+            className="h-auto flex-col gap-1 py-2 text-[11px]"
+          >
+            <Icon className="size-4" aria-hidden="true" />
+            {item === "support" && supportUsername
+              ? `${ADMIN_ROLE_LABELS.support} (${supportUsername})`
+              : ADMIN_ROLE_LABELS[item]}
+          </Button>
+        ))}
       </div>
       <p className="text-[11px] text-muted-foreground">
         {mode === "owner"
@@ -4241,7 +4237,10 @@ function AdminViewSwitcher({
           : mode === "moderator"
             ? "Moderador Principal: incidentes críticos, apelaciones de grupos y pausas, y supervisión de tickets. Sin finanzas globales."
             : "Soporte: atiende y responde tickets operativos. Sin finanzas globales."}
-        {" "}Roles de la demo: no son autorización real de servidor.
+        {" "}
+        {allowed
+          ? "Vistas según tu rol verificado en el servidor; cada acción la vuelve a autorizar el servidor."
+          : "Roles de la demo: no son autorización real de servidor."}
       </p>
     </div>
   );
@@ -5161,7 +5160,15 @@ function RiderOnboardingFile({
   );
 }
 
-export function ControlTowerView() {
+/**
+ * allowedAdminModes (Bloque 6C): views allowed by the role verified on the
+ * server in /admin (Pi Testnet). Without it (demo) the three views are open.
+ */
+export function ControlTowerView({
+  allowedAdminModes,
+}: {
+  allowedAdminModes?: readonly AdminPreviewMode[];
+} = {}) {
   const {
     orders,
     supportTickets,
@@ -5194,11 +5201,16 @@ export function ControlTowerView() {
     ready: subAccountsReady,
     error: subAccountError,
     saveAdminSupport,
-    adminPreviewMode,
+    adminPreviewMode: selectedAdminMode,
     setAdminPreviewMode,
     previewAccess,
     setPreviewAccess,
   } = useSubAccounts();
+  // Bloque 6C: never a view above the role verified on the server.
+  const adminPreviewMode =
+    allowedAdminModes && !allowedAdminModes.includes(selectedAdminMode)
+      ? allowedAdminModes[0]
+      : selectedAdminMode;
   const {
     config,
     ready,
@@ -5563,7 +5575,7 @@ export function ControlTowerView() {
             </div>
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium">
               <Activity className="size-3.5 text-primary" aria-hidden="true" />
-              Vista previa
+              {allowedAdminModes ? "Rol verificado" : "Vista previa"}
             </span>
           </header>
 
@@ -5573,6 +5585,7 @@ export function ControlTowerView() {
               supportUsername={adminSupportUsername}
               onChange={setAdminPreviewMode}
               t={t}
+              allowed={allowedAdminModes}
             />
           )}
 

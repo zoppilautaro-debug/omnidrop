@@ -75,6 +75,7 @@ import {
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { useTranslation } from "@/lib/i18n";
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { useOperatorAccess } from "@/components/omnidrop/preview-access-screen";
 import { RiderStatusSheet, type RiderStatusView } from "@/components/omnidrop/rider-status-sheet";
 import { RiderHelpSheet } from "@/components/omnidrop/rider-help-sheet";
 import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
@@ -605,7 +606,12 @@ export function RiderView() {
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
     };
   }, [isOnline]);
-  const [selectedRiderId, setSelectedRiderId] = useState(DEMO_RIDERS[0].id);
+  // Bloque 6C: a rider verified on the server works only as its linked rider.
+  const { lockedRiderId } = useOperatorAccess();
+  const [selectedRiderId, setSelectedRiderId] = useState(lockedRiderId ?? DEMO_RIDERS[0].id);
+  useEffect(() => {
+    if (lockedRiderId && selectedRiderId !== lockedRiderId) setSelectedRiderId(lockedRiderId);
+  }, [lockedRiderId, selectedRiderId]);
   const activeRiders = DEMO_RIDERS.filter((rider) => isActorActive(rider.id));
   const riderProfile =
     riderProfiles[selectedRiderId] ?? DEFAULT_RIDER_PROFILE;
@@ -2113,6 +2119,7 @@ export function RiderView() {
               {t("rider.riderProfile")}
               <select
                 value={selectedRiderId}
+                disabled={lockedRiderId !== null}
                 onChange={(event) => setSelectedRiderId(event.target.value)}
                 className="rounded-lg border border-input bg-background px-3 py-2"
               >

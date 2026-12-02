@@ -125,9 +125,14 @@ function advance(
   };
 }
 
-/** A Pi session may only act as the rider its account is linked to. */
+/**
+ * A Pi session may only act as the rider its account is linked to.
+ * Bloque 6C: the admin (founder) runs the Rider console on Pi Testnet for any
+ * rider; the pickup code and the delivery PIN are still checked as always.
+ */
 function roleError(actor: Actor, riderId: string): string | null {
   if (actor.kind === "demo_sync") return null;
+  if (actor.role === "admin") return null;
   if (actor.role !== "rider") return "role_forbidden";
   if (!actor.actorId) return "role_not_linked";
   return actor.actorId === riderId ? null : "rider_mismatch";

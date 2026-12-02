@@ -64,6 +64,7 @@ import { usePiAuth } from "@/contexts/pi-auth-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useRiderOperations } from "@/contexts/rider-operations-context";
 import { useSubAccounts } from "@/contexts/subaccount-context";
+import { useOperatorAccess } from "@/components/omnidrop/preview-access-screen";
 import { useTranslation } from "@/lib/i18n";
 import {
   DEFAULT_PREP_TIME_MINUTES,
@@ -565,7 +566,12 @@ export function MerchantView() {
   } = useSubAccounts();
   const { language, t } = useTranslation();
   const { previewMode } = usePiAuth();
-  const [storeId, setStoreId] = useState(STORES[0].id);
+  // Bloque 6C: a merchant verified on the server works only with its linked store.
+  const { lockedStoreId } = useOperatorAccess();
+  const [storeId, setStoreId] = useState(lockedStoreId ?? STORES[0].id);
+  useEffect(() => {
+    if (lockedStoreId && storeId !== lockedStoreId) setStoreId(lockedStoreId);
+  }, [lockedStoreId, storeId]);
   const [tab, setTab] = useState<MerchantTab>("dashboard");
   const [productName, setProductName] = useState("");
   const [productUnit, setProductUnit] = useState("");
@@ -1005,7 +1011,7 @@ export function MerchantView() {
         </div>
       )}
 
-      {otherStoresWithNewOrders.length > 0 && (
+      {!lockedStoreId && otherStoresWithNewOrders.length > 0 && (
         <div
           role="status"
           aria-live="polite"
@@ -1047,13 +1053,14 @@ export function MerchantView() {
           <select
             id="merchant-store-select"
             value={storeId}
+            disabled={lockedStoreId !== null}
             onChange={(event) => {
               setStoreId(event.target.value);
               setHelpResult(null);
             }}
-            className="min-w-0 flex-1 rounded-2xl border border-border bg-card px-3 py-2.5 text-base font-semibold shadow-xs"
+            className="min-w-0 flex-1 rounded-2xl border border-border bg-card px-3 py-2.5 text-base font-semibold shadow-xs disabled:opacity-100"
           >
-            {stores.map((store) => {
+            {(lockedStoreId ? stores.filter((store) => store.id === lockedStoreId) : stores).map((store) => {
               const pending = newOrderCountByStore[store.id] ?? 0;
               return (
                 <option key={store.id} value={store.id}>

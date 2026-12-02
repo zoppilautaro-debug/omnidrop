@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useContext, useState, type FormEvent, type ReactNode } from "react";
 import { LockKeyhole, ShieldCheck, Store, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePiAuth } from "@/contexts/pi-auth-context";
@@ -8,6 +8,9 @@ import { useSubAccounts } from "@/contexts/subaccount-context";
 import type { PreviewModule } from "@/contexts/subaccount-context";
 import { useTranslation } from "@/lib/i18n";
 import { RoleOnboardingForm } from "@/components/omnidrop/role-onboarding-form";
+import { isTestnetEnv } from "@/lib/system-config";
+import { useServerRole } from "@/lib/omnidrop/server-role";
+import { DEMO_RIDERS, getStore } from "@/lib/omnidrop/data";
 
 /** Demo-only access PIN: shown and accepted only in Pi preview mode (browser demo). */
 const DEMO_PIN = "1234";
@@ -22,7 +25,17 @@ function moduleIcon(module: PreviewModule) {
   return ShieldCheck;
 }
 
-export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
+/**
+ * notice (Bloque 6C, Pi Testnet): why a real Pi session cannot open the
+ * module: no operational role yet, or a role not linked to a store/rider.
+ */
+export function PreviewAccessScreen({
+  module,
+  notice,
+}: {
+  module: PreviewModule;
+  notice?: "role_required" | "not_linked";
+}) {
   const {
     merchantEmployeeUsername,
     adminSupportUsername,
@@ -180,9 +193,17 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
               {language === "es" ? "Acceso con rol verificado" : "Verified role required"}
             </p>
             <p>
-              {language === "es"
-                ? `El acceso operativo de ${module === "merchant" ? "Comercio" : module === "rider" ? "Rider" : "Admin"} requiere un rol asignado y verificado por la plataforma. Todavía no está habilitado para cuentas Pi reales.`
-                : `Operational access to ${module === "merchant" ? "Merchant" : module === "rider" ? "Rider" : "Admin"} requires a role assigned and verified by the platform. It is not enabled yet for real Pi accounts.`}
+              {notice === "not_linked"
+                ? language === "es"
+                  ? `Tu cuenta tiene el rol de ${module === "merchant" ? "Comercio" : "Rider"}, pero no está vinculada a ${module === "merchant" ? "un local" : "un rider"} de la app. Pedile a la plataforma que la vincule.`
+                  : `Your account has the ${module === "merchant" ? "Merchant" : "Rider"} role but is not linked to ${module === "merchant" ? "a store" : "a rider"} in the app. Ask the platform to link it.`
+                : notice === "role_required"
+                  ? language === "es"
+                    ? `El acceso operativo de ${module === "merchant" ? "Comercio" : "Rider"} requiere un rol asignado y verificado por la plataforma en el servidor. Tu cuenta Pi todavía no lo tiene.`
+                    : `Operational access to ${module === "merchant" ? "Merchant" : "Rider"} requires a role assigned and verified by the platform on the server. Your Pi account does not have it yet.`
+                  : language === "es"
+                    ? `El acceso operativo de ${module === "merchant" ? "Comercio" : module === "rider" ? "Rider" : "Admin"} requiere un rol asignado y verificado por la plataforma. Todavía no está habilitado para cuentas Pi reales.`
+                    : `Operational access to ${module === "merchant" ? "Merchant" : module === "rider" ? "Rider" : "Admin"} requires a role assigned and verified by the platform. It is not enabled yet for real Pi accounts.`}
             </p>
             {canRegister && (
               <p className="text-xs">
@@ -278,6 +299,53 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
   );
 }
 
+/**
+ * Bloque 6C: operational access verified on the server (Pi Testnet). A
+ * merchant works only with its linked store and a rider only as its linked
+ * rider (omnidrop_users.actor_id); an admin may pick any store or rider. In
+ * the demo nothing is locked.
+ */
+export interface OperatorAccess {
+  verified: boolean;
+  role: string | null;
+  lockedStoreId: string | null;
+  lockedRiderId: string | null;
+}
+
+const DEMO_OPERATOR: OperatorAccess = { verified: false, role: null, lockedStoreId: null, lockedRiderId: null };
+const OperatorAccessContext = createContext<OperatorAccess>(DEMO_OPERATOR);
+
+export function useOperatorAccess(): OperatorAccess {
+  return useContext(OperatorAccessContext);
+}
+
+/** Which server roles open Merchant and Rider, and the identity each one is locked to. */
+function serverOperatorAccess(
+  module: PreviewModule,
+  role: string,
+  actorId: string | null,
+): OperatorAccess | "role_required" | "not_linked" {
+  const open = (lock: Partial<OperatorAccess>): OperatorAccess => ({
+    ...DEMO_OPERATOR,
+    verified: true,
+    role,
+    ...lock,
+  });
+  if (module === "merchant") {
+    if (role === "admin") return open({});
+    if (role !== "merchant") return "role_required";
+    return actorId && getStore(actorId) ? open({ lockedStoreId: actorId }) : "not_linked";
+  }
+  if (module === "rider") {
+    if (role === "admin") return open({});
+    if (role !== "rider") return "role_required";
+    return actorId && DEMO_RIDERS.some((rider) => rider.id === actorId)
+      ? open({ lockedRiderId: actorId })
+      : "not_linked";
+  }
+  return "role_required";
+}
+
 export function PreviewAccessGate({
   module,
   children,
@@ -287,6 +355,25 @@ export function PreviewAccessGate({
 }) {
   const { previewMode } = usePiAuth();
   const { previewAccess } = useSubAccounts();
+  const { language } = useTranslation();
+  // Bloque 6C: on the Pi Testnet deploy Merchant and Rider open with the role
+  // the server has for this Pi account (/admin has its own check).
+  const serverGate = !previewMode && isTestnetEnv() && module !== "admin";
+  const server = useServerRole(serverGate);
+
+  if (serverGate) {
+    if (server.status === "checking") {
+      return (
+        <p role="status" className="py-16 text-center text-sm text-muted-foreground">
+          {language === "es" ? "Verificando tu rol en el servidor…" : "Checking your role on the server…"}
+        </p>
+      );
+    }
+    const access =
+      server.status === "ready" ? serverOperatorAccess(module, server.role, server.actorId) : "role_required";
+    if (typeof access === "string") return <PreviewAccessScreen key={module} module={module} notice={access} />;
+    return <OperatorAccessContext.Provider value={access}>{children}</OperatorAccessContext.Provider>;
+  }
 
   // Real Pi session (no demo mode): no operational panel until roles are
   // verified by the platform; a demo access saved in this browser does not count.
