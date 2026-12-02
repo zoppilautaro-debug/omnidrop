@@ -17,7 +17,8 @@ export const SYNC_TOKEN_HEADER = "x-omnidrop-sync-token";
 export const ORDER_STATUSES = ["new", "preparing", "ready", "delivered", "cancelled"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
-export const ROW_COLUMNS = "id,payload,updated_at";
+/** customer_uid: Pi uid of the customer who created the order (Bloque 4B; null for demo sync). */
+export const ROW_COLUMNS = "id,payload,updated_at,customer_uid";
 export const SECRETS_TABLE = "omnidrop_order_secrets";
 const SECRET_COLUMNS_SELECT = "order_id,pickup_pin_hash,pickup_qr_hash,delivery_pin_hash,pickup_code_id";
 
@@ -28,6 +29,7 @@ export interface OrderRow {
   id: string;
   payload: JsonRecord | null;
   updated_at: string;
+  customer_uid?: string | null;
 }
 
 export function reply(status: number, body: JsonRecord) {
@@ -147,12 +149,30 @@ export function hashSecret(orderId: string, field: SecretField, value: string): 
   return createHash("sha256").update(`${orderId}:${field}:${value}`).digest("hex");
 }
 
-/** Columns to write for the given secrets (only the ones present). */
+/**
+ * Plain codes (Bloque 4B, founder decision): kept next to the hashes so the
+ * store can recover its pickup code and the customer its delivery PIN
+ * through /api/orders/codes. Server only (RLS, no realtime); never sent
+ * in an order and never to a rider.
+ */
+const SECRET_PLAIN_COLUMN = {
+  pickupPin: "pickup_pin",
+  pickupQrToken: "pickup_qr_token",
+  deliveryPin: "delivery_pin",
+} as const satisfies Record<SecretField, string>;
+
+type SecretColumns = Partial<
+  Omit<SecretRow, "order_id"> & Record<(typeof SECRET_PLAIN_COLUMN)[SecretField], string>
+>;
+
+/** Columns to write for the given secrets (only the ones present): hash + plain code. */
 export function secretColumns(orderId: string, secrets: CustodySecrets) {
-  const columns: Partial<Omit<SecretRow, "order_id">> = {};
+  const columns: SecretColumns = {};
   for (const field of SECRET_FIELDS) {
     const value = secrets[field];
-    if (value) columns[SECRET_HASH_COLUMN[field]] = hashSecret(orderId, field, value);
+    if (!value) continue;
+    columns[SECRET_HASH_COLUMN[field]] = hashSecret(orderId, field, value);
+    columns[SECRET_PLAIN_COLUMN[field]] = value;
   }
   if (secrets.pickupQrToken) columns.pickup_code_id = secrets.pickupQrToken.slice(-8);
   return columns;

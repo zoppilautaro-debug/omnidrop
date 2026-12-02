@@ -8,17 +8,19 @@ import {
   fetchSecretRows,
   finite,
   isRecord,
+  isStaff,
   isStatus,
   readBody,
   readSecrets,
-  rejectWithoutSyncToken,
   reply,
+  resolveActor,
   storeSecrets,
   stripSecrets,
   supabaseFailure,
   text,
   toClientRow,
   toColumns,
+  type Actor,
   type CustodySecrets,
   type JsonRecord,
   type OrderRow,
@@ -40,9 +42,15 @@ import {
  * omnidrop_order_secrets and never returned. Key times (createdAt,
  * claimedAt, deliveredAt, event times, updated_at) come from the server clock.
  *
- * Access needs the shared test key (header x-omnidrop-sync-token, server
- * variable OMNIDROP_SYNC_TOKEN). It is NOT production authorization: there is
- * no verified Pi identity on the server yet (Bloque 3).
+ * Callers (Bloque 4B):
+ * - demo sync key (header x-omnidrop-sync-token, only while demo sync is on):
+ *   "demo_sync", sees and changes every order, as in the ?sync= test;
+ * - verified Pi session cookie ("pi:<uid>"), with its role from
+ *   omnidrop_users: a customer sees and changes only its own orders
+ *   (customer_uid), a merchant only its store's (actor_id = storeId), a
+ *   rider the ready unclaimed orders and its own, staff reads all and
+ *   admin/moderator change any. Only customers (and admin/moderator) create.
+ * updated_by records the caller on every write.
  */
 
 export const dynamic = "force-dynamic";
@@ -138,6 +146,42 @@ function checkTransition(previous: JsonRecord, next: JsonRecord): string | null 
   return null;
 }
 
+/** Admin and moderator sessions may change any order. */
+function isManager(actor: Actor): boolean {
+  return actor.kind === "pi" && (actor.role === "admin" || actor.role === "moderator");
+}
+
+/** Orders a caller may see. */
+function visibleTo(actor: Actor, row: OrderRow): boolean {
+  if (actor.kind === "demo_sync" || isStaff(actor)) return true;
+  const order = row.payload ?? {};
+  if (actor.role === "customer") return Boolean(row.customer_uid) && row.customer_uid === actor.uid;
+  if (!actor.actorId) return false;
+  if (actor.role === "merchant") return order.storeId === actor.actorId;
+  if (actor.role === "rider") {
+    const holder = text(order.claimedByRiderId);
+    if (holder) return holder === actor.actorId;
+    return order.status === "ready" && order.claimed !== true;
+  }
+  return false;
+}
+
+/** Whether a caller may change this order (the transition rules apply on top). */
+function mayUpdate(actor: Actor, row: OrderRow, next: JsonRecord): boolean {
+  if (actor.kind === "demo_sync" || isManager(actor)) return true;
+  const previous = row.payload ?? {};
+  if (actor.role === "customer") return Boolean(row.customer_uid) && row.customer_uid === actor.uid;
+  if (!actor.actorId) return false;
+  if (actor.role === "merchant") return previous.storeId === actor.actorId;
+  if (actor.role === "rider") {
+    const holder = text(previous.claimedByRiderId);
+    // Own order (including releasing it), or claiming a free ready order for itself.
+    if (holder) return holder === actor.actorId;
+    return previous.status === "ready" && text(next.claimedByRiderId) === actor.actorId;
+  }
+  return false;
+}
+
 /**
  * Server clock on an update: creation and delivery times stay as stored,
  * a new claim gets the server time, and events added by this update get the
@@ -178,21 +222,29 @@ function stampUpdate(previous: JsonRecord, next: JsonRecord, now: number): JsonR
 }
 
 export async function GET(request: Request) {
-  const rejected = rejectWithoutSyncToken(request);
-  if (rejected) return rejected;
   const client = getSupabaseAdminClient();
   if (!client) return reply(503, { ok: false, reason: "supabase_not_configured" });
+  const auth = await resolveActor(request, client);
+  if ("response" in auth) return auth.response;
+  const { actor } = auth;
+  if (actor.kind === "pi" && !isStaff(actor) && actor.role !== "customer" && !actor.actorId) {
+    return reply(403, { ok: false, reason: "role_not_linked" });
+  }
 
   const since = new Date(Date.now() - RECENT_MS).toISOString();
-  const { data, error, status } = await client
+  let query = client
     .from("omnidrop_orders")
     .select(ROW_COLUMNS)
     .not("payload", "is", null)
-    .or(`status.in.(new,preparing,ready),created_at.gte.${since}`)
-    .order("created_at", { ascending: false })
-    .limit(LIST_LIMIT);
+    .or(`status.in.(new,preparing,ready),created_at.gte.${since}`);
+  // Narrow in the database where a column says it; visibleTo() checks every row.
+  if (actor.kind === "pi" && actor.role === "customer") query = query.eq("customer_uid", actor.uid);
+  if (actor.kind === "pi" && actor.role === "merchant" && actor.actorId) {
+    query = query.eq("store_id", actor.actorId);
+  }
+  const { data, error, status } = await query.order("created_at", { ascending: false }).limit(LIST_LIMIT);
   if (error) return supabaseFailure(status, error.code);
-  const rows = data as OrderRow[];
+  const rows = (data as OrderRow[]).filter((row) => visibleTo(actor, row));
   const secrets = await fetchSecretRows(
     client,
     rows.map((row) => row.id),
@@ -204,10 +256,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const rejected = rejectWithoutSyncToken(request);
-  if (rejected) return rejected;
   const client = getSupabaseAdminClient();
   if (!client) return reply(503, { ok: false, reason: "supabase_not_configured" });
+  const auth = await resolveActor(request, client);
+  if ("response" in auth) return auth.response;
+  const { actor } = auth;
+  if (actor.kind === "pi" && actor.role !== "customer" && !isManager(actor)) {
+    return reply(403, { ok: false, reason: "role_forbidden" });
+  }
 
   const body = await readBody(request);
   const checked = validateOrder(body?.order);
@@ -220,21 +276,27 @@ export async function POST(request: Request) {
   }
   const secrets = { ...checked.inlineSecrets, ...sentSecrets };
   const id = checked.order.id as string;
+  // A Pi session always orders as itself.
+  const order = actor.kind === "pi" ? { ...checked.order, customer: `@${actor.username}` } : checked.order;
 
   const { data, error, status } = await client
     .from("omnidrop_orders")
-    .insert(toColumns(stampCreation(checked.order, Date.now())))
+    .insert({
+      ...toColumns(stampCreation(order, Date.now()), actor.label),
+      customer_uid: actor.kind === "pi" ? actor.uid : null,
+    })
     .select(ROW_COLUMNS)
     .single();
   if (error) {
     if (error.code === "23505") {
-      // Already created (by this or another device): return the stored one.
+      // Already created (by this or another device): return the stored one if visible.
       const current = await fetchCurrent(client, id);
-      const stored = current ? await fetchSecretRow(client, id) : null;
+      const visible = current && visibleTo(actor, current) ? current : null;
+      const stored = visible ? await fetchSecretRow(client, id) : null;
       return reply(409, {
         ok: false,
         reason: "already_exists",
-        order: current && toClientRow(current, stored?.row ?? null),
+        order: visible && toClientRow(visible, stored?.row ?? null),
       });
     }
     return supabaseFailure(status, error.code);
@@ -251,10 +313,11 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const rejected = rejectWithoutSyncToken(request);
-  if (rejected) return rejected;
   const client = getSupabaseAdminClient();
   if (!client) return reply(503, { ok: false, reason: "supabase_not_configured" });
+  const auth = await resolveActor(request, client);
+  if ("response" in auth) return auth.response;
+  const { actor } = auth;
 
   const body = await readBody(request);
   const checked = validateOrder(body?.order);
@@ -271,6 +334,8 @@ export async function PATCH(request: Request) {
     if (probe.error) return supabaseFailure(probe.status, probe.error.code);
     return reply(404, { ok: false, reason: "not_found" });
   }
+  if (!visibleTo(actor, current) && !isManager(actor)) return reply(404, { ok: false, reason: "not_found" });
+  if (!mayUpdate(actor, current, checked.order)) return reply(403, { ok: false, reason: "role_forbidden" });
   const stored = await fetchSecretRow(client, id);
   const currentRow = () => toClientRow(current, stored.row);
   if (current.updated_at !== baseUpdatedAt) {
@@ -289,6 +354,10 @@ export async function PATCH(request: Request) {
     const accepting =
       previous.status === "new" && checked.order.status === "preparing" && previous.isCourier !== true;
     if (!accepting) return reply(422, { ok: false, reason: "pickup_code_locked", order: currentRow() });
+    // Only the store side issues a pickup code.
+    if (actor.kind === "pi" && actor.role !== "merchant" && !isManager(actor)) {
+      return reply(403, { ok: false, reason: "role_forbidden" });
+    }
     const saved = await storeSecrets(client, id, pickupCode);
     if (!saved.ok) return reply(503, { ok: false, reason: "custody_store_unavailable", table: SECRETS_TABLE });
     secretRow = saved.row;
@@ -296,7 +365,7 @@ export async function PATCH(request: Request) {
 
   // Compare-and-set: only writes if updated_at is still the version read.
   const next = current.payload ? stampUpdate(previous, checked.order, Date.now()) : checked.order;
-  const { id: _id, created_at: _createdAt, ...columns } = toColumns(next);
+  const { id: _id, created_at: _createdAt, ...columns } = toColumns(next, actor.label);
   const { data, error, status } = await client
     .from("omnidrop_orders")
     .update(columns)

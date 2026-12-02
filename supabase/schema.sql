@@ -22,6 +22,10 @@
 --     NO viajan en "payload". Se guardan como hash SHA-256 en
 --     omnidrop_order_secrets (sin realtime, solo servidor) y el retiro y
 --     la entrega se validan en el servidor (/api/orders/custody).
+--   * Bloque 4B (decisión del fundador): la misma tabla guarda también el
+--     código en claro, para que el comercio recupere su código de retiro
+--     y el cliente su PIN de entrega (/api/orders/codes). Nunca se envía
+--     a un rider ni dentro de un pedido.
 --   * De los documentos de identidad solo se guarda la versión
 --     enmascarada; los archivos no se suben a esta base.
 --   * "create table if not exists" no modifica tablas ya existentes:
@@ -338,6 +342,21 @@ create table if not exists public.omnidrop_users (
 
 create index if not exists omnidrop_users_username_idx on public.omnidrop_users (username);
 create index if not exists omnidrop_users_role_idx     on public.omnidrop_users (role);
+
+-- ---------------------------------------------------------------------
+-- 1d. Bloque 4B (01/12/2026): códigos recuperables y dueño del pedido
+-- Código en claro junto al hash (solo servidor: RLS sin políticas y fuera
+-- de Realtime). Los pedidos anteriores solo tienen hash: sus códigos no se
+-- pueden recuperar.
+-- customer_uid: uid Pi del cliente que creó el pedido con sesión
+-- verificada (null en la prueba con clave compartida).
+-- ---------------------------------------------------------------------
+alter table public.omnidrop_order_secrets add column if not exists pickup_pin      text;
+alter table public.omnidrop_order_secrets add column if not exists pickup_qr_token text;
+alter table public.omnidrop_order_secrets add column if not exists delivery_pin    text;
+
+alter table public.omnidrop_orders add column if not exists customer_uid text;
+create index if not exists omnidrop_orders_customer_uid_idx on public.omnidrop_orders (customer_uid);
 
 -- ---------------------------------------------------------------------
 -- Triggers de updated_at

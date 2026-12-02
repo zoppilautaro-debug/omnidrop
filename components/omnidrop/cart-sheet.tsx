@@ -451,6 +451,17 @@ export function CartSheet({
                   </dd>
                 </div>
               ))}
+              {/* Multi-store cart: one independent order per store (Bloque 4B). */}
+              {storeIds.length > 1 && (
+                <p
+                  role="note"
+                  className="rounded-lg border border-pi-gold-400/60 bg-pi-gold-100 px-3 py-2 text-xs font-medium text-pi-violet-900"
+                >
+                  {language === "es"
+                    ? `Se crearán ${storeIds.length} pedidos independientes, uno por comercio: cada uno con su envío según la distancia, su código de retiro y su propio seguimiento.`
+                    : `${storeIds.length} independent orders will be created, one per store: each with its own distance-based delivery fee, pickup code and tracking.`}
+                </p>
+              )}
               {promoDiscount > 0 && (
                 <div className="flex justify-between gap-3 text-pi-violet-700">
                   <dt>{t("cart.promotionDiscount")}</dt>

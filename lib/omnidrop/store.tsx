@@ -103,6 +103,12 @@ interface CloudCustodyFlags {
 
 /** Pickup and delivery checked on the server while sync is on (Bloque 2). */
 const CLOUD_CUSTODY_PATH = "/api/orders/custody";
+/** Codes the store or the customer may recover (Bloque 4B). */
+const CLOUD_CODES_PATH = "/api/orders/codes";
+const CODES_PER_ROUND = 5;
+/** The Pi session opens in the background after login: probe a few times. */
+const PI_SESSION_PROBE_TRIES = 8;
+const PI_SESSION_PROBE_MS = 15_000;
 
 interface CloudCustodyResult {
   ok: boolean;
@@ -327,6 +333,12 @@ type Action =
       prepTimeMinutes: number;
       /** Pickup code issued by this store device (synced order without one here). */
       pickupCode?: { pin: string; qrToken: string };
+    }
+  | {
+      /** Codes recovered from /api/orders/codes for an order synced without them. */
+      type: "setOrderCodes";
+      orderId: string;
+      codes: CustodySecrets;
     }
   | {
       /** Server-verified pickup or delivery (or the server copy after a refusal). */
@@ -644,6 +656,13 @@ function reducer(state: DomainState, action: Action): DomainState {
                 ),
               }
             : o,
+        ),
+      };
+    case "setOrderCodes":
+      return {
+        ...state,
+        orders: state.orders.map((order) =>
+          order.id === action.orderId ? { ...order, ...action.codes } : order,
         ),
       };
     case "custodyResult": {
@@ -1714,6 +1733,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
   productsRef.current = merchantOperations.products;
   const previewModeRef = useRef(previewMode);
   previewModeRef.current = previewMode;
+  const roleRef = useRef(role);
+  roleRef.current = role;
   const lastPreviewSerialized = useRef<string | null>(null);
   const previewStorageBlocked = useRef(false);
 
@@ -1834,244 +1855,359 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
-    const token = readCloudSyncToken();
-    if (!token) {
-      setCloudSync("off");
-      return;
-    }
-    setCloudSync("connecting");
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    // One cloud task at a time (sync rounds and custody checks), in order.
-    let queue: Promise<unknown> = Promise.resolve();
-    const exclusive = <T,>(task: () => Promise<T>): Promise<T> => {
-      const run = queue.then(task);
-      queue = run.catch(() => undefined);
-      return run;
-    };
-
-    const request = (method: "GET" | "POST" | "PATCH", body?: unknown, path = "/api/orders") =>
-      fetch(path, {
-        method,
-        headers: { "content-type": "application/json", [SYNC_TOKEN_HEADER]: token },
-        body: body === undefined ? undefined : JSON.stringify(body),
-        cache: "no-store",
-        signal: AbortSignal.timeout(CLOUD_REQUEST_TIMEOUT_MS),
-      });
-
-    const schedule = (delay: number) => {
-      if (stopped) return;
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => void exclusive(round), delay);
-    };
-
-    const rememberCustody = (row: CloudOrderRow) => {
-      if (!row.custody || typeof row.custody !== "object") return;
-      cloudCustodyFlags.current.set(row.id, {
-        pickupCodeId:
-          typeof row.custody.pickupCodeId === "string" ? row.custody.pickupCodeId : null,
-        deliveryPin: row.custody.deliveryPin === true,
-      });
-    };
-
     /**
-     * Server copies carry no secrets: keep the ones this device knows. A
-     * pickup code that is no longer the server's current one is dropped
-     * (another store device issued the code), so it is never shown stale.
+     * Orders sync with the server in two ways (Bloque 4B): with the demo sync
+     * key (?sync=, sent as a header) or, without it, with the verified Pi
+     * session cookie (/api/session). token null = Pi session mode.
      */
-    const mergeRemote = (parsed: Order, local: Order | undefined, row: CloudOrderRow): Order => {
-      const kept = local ? custodySecrets(local) : {};
-      const serverCodeId = row.custody?.pickupCodeId;
-      const localCodeId = local?.pickupQrToken?.slice(-8);
-      if (
-        typeof serverCodeId === "string" &&
-        localCodeId !== undefined &&
-        localCodeId !== serverCodeId &&
-        !pendingPickupCodes.current.has(row.id)
-      ) {
-        delete kept.pickupPin;
-        delete kept.pickupQrToken;
-      }
-      return { ...parsed, ...kept, mine: local?.mine ?? false };
-    };
+    const startCloudSync = (token: string | null): (() => void) => {
+      const piMode = token === null;
+      setCloudSync("connecting");
+      let stopped = false;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      // One cloud task at a time (sync rounds and custody checks), in order.
+      let queue: Promise<unknown> = Promise.resolve();
+      const exclusive = <T,>(task: () => Promise<T>): Promise<T> => {
+        const run = queue.then(task);
+        queue = run.catch(() => undefined);
+        return run;
+      };
 
-    /**
-     * Brings server copies into local state. A server copy replaces the local
-     * order unless this device changed it since the last agreement (then the
-     * next push decides, and the server answers 409 if both changed).
-     * `forced` ids come from a rejected push: the server copy always wins.
-     */
-    const applyRows = (rows: CloudOrderRow[], forced: Set<string>) => {
-      const current = latest.current;
-      const localById = new Map(current.orders.map((order) => [order.id, order]));
-      const incoming = new Map<string, Order>();
-      for (const row of rows) {
-        rememberCustody(row);
-        const parsed = parseSaved({ orders: [row.payload] }, productsRef.current)?.orders[0];
-        if (!parsed || parsed.id !== row.id) continue;
-        const remoteKey = sharedOrderKey(parsed);
-        const agreed = cloudAgreed.current.get(row.id);
-        const local = localById.get(row.id);
-        const localKey = local ? sharedOrderKey(local) : undefined;
-        if (localKey === remoteKey) {
+      const request = (method: "GET" | "POST" | "PATCH", body?: unknown, path = "/api/orders") =>
+        fetch(path, {
+          method,
+          headers: {
+            "content-type": "application/json",
+            ...(token ? { [SYNC_TOKEN_HEADER]: token } : {}),
+          },
+          body: body === undefined ? undefined : JSON.stringify(body),
+          // The Pi session travels as an httpOnly cookie.
+          credentials: "include",
+          cache: "no-store",
+          signal: AbortSignal.timeout(CLOUD_REQUEST_TIMEOUT_MS),
+        });
+
+      const schedule = (delay: number) => {
+        if (stopped) return;
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => void exclusive(round), delay);
+      };
+
+      const rememberCustody = (row: CloudOrderRow) => {
+        if (!row.custody || typeof row.custody !== "object") return;
+        cloudCustodyFlags.current.set(row.id, {
+          pickupCodeId:
+            typeof row.custody.pickupCodeId === "string" ? row.custody.pickupCodeId : null,
+          deliveryPin: row.custody.deliveryPin === true,
+        });
+      };
+
+      /**
+       * Server copies carry no secrets: keep the ones this device knows. A
+       * pickup code that is no longer the server's current one is dropped
+       * (another store device issued the code), so it is never shown stale.
+       */
+      const mergeRemote = (parsed: Order, local: Order | undefined, row: CloudOrderRow): Order => {
+        const kept = local ? custodySecrets(local) : {};
+        const serverCodeId = row.custody?.pickupCodeId;
+        const localCodeId = local?.pickupQrToken?.slice(-8);
+        if (
+          typeof serverCodeId === "string" &&
+          localCodeId !== undefined &&
+          localCodeId !== serverCodeId &&
+          !pendingPickupCodes.current.has(row.id)
+        ) {
+          delete kept.pickupPin;
+          delete kept.pickupQrToken;
+        }
+        return { ...parsed, ...kept, mine: local?.mine ?? false };
+      };
+
+      /**
+       * Brings server copies into local state. A server copy replaces the local
+       * order unless this device changed it since the last agreement (then the
+       * next push decides, and the server answers 409 if both changed).
+       * `forced` ids come from a rejected push: the server copy always wins.
+       */
+      const applyRows = (rows: CloudOrderRow[], forced: Set<string>) => {
+        const current = latest.current;
+        const localById = new Map(current.orders.map((order) => [order.id, order]));
+        const incoming = new Map<string, Order>();
+        for (const row of rows) {
+          rememberCustody(row);
+          const parsed = parseSaved({ orders: [row.payload] }, productsRef.current)?.orders[0];
+          if (!parsed || parsed.id !== row.id) continue;
+          const remoteKey = sharedOrderKey(parsed);
+          const agreed = cloudAgreed.current.get(row.id);
+          const local = localById.get(row.id);
+          const localKey = local ? sharedOrderKey(local) : undefined;
+          if (localKey === remoteKey) {
+            cloudAgreed.current.set(row.id, remoteKey);
+            cloudVersions.current.set(row.id, row.updatedAt);
+            continue;
+          }
+          if (!forced.has(row.id) && agreed !== undefined) {
+            // Server copy unchanged since our agreement: our local change is pending.
+            if (remoteKey === agreed) continue;
+            // Both sides changed: keep the old version so the push gets a 409.
+            if (localKey !== undefined && localKey !== agreed) continue;
+          }
+          incoming.set(row.id, mergeRemote(parsed, local, row));
           cloudAgreed.current.set(row.id, remoteKey);
           cloudVersions.current.set(row.id, row.updatedAt);
-          continue;
         }
-        if (!forced.has(row.id) && agreed !== undefined) {
-          // Server copy unchanged since our agreement: our local change is pending.
-          if (remoteKey === agreed) continue;
-          // Both sides changed: keep the old version so the push gets a 409.
-          if (localKey !== undefined && localKey !== agreed) continue;
+        if (incoming.size === 0) return;
+        const merged = current.orders.map((order) => incoming.get(order.id) ?? order);
+        const added = [...incoming.values()]
+          .filter((order) => !localById.has(order.id))
+          .sort((a, b) => b.createdAt - a.createdAt);
+        const next: DomainState = { ...current, orders: [...added, ...merged] };
+        latest.current = next;
+        act({ type: "hydrate", state: next });
+      };
+
+      async function pushLocalChanges(rejected: CloudOrderRow[], forced: Set<string>) {
+        for (const order of latest.current.orders) {
+          const key = sharedOrderKey(order);
+          if (cloudAgreed.current.get(order.id) === key) continue;
+          const base = cloudVersions.current.get(order.id);
+          // A pickup code issued here on accept goes to the server once, apart.
+          const pickupCode =
+            base && pendingPickupCodes.current.has(order.id) && order.pickupPin && order.pickupQrToken
+              ? { pickupPin: order.pickupPin, pickupQrToken: order.pickupQrToken }
+              : undefined;
+          const response = await request(
+            base ? "PATCH" : "POST",
+            base
+              ? {
+                  order: sharedOrderFields(order),
+                  baseUpdatedAt: base,
+                  ...(pickupCode ? { pickupCode } : {}),
+                }
+              : { order: sharedOrderFields(order), secrets: custodySecrets(order) },
+          );
+          const data = (await response.json().catch(() => null)) as {
+            order?: unknown;
+            reason?: string;
+          } | null;
+          const row = data?.order;
+          if (response.ok && isCloudOrderRow(row)) {
+            rememberCustody(row);
+            pendingPickupCodes.current.delete(order.id);
+            cloudAgreed.current.set(order.id, key);
+            cloudVersions.current.set(order.id, row.updatedAt);
+          } else if ((response.status === 409 || response.status === 422) && isCloudOrderRow(row)) {
+            // Someone else changed it first, or the server refused the change.
+            pendingPickupCodes.current.delete(order.id);
+            rejected.push(row);
+            forced.add(order.id);
+          } else if (
+            response.status === 400 ||
+            response.status === 403 ||
+            response.status === 422 ||
+            response.status === 404
+          ) {
+            // 400: the server only creates fresh orders (e.g. old demo orders).
+            // 403: this Pi session's role may not change that order.
+            // Invalid for the server and nothing to restore from: stop retrying it.
+            console.warn(`Order ${order.id} not synced: ${data?.reason ?? response.status}`);
+            cloudAgreed.current.set(order.id, key);
+          } else if (response.status === 401 || data?.reason === "sync_disabled") {
+            throw Object.assign(new Error("Sync key rejected"), { rejectedKey: true });
+          } else {
+            throw new Error(`Order sync failed (${response.status})`);
+          }
         }
-        incoming.set(row.id, mergeRemote(parsed, local, row));
-        cloudAgreed.current.set(row.id, remoteKey);
+      }
+
+      /** Server copy → local order (secrets kept), recorded as agreed. */
+      const adoptRow = (row: CloudOrderRow): Order | null => {
+        rememberCustody(row);
+        const parsed = parseSaved({ orders: [row.payload] }, productsRef.current)?.orders[0];
+        if (!parsed || parsed.id !== row.id) return null;
+        const local = latest.current.orders.find((order) => order.id === row.id);
+        const merged = mergeRemote(parsed, local, row);
+        cloudAgreed.current.set(row.id, sharedOrderKey(merged));
         cloudVersions.current.set(row.id, row.updatedAt);
-      }
-      if (incoming.size === 0) return;
-      const merged = current.orders.map((order) => incoming.get(order.id) ?? order);
-      const added = [...incoming.values()]
-        .filter((order) => !localById.has(order.id))
-        .sort((a, b) => b.createdAt - a.createdAt);
-      const next: DomainState = { ...current, orders: [...added, ...merged] };
-      latest.current = next;
-      act({ type: "hydrate", state: next });
-    };
+        return merged;
+      };
 
-    async function pushLocalChanges(rejected: CloudOrderRow[], forced: Set<string>) {
-      for (const order of latest.current.orders) {
-        const key = sharedOrderKey(order);
-        if (cloudAgreed.current.get(order.id) === key) continue;
-        const base = cloudVersions.current.get(order.id);
-        // A pickup code issued here on accept goes to the server once, apart.
-        const pickupCode =
-          base && pendingPickupCodes.current.has(order.id) && order.pickupPin && order.pickupQrToken
-            ? { pickupPin: order.pickupPin, pickupQrToken: order.pickupQrToken }
-            : undefined;
-        const response = await request(
-          base ? "PATCH" : "POST",
-          base
-            ? {
-                order: sharedOrderFields(order),
-                baseUpdatedAt: base,
-                ...(pickupCode ? { pickupCode } : {}),
-              }
-            : { order: sharedOrderFields(order), secrets: custodySecrets(order) },
-        );
-        const data = (await response.json().catch(() => null)) as {
-          order?: unknown;
-          reason?: string;
-        } | null;
-        const row = data?.order;
-        if (response.ok && isCloudOrderRow(row)) {
-          rememberCustody(row);
-          pendingPickupCodes.current.delete(order.id);
-          cloudAgreed.current.set(order.id, key);
-          cloudVersions.current.set(order.id, row.updatedAt);
-        } else if ((response.status === 409 || response.status === 422) && isCloudOrderRow(row)) {
-          // Someone else changed it first, or the server refused the change.
-          pendingPickupCodes.current.delete(order.id);
-          rejected.push(row);
-          forced.add(order.id);
-        } else if (response.status === 400 || response.status === 422 || response.status === 404) {
-          // 400: the server only creates fresh orders (e.g. old demo orders).
-          // Invalid for the server and nothing to restore from: stop retrying it.
-          console.warn(`Order ${order.id} not synced: ${data?.reason ?? response.status}`);
-          cloudAgreed.current.set(order.id, key);
-        } else if (response.status === 401 || data?.reason === "sync_disabled") {
-          throw Object.assign(new Error("Sync key rejected"), { rejectedKey: true });
-        } else {
-          throw new Error(`Order sync failed (${response.status})`);
+      /** Orders this device already asked codes for, per side. */
+      const codesAsked = new Set<string>();
+
+      /**
+       * Bloque 4B: a synced order never carries its codes. The store side asks
+       * for the pickup code of its active orders and the customer side for the
+       * delivery PIN of its own orders (and the pickup code of its mandados).
+       * Riders never ask. The server decides what each caller may read.
+       */
+      async function fetchMissingCodes() {
+        const side =
+          roleRef.current === "merchant" ? "merchant" : roleRef.current === "customer" ? "customer" : null;
+        if (!side) return;
+        const username = userRef.current?.username;
+        const wanted = latest.current.orders
+          .filter((order) => {
+            if (!cloudVersions.current.has(order.id)) return false;
+            if (order.status !== "new" && order.status !== "preparing" && order.status !== "ready") {
+              return false;
+            }
+            if (codesAsked.has(`${side}:${order.id}`)) return false;
+            if (side === "merchant") {
+              return order.isCourier !== true && !order.pickupPin && !order.pickupQrToken;
+            }
+            const own = order.mine || (piMode && Boolean(username) && order.customer === `@${username}`);
+            return own && (!order.deliveryPin || (order.isCourier === true && !order.pickupPin));
+          })
+          .slice(0, CODES_PER_ROUND);
+        for (const order of wanted) {
+          if (stopped) return;
+          const response = await request(
+            "GET",
+            undefined,
+            `${CLOUD_CODES_PATH}?orderId=${encodeURIComponent(order.id)}&role=${side}`,
+          );
+          // Server or network trouble: try again on a later round.
+          if (response.status >= 500) continue;
+          codesAsked.add(`${side}:${order.id}`);
+          if (!response.ok) continue;
+          const data = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+          const codes: CustodySecrets = {
+            ...(typeof data?.pickupPin === "string" && /^\d{4}$/.test(data.pickupPin)
+              ? { pickupPin: data.pickupPin }
+              : {}),
+            ...(typeof data?.pickupQrToken === "string" && data.pickupQrToken
+              ? { pickupQrToken: data.pickupQrToken }
+              : {}),
+            ...(typeof data?.deliveryPin === "string" && /^\d{4}$/.test(data.deliveryPin)
+              ? { deliveryPin: data.deliveryPin }
+              : {}),
+          };
+          if (Object.keys(codes).length === 0) continue;
+          const action: Action = { type: "setOrderCodes", orderId: order.id, codes };
+          act(action);
+          latest.current = reducer(latest.current, action);
         }
       }
-    }
 
-    /** Server copy → local order (secrets kept), recorded as agreed. */
-    const adoptRow = (row: CloudOrderRow): Order | null => {
-      rememberCustody(row);
-      const parsed = parseSaved({ orders: [row.payload] }, productsRef.current)?.orders[0];
-      if (!parsed || parsed.id !== row.id) return null;
-      const local = latest.current.orders.find((order) => order.id === row.id);
-      const merged = mergeRemote(parsed, local, row);
-      cloudAgreed.current.set(row.id, sharedOrderKey(merged));
-      cloudVersions.current.set(row.id, row.updatedAt);
-      return merged;
-    };
-
-    async function round() {
-      if (stopped) return;
-      try {
-        const rejected: CloudOrderRow[] = [];
-        const forced = new Set<string>();
-        await pushLocalChanges(rejected, forced);
-        const response = await request("GET");
-        const data = (await response.json().catch(() => null)) as {
-          orders?: unknown;
-          reason?: string;
-        } | null;
-        if (response.status === 401 || data?.reason === "sync_disabled") {
-          throw Object.assign(new Error("Sync key rejected"), { rejectedKey: true });
-        }
-        const rows = data?.orders;
-        if (!response.ok || !Array.isArray(rows)) {
-          throw new Error(`Order list failed (${response.status})`);
-        }
+      async function round() {
         if (stopped) return;
-        applyRows([...rejected, ...rows.filter(isCloudOrderRow)], forced);
-        setCloudSync("online");
-      } catch (error) {
-        if (stopped) return;
-        if ((error as { rejectedKey?: boolean }).rejectedKey) {
-          // Wrong key or sync off on the server: stay local, stop polling.
-          console.warn("Cloud sync disabled: the server rejected the sync key.");
-          setCloudSync("rejected");
-          stopped = true;
-          cloudCustodyCall.current = null;
-          return;
-        }
-        setCloudSync("offline");
-      } finally {
-        schedule(CLOUD_POLL_MS);
-      }
-    }
-
-    /**
-     * Pickup or delivery checked by the server. Pending local changes (for
-     * example the claim) are pushed first; the answer is applied inside the
-     * same lock so no sync round can interleave.
-     */
-    cloudCustodyCall.current = (body, commit) =>
-      exclusive(async (): Promise<CloudCustodyResult> => {
-        if (stopped) return { ok: false, reason: "offline" };
-        const rejected: CloudOrderRow[] = [];
-        const forced = new Set<string>();
         try {
+          const rejected: CloudOrderRow[] = [];
+          const forced = new Set<string>();
           await pushLocalChanges(rejected, forced);
-        } catch {
-          // The custody request below reports the problem.
+          const response = await request("GET");
+          const data = (await response.json().catch(() => null)) as {
+            orders?: unknown;
+            reason?: string;
+          } | null;
+          if (response.status === 401 || data?.reason === "sync_disabled") {
+            throw Object.assign(new Error("Sync key rejected"), { rejectedKey: true });
+          }
+          const rows = data?.orders;
+          if (!response.ok || !Array.isArray(rows)) {
+            throw new Error(`Order list failed (${response.status})`);
+          }
+          if (stopped) return;
+          applyRows([...rejected, ...rows.filter(isCloudOrderRow)], forced);
+          setCloudSync("online");
+          await fetchMissingCodes().catch(() => undefined);
+        } catch (error) {
+          if (stopped) return;
+          if ((error as { rejectedKey?: boolean }).rejectedKey) {
+            // Wrong key, expired Pi session or sync off on the server: stay local, stop polling.
+            console.warn(
+              piMode
+                ? "Cloud sync stopped: the Pi session is no longer valid."
+                : "Cloud sync disabled: the server rejected the sync key.",
+            );
+            setCloudSync("rejected");
+            stopped = true;
+            cloudCustodyCall.current = null;
+            return;
+          }
+          setCloudSync("offline");
+        } finally {
+          schedule(CLOUD_POLL_MS);
         }
-        if (rejected.length > 0) applyRows(rejected, forced);
-        const response = await request("POST", body, CLOUD_CUSTODY_PATH);
-        const data = (await response.json().catch(() => null)) as {
-          order?: unknown;
-          reason?: string;
-        } | null;
-        const row = data?.order;
-        const served = isCloudOrderRow(row) ? adoptRow(row) : null;
-        if (served) commit(served, response.ok);
-        return {
-          ok: response.ok && served !== null,
-          reason: data?.reason ?? (response.ok ? undefined : `HTTP_${response.status}`),
-        };
-      });
+      }
 
-    cloudKick.current = () => schedule(CLOUD_PUSH_DELAY_MS);
-    void exclusive(round);
+      /**
+       * Pickup or delivery checked by the server. Pending local changes (for
+       * example the claim) are pushed first; the answer is applied inside the
+       * same lock so no sync round can interleave.
+       */
+      cloudCustodyCall.current = (body, commit) =>
+        exclusive(async (): Promise<CloudCustodyResult> => {
+          if (stopped) return { ok: false, reason: "offline" };
+          const rejected: CloudOrderRow[] = [];
+          const forced = new Set<string>();
+          try {
+            await pushLocalChanges(rejected, forced);
+          } catch {
+            // The custody request below reports the problem.
+          }
+          if (rejected.length > 0) applyRows(rejected, forced);
+          const response = await request("POST", body, CLOUD_CUSTODY_PATH);
+          const data = (await response.json().catch(() => null)) as {
+            order?: unknown;
+            reason?: string;
+          } | null;
+          const row = data?.order;
+          const served = isCloudOrderRow(row) ? adoptRow(row) : null;
+          if (served) commit(served, response.ok);
+          return {
+            ok: response.ok && served !== null,
+            reason: data?.reason ?? (response.ok ? undefined : `HTTP_${response.status}`),
+          };
+        });
+
+      cloudKick.current = () => schedule(CLOUD_PUSH_DELAY_MS);
+      void exclusive(round);
+      return () => {
+        stopped = true;
+        cloudKick.current = null;
+        cloudCustodyCall.current = null;
+        if (timer) clearTimeout(timer);
+      };
+    }; // end of startCloudSync
+
+    const token = readCloudSyncToken();
+    if (token) return startCloudSync(token);
+    setCloudSync("off");
+    // Without ?sync=: sync only with a verified Pi session. The browser demo
+    // (preview) has none, and the session opens in the background after the
+    // Pi login, so it is probed a few times.
+    if (previewModeRef.current) return;
+    let stopSync: (() => void) | null = null;
+    let cancelled = false;
+    let probeTimer: ReturnType<typeof setTimeout> | null = null;
+    let tries = 0;
+    const probe = async () => {
+      tries += 1;
+      let active = false;
+      try {
+        const response = await fetch("/api/session", {
+          credentials: "include",
+          cache: "no-store",
+          signal: AbortSignal.timeout(CLOUD_REQUEST_TIMEOUT_MS),
+        });
+        active = response.ok;
+      } catch {
+        active = false;
+      }
+      if (cancelled) return;
+      if (active) {
+        stopSync = startCloudSync(null);
+        return;
+      }
+      if (tries < PI_SESSION_PROBE_TRIES) probeTimer = setTimeout(() => void probe(), PI_SESSION_PROBE_MS);
+    };
+    void probe();
     return () => {
-      stopped = true;
-      cloudKick.current = null;
-      cloudCustodyCall.current = null;
-      if (timer) clearTimeout(timer);
+      cancelled = true;
+      if (probeTimer) clearTimeout(probeTimer);
+      stopSync?.();
     };
     // act only touches refs and stable setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
