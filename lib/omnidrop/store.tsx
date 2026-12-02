@@ -105,6 +105,26 @@ interface CloudCustodyFlags {
 const CLOUD_CUSTODY_PATH = "/api/orders/custody";
 /** Codes the store or the customer may recover (Bloque 4B). */
 const CLOUD_CODES_PATH = "/api/orders/codes";
+/** Authoritative cart quote (Bloque 4C). */
+const CLOUD_QUOTES_PATH = "/api/quotes";
+/** Quote refusals the customer must see; anything else falls back to the local checkout. */
+const QUOTE_REJECT_REASONS = new Set([
+  "promotion_unavailable",
+  "product_unavailable",
+  "store_paused",
+  "empty_cart",
+  "invalid_quantity",
+]);
+
+/**
+ * Result of asking the server for a quote. "unavailable" = no cloud sync or
+ * the server could not price it (offline, missing tables, unknown city):
+ * the checkout then continues locally, as before.
+ */
+export type QuoteRequestResult =
+  | { status: "ok"; quoteId: string; expiresAt: number; piExchangeRate: number; totalPi: number }
+  | { status: "rejected"; reason: string }
+  | { status: "unavailable" };
 const CODES_PER_ROUND = 5;
 /** The Pi session opens in the background after login: probe a few times. */
 const PI_SESSION_PROBE_TRIES = 8;
@@ -180,6 +200,8 @@ export type OmniRewardType =
   | "store_feature";
 
 export interface CheckoutOptions {
+  /** Server quote (Bloque 4C): each order is sent with it and checked by the server. */
+  quoteId?: string;
   address?: string;
   promoDiscountPi?: number;
   promoLabel?: string;
@@ -1629,6 +1651,11 @@ interface OmnidropContextValue {
    */
   deliveryPinRequired: (orderId: string) => boolean;
   /**
+   * Bloque 4C: asks the server to price the current cart (prices, promotion
+   * validity by the server clock, delivery fees, 15-minute Rate Lock).
+   */
+  requestQuote: (input: { address: string; promotionId?: string }) => Promise<QuoteRequestResult>;
+  /**
    * Returns ok: false, without changing the order, unless it is picked up, not
    * yet delivered and has a valid assigned rider. The bonus must come from the
    * assigned rider's own performance level.
@@ -1851,6 +1878,10 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
   const pendingPickupCodes = useRef(new Set<string>());
   /** Server pickup/delivery check; null when cloud sync is off. */
   const cloudCustodyCall = useRef<CloudCustodyCall | null>(null);
+  /** POST /api/quotes with this device's sync credentials; null when sync is off. */
+  const cloudQuoteCall = useRef<((body: Record<string, unknown>) => Promise<Response>) | null>(null);
+  /** Order → quote it was checked out with, sent on its first upload. */
+  const orderQuotes = useRef(new Map<string, string>());
   const custodyInFlight = useRef(new Map<string, Promise<CloudCustodyResult>>());
 
   useEffect(() => {
@@ -1984,7 +2015,11 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
                   baseUpdatedAt: base,
                   ...(pickupCode ? { pickupCode } : {}),
                 }
-              : { order: sharedOrderFields(order), secrets: custodySecrets(order) },
+              : {
+                  order: sharedOrderFields(order),
+                  secrets: custodySecrets(order),
+                  ...(orderQuotes.current.has(order.id) ? { quoteId: orderQuotes.current.get(order.id) } : {}),
+                },
           );
           const data = (await response.json().catch(() => null)) as {
             order?: unknown;
@@ -1994,8 +2029,14 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           if (response.ok && isCloudOrderRow(row)) {
             rememberCustody(row);
             pendingPickupCodes.current.delete(order.id);
+            orderQuotes.current.delete(order.id);
             cloudAgreed.current.set(order.id, key);
             cloudVersions.current.set(order.id, row.updatedAt);
+          } else if (typeof data?.reason === "string" && data.reason.startsWith("quote_")) {
+            // Expired, used or not matching quote (e.g. offline for over 15
+            // minutes): the next round uploads it without the quote.
+            console.warn(`Order ${order.id}: quote not accepted (${data.reason}).`);
+            orderQuotes.current.delete(order.id);
           } else if ((response.status === 409 || response.status === 422) && isCloudOrderRow(row)) {
             // Someone else changed it first, or the server refused the change.
             pendingPickupCodes.current.delete(order.id);
@@ -2124,6 +2165,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             setCloudSync("rejected");
             stopped = true;
             cloudCustodyCall.current = null;
+            cloudQuoteCall.current = null;
             return;
           }
           setCloudSync("offline");
@@ -2137,6 +2179,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
        * example the claim) are pushed first; the answer is applied inside the
        * same lock so no sync round can interleave.
        */
+      cloudQuoteCall.current = (body) => request("POST", body, CLOUD_QUOTES_PATH);
+
       cloudCustodyCall.current = (body, commit) =>
         exclusive(async (): Promise<CloudCustodyResult> => {
           if (stopped) return { ok: false, reason: "offline" };
@@ -2168,6 +2212,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         stopped = true;
         cloudKick.current = null;
         cloudCustodyCall.current = null;
+        cloudQuoteCall.current = null;
         if (timer) clearTimeout(timer);
       };
     }; // end of startCloudSync
@@ -2734,6 +2779,10 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           freeDeliveryCouponsUsed,
           merchantDiscountsUsed,
         });
+        // Each order goes up with the server quote; the server re-checks it.
+        if (options.quoteId) {
+          for (const order of orders) orderQuotes.current.set(order.id, options.quoteId);
+        }
         return { ok: true };
       },
       acceptOrder: (orderId, prepTimeMinutes) => {
@@ -2820,6 +2869,49 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         return true;
       },
       deliveryPinRequired,
+      requestQuote: async ({ address, promotionId }) => {
+        const call = cloudQuoteCall.current;
+        if (!call) return { status: "unavailable" };
+        const items = Object.entries(latest.current.cart)
+          .filter(([, qty]) => qty > 0)
+          .map(([productId, qty]) => ({ productId, qty }));
+        try {
+          const response = await call({
+            mode: "delivery",
+            items,
+            address,
+            cityId: ACTIVE_CITY.id,
+            ...(promotionId ? { promotionId } : {}),
+          });
+          const data = (await response.json().catch(() => null)) as {
+            quote?: Record<string, unknown>;
+            reason?: string;
+          } | null;
+          const quote = data?.quote;
+          if (
+            response.ok &&
+            quote &&
+            typeof quote.id === "string" &&
+            typeof quote.expiresAt === "number" &&
+            typeof quote.piExchangeRate === "number" &&
+            typeof quote.totalPi === "number"
+          ) {
+            return {
+              status: "ok",
+              quoteId: quote.id,
+              expiresAt: quote.expiresAt,
+              piExchangeRate: quote.piExchangeRate,
+              totalPi: quote.totalPi,
+            };
+          }
+          if (response.status === 422 && data?.reason && QUOTE_REJECT_REASONS.has(data.reason)) {
+            return { status: "rejected", reason: data.reason };
+          }
+          return { status: "unavailable" };
+        } catch {
+          return { status: "unavailable" };
+        }
+      },
       confirmPickup: async (orderId, credentials = {}) => {
         const order = latest.current.orders.find((item) => item.id === orderId);
         if (!order || !order.riderId || !isActorActive(order.riderId)) return false;

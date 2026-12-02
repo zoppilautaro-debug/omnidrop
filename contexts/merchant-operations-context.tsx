@@ -17,6 +17,8 @@ import {
   type Product,
   type Store,
 } from "@/lib/omnidrop/data";
+import { PLACEMENT_OFFER_PROMOTION_PREFIX } from "@/lib/omnidrop/pricing";
+import { useSharedStateSync, type SharedSections } from "@/lib/omnidrop/shared-state-client";
 
 const STORAGE_KEY = "merchant_operations";
 const STORE_FIELDS = ["name", "tagline", "eta", "address"] as const;
@@ -168,7 +170,8 @@ function demoPlacementBookings(slot: AdSlotId, weekStart: number, cap: number): 
 /** Discount options a paid placement can carry (the offer is mandatory). */
 export const PLACEMENT_DISCOUNT_OPTIONS = [15, 20, 25, 30] as const;
 /** Prefix of the cart promotion created when a placement with its own offer is approved. */
-export const PLACEMENT_OFFER_PROMOTION_PREFIX = "placement-offer-";
+/** Defined in lib/omnidrop/pricing.ts, where the server checks campaign validity. */
+export { PLACEMENT_OFFER_PROMOTION_PREFIX };
 
 /**
  * Real offer of a paid placement: an approved promotion of the store
@@ -691,6 +694,23 @@ export function MerchantOperationsProvider({
     window.addEventListener("storage", syncStoredState);
     return () => window.removeEventListener("storage", syncStoredState);
   }, []);
+
+  // Bloque 4C: catalog additions, stock, pauses, closures, promotions,
+  // placements and ad prices are shared through /api/shared-state when the
+  // demo sync key or a Pi session is active (photos stay on each device).
+  // A demo reset here is shared too, so every device starts clean.
+  const applyRemoteOperations = useCallback((updates: SharedSections) => {
+    setState((current) => {
+      try {
+        return withDemoPromotions(parseState(JSON.stringify({ ...current, ...updates })));
+      } catch (error) {
+        console.warn("Shared merchant operations ignored:", error);
+        return current;
+      }
+    });
+  }, []);
+  const { productImages: _productImages, ...sharedSections } = state;
+  useSharedStateSync("merchant_operations", ready && canPersist, sharedSections, applyRemoteOperations);
 
   const products = useMemo(
     () => [...PRODUCTS, ...state.customProducts],

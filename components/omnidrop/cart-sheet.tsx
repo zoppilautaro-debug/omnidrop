@@ -69,6 +69,7 @@ export function CartSheet({
     setQty,
     clearCart,
     checkout,
+    requestQuote,
     balance,
     omni,
     topUp,
@@ -77,6 +78,8 @@ export function CartSheet({
   const { products, getStoreDetails, isProductInStock, isStorePaused } = useMerchantOperations();
   const { t, language } = useTranslation();
   const [error, setError] = useState<string | null>(null);
+  /** Waiting for the server quote (Bloque 4C). */
+  const [submitting, setSubmitting] = useState(false);
   const [rateLock, setRateLock] = useState<RateLock | null>(null);
   const [clockNow, setClockNow] = useState(() => Date.now());
   const configRef = useRef(config);
@@ -182,7 +185,29 @@ export function CartSheet({
     : RATE_LOCK_DURATION_MS / 1000;
   const rateLockMessage = t("cart.rateLock").split("{time}");
 
-  function handleCheckout() {
+  /** Why the server refused the quote, in the customer's words. */
+  function quoteRefusal(reason: string): string {
+    const es = language === "es";
+    switch (reason) {
+      case "promotion_unavailable":
+        return es
+          ? "La promoción elegida ya no está vigente. Quitala o elegí otra para continuar."
+          : "The selected promotion is no longer active. Remove it or pick another one to continue.";
+      case "product_unavailable":
+        return es
+          ? "Un producto del carrito ya no está disponible."
+          : "A product in your cart is no longer available.";
+      case "store_paused":
+        return es
+          ? "Un comercio del carrito está en pausa y no toma pedidos ahora."
+          : "A store in your cart is paused and not taking orders right now.";
+      default:
+        return es ? "No se pudo cotizar el pedido." : "The order could not be quoted.";
+    }
+  }
+
+  async function handleCheckout() {
+    if (submitting) return;
     if (!deliveryAddress.trim()) {
       setError(t("cart.addressRequired"));
       return;
@@ -192,14 +217,35 @@ export function CartSheet({
       return;
     }
 
+    // Bloque 4C: with cloud sync the server prices the cart first (catalog,
+    // promotion validity by its clock, delivery fees, 15-minute Rate Lock).
+    // Without sync, or if the server cannot price it, checkout stays local.
+    setSubmitting(true);
+    let quote: Awaited<ReturnType<typeof requestQuote>>;
+    try {
+      quote = await requestQuote({
+        address: deliveryAddress,
+        ...(selectedPromotion ? { promotionId: selectedPromotion.id } : {}),
+      });
+    } finally {
+      setSubmitting(false);
+    }
+    if (quote.status === "rejected") {
+      setError(quoteRefusal(quote.reason));
+      return;
+    }
+
     const currentTime = Date.now();
     const activeRateLock =
-      !rateLock || currentTime >= rateLock.expiresAt
-        ? {
-            rate: configRef.current.piExchangeRate,
-            expiresAt: currentTime + RATE_LOCK_DURATION_MS,
-          }
-        : rateLock;
+      quote.status === "ok"
+        ? // The server's rate and Rate Lock win.
+          { rate: quote.piExchangeRate, expiresAt: quote.expiresAt }
+        : !rateLock || currentTime >= rateLock.expiresAt
+          ? {
+              rate: configRef.current.piExchangeRate,
+              expiresAt: currentTime + RATE_LOCK_DURATION_MS,
+            }
+          : rateLock;
 
     if (activeRateLock !== rateLock) {
       setRateLock(activeRateLock);
@@ -209,6 +255,7 @@ export function CartSheet({
     const result = checkout(activeRateLock.rate, {
       address: deliveryAddress,
       ...(selectedPromotion ? { promotionId: selectedPromotion.id } : {}),
+      ...(quote.status === "ok" ? { quoteId: quote.quoteId } : {}),
     });
     if (!result.ok) {
       setError(
@@ -524,8 +571,9 @@ export function CartSheet({
                 </Button>
               ) : (
                 <Button
-                  onClick={handleCheckout}
-                  disabled={!configReady || !rateLock || blockedLines.length > 0}
+                  onClick={() => void handleCheckout()}
+                  disabled={!configReady || !rateLock || blockedLines.length > 0 || submitting}
+                  aria-busy={submitting}
                   className="flex-[2] border border-pi-gold-400 bg-pi-violet-700 text-white hover:bg-pi-violet-600"
                 >
                   {t("cart.pay")} <Price amount={total} /> Test-Pi

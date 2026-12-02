@@ -8,6 +8,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { DEFAULT_PRICING_CONFIG } from "@/lib/omnidrop/pricing";
+import { useSharedStateSync, type SharedSections } from "@/lib/omnidrop/shared-state-client";
 
 const STORAGE_KEY = "platform_config";
 
@@ -40,13 +42,9 @@ export const DEFAULT_TREASURY_BUDGET = {
   treasuryReservePercent: 30,
 } as const;
 
+/** Pricing defaults live in lib/omnidrop/pricing.ts (shared with the server quote). */
 export const DEFAULT_PLATFORM_CONFIG: PlatformConfig = {
-  platformCommissionPercent: 5,
-  riderBaseFeePi: 0.5,
-  riderTier2FeePi: 0.75,
-  riderTier3FeePi: 1,
-  riderExtraPerKmPi: 0.15,
-  piExchangeRate: 1,
+  ...DEFAULT_PRICING_CONFIG,
   ...DEFAULT_TREASURY_BUDGET,
   actorStatuses: {},
 };
@@ -230,6 +228,23 @@ export function PlatformConfigProvider({ children }: { children: ReactNode }) {
     },
     [config, ready],
   );
+
+  // Bloque 4C: the whole platform config (commission, fee tiers, treasury,
+  // Pi rate, suspensions) is shared through /api/shared-state when the demo
+  // sync key or a Pi session is active; otherwise it stays in this browser.
+  const applyRemoteConfig = useCallback((updates: SharedSections) => {
+    setConfig((current) => {
+      try {
+        const next = parseStoredConfig(JSON.stringify({ ...current, ...updates }));
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        return next;
+      } catch (error) {
+        console.warn("Shared platform config ignored:", errorMessage(error));
+        return current;
+      }
+    });
+  }, []);
+  useSharedStateSync("platform_config", ready, { ...config }, applyRemoteConfig);
 
   const isActorActive = useCallback(
     (actorId: string) => config.actorStatuses[actorId] ?? true,

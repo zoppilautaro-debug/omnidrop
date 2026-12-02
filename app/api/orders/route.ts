@@ -1,5 +1,12 @@
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import {
+  authorizeStoreOrder,
+  decodeOrderItems,
+  sameLines,
+  type QuoteLine,
+  type StoreQuote,
+} from "@/lib/omnidrop/pricing";
+import {
   ID_PATTERN,
   ROW_COLUMNS,
   SECRETS_TABLE,
@@ -21,6 +28,7 @@ import {
   toClientRow,
   toColumns,
   type Actor,
+  type AdminClient,
   type CustodySecrets,
   type JsonRecord,
   type OrderRow,
@@ -51,6 +59,13 @@ import {
  *   rider the ready unclaimed orders and its own, staff reads all and
  *   admin/moderator change any. Only customers (and admin/moderator) create.
  * updated_by records the caller on every write.
+ *
+ * Quotes (Bloque 4C): POST may carry quoteId (from POST /api/quotes). Then
+ * the order must match that quote (store, products, quantities), the quote
+ * must be alive (15-minute Rate Lock, server clock) and not already used for
+ * that store, and the server's amounts replace the device's: prices,
+ * promotion discount, delivery fee, distance, rate and the three-way split.
+ * Without quoteId (offline or older devices) the order is accepted as before.
  */
 
 export const dynamic = "force-dynamic";
@@ -144,6 +159,112 @@ function checkTransition(previous: JsonRecord, next: JsonRecord): string | null 
   if (next.pickedUp === true && previous.pickedUp !== true) return "custody_required";
   if (previous.pickedUp === true && next.pickedUp !== true) return "custody_locked";
   return null;
+}
+
+const QUOTES_TABLE = "omnidrop_quotes";
+
+interface QuoteUse {
+  orderId: string;
+  /** Store of the order, or "courier" for a mandado. */
+  storeId: string;
+}
+
+type QuoteCheck =
+  | { order: JsonRecord; quoteId: string; uses: QuoteUse[]; use: QuoteUse }
+  | { status: number; reason: string };
+
+function encodeLines(lines: readonly QuoteLine[]): string {
+  return lines.map((line) => `${line.productId}:${line.qty}:${line.price}`).join(";");
+}
+
+/** Validates an order against its quote and returns it with the server's amounts. */
+async function applyQuote(
+  client: AdminClient,
+  quoteId: string,
+  order: JsonRecord,
+  actor: Actor,
+): Promise<QuoteCheck> {
+  if (!ID_PATTERN.test(quoteId)) return { status: 422, reason: "invalid_quote" };
+  const { data, error } = await client
+    .from(QUOTES_TABLE)
+    .select("id,customer_uid,payload,expires_at,used_order_ids")
+    .eq("id", quoteId)
+    .maybeSingle();
+  if (error) return { status: 503, reason: "quotes_unavailable" };
+  if (!data) return { status: 422, reason: "quote_not_found" };
+  const quote = data as {
+    customer_uid: string | null;
+    payload: JsonRecord;
+    expires_at: string;
+    used_order_ids: unknown;
+  };
+  if (Date.parse(quote.expires_at) <= Date.now()) return { status: 409, reason: "quote_expired" };
+  if (actor.kind === "pi" && quote.customer_uid && quote.customer_uid !== actor.uid) {
+    return { status: 403, reason: "quote_forbidden" };
+  }
+  const uses: QuoteUse[] = (Array.isArray(quote.used_order_ids) ? quote.used_order_ids : [])
+    .filter(isRecord)
+    .map((use) => ({ orderId: String(use.orderId), storeId: String(use.storeId) }));
+  const payload = quote.payload;
+  const orderId = order.id as string;
+  const courier = payload.mode === "courier";
+  const use: QuoteUse = { orderId, storeId: courier ? "courier" : (order.storeId as string) };
+  const earlier = uses.find((item) => item.storeId === use.storeId);
+  if (earlier && earlier.orderId !== orderId) return { status: 409, reason: "quote_used" };
+  const rate = finite(payload.piExchangeRate, Number.MIN_VALUE);
+  if (rate === null) return { status: 422, reason: "quote_invalid" };
+
+  if (courier) {
+    const fee = finite(payload.riderFeePi, 0);
+    const distanceKm = finite(payload.distanceKm, 0);
+    if (order.isCourier !== true || fee === null || distanceKm === null) {
+      return { status: 422, reason: "quote_mismatch" };
+    }
+    const freeDelivery = order.freeDelivery === true; // $OMNI coupon, kept on the device (C3)
+    return {
+      quoteId,
+      uses,
+      use,
+      order: {
+        ...order,
+        distanceKm,
+        riderFeePi: fee,
+        total: freeDelivery ? 0 : fee,
+        split_merchant_pi: 0,
+        split_rider_pi: fee,
+        split_admin_pi: 0,
+        pi_rate_locked: rate,
+      },
+    };
+  }
+
+  const store = (Array.isArray(payload.stores) ? payload.stores : []).find(
+    (item): item is StoreQuote => isRecord(item) && item.storeId === order.storeId,
+  );
+  const lines = typeof order.items === "string" ? decodeOrderItems(order.items) : null;
+  if (!store || !lines || !Array.isArray(store.lines) || !sameLines(lines, store.lines)) {
+    return { status: 422, reason: "quote_mismatch" };
+  }
+  const amounts = authorizeStoreOrder(store, {
+    freeDelivery: order.freeDelivery === true,
+    commissionPercent: finite(order.platformCommissionPercent, 0, 100),
+  });
+  const { freeDelivery: _freeDelivery, promoDiscountPi: _promo, ...rest } = order;
+  const { freeDelivery, promoDiscountPi, ...money } = amounts;
+  return {
+    quoteId,
+    uses,
+    use,
+    order: {
+      ...rest,
+      ...money,
+      items: encodeLines(store.lines),
+      riderFeePi: store.riderFeePi,
+      pi_rate_locked: rate,
+      ...(promoDiscountPi > 0 ? { promoDiscountPi } : {}),
+      ...(freeDelivery ? { freeDelivery: true } : {}),
+    },
+  };
 }
 
 /** Admin and moderator sessions may change any order. */
@@ -277,7 +398,16 @@ export async function POST(request: Request) {
   const secrets = { ...checked.inlineSecrets, ...sentSecrets };
   const id = checked.order.id as string;
   // A Pi session always orders as itself.
-  const order = actor.kind === "pi" ? { ...checked.order, customer: `@${actor.username}` } : checked.order;
+  let order = actor.kind === "pi" ? { ...checked.order, customer: `@${actor.username}` } : checked.order;
+  // Bloque 4C: with a quote, the server's amounts replace the device's.
+  const quoteId = text(body?.quoteId);
+  let quoted: Extract<QuoteCheck, { order: JsonRecord }> | null = null;
+  if (quoteId) {
+    const check = await applyQuote(client, quoteId, order, actor);
+    if ("reason" in check) return reply(check.status, { ok: false, reason: check.reason });
+    quoted = check;
+    order = check.order;
+  }
 
   const { data, error, status } = await client
     .from("omnidrop_orders")
@@ -308,6 +438,14 @@ export async function POST(request: Request) {
     // code: undo the creation and let the device retry.
     await client.from("omnidrop_orders").delete().eq("id", id);
     return reply(503, { ok: false, reason: "custody_store_unavailable", table: SECRETS_TABLE });
+  }
+  const usedQuote = quoted;
+  if (usedQuote && !usedQuote.uses.some((use) => use.orderId === usedQuote.use.orderId)) {
+    // Mark the quote as used for this store (one order per store and quote).
+    await client
+      .from(QUOTES_TABLE)
+      .update({ used_order_ids: [...usedQuote.uses, usedQuote.use] })
+      .eq("id", usedQuote.quoteId);
   }
   return reply(201, { ok: true, order: toClientRow(data as OrderRow, saved.row) });
 }
