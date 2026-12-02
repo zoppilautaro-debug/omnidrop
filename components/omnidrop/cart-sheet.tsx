@@ -535,9 +535,10 @@ export function CartSheet({
         </div>
 
         {lines.length > 0 && (
-          <div className="flex shrink-0 flex-col gap-3 border-t border-border px-4 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))]">
-            {/* Bloque 6C: room under the buttons for the phone's bottom bar (Android/iOS);
-                the summary scrolls on its own, so Clear and Pay always stay visible. */}
+          <div className="flex shrink-0 flex-col gap-3 border-t border-border px-4 pt-4">
+            {/* Bloque 6C-fix: the summary scrolls on its own; the action bar below has a
+                solid white background and wide bottom room for the phone's system bar
+                (Android/iOS), so Clear and Pay are never covered. */}
             <div className="flex max-h-[38dvh] flex-col gap-3 overflow-y-auto overscroll-contain">
               <dl className="flex flex-col gap-1 text-sm">
                 <div className="flex justify-between gap-3">
@@ -647,14 +648,15 @@ export function CartSheet({
               )}
 
             </div>
-            <div className="flex gap-2">
+            <div className="-mx-4 flex gap-2 border-t border-stone-200 bg-white px-4 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))]">
               <Button
                 variant="outline"
                 onClick={() => {
                   clearCart();
                   onRemovePromotion();
                 }}
-                className="flex-1"
+                // Bloque 6C-fix: explicit high-contrast colors (no theme tokens).
+                className="flex-1 border border-stone-300 bg-white font-semibold text-stone-900 hover:bg-stone-100 hover:text-stone-900 dark:border-stone-300 dark:bg-white dark:text-stone-900 dark:hover:bg-stone-100"
               >
                 {t("customer.clear")}
               </Button>
@@ -667,12 +669,9 @@ export function CartSheet({
                   onClick={() => void handleCheckout()}
                   disabled={!configReady || !rateLock || blockedLines.length > 0 || submitting}
                   aria-busy={submitting}
-                  className={
-                    realPiPayments
-                      ? // Bloque 6C: real payment, dark solid button with white text (also while processing).
-                        "flex-[2] border border-pi-gold-400 bg-pi-violet-900 text-white hover:bg-pi-violet-700 disabled:bg-pi-violet-700 disabled:text-white/85 disabled:opacity-100"
-                      : "flex-[2] border border-pi-gold-400 bg-pi-violet-700 text-white hover:bg-pi-violet-600"
-                  }
+                  // Bloque 6C-fix: white text on solid dark forest green, explicit colors
+                  // (no theme tokens), also while processing or disabled.
+                  className="flex-[2] bg-[#143d2b] font-semibold text-white shadow-md hover:bg-[#1b5139] disabled:bg-[#1b5139] disabled:text-white/90 disabled:opacity-100 dark:bg-[#143d2b] dark:text-white dark:hover:bg-[#1b5139]"
                 >
                   {submitting && realPiPayments ? (
                     language === "es" ? "Procesando pago con Pi…" : "Processing Pi payment…"
