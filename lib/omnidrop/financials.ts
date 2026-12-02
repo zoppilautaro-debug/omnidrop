@@ -145,6 +145,23 @@ export function calculateOrderFinancials(
   );
   const piExchangeRate =
     order.pi_rate_locked ?? order.piExchangeRate ?? config.piExchangeRate;
+  // Bloque 5: free delivery is a platform subsidy, never a "negative
+  // commission". splitAdminPi keeps OmniDrop's net (commission − subsidy);
+  // commissionGrossPi is the commission on products (always >= 0). Same rule
+  // as orderObligations() in pricing.ts (server ledger).
+  const deliverySubsidyPi = order.freeDelivery ? splitRiderPi : 0;
+  const commissionGrossPi = order.isCourier
+    ? 0
+    : Math.max(
+        0,
+        roundPi(
+          order.platformCommissionPi ??
+            (order.split_admin_pi !== undefined
+              ? order.split_admin_pi + deliverySubsidyPi
+              : (discountedSubtotal * commissionPercent) / 100),
+        ),
+      );
+  const platformNetPi = roundPi(commissionGrossPi - deliverySubsidyPi);
 
   return {
     productSubtotal,
@@ -155,6 +172,14 @@ export function calculateOrderFinancials(
     splitRiderPi,
     splitAdminPi,
     platformCommissionPi: splitAdminPi,
+    /** OmniDrop commission on products (>= 0). */
+    commissionGrossPi,
+    /** Rider fee the platform covers on a free-delivery order. */
+    deliverySubsidyPi,
+    /** OmniDrop net: commission − subsidy (may be negative). */
+    platformNetPi,
+    /** Gross charge to the customer. */
+    customerChargePi: totalPi,
     merchantNetPi: splitMerchantPi,
     riderFeePi: splitRiderPi,
     totalPi,

@@ -703,6 +703,12 @@ export function MerchantView() {
       0,
     );
   const todayNet = calculateNet(todayOrders);
+  // Bloque 5: the store's view uses OmniDrop's commission on products (>= 0).
+  // A free-delivery subsidy is the platform's cost, not the store's income.
+  const merchantFinancials = (order: (typeof orders)[number]) => {
+    const financials = calculateOrderFinancials(order, config, products);
+    return { ...financials, platformCommissionPi: financials.commissionGrossPi };
+  };
   // "Hoy" (last 24 h): same calculation as /admin. The simulated base shift
   // is added only in demo mode (Pi preview); otherwise live orders only.
   const todayAnalytics = buildPeriodAnalytics({
@@ -710,7 +716,7 @@ export function MerchantView() {
     orders,
     period: "today",
     commissionPercent: config.platformCommissionPercent,
-    getFinancials: (order) => calculateOrderFinancials(order, config, products),
+    getFinancials: merchantFinancials,
     locale: language === "es" ? "es-AR" : "en-US",
     includeBase: previewMode,
   }).totals;
@@ -1826,7 +1832,7 @@ export function MerchantView() {
                     title={language === "es" ? "Rendimiento del local" : "Store performance"}
                     storeIds={[storeId]}
                     orders={orders}
-                    getFinancials={(order) => calculateOrderFinancials(order, config, products)}
+                    getFinancials={merchantFinancials}
                     commissionPercent={config.platformCommissionPercent}
                     audience="merchant"
                     showMoney

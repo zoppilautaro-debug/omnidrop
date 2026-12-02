@@ -17,8 +17,11 @@ export function OrderSettlement({
 }) {
   const { config } = usePlatformConfig();
   const { products } = useMerchantOperations();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const es = language === "es";
   const financials = calculateOrderFinancials(order, config, products);
+  // Bloque 5: free delivery shows as a platform subsidy, never as a negative commission.
+  const subsidized = financials.deliverySubsidyPi > 0;
   // The 3-way split is internal: only /admin shows it. The customer keeps the locked rate.
   const showFullSplit = role === "admin";
   const lockedRate = order.pi_rate_locked ?? order.piExchangeRate;
@@ -38,8 +41,26 @@ export function OrderSettlement({
             <dd><Price amount={financials.splitRiderPi} /></dd>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <dt>{t("orders.splitAdmin")}</dt>
-            <dd><Price amount={financials.splitAdminPi} /></dd>
+            <dt>
+              {es ? "Comisión OmniDrop" : "OmniDrop commission"} ({financials.commissionPercent}%)
+            </dt>
+            <dd><Price amount={financials.commissionGrossPi} /></dd>
+          </div>
+          {subsidized && (
+            <>
+              <div className="flex items-center justify-between gap-3">
+                <dt>{es ? "Subsidio plataforma (envío gratis)" : "Platform subsidy (free delivery)"}</dt>
+                <dd>-<Price amount={financials.deliverySubsidyPi} /></dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 font-semibold">
+                <dt>{es ? "Neto OmniDrop" : "OmniDrop net"}</dt>
+                <dd><Price amount={financials.platformNetPi} /></dd>
+              </div>
+            </>
+          )}
+          <div className="flex items-center justify-between gap-3 border-t border-border pt-1 text-xs text-muted-foreground">
+            <dt>{es ? "Cobro bruto al cliente" : "Gross charge to the customer"}</dt>
+            <dd><Price amount={financials.customerChargePi} /></dd>
           </div>
         </>
       )}
@@ -47,10 +68,17 @@ export function OrderSettlement({
         <>
           <div className="flex items-center justify-between gap-3">
             <dt className="text-muted-foreground">
-              {t("orders.splitAdmin")} ({financials.commissionPercent}%)
+              {es ? "Comisión OmniDrop" : "OmniDrop commission"} ({financials.commissionPercent}%)
             </dt>
-            <dd><Price amount={financials.splitAdminPi} /></dd>
+            <dd><Price amount={financials.commissionGrossPi} /></dd>
           </div>
+          {subsidized && (
+            <p className="text-xs text-muted-foreground">
+              {es
+                ? "Envío gratis: la tarifa del rider la cubre la plataforma; no se descuenta al comercio."
+                : "Free delivery: the platform covers the rider fee; nothing is deducted from the store."}
+            </p>
+          )}
           <div className="flex items-center justify-between gap-3 font-semibold">
             <dt>{t("orders.splitMerchant")}</dt>
             <dd><Price amount={financials.splitMerchantPi} /></dd>

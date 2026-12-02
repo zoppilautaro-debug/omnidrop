@@ -323,3 +323,45 @@ export function sameLines(a: readonly QuoteLine[], b: readonly QuoteLine[]): boo
       .join(";");
   return key(a) === key(b);
 }
+
+function amountOf(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+/**
+ * Accounting of one order as stored (Bloque 5), never a "negative
+ * commission": the gross charge to the customer, what is owed to the store
+ * and to the rider, OmniDrop's commission (always >= 0), the platform's
+ * free-delivery subsidy and OmniDrop's net. Owed + net always equals the
+ * charge. Informative: not a settlement.
+ */
+export function orderObligations(order: {
+  total?: unknown;
+  isCourier?: unknown;
+  freeDelivery?: unknown;
+  riderFeePi?: unknown;
+  platformCommissionPi?: unknown;
+  split_merchant_pi?: unknown;
+  split_rider_pi?: unknown;
+  split_admin_pi?: unknown;
+}) {
+  const courier = order.isCourier === true;
+  const riderPi = amountOf(order.split_rider_pi) ?? amountOf(order.riderFeePi) ?? 0;
+  const subsidyPi = order.freeDelivery === true ? riderPi : 0;
+  const splitAdmin = amountOf(order.split_admin_pi);
+  // Store orders keep commission − subsidy in split_admin_pi; mandados earn no commission.
+  const commissionPi = courier
+    ? 0
+    : Math.max(0, amountOf(order.platformCommissionPi) ?? (splitAdmin !== null ? roundPi(splitAdmin + subsidyPi) : 0));
+  const merchantPi = courier ? 0 : (amountOf(order.split_merchant_pi) ?? 0);
+  const netPlatformPi = roundPi(commissionPi - subsidyPi);
+  return {
+    // What the customer was charged (falls back to the sum for older orders).
+    chargePi: amountOf(order.total) ?? roundPi(merchantPi + riderPi + netPlatformPi),
+    merchantPi,
+    riderPi,
+    commissionPi,
+    subsidyPi,
+    netPlatformPi,
+  };
+}

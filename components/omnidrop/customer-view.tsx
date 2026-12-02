@@ -293,6 +293,7 @@ export function CustomerView() {
     setRole,
     cancelOrder,
     createCourierOrder,
+    requestCourierQuote,
     createSupportTicket,
     supportTickets,
     redeemOmniTokens,
@@ -336,6 +337,8 @@ export function CustomerView() {
   const [courierDistance, setCourierDistance] = useState(
     String(DEFAULT_COURIER_DISTANCE_KM),
   );
+  /** Waiting for the server quote of the mandado (Bloque 5). */
+  const [courierQuoting, setCourierQuoting] = useState(false);
   const [courierError, setCourierError] = useState<string | null>(null);
   const [supportIssue, setSupportIssue] = useState<CustomerHelpIssue | null>(null);
   const [supportOrderId, setSupportOrderId] = useState("");
@@ -627,7 +630,8 @@ export function CustomerView() {
     if (result.ok) setSupportIssue(null);
   }
 
-  function submitCourierOrder() {
+  async function submitCourierOrder() {
+    if (courierQuoting) return;
     if (!configReady) {
       setCourierError(t("customer.courier.configLoading"));
       return;
@@ -644,12 +648,26 @@ export function CustomerView() {
       setCourierError(t("customer.courier.invalid"));
       return;
     }
+    // Bloque 5: with cloud sync the server prices the mandado (distance-tier
+    // fee, 15-minute Rate Lock); without it, or if it cannot, the local fee stays.
+    setCourierQuoting(true);
+    let quote: Awaited<ReturnType<typeof requestCourierQuote>>;
+    try {
+      quote = await requestCourierQuote(parsedCourierDistance);
+    } finally {
+      setCourierQuoting(false);
+    }
+    if (quote.status === "rejected") {
+      setCourierError(t("customer.courier.invalid"));
+      return;
+    }
     const result = createCourierOrder({
       pickupAddress: courierPickupAddress.trim(),
       dropoffAddress: courierDropoffAddress.trim(),
       description: courierDescription.trim(),
       distanceKm: parsedCourierDistance,
-      feePi: courierFee,
+      feePi: quote.status === "ok" ? quote.totalPi : courierFee,
+      ...(quote.status === "ok" ? { quoteId: quote.quoteId } : {}),
     });
     if (!result.ok) {
       setCourierError(
@@ -2309,8 +2327,9 @@ export function CustomerView() {
             )}
             <Button
               type="button"
-              disabled={!configReady || courierFee <= 0}
-              onClick={submitCourierOrder}
+              disabled={!configReady || courierFee <= 0 || courierQuoting}
+              aria-busy={courierQuoting}
+              onClick={() => void submitCourierOrder()}
               className="bg-pi-violet-700 text-white hover:bg-pi-violet-600"
             >
               {t("customer.courier.request")}

@@ -22,7 +22,7 @@ export async function resolve(specifier, context, next) {
 }`;
 register(`data:text/javascript,${encodeURIComponent(aliasHook)}`, import.meta.url);
 
-const { calculateRiderFee, calculateOrderFinancials } = await import(`${ROOT}lib/omnidrop/financials.ts`);
+const { calculateRiderFee, calculateOrderFinancials, calculateOmniTokenRewards } = await import(`${ROOT}lib/omnidrop/financials.ts`);
 const pricing = await import(`${ROOT}lib/omnidrop/pricing.ts`);
 const data = await import(`${ROOT}lib/omnidrop/data.ts`);
 
@@ -154,4 +154,87 @@ test("a server-authorized order only accepts claims it cannot see yet", () => {
   assert.equal(pricing.authorizeStoreOrder(store, { freeDelivery: false, commissionPercent: 1 }).platformCommissionPercent, 5);
   // The total is the server's, whatever the device sent.
   assert.equal(pricing.authorizeStoreOrder(store, { freeDelivery: false, commissionPercent: null }).total, 10.75);
+});
+
+// --- Bloque 5: accounting and idempotent ledger -----------------------------
+
+const ledger = await import(`${ROOT}lib/omnidrop/ledger-server.ts`);
+
+/** A store order with free delivery, saved the way checkout saves it. */
+function freeDeliveryOrder() {
+  const product = data.PRODUCTS[0];
+  const subtotal = pricing.roundPi(product.price * 3);
+  const commission = pricing.roundPi((subtotal * 5) / 100);
+  const riderFee = 0.75;
+  return {
+    id: "OD-LEDGER",
+    storeId: product.storeId,
+    customer: "@test",
+    address: "Centro",
+    items: data.encodeItems([{ productId: product.id, qty: 3, price: product.price }]),
+    total: subtotal, // the customer does not pay the rider fee
+    status: "delivered",
+    claimed: true,
+    pickedUp: true,
+    riderId: "r1",
+    claimedByRiderId: "r1",
+    claimedAt: NOW - 20 * 60_000,
+    deliveredAt: NOW,
+    mine: false,
+    createdAt: NOW - 30 * 60_000,
+    freeDelivery: true,
+    platformCommissionPercent: 5,
+    split_merchant_pi: pricing.roundPi(subtotal - commission),
+    split_rider_pi: riderFee,
+    split_admin_pi: pricing.roundPi(commission - riderFee),
+  };
+}
+
+test("free delivery never shows as a negative commission and the accounts close", () => {
+  const order = freeDeliveryOrder();
+  const financials = calculateOrderFinancials(order, config);
+  // OmniDrop's commission stays >= 0; the subsidy is the platform's, apart.
+  assert.ok(financials.commissionGrossPi >= 0);
+  assert.equal(financials.deliverySubsidyPi, 0.75);
+  assert.equal(financials.platformNetPi, pricing.roundPi(financials.commissionGrossPi - 0.75));
+  // Store + rider + OmniDrop net = what the customer paid, exactly.
+  assert.equal(
+    pricing.roundPi(financials.splitMerchantPi + financials.splitRiderPi + financials.platformNetPi),
+    financials.customerChargePi,
+  );
+  // Same as: owed to store + rider + commission − subsidy.
+  assert.equal(
+    pricing.roundPi(
+      financials.splitMerchantPi + financials.splitRiderPi + financials.commissionGrossPi - financials.deliverySubsidyPi,
+    ),
+    order.total,
+  );
+  // The server ledger uses the same rule.
+  const money = pricing.orderObligations(order);
+  assert.equal(money.commissionPi, financials.commissionGrossPi);
+  assert.equal(pricing.roundPi(money.merchantPi + money.riderPi + money.netPlatformPi), money.chargePi);
+
+  // A mandado paid with a free-delivery coupon: no commission, the platform covers the rider.
+  const courier = pricing.orderObligations({ isCourier: true, freeDelivery: true, total: 0, split_rider_pi: 1.15, split_admin_pi: 0 });
+  assert.equal(courier.commissionPi, 0);
+  assert.equal(courier.netPlatformPi, -1.15);
+  assert.equal(pricing.roundPi(courier.merchantPi + courier.riderPi + courier.netPlatformPi), courier.chargePi);
+});
+
+test("ledger effects use fixed ids, so a retry never duplicates them", () => {
+  const order = freeDeliveryOrder();
+  const first = ledger.deliveryLedgerEntries(order, "uid-1", NOW, "demo_sync");
+  const retry = ledger.deliveryLedgerEntries(order, "uid-1", NOW, "demo_sync");
+  assert.deepEqual(first.map((entry) => entry.id), retry.map((entry) => entry.id));
+  assert.equal(new Set(first.map((entry) => entry.id)).size, first.length);
+  // $OMNI with the rules the app already uses (customer counted on the server).
+  const omni = calculateOmniTokenRewards({ ...order, mine: true }, NOW);
+  const omniEntries = Object.fromEntries(first.filter((entry) => entry.currency === "OMNI").map((entry) => [entry.actor_role, entry.amount]));
+  assert.equal(omniEntries.customer, omni.customer);
+  assert.equal(omniEntries.rider, omni.rider);
+  // Refund: one id per order, the amount the customer paid.
+  const refund = ledger.refundLedgerEntry({ ...order, status: "cancelled" }, "uid-1", "demo_sync");
+  assert.equal(refund.id, "refund:OD-LEDGER");
+  assert.equal(refund.amount, order.total);
+  assert.equal(refund.actor_uid, "uid-1");
 });

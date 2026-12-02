@@ -389,6 +389,31 @@ create index if not exists omnidrop_quotes_expires_idx  on public.omnidrop_quote
 create index if not exists omnidrop_quotes_customer_idx on public.omnidrop_quotes (customer_uid);
 
 -- ---------------------------------------------------------------------
+-- 8. Bloque 5 (01/12/2026): registro idempotente de movimientos
+-- Una fila por efecto, con id determinístico (refund:<pedido>,
+-- omni_delivery_customer:<pedido>, obligation_rider:<pedido>…): un reintento
+-- o dos dispositivos a la vez nunca duplican un reembolso ni un crédito.
+-- currency: TEST_PI (saldo de prueba), OMNI (puntos) o PI_OBLIGATION
+-- (lo que se le debe a comercio, rider y plataforma: informativo, NO es
+-- una liquidación ni un escrow). amount > 0 crédito, < 0 débito.
+-- ---------------------------------------------------------------------
+create table if not exists public.omnidrop_ledger (
+  id          text primary key,
+  actor_uid   text,
+  actor_role  text not null check (actor_role in ('customer', 'merchant', 'rider', 'platform')),
+  currency    text not null check (currency in ('TEST_PI', 'OMNI', 'PI_OBLIGATION')),
+  amount      numeric not null,
+  reason      text not null,
+  order_id    text,
+  metadata    jsonb not null default '{}'::jsonb,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists omnidrop_ledger_actor_idx   on public.omnidrop_ledger (actor_role, actor_uid);
+create index if not exists omnidrop_ledger_order_idx   on public.omnidrop_ledger (order_id);
+create index if not exists omnidrop_ledger_created_idx on public.omnidrop_ledger (created_at);
+
+-- ---------------------------------------------------------------------
 -- Triggers de updated_at
 -- ---------------------------------------------------------------------
 drop trigger if exists omnidrop_orders_updated_at on public.omnidrop_orders;
@@ -436,6 +461,7 @@ alter table public.omnidrop_order_secrets         enable row level security;
 alter table public.omnidrop_users                 enable row level security;
 alter table public.omnidrop_shared_state          enable row level security;
 alter table public.omnidrop_quotes                enable row level security;
+alter table public.omnidrop_ledger                enable row level security;
 alter table public.omnidrop_rider_locations       enable row level security;
 alter table public.omnidrop_support_tickets       enable row level security;
 alter table public.omnidrop_merchant_applications enable row level security;
@@ -455,6 +481,7 @@ begin
         'omnidrop_users',
         'omnidrop_shared_state',
         'omnidrop_quotes',
+        'omnidrop_ledger',
         'omnidrop_rider_locations',
         'omnidrop_support_tickets',
         'omnidrop_merchant_applications',
@@ -506,6 +533,7 @@ grant select, insert, update, delete on table
   public.omnidrop_users,
   public.omnidrop_shared_state,
   public.omnidrop_quotes,
+  public.omnidrop_ledger,
   public.omnidrop_rider_locations,
   public.omnidrop_support_tickets,
   public.omnidrop_merchant_applications,

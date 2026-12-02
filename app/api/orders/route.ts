@@ -1,4 +1,5 @@
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
+import { recordLedgerEntry, refundLedgerEntry } from "@/lib/omnidrop/ledger-server";
 import {
   authorizeStoreOrder,
   decodeOrderItems,
@@ -66,6 +67,9 @@ import {
  * that store, and the server's amounts replace the device's: prices,
  * promotion discount, delivery fee, distance, rate and the three-way split.
  * Without quoteId (offline or older devices) the order is accepted as before.
+ *
+ * Ledger (Bloque 5): a PATCH that cancels an order before pickup records the
+ * customer's refund once (id refund:<order>) in omnidrop_ledger.
  */
 
 export const dynamic = "force-dynamic";
@@ -515,6 +519,11 @@ export async function PATCH(request: Request) {
   if (!data) {
     const latest = await fetchCurrent(client, id);
     return reply(409, { ok: false, reason: "conflict", order: latest && toClientRow(latest, secretRow) });
+  }
+  // Cancelled before pickup: the customer's refund, recorded once for every device.
+  if (previous.status !== "cancelled" && next.status === "cancelled" && previous.pickedUp !== true) {
+    const refund = refundLedgerEntry(next, current.customer_uid, actor.label);
+    if (refund) await recordLedgerEntry(client, refund);
   }
   return reply(200, { ok: true, order: toClientRow(data as OrderRow, secretRow) });
 }

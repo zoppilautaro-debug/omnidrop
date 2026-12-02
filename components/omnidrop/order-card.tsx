@@ -697,15 +697,25 @@ function PiReadyReceipt({
     { label: es ? "Comercio" : "Merchant", amount: omni.merchant },
     { label: "Rider", amount: omni.rider },
   ].filter((row) => row.amount > 0);
+  // Bloque 5: commission (>= 0) and free-delivery subsidy shown apart.
   const splitRows = [
     { label: es ? "Comercio" : "Merchant", amount: financials.splitMerchantPi },
     { label: "Rider", amount: financials.splitRiderPi },
     {
       label: es
-        ? `Plataforma (${financials.commissionPercent}%)`
-        : `Platform (${financials.commissionPercent}%)`,
-      amount: financials.splitAdminPi,
+        ? `Comisión OmniDrop (${financials.commissionPercent}%)`
+        : `OmniDrop commission (${financials.commissionPercent}%)`,
+      amount: financials.commissionGrossPi,
     },
+    ...(financials.deliverySubsidyPi > 0
+      ? [
+          {
+            label: es ? "Subsidio plataforma (envío gratis)" : "Platform subsidy (free delivery)",
+            amount: -financials.deliverySubsidyPi,
+          },
+          { label: es ? "Neto OmniDrop" : "OmniDrop net", amount: financials.platformNetPi },
+        ]
+      : []),
   ];
 
   return (

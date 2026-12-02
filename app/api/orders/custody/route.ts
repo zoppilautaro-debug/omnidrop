@@ -1,4 +1,5 @@
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
+import { deliveryLedgerEntries, recordLedgerEntries } from "@/lib/omnidrop/ledger-server";
 import {
   ID_PATTERN,
   ROW_COLUMNS,
@@ -39,6 +40,9 @@ import {
  *
  * Attempt limit (Bloque 3): 5 tries per order and kind (pickup / delivery);
  * the 6th within 15 minutes of the last try → 429. A correct code resets it.
+ *
+ * Ledger (Bloque 5): a delivery records once, in omnidrop_ledger, what is
+ * owed to the store, the rider and OmniDrop, and the $OMNI credits.
  */
 
 export const dynamic = "force-dynamic";
@@ -216,7 +220,13 @@ export async function POST(request: Request) {
       .select(ROW_COLUMNS)
       .maybeSingle();
     if (error) return supabaseFailure(status, error.code);
-    if (data) return reply(200, { ok: true, order: toClientRow(data as OrderRow, stored.row) });
+    if (data) {
+      if (action === "deliver") {
+        const deliveredAt = typeof next.deliveredAt === "number" ? next.deliveredAt : Date.now();
+        await recordLedgerEntries(client, deliveryLedgerEntries(next, current.customer_uid, deliveredAt, actor.label));
+      }
+      return reply(200, { ok: true, order: toClientRow(data as OrderRow, stored.row) });
+    }
   }
   const latest = await fetchCurrent(client, orderId);
   return reply(409, { ok: false, reason: "conflict", order: latest && toClientRow(latest, stored.row) });

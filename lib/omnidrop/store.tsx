@@ -107,6 +107,8 @@ const CLOUD_CUSTODY_PATH = "/api/orders/custody";
 const CLOUD_CODES_PATH = "/api/orders/codes";
 /** Authoritative cart quote (Bloque 4C). */
 const CLOUD_QUOTES_PATH = "/api/quotes";
+/** Server ledger of refunds and $OMNI credits (Bloque 5). */
+const CLOUD_LEDGER_PATH = "/api/ledger";
 /** Quote refusals the customer must see; anything else falls back to the local checkout. */
 const QUOTE_REJECT_REASONS = new Set([
   "promotion_unavailable",
@@ -114,6 +116,7 @@ const QUOTE_REJECT_REASONS = new Set([
   "store_paused",
   "empty_cart",
   "invalid_quantity",
+  "invalid_distance",
 ]);
 
 /**
@@ -274,6 +277,8 @@ export interface CreateCourierOrderInput {
   description: string;
   distanceKm: number;
   feePi: number;
+  /** Server quote of the mandado (Bloque 5): sent with the order and checked. */
+  quoteId?: string;
 }
 
 export interface RedeemOmniTokensInput {
@@ -334,6 +339,83 @@ interface DomainState {
   omniEvents: OmniTokenEvent[];
   omniRedemptions: OmniRedemption[];
   omniBenefits: Record<string, OmniBenefits>;
+  /**
+   * Bloque 5: ledger ids already reflected on this device (applied here
+   * first, or received from omnidrop_ledger), so nothing counts twice.
+   */
+  appliedLedger?: string[];
+}
+
+/** Movement of the server ledger as /api/ledger returns it (Bloque 5). */
+interface LedgerMovement {
+  id: string;
+  actorUid: string | null;
+  actorRole: string;
+  currency: string;
+  amount: number;
+  reason: string;
+  orderId: string | null;
+  createdAt: string;
+}
+
+function isLedgerMovement(value: unknown): value is LedgerMovement {
+  if (typeof value !== "object" || value === null) return false;
+  const entry = value as Record<string, unknown>;
+  return (
+    typeof entry.id === "string" &&
+    typeof entry.actorRole === "string" &&
+    typeof entry.currency === "string" &&
+    typeof entry.amount === "number" &&
+    Number.isFinite(entry.amount) &&
+    typeof entry.createdAt === "string"
+  );
+}
+
+/** Reads a POST /api/quotes answer (cart or mandado). */
+async function readQuoteResponse(response: Response): Promise<QuoteRequestResult> {
+  const data = (await response.json().catch(() => null)) as {
+    quote?: Record<string, unknown>;
+    reason?: string;
+  } | null;
+  const quote = data?.quote;
+  if (
+    response.ok &&
+    quote &&
+    typeof quote.id === "string" &&
+    typeof quote.expiresAt === "number" &&
+    typeof quote.piExchangeRate === "number" &&
+    typeof quote.totalPi === "number"
+  ) {
+    return {
+      status: "ok",
+      quoteId: quote.id,
+      expiresAt: quote.expiresAt,
+      piExchangeRate: quote.piExchangeRate,
+      totalPi: quote.totalPi,
+    };
+  }
+  if (response.status === 422 && data?.reason && QUOTE_REJECT_REASONS.has(data.reason)) {
+    return { status: "rejected", reason: data.reason };
+  }
+  return { status: "unavailable" };
+}
+
+/** How many applied ledger ids a device remembers. */
+const LEDGER_MEMORY = 3000;
+
+/** Ledger ids of the $OMNI delivery credits applied on this device. */
+function ledgerIdsForCredits(credits: readonly OmniTokenCredit[]): string[] {
+  return credits.flatMap((credit) => {
+    if (!(credit.amount > 0)) return [];
+    if (credit.roleKey === "customer") return [`omni_delivery_customer:${credit.orderId}`];
+    if (credit.roleKey.startsWith("merchant_")) return [`omni_delivery_merchant:${credit.orderId}`];
+    if (credit.roleKey.startsWith("rider_")) return [`omni_delivery_rider:${credit.orderId}`];
+    return [];
+  });
+}
+
+function withAppliedLedger(state: DomainState, ids: readonly string[]): string[] {
+  return [...(state.appliedLedger ?? []), ...ids].slice(-LEDGER_MEMORY);
 }
 
 type Action =
@@ -355,6 +437,13 @@ type Action =
       prepTimeMinutes: number;
       /** Pickup code issued by this store device (synced order without one here). */
       pickupCode?: { pin: string; qrToken: string };
+    }
+  | {
+      /** Movements from the server ledger (refunds, $OMNI credits), applied once. */
+      type: "applyLedger";
+      entries: LedgerMovement[];
+      /** The server only sent this caller's own movements (Pi session). */
+      trustCustomer: boolean;
     }
   | {
       /** Codes recovered from /api/orders/codes for an order synced without them. */
@@ -680,6 +769,58 @@ function reducer(state: DomainState, action: Action): DomainState {
             : o,
         ),
       };
+    case "applyLedger": {
+      const applied = new Set(state.appliedLedger ?? []);
+      let balance = state.balance;
+      const credits: OmniTokenCredit[] = [];
+      const newlyApplied: string[] = [];
+      for (const entry of action.entries) {
+        if (applied.has(entry.id)) continue;
+        applied.add(entry.id);
+        // What is owed in Pi is informative only (not a balance of this device).
+        if (entry.currency === "PI_OBLIGATION") {
+          newlyApplied.push(entry.id);
+          continue;
+        }
+        const order = entry.orderId ? state.orders.find((item) => item.id === entry.orderId) : undefined;
+        const credit = (roleKey: string): OmniTokenCredit => ({
+          id: entry.id,
+          roleKey,
+          amount: entry.amount,
+          reason: entry.reason,
+          timestamp: entry.createdAt,
+          orderId: entry.orderId ?? "",
+        });
+        if (entry.actorRole === "customer") {
+          // The customer is this device only for its own orders (or its own Pi session).
+          const own = action.trustCustomer || order?.mine === true;
+          if (!own) {
+            if (order) newlyApplied.push(entry.id); // someone else's: never applies here
+            else applied.delete(entry.id); // order not here yet: try again later
+            continue;
+          }
+          if (entry.currency === "TEST_PI") balance = round2(balance + entry.amount);
+          else if (entry.currency === "OMNI") credits.push(credit("customer"));
+          newlyApplied.push(entry.id);
+          continue;
+        }
+        if (
+          entry.currency === "OMNI" &&
+          entry.actorUid &&
+          (entry.actorRole === "merchant" || entry.actorRole === "rider")
+        ) {
+          credits.push(credit(`${entry.actorRole}_${entry.actorUid}`));
+        }
+        newlyApplied.push(entry.id);
+      }
+      if (newlyApplied.length === 0) return state;
+      return {
+        ...state,
+        balance,
+        ...(credits.length > 0 ? addTokenCredits(state, credits) : {}),
+        appliedLedger: withAppliedLedger(state, newlyApplied),
+      };
+    }
     case "setOrderCodes":
       return {
         ...state,
@@ -695,6 +836,7 @@ function reducer(state: DomainState, action: Action): DomainState {
           order.id === action.order.id ? action.order : order,
         ),
         ...(action.credits.length > 0 ? addTokenCredits(state, action.credits) : {}),
+        appliedLedger: withAppliedLedger(state, ledgerIdsForCredits(action.credits)),
       };
     }
     case "prepDelay":
@@ -834,6 +976,7 @@ function reducer(state: DomainState, action: Action): DomainState {
             : o,
         ),
         ...addTokenCredits(state, action.credits),
+        appliedLedger: withAppliedLedger(state, ledgerIdsForCredits(action.credits)),
       };
     }
     case "cancel": {
@@ -876,6 +1019,10 @@ function reducer(state: DomainState, action: Action): DomainState {
         ...state,
         orders,
         balance: round2(state.balance + refunded),
+        // The server records the same refund as refund:<order>; never twice here.
+        ...(refunded > 0
+          ? { appliedLedger: withAppliedLedger(state, [`refund:${action.orderId}`]) }
+          : {}),
       };
     }
     case "createSupportTicket":
@@ -1595,6 +1742,9 @@ function parseSaved(
     omniEvents: parseOmniEvents(raw.omniEvents),
     omniRedemptions: parseOmniRedemptions(raw.omniRedemptions),
     omniBenefits: parseOmniBenefits(raw.omniBenefits),
+    appliedLedger: Array.isArray(raw.appliedLedger)
+      ? raw.appliedLedger.filter((id): id is string => typeof id === "string").slice(-LEDGER_MEMORY)
+      : [],
   };
 }
 
@@ -1655,6 +1805,8 @@ interface OmnidropContextValue {
    * validity by the server clock, delivery fees, 15-minute Rate Lock).
    */
   requestQuote: (input: { address: string; promotionId?: string }) => Promise<QuoteRequestResult>;
+  /** Bloque 5: server quote of a mandado (distance-tier fee, Rate Lock). */
+  requestCourierQuote: (distanceKm: number) => Promise<QuoteRequestResult>;
   /**
    * Returns ok: false, without changing the order, unless it is picked up, not
    * yet delivered and has a valid assigned rider. The bonus must come from the
@@ -2131,6 +2283,36 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         }
       }
 
+      let ledgerCursor: string | null = null;
+      let ledgerOff = false;
+
+      /**
+       * Bloque 5: refunds and $OMNI credits recorded on the server (by any
+       * device) reach this one. Ids already applied here are skipped.
+       */
+      async function syncLedger() {
+        if (ledgerOff || stopped) return;
+        const response = await request(
+          "GET",
+          undefined,
+          `${CLOUD_LEDGER_PATH}${ledgerCursor ? `?since=${encodeURIComponent(ledgerCursor)}` : ""}`,
+        );
+        // Table missing or no ledger for this role: keep the local behaviour.
+        if (response.status === 503 || response.status === 403) {
+          ledgerOff = true;
+          return;
+        }
+        if (!response.ok) return;
+        const data = (await response.json().catch(() => null)) as { scope?: unknown; entries?: unknown } | null;
+        const rawEntries: unknown[] = Array.isArray(data?.entries) ? (data?.entries as unknown[]) : [];
+        const entries = rawEntries.filter(isLedgerMovement);
+        if (entries.length === 0) return;
+        const action: Action = { type: "applyLedger", entries, trustCustomer: data?.scope === "own" };
+        act(action);
+        latest.current = reducer(latest.current, action);
+        ledgerCursor = entries[entries.length - 1].createdAt;
+      }
+
       async function round() {
         if (stopped) return;
         try {
@@ -2153,6 +2335,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           applyRows([...rejected, ...rows.filter(isCloudOrderRow)], forced);
           setCloudSync("online");
           await fetchMissingCodes().catch(() => undefined);
+          await syncLedger().catch(() => undefined);
         } catch (error) {
           if (stopped) return;
           if ((error as { rejectedKey?: boolean }).rejectedKey) {
@@ -2883,31 +3066,18 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             cityId: ACTIVE_CITY.id,
             ...(promotionId ? { promotionId } : {}),
           });
-          const data = (await response.json().catch(() => null)) as {
-            quote?: Record<string, unknown>;
-            reason?: string;
-          } | null;
-          const quote = data?.quote;
-          if (
-            response.ok &&
-            quote &&
-            typeof quote.id === "string" &&
-            typeof quote.expiresAt === "number" &&
-            typeof quote.piExchangeRate === "number" &&
-            typeof quote.totalPi === "number"
-          ) {
-            return {
-              status: "ok",
-              quoteId: quote.id,
-              expiresAt: quote.expiresAt,
-              piExchangeRate: quote.piExchangeRate,
-              totalPi: quote.totalPi,
-            };
-          }
-          if (response.status === 422 && data?.reason && QUOTE_REJECT_REASONS.has(data.reason)) {
-            return { status: "rejected", reason: data.reason };
-          }
+          return await readQuoteResponse(response);
+        } catch {
           return { status: "unavailable" };
+        }
+      },
+      requestCourierQuote: async (distanceKm) => {
+        const call = cloudQuoteCall.current;
+        if (!call || !Number.isFinite(distanceKm) || distanceKm <= 0) return { status: "unavailable" };
+        try {
+          return await readQuoteResponse(
+            await call({ mode: "courier", distanceKm, cityId: ACTIVE_CITY.id }),
+          );
         } catch {
           return { status: "unavailable" };
         }
@@ -3398,6 +3568,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           spent: total,
           freeDeliveryCouponUsed,
         });
+        // Sent with the server quote; the server re-checks it (Bloque 5).
+        if (input.quoteId) orderQuotes.current.set(orderId, input.quoteId);
         return { ok: true, orderId };
       },
       redeemOmniTokens: ({ roleKey, amount, rewardType, label }) => {
@@ -3453,7 +3625,11 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       },
       resetPreviewDemo: (options = {}) => {
         if (!previewModeRef.current) return;
-        const resetState = initialState(options.withSamples === true);
+        // Ledger movements already applied stay applied, so a reset never replays them.
+        const resetState: DomainState = {
+          ...initialState(options.withSamples === true),
+          appliedLedger: latest.current.appliedLedger ?? [],
+        };
         const serialized = JSON.stringify(serialize(resetState));
         if (timer.current) clearTimeout(timer.current);
         dirty.current = false;
