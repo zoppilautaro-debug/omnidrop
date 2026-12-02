@@ -3,6 +3,7 @@
 import React, {
   createContext,
   useContext,
+  useRef,
   useState,
   useEffect,
   type ReactNode,
@@ -10,6 +11,7 @@ import React, {
 import { PI_NETWORK_CONFIG, usesOwnPiLogin } from "@/lib/system-config";
 import { pi, type PiUser } from "@/lib/pi";
 import { clearSessionToken, saveSessionToken, sessionAuthHeaders } from "@/lib/omnidrop/session-client";
+import { completeIncompletePayment } from "@/lib/omnidrop/pi-payment-client";
 import type {
   Product,
   SDKLiteInstance,
@@ -354,6 +356,17 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
   );
   const [previewMode, setPreviewMode] = useState(false);
 
+  // Bloque 6B: payments the user signed but the app never completed (Pi blocks
+  // new payments until they are). Pi reports them during Pi.authenticate or
+  // when a new payment starts; they go to /api/pi/complete once the server
+  // session is ready (founder authorization, Bloque 6B).
+  const sessionReady = useRef(false);
+  const pendingIncomplete = useRef<unknown>(null);
+  const onIncompletePaymentFound = (payment: unknown) => {
+    if (sessionReady.current) void completeIncompletePayment(payment);
+    else pendingIncomplete.current = payment;
+  };
+
   const enterPreviewMode = () => {
     // Browser demo mode: authenticate as a demo user without touching Pi SDK
     // (Pi.init, Pi.authenticate and Pi.createPayment are never called here).
@@ -384,6 +397,8 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
    * (their login answered 404 on Vercel).
    */
   const initializeOwnLogin = async () => {
+    sessionReady.current = false;
+    pendingIncomplete.current = null;
     setAuthMessage("Loading Pi SDK...");
     await withTimeout(loadPiSDK(), STEP_TIMEOUT_MS, "Pi SDK");
     if (typeof window.Pi === "undefined") throw new Error("Pi SDK: not available");
@@ -397,7 +412,7 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     );
     setAuthMessage("Logging in...");
     const auth = await withTimeout(
-      Promise.resolve().then(() => window.Pi.authenticate(SESSION_AUTH_SCOPES, () => {})),
+      Promise.resolve().then(() => window.Pi.authenticate(SESSION_AUTH_SCOPES, onIncompletePaymentFound)),
       PI_AUTHENTICATE_TIMEOUT_MS,
       "Pi.authenticate",
     );
@@ -406,6 +421,11 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     setAuthMessage("Verifying session...");
     const piUser = await withTimeout(verifyServerSession(accessToken), STEP_TIMEOUT_MS, "/api/session");
     await withTimeout(confirmServerSession(), STEP_TIMEOUT_MS, "/api/session");
+    // Bloque 6B: the session works now: complete a payment Pi found incomplete.
+    sessionReady.current = true;
+    const incomplete = pendingIncomplete.current;
+    pendingIncomplete.current = null;
+    if (incomplete) void completeIncompletePayment(incomplete);
     setUser(piUser);
     setSdk(null);
     setProducts([]);

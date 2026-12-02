@@ -129,6 +129,22 @@ export interface Order {
   split_merchant_pi?: number;
   split_rider_pi?: number;
   split_admin_pi?: number;
+  /** Bloque 6B: real Pi payment (Testnet) that paid this order. Written by the server only. */
+  payment?: OrderPayment;
+  /** Bloque 6B: a paid order cancelled before pickup is refunded by hand from the app wallet. */
+  paymentRefund?: "pending_manual";
+}
+
+/**
+ * Bloque 6B: a real Pi payment (user → app wallet, Pi Testnet). amountPi is
+ * the whole payment (one per cart, which may hold several orders). The store
+ * and rider shares stay informative: no settlement, no escrow.
+ */
+export interface OrderPayment {
+  paymentId: string;
+  txid: string;
+  amountPi: number;
+  network?: string;
 }
 
 export interface OrderLine {

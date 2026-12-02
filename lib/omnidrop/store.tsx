@@ -48,6 +48,7 @@ import {
   type OrderChatMessage,
   type OrderChatSender,
   type OrderEvent,
+  type OrderPayment,
   type OrderStatus,
   type RiderAssignmentRecord,
   type RiderContactChannel,
@@ -57,8 +58,9 @@ import {
   calculateOmniTokenRewards,
   calculateRiderFee,
 } from "@/lib/omnidrop/financials";
-import { usesOwnPiLogin } from "@/lib/system-config";
+import { isTestnetEnv, usesOwnPiLogin } from "@/lib/system-config";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
+import { startPiPayment, type PiPaymentStage } from "@/lib/omnidrop/pi-payment-client";
 
 const STATE_KEY = "omnidrop";
 const PREVIEW_STORAGE_KEY = "omnidrop_preview_state_v1";
@@ -803,7 +805,8 @@ function reducer(state: DomainState, action: Action): DomainState {
             else applied.delete(entry.id); // order not here yet: try again later
             continue;
           }
-          if (entry.currency === "TEST_PI") balance = round2(balance + entry.amount);
+          // Bloque 6B: an order paid with real Pi never refunds the simulated balance.
+          if (entry.currency === "TEST_PI" && !order?.payment) balance = round2(balance + entry.amount);
           else if (entry.currency === "OMNI") credits.push(credit("customer"));
           newlyApplied.push(entry.id);
           continue;
@@ -1005,6 +1008,23 @@ function reducer(state: DomainState, action: Action): DomainState {
           (action.onlyIfNew && o.status !== "new")
         ) {
           return o;
+        }
+        // Bloque 6B: an order paid with real Pi is refunded by hand from the
+        // app wallet (founder decision), never with the simulated balance.
+        if (o.payment) {
+          const refundNote = `Reembolso pendiente: π ${formatPi(o.total)} del pago Pi ${o.payment.paymentId}, se devuelve a mano desde la billetera de la app.`;
+          return {
+            ...o,
+            status: "cancelled" as const,
+            paymentRefund: "pending_manual" as const,
+            events: appendOrderEvent(
+              o,
+              "cancelled",
+              action.actor,
+              action.at,
+              action.reason ? `${action.reason} · ${refundNote}` : refundNote,
+            ),
+          };
         }
         if (o.mine) refunded = o.total;
         return {
@@ -1569,6 +1589,15 @@ function parseOmniBenefits(
   return result;
 }
 
+/** Bloque 6B: the real Pi payment of a paid order (written by the server). */
+function parseOrderPayment(value: unknown): OrderPayment | undefined {
+  if (!isRecord(value)) return undefined;
+  const { paymentId, txid, amountPi, network } = value;
+  if (typeof paymentId !== "string" || !paymentId || typeof txid !== "string" || !txid) return undefined;
+  if (typeof amountPi !== "number" || !Number.isFinite(amountPi) || amountPi < 0) return undefined;
+  return { paymentId, txid, amountPi, ...(typeof network === "string" ? { network } : {}) };
+}
+
 function parseSaved(
   blob: unknown,
   products: readonly { id: string }[],
@@ -1611,6 +1640,7 @@ function parseSaved(
     ) {
       console.warn(`Order ${o.id}: invalid deliveryPin; field omitted.`);
     }
+    const payment = parseOrderPayment(o.payment);
     orders.push({
       id: o.id,
       storeId: o.storeId,
@@ -1715,6 +1745,8 @@ function parseSaved(
       ...(typeof o.split_admin_pi === "number" && Number.isFinite(o.split_admin_pi)
         ? { split_admin_pi: o.split_admin_pi }
         : {}),
+      ...(payment ? { payment } : {}),
+      ...(o.paymentRefund === "pending_manual" ? { paymentRefund: "pending_manual" as const } : {}),
     });
   }
 
@@ -1758,6 +1790,11 @@ export interface CheckoutResult {
   orderId?: string;
 }
 
+/** Bloque 6B: result of paying the cart with real Pi (Testnet). */
+export type PiCheckoutResult =
+  | { ok: true; orderIds: string[] }
+  | { ok: false; reason: string; cancelled?: boolean; stage?: PiPaymentStage; message?: string };
+
 export interface OmniBalanceView {
   balances: Record<string, number>;
   events: OmniTokenEvent[];
@@ -1785,6 +1822,17 @@ interface OmnidropContextValue {
     piRateLocked: number,
     options?: CheckoutOptions,
   ) => CheckoutResult;
+  /**
+   * Bloque 6B: pays the cart with real Pi (Testnet) through Pi.createPayment.
+   * The server approves and completes the payment and creates the paid
+   * orders; this device then adds them without touching the simulated balance.
+   */
+  checkoutWithPi: (
+    piRateLocked: number,
+    options: CheckoutOptions & { quoteId: string },
+  ) => Promise<PiCheckoutResult>;
+  /** Bloque 6B: true when the cart is paid with real Pi (Testnet deploy, signed in with Pi). */
+  realPiPayments: boolean;
   markReady: (orderId: string) => void;
   /** Accepts a new order with a preparation estimate (15/20/25/40, default 20 min). */
   acceptOrder: (orderId: string, prepTimeMinutes?: number) => void;
@@ -2213,11 +2261,13 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             forced.add(order.id);
           } else if (
             response.status === 400 ||
+            response.status === 402 ||
             response.status === 403 ||
             response.status === 422 ||
             response.status === 404
           ) {
             // 400: the server only creates fresh orders (e.g. old demo orders).
+            // 402: on the Pi Testnet deploy a store order needs its real Pi payment (Bloque 6B).
             // 403: this Pi session's role may not change that order.
             // Invalid for the server and nothing to restore from: stop retrying it.
             console.warn(`Order ${order.id} not synced: ${data?.reason ?? response.status}`);
@@ -2665,6 +2715,309 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       return { ok: true };
     };
 
+    /**
+     * Bloque 6B: the cart as orders (one per store), with every check of the
+     * checkout, without placing them. Shared by the simulated checkout and the
+     * real Pi payment. uniqueIds: ids unique across devices (paid orders).
+     */
+    const buildCheckout = (
+      piRateLocked: number,
+      options: CheckoutOptions,
+      uniqueIds = false,
+    ):
+      | { ok: false; message: string }
+      | {
+          ok: true;
+          orders: Order[];
+          spent: number;
+          freeDeliveryCouponsUsed: number;
+          merchantDiscountsUsed: string[];
+        } => {
+      if (!platformConfigReady) {
+        return { ok: false, message: "Platform configuration is still loading." };
+      }
+      if (!merchantOperations.ready) {
+        return { ok: false, message: "Merchant catalog is still loading." };
+      }
+      if (!Number.isFinite(piRateLocked) || piRateLocked <= 0) {
+        return { ok: false, message: "The locked Pi rate is invalid." };
+      }
+      if (
+        options.promoDiscountPi !== undefined &&
+        (!Number.isFinite(options.promoDiscountPi) ||
+          options.promoDiscountPi < 0)
+      ) {
+        return { ok: false, message: "The promotion discount is invalid." };
+      }
+
+      let address = options.address?.trim() ?? "";
+      if (!address) {
+        try {
+          address =
+            window.localStorage
+              .getItem(CUSTOMER_ADDRESS_STORAGE_KEY)
+              ?.trim() ?? "";
+        } catch (error) {
+          console.error("Could not read the customer's saved address:", error);
+          return {
+            ok: false,
+            message: "Could not read the saved delivery address.",
+          };
+        }
+      }
+      if (!address) address = ACTIVE_CITY.demoAddresses[0];
+
+      const current = latest.current;
+      const byStore = new Map<string, { productId: string; qty: number; price: number }[]>();
+      for (const [productId, qty] of Object.entries(current.cart)) {
+        const product = getProduct(productId, merchantOperations.products);
+        if (!product || qty <= 0) continue;
+        if (!merchantOperations.isProductInStock(productId)) {
+          return { ok: false, message: "A product in your cart is currently paused." };
+        }
+        const lines = byStore.get(product.storeId) ?? [];
+        lines.push({ productId, qty, price: product.price });
+        byStore.set(product.storeId, lines);
+      }
+      if (byStore.size === 0) return { ok: false, message: "Your cart is empty." };
+      for (const storeId of byStore.keys()) {
+        if (!isActorActive(storeId)) {
+          return { ok: false, message: "A store in your cart is currently paused." };
+        }
+        // The store's own saturation pause also blocks new orders.
+        if (merchantOperations.isStorePaused(storeId)) {
+          return {
+            ok: false,
+            message: "A store in your cart is temporarily paused and not taking orders.",
+          };
+        }
+      }
+
+      const storeEntries = [...byStore.entries()];
+      const selectedPromotion = options.promotionId
+        ? merchantOperations.promotions.find(
+            (promotion) =>
+              promotion.id === options.promotionId &&
+              promotion.approval === "approved",
+          )
+        : undefined;
+      if (options.promotionId && !selectedPromotion) {
+        return {
+          ok: false,
+          message: "This promotion is no longer available.",
+        };
+      }
+      if (
+        selectedPromotion &&
+        !byStore.has(selectedPromotion.storeId)
+      ) {
+        return {
+          ok: false,
+          message: "Add an item from the promotion's store before checkout.",
+        };
+      }
+      const productSubtotal = storeEntries.reduce(
+        (sum, [, lines]) =>
+          sum + lines.reduce((lineSum, line) => lineSum + line.price * line.qty, 0),
+        0,
+      );
+      // A promotion on one product discounts only that product's units.
+      const selectedStoreSubtotal = selectedPromotion
+        ? round2(
+            (byStore.get(selectedPromotion.storeId) ?? [])
+              .filter(
+                (line) =>
+                  !selectedPromotion.targetProductId ||
+                  line.productId === selectedPromotion.targetProductId,
+              )
+              .reduce((sum, line) => sum + line.price * line.qty, 0),
+          )
+        : 0;
+      const requestedPromoDiscount = selectedPromotion
+        ? selectedPromotion.kind === "discount"
+          ? round2(
+              (selectedStoreSubtotal * (selectedPromotion.discountPercent ?? 0)) /
+                100,
+            )
+          : 0
+        : round2(options.promoDiscountPi ?? 0);
+      if (requestedPromoDiscount > round2(productSubtotal)) {
+        return {
+          ok: false,
+          message: "The promotion discount cannot exceed the product subtotal.",
+        };
+      }
+
+      const customerBenefits = {
+        ...emptyOmniBenefits(),
+        ...current.omniBenefits.customer,
+      };
+      const availableDeliveryCoupons =
+        options.useFreeDeliveryReward === false
+          ? 0
+          : customerBenefits.freeDeliveryCoupons;
+      const explicitFreeDelivery = options.freeDelivery === true;
+
+      const orders: Order[] = [];
+      const merchantDiscountsUsed: string[] = [];
+      let spent = 0;
+      let promoRemaining = requestedPromoDiscount;
+      let freeDeliveryCouponsUsed = 0;
+      let explicitFreeDeliveryOrders = 0;
+      const now = Date.now();
+      // Bloque 6B: paid orders get ids unique across devices (time-based),
+      // since the server creates them and refuses a repeated id.
+      const checkoutStamp = String(Date.now() % 1_000_000_000).padStart(9, "0");
+      let nextNumber =
+        current.orders.reduce((max, o) => {
+          const n = Number(o.id.replace("OD-", ""));
+          return Number.isFinite(n) ? Math.max(max, n) : max;
+        }, 1000) + 1;
+
+      for (const [index, [storeId, lines]] of storeEntries.entries()) {
+        const orderNumber = nextNumber++;
+        const subtotal = round2(
+          lines.reduce((sum, l) => sum + l.price * l.qty, 0),
+        );
+        const promotionAppliesToStore =
+          selectedPromotion?.storeId === storeId;
+        const promoDiscountPi = selectedPromotion
+          ? promotionAppliesToStore
+            ? requestedPromoDiscount
+            : 0
+          : index === storeEntries.length - 1
+            ? promoRemaining
+            : Math.min(
+                subtotal,
+                round2(
+                  (requestedPromoDiscount * subtotal) /
+                    Math.max(productSubtotal, 0.01),
+                ),
+              );
+        promoRemaining = round2(promoRemaining - promoDiscountPi);
+        const discountedSubtotal = round2(subtotal - promoDiscountPi);
+        const pickupStore =
+          merchantOperations.getStoreDetails(storeId) ?? getStore(storeId);
+        const deliveryCoordinates = getDeliveryCoordinatesForAddress(address);
+        const distanceKm = pickupStore
+          ? distanceBetweenKm(pickupStore.coordinates, deliveryCoordinates)
+          : DEMO_DISTANCE_KM;
+        const riderFeePi = calculateRiderFee(distanceKm, platformConfig);
+        const promotionFreeDelivery =
+          promotionAppliesToStore &&
+          selectedPromotion?.kind === "free_delivery";
+        const couponFreeDelivery =
+          !explicitFreeDelivery &&
+          !promotionFreeDelivery &&
+          freeDeliveryCouponsUsed < availableDeliveryCoupons;
+        const freeDelivery =
+          explicitFreeDelivery || promotionFreeDelivery || couponFreeDelivery;
+        if (couponFreeDelivery) freeDeliveryCouponsUsed += 1;
+        if (explicitFreeDelivery && !promotionFreeDelivery) {
+          explicitFreeDeliveryOrders += 1;
+        }
+        const total = round2(
+          discountedSubtotal + (freeDelivery ? 0 : riderFeePi),
+        );
+        spent += total;
+        const merchantRoleKey = `merchant_${storeId}`;
+        const merchantBenefits = {
+          ...emptyOmniBenefits(),
+          ...current.omniBenefits[merchantRoleKey],
+        };
+        const hasCommissionDiscount =
+          merchantBenefits.merchantCommissionDiscountOrders > 0;
+        if (hasCommissionDiscount) merchantDiscountsUsed.push(storeId);
+        const commissionPercent = Math.max(
+          0,
+          platformConfig.platformCommissionPercent -
+            (hasCommissionDiscount
+              ? MERCHANT_COMMISSION_DISCOUNT_PERCENT
+              : 0),
+        );
+        const platformCommissionPi = round2(
+          (discountedSubtotal * commissionPercent) / 100,
+        );
+        // Free delivery: the customer pays no rider fee, so the platform
+        // covers it from its commission (it can go negative = subsidy). This
+        // keeps merchant + rider + platform equal to what the customer paid.
+        const platformDeliverySubsidyPi = freeDelivery ? riderFeePi : 0;
+        const platformSplitPi = round2(
+          platformCommissionPi - platformDeliverySubsidyPi,
+        );
+        const freeDeliveryLabel =
+          selectedPromotion?.title ??
+          options.promoLabel?.trim() ??
+          "$OMNI free-delivery reward";
+        const promoLabel = [
+          promoDiscountPi > 0
+            ? selectedPromotion?.title ??
+              options.promoLabel?.trim() ??
+              "Promotion"
+            : "",
+          freeDelivery ? freeDeliveryLabel : "",
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        const store = merchantOperations.getStoreDetails(storeId);
+        const orderId = uniqueIds ? `OD-${checkoutStamp}${index}` : `OD-${orderNumber}`;
+        const orderPin = createPickupPin();
+        orders.push({
+          id: orderId,
+          storeId,
+          customer: userRef.current?.username ? `@${userRef.current.username}` : "You",
+          address,
+          ...(store?.address ? { pickupAddress: store.address } : {}),
+          items: encodeItems(lines),
+          total,
+          status: "new",
+          claimed: false,
+          pickedUp: false,
+          mine: true,
+          createdAt: now,
+          pickupCoordinates: store?.coordinates,
+          deliveryCoordinates,
+          distanceKm,
+          platformCommissionPercent: commissionPercent,
+          pi_rate_locked: piRateLocked,
+          pickupPin: orderPin,
+          pickupQrToken: createPickupQrToken(orderId),
+          deliveryPin: createDeliveryPin(orderPin),
+          split_merchant_pi: round2(discountedSubtotal - platformCommissionPi),
+          split_rider_pi: riderFeePi,
+          split_admin_pi: platformSplitPi,
+          ...(promoDiscountPi > 0 ? { promoDiscountPi } : {}),
+          ...(promoLabel ? { promoLabel } : {}),
+          ...(freeDelivery ? { freeDelivery: true } : {}),
+          events: [
+            {
+              status: "new",
+              actor: userRef.current?.username
+                ? `@${userRef.current.username}`
+                : "customer",
+              timestamp: new Date(now).toISOString(),
+              ...(platformDeliverySubsidyPi > 0
+                ? {
+                    note: `Envío gratis: la plataforma cubre la tarifa del Rider π ${formatPi(
+                      platformDeliverySubsidyPi,
+                    )} con su comisión π ${formatPi(platformCommissionPi)}.`,
+                  }
+                : {}),
+            },
+          ],
+        });
+      }
+
+      if (explicitFreeDelivery) {
+        freeDeliveryCouponsUsed = Math.min(
+          availableDeliveryCoupons,
+          explicitFreeDeliveryOrders,
+        );
+      }
+      spent = round2(spent);
+      return { ok: true, orders, spent, freeDeliveryCouponsUsed, merchantDiscountsUsed };
+    };
+
     return {
       role,
       setRole,
@@ -2687,285 +3040,10 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       clearCart: () => act({ type: "clearCart" }),
       topUp: () => act({ type: "topUp" }),
       checkout: (piRateLocked, options = {}) => {
-        if (!platformConfigReady) {
-          return { ok: false, message: "Platform configuration is still loading." };
-        }
-        if (!merchantOperations.ready) {
-          return { ok: false, message: "Merchant catalog is still loading." };
-        }
-        if (!Number.isFinite(piRateLocked) || piRateLocked <= 0) {
-          return { ok: false, message: "The locked Pi rate is invalid." };
-        }
-        if (
-          options.promoDiscountPi !== undefined &&
-          (!Number.isFinite(options.promoDiscountPi) ||
-            options.promoDiscountPi < 0)
-        ) {
-          return { ok: false, message: "The promotion discount is invalid." };
-        }
-
-        let address = options.address?.trim() ?? "";
-        if (!address) {
-          try {
-            address =
-              window.localStorage
-                .getItem(CUSTOMER_ADDRESS_STORAGE_KEY)
-                ?.trim() ?? "";
-          } catch (error) {
-            console.error("Could not read the customer's saved address:", error);
-            return {
-              ok: false,
-              message: "Could not read the saved delivery address.",
-            };
-          }
-        }
-        if (!address) address = ACTIVE_CITY.demoAddresses[0];
-
+        const built = buildCheckout(piRateLocked, options);
+        if (!built.ok) return built;
+        const { orders, spent, freeDeliveryCouponsUsed, merchantDiscountsUsed } = built;
         const current = latest.current;
-        const byStore = new Map<string, { productId: string; qty: number; price: number }[]>();
-        for (const [productId, qty] of Object.entries(current.cart)) {
-          const product = getProduct(productId, merchantOperations.products);
-          if (!product || qty <= 0) continue;
-          if (!merchantOperations.isProductInStock(productId)) {
-            return { ok: false, message: "A product in your cart is currently paused." };
-          }
-          const lines = byStore.get(product.storeId) ?? [];
-          lines.push({ productId, qty, price: product.price });
-          byStore.set(product.storeId, lines);
-        }
-        if (byStore.size === 0) return { ok: false, message: "Your cart is empty." };
-        for (const storeId of byStore.keys()) {
-          if (!isActorActive(storeId)) {
-            return { ok: false, message: "A store in your cart is currently paused." };
-          }
-          // The store's own saturation pause also blocks new orders.
-          if (merchantOperations.isStorePaused(storeId)) {
-            return {
-              ok: false,
-              message: "A store in your cart is temporarily paused and not taking orders.",
-            };
-          }
-        }
-
-        const storeEntries = [...byStore.entries()];
-        const selectedPromotion = options.promotionId
-          ? merchantOperations.promotions.find(
-              (promotion) =>
-                promotion.id === options.promotionId &&
-                promotion.approval === "approved",
-            )
-          : undefined;
-        if (options.promotionId && !selectedPromotion) {
-          return {
-            ok: false,
-            message: "This promotion is no longer available.",
-          };
-        }
-        if (
-          selectedPromotion &&
-          !byStore.has(selectedPromotion.storeId)
-        ) {
-          return {
-            ok: false,
-            message: "Add an item from the promotion's store before checkout.",
-          };
-        }
-        const productSubtotal = storeEntries.reduce(
-          (sum, [, lines]) =>
-            sum + lines.reduce((lineSum, line) => lineSum + line.price * line.qty, 0),
-          0,
-        );
-        // A promotion on one product discounts only that product's units.
-        const selectedStoreSubtotal = selectedPromotion
-          ? round2(
-              (byStore.get(selectedPromotion.storeId) ?? [])
-                .filter(
-                  (line) =>
-                    !selectedPromotion.targetProductId ||
-                    line.productId === selectedPromotion.targetProductId,
-                )
-                .reduce((sum, line) => sum + line.price * line.qty, 0),
-            )
-          : 0;
-        const requestedPromoDiscount = selectedPromotion
-          ? selectedPromotion.kind === "discount"
-            ? round2(
-                (selectedStoreSubtotal * (selectedPromotion.discountPercent ?? 0)) /
-                  100,
-              )
-            : 0
-          : round2(options.promoDiscountPi ?? 0);
-        if (requestedPromoDiscount > round2(productSubtotal)) {
-          return {
-            ok: false,
-            message: "The promotion discount cannot exceed the product subtotal.",
-          };
-        }
-
-        const customerBenefits = {
-          ...emptyOmniBenefits(),
-          ...current.omniBenefits.customer,
-        };
-        const availableDeliveryCoupons =
-          options.useFreeDeliveryReward === false
-            ? 0
-            : customerBenefits.freeDeliveryCoupons;
-        const explicitFreeDelivery = options.freeDelivery === true;
-
-        const orders: Order[] = [];
-        const merchantDiscountsUsed: string[] = [];
-        let spent = 0;
-        let promoRemaining = requestedPromoDiscount;
-        let freeDeliveryCouponsUsed = 0;
-        let explicitFreeDeliveryOrders = 0;
-        const now = Date.now();
-        let nextNumber =
-          current.orders.reduce((max, o) => {
-            const n = Number(o.id.replace("OD-", ""));
-            return Number.isFinite(n) ? Math.max(max, n) : max;
-          }, 1000) + 1;
-
-        for (const [index, [storeId, lines]] of storeEntries.entries()) {
-          const orderNumber = nextNumber++;
-          const subtotal = round2(
-            lines.reduce((sum, l) => sum + l.price * l.qty, 0),
-          );
-          const promotionAppliesToStore =
-            selectedPromotion?.storeId === storeId;
-          const promoDiscountPi = selectedPromotion
-            ? promotionAppliesToStore
-              ? requestedPromoDiscount
-              : 0
-            : index === storeEntries.length - 1
-              ? promoRemaining
-              : Math.min(
-                  subtotal,
-                  round2(
-                    (requestedPromoDiscount * subtotal) /
-                      Math.max(productSubtotal, 0.01),
-                  ),
-                );
-          promoRemaining = round2(promoRemaining - promoDiscountPi);
-          const discountedSubtotal = round2(subtotal - promoDiscountPi);
-          const pickupStore =
-            merchantOperations.getStoreDetails(storeId) ?? getStore(storeId);
-          const deliveryCoordinates = getDeliveryCoordinatesForAddress(address);
-          const distanceKm = pickupStore
-            ? distanceBetweenKm(pickupStore.coordinates, deliveryCoordinates)
-            : DEMO_DISTANCE_KM;
-          const riderFeePi = calculateRiderFee(distanceKm, platformConfig);
-          const promotionFreeDelivery =
-            promotionAppliesToStore &&
-            selectedPromotion?.kind === "free_delivery";
-          const couponFreeDelivery =
-            !explicitFreeDelivery &&
-            !promotionFreeDelivery &&
-            freeDeliveryCouponsUsed < availableDeliveryCoupons;
-          const freeDelivery =
-            explicitFreeDelivery || promotionFreeDelivery || couponFreeDelivery;
-          if (couponFreeDelivery) freeDeliveryCouponsUsed += 1;
-          if (explicitFreeDelivery && !promotionFreeDelivery) {
-            explicitFreeDeliveryOrders += 1;
-          }
-          const total = round2(
-            discountedSubtotal + (freeDelivery ? 0 : riderFeePi),
-          );
-          spent += total;
-          const merchantRoleKey = `merchant_${storeId}`;
-          const merchantBenefits = {
-            ...emptyOmniBenefits(),
-            ...current.omniBenefits[merchantRoleKey],
-          };
-          const hasCommissionDiscount =
-            merchantBenefits.merchantCommissionDiscountOrders > 0;
-          if (hasCommissionDiscount) merchantDiscountsUsed.push(storeId);
-          const commissionPercent = Math.max(
-            0,
-            platformConfig.platformCommissionPercent -
-              (hasCommissionDiscount
-                ? MERCHANT_COMMISSION_DISCOUNT_PERCENT
-                : 0),
-          );
-          const platformCommissionPi = round2(
-            (discountedSubtotal * commissionPercent) / 100,
-          );
-          // Free delivery: the customer pays no rider fee, so the platform
-          // covers it from its commission (it can go negative = subsidy). This
-          // keeps merchant + rider + platform equal to what the customer paid.
-          const platformDeliverySubsidyPi = freeDelivery ? riderFeePi : 0;
-          const platformSplitPi = round2(
-            platformCommissionPi - platformDeliverySubsidyPi,
-          );
-          const freeDeliveryLabel =
-            selectedPromotion?.title ??
-            options.promoLabel?.trim() ??
-            "$OMNI free-delivery reward";
-          const promoLabel = [
-            promoDiscountPi > 0
-              ? selectedPromotion?.title ??
-                options.promoLabel?.trim() ??
-                "Promotion"
-              : "",
-            freeDelivery ? freeDeliveryLabel : "",
-          ]
-            .filter(Boolean)
-            .join(" · ");
-          const store = merchantOperations.getStoreDetails(storeId);
-          const orderId = `OD-${orderNumber}`;
-          const orderPin = createPickupPin();
-          orders.push({
-            id: orderId,
-            storeId,
-            customer: userRef.current?.username ? `@${userRef.current.username}` : "You",
-            address,
-            ...(store?.address ? { pickupAddress: store.address } : {}),
-            items: encodeItems(lines),
-            total,
-            status: "new",
-            claimed: false,
-            pickedUp: false,
-            mine: true,
-            createdAt: now,
-            pickupCoordinates: store?.coordinates,
-            deliveryCoordinates,
-            distanceKm,
-            platformCommissionPercent: commissionPercent,
-            pi_rate_locked: piRateLocked,
-            pickupPin: orderPin,
-            pickupQrToken: createPickupQrToken(orderId),
-            deliveryPin: createDeliveryPin(orderPin),
-            split_merchant_pi: round2(discountedSubtotal - platformCommissionPi),
-            split_rider_pi: riderFeePi,
-            split_admin_pi: platformSplitPi,
-            ...(promoDiscountPi > 0 ? { promoDiscountPi } : {}),
-            ...(promoLabel ? { promoLabel } : {}),
-            ...(freeDelivery ? { freeDelivery: true } : {}),
-            events: [
-              {
-                status: "new",
-                actor: userRef.current?.username
-                  ? `@${userRef.current.username}`
-                  : "customer",
-                timestamp: new Date(now).toISOString(),
-                ...(platformDeliverySubsidyPi > 0
-                  ? {
-                      note: `Envío gratis: la plataforma cubre la tarifa del Rider π ${formatPi(
-                        platformDeliverySubsidyPi,
-                      )} con su comisión π ${formatPi(platformCommissionPi)}.`,
-                    }
-                  : {}),
-              },
-            ],
-          });
-        }
-
-        if (explicitFreeDelivery) {
-          freeDeliveryCouponsUsed = Math.min(
-            availableDeliveryCoupons,
-            explicitFreeDeliveryOrders,
-          );
-        }
-        spent = round2(spent);
         if (spent > current.balance) {
           return {
             ok: false,
@@ -2986,6 +3064,55 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         }
         return { ok: true };
       },
+      checkoutWithPi: async (piRateLocked, options) => {
+        const built = buildCheckout(piRateLocked, options, true);
+        if (!built.ok) return { ok: false, reason: "checkout_invalid", message: built.message };
+        const { orders, spent, freeDeliveryCouponsUsed, merchantDiscountsUsed } = built;
+        const amountPi = round2(spent);
+        if (amountPi <= 0) return { ok: false, reason: "amount_invalid" };
+        const orderIds = orders.map((order) => order.id);
+        // The server prices these orders again and the payment amount must match.
+        const outcome = await startPiPayment(
+          {
+            amount: amountPi,
+            memo:
+              orders.length > 1
+                ? `OmniDrop: ${orders.length} pedidos (${orderIds.join(", ")})`
+                : `OmniDrop: pedido ${orderIds[0]}`,
+            metadata: { app: "omnidrop", quoteId: options.quoteId, orderIds },
+          },
+          {
+            quoteId: options.quoteId,
+            orders: orders.map((order) => ({ order: sharedOrderFields(order), secrets: custodySecrets(order) })),
+          },
+        );
+        if (outcome.status === "cancelled") {
+          return { ok: false, cancelled: true, reason: outcome.reason ?? "cancelled" };
+        }
+        if (outcome.status === "error") return { ok: false, reason: outcome.reason, stage: outcome.stage };
+        // Paid: the server created the orders. This device adds its copies (with
+        // the custody codes it made) and never touches the simulated balance.
+        const payment: OrderPayment = { paymentId: outcome.paymentId, txid: outcome.txid, amountPi };
+        const note = `Pagado con Pi Testnet · pago ${outcome.paymentId}`;
+        const paidOrders = orders.map((order) => ({
+          ...order,
+          payment,
+          events: (order.events ?? []).map((event, index) =>
+            index === 0 ? { ...event, note: event.note ? `${event.note} · ${note}` : note } : event,
+          ),
+        }));
+        act({
+          type: "placeOrders",
+          orders: paidOrders,
+          spent: 0,
+          freeDeliveryCouponsUsed,
+          merchantDiscountsUsed,
+        });
+        // The cloud sync then adopts the server's copy of each order.
+        for (const order of paidOrders) orderQuotes.current.set(order.id, options.quoteId);
+        return { ok: true, orderIds };
+      },
+      realPiPayments: isTestnetEnv() && !previewMode,
       acceptOrder: (orderId, prepTimeMinutes) => {
         const order = latest.current.orders.find((item) => item.id === orderId);
         // Synced order created on another device: the server never shares the
@@ -3685,6 +3812,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
     merchantOperations.products,
     merchantOperations.ready,
     resetDemoShiftState,
+    previewMode,
   ]);
 
   return <OmnidropContext.Provider value={value}>{children}</OmnidropContext.Provider>;

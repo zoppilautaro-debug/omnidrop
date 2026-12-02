@@ -18,7 +18,7 @@ import {
   formatPi,
   getProduct,
 } from "@/lib/omnidrop/data";
-import { useOmnidrop } from "@/lib/omnidrop/store";
+import { useOmnidrop, type PiCheckoutResult } from "@/lib/omnidrop/store";
 import { Price } from "@/components/omnidrop/price";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { calculateRiderFee } from "@/lib/omnidrop/financials";
@@ -69,6 +69,8 @@ export function CartSheet({
     setQty,
     clearCart,
     checkout,
+    checkoutWithPi,
+    realPiPayments,
     requestQuote,
     balance,
     omni,
@@ -80,6 +82,8 @@ export function CartSheet({
   const [error, setError] = useState<string | null>(null);
   /** Waiting for the server quote (Bloque 4C). */
   const [submitting, setSubmitting] = useState(false);
+  /** Bloque 6B: a real Pi payment in progress (one at a time). */
+  const payingRef = useRef(false);
   const [rateLock, setRateLock] = useState<RateLock | null>(null);
   const [clockNow, setClockNow] = useState(() => Date.now());
   const configRef = useRef(config);
@@ -178,7 +182,8 @@ export function CartSheet({
     return due + feeForStore(storeId);
   }, 0);
   const total = Math.max(0, subtotal - promoDiscount + deliveryDue);
-  const shortfall = total > balance;
+  // Bloque 6B: a real Pi payment does not use the simulated balance.
+  const shortfall = !realPiPayments && total > balance;
   const displayRate = rateLock?.rate ?? config.piExchangeRate;
   const secondsRemaining = rateLock
     ? Math.max(0, Math.ceil((rateLock.expiresAt - clockNow) / 1000))
@@ -206,8 +211,43 @@ export function CartSheet({
     }
   }
 
+  /** Bloque 6B: what happened with a real Pi payment, in the customer's words. */
+  function piPaymentMessage(result: Extract<PiCheckoutResult, { ok: false }>): string {
+    const es = language === "es";
+    const reason = result.reason;
+    if (reason === "checkout_invalid") {
+      return es ? t("cart.splitCheckoutFailed") : result.message ?? t("cart.splitCheckoutFailed");
+    }
+    if (reason === "pi_sdk_unavailable") {
+      return es ? "Abrí OmniDrop en Pi Browser para pagar con Pi." : "Open OmniDrop in Pi Browser to pay with Pi.";
+    }
+    if (reason === "pi_api_key_missing" || reason === "payments_disabled") {
+      return es
+        ? "Los pagos con Pi todavía no están activos en el servidor. No se creó ningún pedido."
+        : "Pi payments are not active on the server yet. No order was created.";
+    }
+    if (result.cancelled && (reason === "cancelled" || reason === "payment_cancelled")) {
+      return es
+        ? "Pago cancelado. No se creó ningún pedido ni se descontó saldo."
+        : "Payment cancelled. No order was created and nothing was charged.";
+    }
+    if (result.cancelled) {
+      return es
+        ? `El servidor no aprobó el pago (${reason}): cambió el precio, la promoción o la disponibilidad. No se creó ningún pedido; volvé a intentar.`
+        : `The server did not approve the payment (${reason}): price, promotion or availability changed. No order was created; please try again.`;
+    }
+    if (result.stage === "completion") {
+      return es
+        ? `Tu pago quedó pendiente de confirmación (${reason}). Se confirma solo al volver a iniciar sesión: no pagues de nuevo.`
+        : `Your payment is pending confirmation (${reason}). It is confirmed when you sign in again: do not pay again.`;
+    }
+    return es
+      ? `No se pudo completar el pago (${reason}). No se creó ningún pedido ni se descontó saldo.`
+      : `The payment could not be completed (${reason}). No order was created and nothing was charged.`;
+  }
+
   async function handleCheckout() {
-    if (submitting) return;
+    if (submitting || payingRef.current) return;
     if (!deliveryAddress.trim()) {
       setError(t("cart.addressRequired"));
       return;
@@ -232,6 +272,42 @@ export function CartSheet({
     }
     if (quote.status === "rejected") {
       setError(quoteRefusal(quote.reason));
+      return;
+    }
+
+    // Bloque 6B: on the Pi Testnet deploy the cart is paid with real Pi,
+    // always against the server quote; the simulated balance is not used.
+    if (realPiPayments) {
+      if (quote.status !== "ok") {
+        setError(
+          language === "es"
+            ? "No se pudo cotizar el pedido con el servidor. Revisá la conexión y volvé a intentar."
+            : "The server could not quote the order. Check your connection and try again.",
+        );
+        return;
+      }
+      setRateLock({ rate: quote.piExchangeRate, expiresAt: quote.expiresAt });
+      setClockNow(Date.now());
+      setError(null);
+      payingRef.current = true;
+      setSubmitting(true);
+      let paid: PiCheckoutResult;
+      try {
+        paid = await checkoutWithPi(quote.piExchangeRate, {
+          address: deliveryAddress,
+          ...(selectedPromotion ? { promotionId: selectedPromotion.id } : {}),
+          quoteId: quote.quoteId,
+        });
+      } finally {
+        payingRef.current = false;
+        setSubmitting(false);
+      }
+      if (!paid.ok) {
+        setError(piPaymentMessage(paid));
+        return;
+      }
+      onOpenChange(false);
+      onPlaced();
       return;
     }
 
@@ -507,6 +583,10 @@ export function CartSheet({
                   {language === "es"
                     ? `Se crearán ${storeIds.length} pedidos independientes, uno por comercio: cada uno con su envío según la distancia, su código de retiro y su propio seguimiento.`
                     : `${storeIds.length} independent orders will be created, one per store: each with its own distance-based delivery fee, pickup code and tracking.`}
+                  {realPiPayments &&
+                    (language === "es"
+                      ? " Se paga todo junto, en un solo pago con Pi."
+                      : " Everything is paid together, in one Pi payment.")}
                 </p>
               )}
               {promoDiscount > 0 && (
@@ -535,10 +615,19 @@ export function CartSheet({
               {t("orders.referenceValue")}: {formatPi(total * displayRate)}
             </p>
 
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Wallet className="size-4" aria-hidden="true" />
-              {t("cart.balance")}: <Price amount={balance} />
-            </p>
+            {realPiPayments ? (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Wallet className="size-4 shrink-0" aria-hidden="true" />
+                {language === "es"
+                  ? "Pagás con tu billetera Pi (Testnet) al confirmar. El saldo de prueba no se usa."
+                  : "You pay with your Pi wallet (Testnet) when you confirm. The test balance is not used."}
+              </p>
+            ) : (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Wallet className="size-4" aria-hidden="true" />
+                {t("cart.balance")}: <Price amount={balance} />
+              </p>
+            )}
 
             {(error || shortfall) && (
               <p role="alert" className="rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground">
@@ -576,7 +665,13 @@ export function CartSheet({
                   aria-busy={submitting}
                   className="flex-[2] border border-pi-gold-400 bg-pi-violet-700 text-white hover:bg-pi-violet-600"
                 >
-                  {t("cart.pay")} <Price amount={total} /> Test-Pi
+                  {submitting && realPiPayments ? (
+                    language === "es" ? "Procesando pago con Pi…" : "Processing Pi payment…"
+                  ) : (
+                    <>
+                      {t("cart.pay")} <Price amount={total} /> {realPiPayments ? "Pi (Testnet)" : "Test-Pi"}
+                    </>
+                  )}
                 </Button>
               )}
             </div>

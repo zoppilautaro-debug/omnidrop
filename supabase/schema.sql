@@ -414,6 +414,38 @@ create index if not exists omnidrop_ledger_order_idx   on public.omnidrop_ledger
 create index if not exists omnidrop_ledger_created_idx on public.omnidrop_ledger (created_at);
 
 -- ---------------------------------------------------------------------
+-- 9. Bloque 6B (02/12/2026): pagos reales con Pi (Testnet, usuario → app)
+-- Una fila por pago de Pi (Pi.createPayment). /api/pi/approve la crea al
+-- aprobar, con los pedidos ya cotizados por el servidor y sus códigos de
+-- custodia (drafts) hasta que existan; /api/pi/complete la completa con el
+-- txid, crea los pedidos pagados y borra drafts. order_ids es text[] para
+-- encontrar el pago de un pedido. order_status 'missing' = pago completado
+-- sin pedido creado (reembolso manual). El cobro llega a la billetera de la
+-- app: el reparto a comercio y rider sigue siendo informativo (no es
+-- liquidación ni escrow). Solo el servidor accede (RLS sin políticas).
+-- ---------------------------------------------------------------------
+create table if not exists public.omnidrop_payments (
+  payment_id    text primary key,
+  customer_uid  text not null,
+  quote_id      text not null,
+  amount_pi     numeric not null check (amount_pi >= 0),
+  order_ids     text[] not null default '{}',
+  drafts        jsonb,
+  status        text not null default 'approved' check (status in ('approved', 'completed', 'cancelled')),
+  order_status  text not null default 'pending' check (order_status in ('pending', 'created', 'missing')),
+  txid          text,
+  network       text,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now(),
+  completed_at  timestamptz,
+  updated_by    text
+);
+
+create index if not exists omnidrop_payments_customer_idx on public.omnidrop_payments (customer_uid, created_at desc);
+create index if not exists omnidrop_payments_quote_idx    on public.omnidrop_payments (quote_id);
+create index if not exists omnidrop_payments_orders_idx   on public.omnidrop_payments using gin (order_ids);
+
+-- ---------------------------------------------------------------------
 -- Triggers de updated_at
 -- ---------------------------------------------------------------------
 drop trigger if exists omnidrop_orders_updated_at on public.omnidrop_orders;
@@ -451,6 +483,11 @@ create trigger omnidrop_rider_registrations_updated_at
   before update on public.omnidrop_rider_registrations
   for each row execute function public.omnidrop_set_updated_at();
 
+drop trigger if exists omnidrop_payments_updated_at on public.omnidrop_payments;
+create trigger omnidrop_payments_updated_at
+  before update on public.omnidrop_payments
+  for each row execute function public.omnidrop_set_updated_at();
+
 -- ---------------------------------------------------------------------
 -- RLS limpio: activar en todas las tablas y borrar cualquier política
 -- previa sobre ellas (punto de partida "denegar todo" para la clave
@@ -466,6 +503,7 @@ alter table public.omnidrop_rider_locations       enable row level security;
 alter table public.omnidrop_support_tickets       enable row level security;
 alter table public.omnidrop_merchant_applications enable row level security;
 alter table public.omnidrop_rider_registrations   enable row level security;
+alter table public.omnidrop_payments              enable row level security;
 
 do $$
 declare
@@ -485,7 +523,8 @@ begin
         'omnidrop_rider_locations',
         'omnidrop_support_tickets',
         'omnidrop_merchant_applications',
-        'omnidrop_rider_registrations'
+        'omnidrop_rider_registrations',
+        'omnidrop_payments'
       )
   loop
     execute format('drop policy if exists %I on %I.%I',
@@ -537,7 +576,8 @@ grant select, insert, update, delete on table
   public.omnidrop_rider_locations,
   public.omnidrop_support_tickets,
   public.omnidrop_merchant_applications,
-  public.omnidrop_rider_registrations
+  public.omnidrop_rider_registrations,
+  public.omnidrop_payments
 to service_role;
 
 -- Fin del esquema. Verificar desde la app: GET /api/health/supabase

@@ -29,13 +29,14 @@ interface TableReport {
   code?: string;
 }
 
-/** Tables added after the first schema (Bloques 2 to 5). */
+/** Tables added after the first schema (Bloques 2 to 6B). */
 const LATER_TABLES = [
   SECRETS_TABLE,
   "omnidrop_users",
   "omnidrop_shared_state",
   "omnidrop_quotes",
   "omnidrop_ledger",
+  "omnidrop_payments",
 ] as const;
 type HealthTable = OmnidropTable | (typeof LATER_TABLES)[number];
 
