@@ -365,13 +365,40 @@ export const SESSION_TTL_SECONDS = 12 * 60 * 60;
  * derived from SUPABASE_SERVICE_ROLE_KEY (or, last, OMNIDROP_SYNC_TOKEN).
  * Rotating the source secret signs everyone out (they log in again).
  */
-function sessionKey(): Buffer | null {
+function sessionKey(label = "omnidrop-session-v1"): Buffer | null {
   const base =
     process.env.OMNIDROP_SESSION_SECRET ||
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.OMNIDROP_SYNC_TOKEN;
   if (!base) return null;
-  return createHmac("sha256", "omnidrop-session-v1").update(base).digest();
+  // Bloque 7A: another label gives another key (rider device tokens).
+  return createHmac("sha256", label).update(base).digest();
+}
+
+/** "<claims base64url>.<HMAC-SHA256 base64url>", or null without a key. */
+function signWith(key: Buffer | null, claims: object): string | null {
+  if (!key) return null;
+  const body = Buffer.from(JSON.stringify(claims), "utf8").toString("base64url");
+  const mac = createHmac("sha256", key).update(body).digest("base64url");
+  return `${body}.${mac}`;
+}
+
+/** Claims of a value signed with this key and not expired; null otherwise. */
+function readSigned(value: string | null, key: Buffer | null): JsonRecord | null {
+  if (!value || value.length > 2048 || !key) return null;
+  const parts = value.split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  const [body, mac] = parts;
+  const expected = createHmac("sha256", key).update(body).digest();
+  const given = Buffer.from(mac, "base64url");
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  try {
+    const claims: unknown = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    if (!isRecord(claims) || typeof claims.exp !== "number" || claims.exp * 1000 <= Date.now()) return null;
+    return claims;
+  } catch {
+    return null;
+  }
 }
 
 export interface SessionClaims {
@@ -381,40 +408,70 @@ export interface SessionClaims {
   exp: number;
 }
 
-/** "<claims base64url>.<HMAC-SHA256 base64url>", or null without a key. */
 export function signSession(claims: SessionClaims): string | null {
-  const key = sessionKey();
-  if (!key) return null;
-  const body = Buffer.from(JSON.stringify(claims), "utf8").toString("base64url");
-  const mac = createHmac("sha256", key).update(body).digest("base64url");
-  return `${body}.${mac}`;
+  return signWith(sessionKey(), claims);
 }
 
 export function verifySession(value: string | null): SessionClaims | null {
-  if (!value || value.length > 2048) return null;
-  const key = sessionKey();
-  if (!key) return null;
-  const parts = value.split(".");
-  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
-  const [body, mac] = parts;
-  const expected = createHmac("sha256", key).update(body).digest();
-  const given = Buffer.from(mac, "base64url");
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
-  try {
-    const claims: unknown = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
-    if (
-      !isRecord(claims) ||
-      typeof claims.uid !== "string" ||
-      typeof claims.username !== "string" ||
-      typeof claims.exp !== "number" ||
-      claims.exp * 1000 <= Date.now()
-    ) {
-      return null;
-    }
-    return { uid: claims.uid, username: claims.username, exp: claims.exp };
-  } catch {
+  const claims = readSigned(value, sessionKey());
+  if (!claims || typeof claims.uid !== "string" || typeof claims.username !== "string") return null;
+  return { uid: claims.uid, username: claims.username, exp: claims.exp as number };
+}
+
+// ---------------------------------------------------------------------------
+// Bloque 7A: rider device credential (Android companion, no Pi login there)
+// ---------------------------------------------------------------------------
+
+export const RIDER_DEVICE_HEADER = "x-omnidrop-device-token";
+export const RIDER_DEVICE_TTL_SECONDS = 12 * 60 * 60;
+
+export interface RiderDeviceClaims {
+  kind: "rider_device";
+  uid: string;
+  riderId: string;
+  /** Expiry, seconds since epoch. */
+  exp: number;
+}
+
+/** Bloque 7A: own HMAC key, so a device token never passes as a session and vice versa. */
+const riderDeviceKey = () => sessionKey("omnidrop-rider-device-v1");
+
+export function signRiderDevice(claims: RiderDeviceClaims): string | null {
+  return signWith(riderDeviceKey(), claims);
+}
+
+export function verifyRiderDevice(value: string | null): RiderDeviceClaims | null {
+  const claims = readSigned(value, riderDeviceKey());
+  if (
+    !claims ||
+    claims.kind !== "rider_device" ||
+    typeof claims.uid !== "string" ||
+    typeof claims.riderId !== "string" ||
+    !ID_PATTERN.test(claims.riderId)
+  ) {
     return null;
   }
+  return { kind: "rider_device", uid: claims.uid, riderId: claims.riderId, exp: claims.exp as number };
+}
+
+/**
+ * Bloque 7A: the device token of a request (RIDER_DEVICE_HEADER). The account
+ * is read fresh: it must exist, not be suspended and still be the rider of
+ * that rider id, or an admin (who may link any rider).
+ */
+export async function resolveRiderDevice(
+  request: Request,
+  client: AdminClient,
+): Promise<{ device: { uid: string; riderId: string } } | { response: Response }> {
+  const claims = verifyRiderDevice(request.headers.get(RIDER_DEVICE_HEADER));
+  if (!claims) return { response: reply(401, { ok: false, reason: "invalid_device_token" }) };
+  const { user, failed } = await readPiUser(client, claims.uid);
+  if (failed) return { response: reply(503, { ok: false, reason: "users_store_unavailable", table: USERS_TABLE }) };
+  if (!user) return { response: reply(401, { ok: false, reason: "unknown_user" }) };
+  if (user.verification_status === "suspended") return { response: reply(403, { ok: false, reason: "suspended" }) };
+  const allowed = user.role === "admin" || (user.role === "rider" && user.actor_id === claims.riderId);
+  if (!allowed) return { response: reply(403, { ok: false, reason: "role_forbidden" }) };
+  return { device: { uid: claims.uid, riderId: claims.riderId } };
 }
 
 export function readSessionCookie(request: Request): string | null {

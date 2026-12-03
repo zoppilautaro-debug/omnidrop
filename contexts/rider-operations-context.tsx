@@ -23,6 +23,7 @@ import {
   type ShiftDemandLevel,
 } from "@/lib/omnidrop/data";
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 
 // ---------------------------------------------------------------------------
 // Cloud sync for the multi-device test (Fase 5, bloque 2)
@@ -2122,7 +2123,13 @@ export function RiderOperationsProvider({
   // Sends the device's real GPS while the rider is on shift.
   useEffect(() => {
     const token = readCloudSyncToken();
-    if (!token || !riderOnShift || !sharingRiderId) {
+    // Bloque 7A: outside demo mode the Pi session authenticates when there is no sync token.
+    const authHeaders: Record<string, string> | null = token
+      ? { [SYNC_TOKEN_HEADER]: token }
+      : !previewMode
+        ? sessionAuthHeaders()
+        : null;
+    if (!authHeaders || !riderOnShift || !sharingRiderId) {
       setLocationSharing("off");
       return;
     }
@@ -2145,7 +2152,8 @@ export function RiderOperationsProvider({
       try {
         const response = await fetch("/api/rider-location", {
           method: "POST",
-          headers: { "content-type": "application/json", [SYNC_TOKEN_HEADER]: token },
+          headers: { "content-type": "application/json", ...authHeaders },
+          credentials: "include",
           body: JSON.stringify({
             riderId: sharingRiderId,
             orderId: sharingOrderId,
@@ -2183,12 +2191,17 @@ export function RiderOperationsProvider({
       stopped = true;
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
     };
-  }, [riderOnShift, sharingOrderId, sharingRiderId]);
+  }, [previewMode, riderOnShift, sharingOrderId, sharingRiderId]);
 
   // Reads the positions shared by every rider, for the maps.
   useEffect(() => {
     const token = readCloudSyncToken();
-    if (!token) {
+    const authHeaders: Record<string, string> | null = token
+      ? { [SYNC_TOKEN_HEADER]: token }
+      : !previewMode
+        ? sessionAuthHeaders()
+        : null;
+    if (!authHeaders) {
       setSharedRiderLocations([]);
       return;
     }
@@ -2196,7 +2209,8 @@ export function RiderOperationsProvider({
     const read = async () => {
       try {
         const response = await fetch("/api/rider-location", {
-          headers: { [SYNC_TOKEN_HEADER]: token },
+          headers: authHeaders,
+          credentials: "include",
           cache: "no-store",
           signal: AbortSignal.timeout(LOCATION_REQUEST_TIMEOUT_MS),
         });
@@ -2213,7 +2227,7 @@ export function RiderOperationsProvider({
       stopped = true;
       window.clearInterval(interval);
     };
-  }, []);
+  }, [previewMode]);
 
   return (
     <RiderOperationsContext.Provider

@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
-import { isStaff, resolveActor, type Actor } from "@/app/api/orders/shared";
+import {
+  RIDER_DEVICE_HEADER,
+  isStaff,
+  resolveActor,
+  resolveRiderDevice,
+  type Actor,
+  type AdminClient,
+} from "@/app/api/orders/shared";
 
 /**
  * /api/rider-location — rider GPS for the multi-device test (Fase 5, bloque 2).
@@ -14,6 +21,11 @@ import { isStaff, resolveActor, type Actor } from "@/app/api/orders/shared";
  * rider only sends and reads its own position (the rider id linked to the
  * account) and staff (admin, moderator, support) reads all; other roles are
  * refused. The caller is recorded in updated_by.
+ *
+ * Bloque 7A: POST also takes a rider device token (x-omnidrop-device-token,
+ * only for its own rider id; updated_by "device:<uid>"), an admin session
+ * may write for any rider, and a customer session reads only the riders
+ * holding its own ready orders.
  */
 
 export const dynamic = "force-dynamic";
@@ -39,9 +51,11 @@ function reply(status: number, body: JsonRecord) {
   return NextResponse.json(body, { status, headers: NO_STORE });
 }
 
-/** Pi session: the rider id this account may act as; null for any (demo / staff reading). */
+/** Pi session: the rider id this account may act as; null for any (demo / staff reading / admin). */
 function riderScope(actor: Actor): { riderId: string | null } | { reason: string } {
   if (actor.kind === "demo_sync") return { riderId: null };
+  // Bloque 7A: admin runs the Rider console (custody already allowed in Bloque 6C).
+  if (actor.role === "admin") return { riderId: null };
   if (actor.role === "rider") return actor.actorId ? { riderId: actor.actorId } : { reason: "role_not_linked" };
   return { reason: "role_forbidden" };
 }
@@ -77,12 +91,33 @@ function toClientLocation(row: LocationRow) {
   };
 }
 
+/** Bloque 7A: riders holding the customer's own ready orders. */
+async function customerRiders(client: AdminClient, uid: string) {
+  const { data, error, status } = await client
+    .from("omnidrop_orders")
+    .select("claimed_by_rider_id")
+    .eq("customer_uid", uid)
+    .eq("status", "ready")
+    .not("claimed_by_rider_id", "is", null)
+    .limit(20);
+  if (error) return { response: supabaseFailure(status, error.code) };
+  const ids = (data as { claimed_by_rider_id: string | null }[]).map((row) => row.claimed_by_rider_id);
+  return { riderIds: [...new Set(ids.filter((id): id is string => Boolean(id)))] };
+}
+
 export async function GET(request: Request) {
   const client = getSupabaseAdminClient();
   if (!client) return reply(503, { ok: false, reason: "supabase_not_configured" });
   const auth = await resolveActor(request, client);
   if ("response" in auth) return auth.response;
-  const scope = isStaff(auth.actor) ? { riderId: null } : riderScope(auth.actor);
+  let riderIds: string[] | null = null;
+  if (auth.actor.kind === "pi" && auth.actor.role === "customer") {
+    const found = await customerRiders(client, auth.actor.uid);
+    if ("response" in found) return found.response;
+    if (found.riderIds.length === 0) return reply(200, { ok: true, locations: [] });
+    riderIds = found.riderIds;
+  }
+  const scope = isStaff(auth.actor) || riderIds ? { riderId: null } : riderScope(auth.actor);
   if ("reason" in scope) return reply(403, { ok: false, reason: scope.reason });
 
   const since = new Date(Date.now() - ACTIVE_WINDOW_MS).toISOString();
@@ -91,18 +126,40 @@ export async function GET(request: Request) {
     .select(LOCATION_COLUMNS)
     .gte("updated_at", since);
   if (scope.riderId) query = query.eq("rider_id", scope.riderId);
+  if (riderIds) query = query.in("rider_id", riderIds);
   const { data, error, status } = await query.order("updated_at", { ascending: false }).limit(100);
   if (error) return supabaseFailure(status, error.code);
-  return reply(200, { ok: true, locations: (data as LocationRow[]).map(toClientLocation) });
+  const locations = (data as LocationRow[]).map(toClientLocation);
+  // Bloque 7A: a customer never sees which order (maybe another customer's) the rider carries.
+  return reply(200, {
+    ok: true,
+    locations: riderIds ? locations.map((location) => ({ ...location, orderId: null })) : locations,
+  });
+}
+
+/** Bloque 7A: who writes a position — the device token when sent, otherwise demo sync or Pi session. */
+async function resolveWriter(
+  request: Request,
+  client: AdminClient,
+): Promise<{ scope: { riderId: string | null }; updatedBy: string } | { response: Response }> {
+  if (request.headers.has(RIDER_DEVICE_HEADER)) {
+    const auth = await resolveRiderDevice(request, client);
+    if ("response" in auth) return auth;
+    return { scope: { riderId: auth.device.riderId }, updatedBy: `device:${auth.device.uid}` };
+  }
+  const auth = await resolveActor(request, client);
+  if ("response" in auth) return auth;
+  const scope = riderScope(auth.actor);
+  if ("reason" in scope) return { response: reply(403, { ok: false, reason: scope.reason }) };
+  return { scope, updatedBy: auth.actor.label };
 }
 
 export async function POST(request: Request) {
   const client = getSupabaseAdminClient();
   if (!client) return reply(503, { ok: false, reason: "supabase_not_configured" });
-  const auth = await resolveActor(request, client);
-  if ("response" in auth) return auth.response;
-  const scope = riderScope(auth.actor);
-  if ("reason" in scope) return reply(403, { ok: false, reason: scope.reason });
+  const writer = await resolveWriter(request, client);
+  if ("response" in writer) return writer.response;
+  const { scope, updatedBy } = writer;
 
   let body: unknown;
   try {
@@ -133,7 +190,7 @@ export async function POST(request: Request) {
     speed_kmh: round(finite(body.speedKmh, 0, 9_999), 2),
     // Set here too so an unchanged position still refreshes "last seen".
     updated_at: new Date().toISOString(),
-    updated_by: auth.actor.label,
+    updated_by: updatedBy,
   };
 
   let result = await client

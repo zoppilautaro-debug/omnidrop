@@ -76,6 +76,8 @@ import {
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { useTranslation } from "@/lib/i18n";
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
+import { isTestnetEnv } from "@/lib/system-config";
 import { useOperatorAccess } from "@/components/omnidrop/preview-access-screen";
 import { RiderStatusSheet, type RiderStatusView } from "@/components/omnidrop/rider-status-sheet";
 import { RiderHelpSheet } from "@/components/omnidrop/rider-help-sheet";
@@ -494,6 +496,9 @@ export function RiderView() {
   // Bloque 6D: alert sound preference and demo rain notice.
   const alertSound = useAlertSound();
   const [rainSurge, setRainSurge] = useState(false);
+  // Bloque 7A: device-link token for the Android rider app.
+  const [deviceLink, setDeviceLink] = useState<{ token: string; expiresAt: number } | null>(null);
+  const [deviceLinkError, setDeviceLinkError] = useState<string | null>(null);
   const {
     isOnline,
     connectedSince,
@@ -1350,6 +1355,32 @@ export function RiderView() {
         : "Start is only for high demand. Tap Schedule to book a shift.";
 
   const tx = (es: string, en: string) => (language === "es" ? es : en);
+  const linkPhone = async () => {
+    setDeviceLinkError(null);
+    try {
+      const response = await fetch("/api/rider-device/link", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...sessionAuthHeaders() },
+        credentials: "include",
+        body: JSON.stringify({ riderId: selectedRiderId }),
+      });
+      const data = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        token?: string;
+        expiresAt?: number;
+        reason?: string;
+      } | null;
+      if (response.ok && data?.ok && data.token && data.expiresAt) {
+        setDeviceLink({ token: data.token, expiresAt: data.expiresAt });
+      } else {
+        setDeviceLink(null);
+        setDeviceLinkError(data?.reason ?? `HTTP ${response.status}`);
+      }
+    } catch {
+      setDeviceLink(null);
+      setDeviceLinkError(tx("Sin conexión", "No connection"));
+    }
+  };
   const weekDayIndex = (dayOfWeek: number) =>
     SHIFT_WEEK_DAYS.findIndex((day) => day.dayOfWeek === dayOfWeek);
   const bandIndex = (band: string) => SHIFT_BANDS.findIndex((item) => item.id === band);
@@ -2158,6 +2189,56 @@ export function RiderView() {
                 ? tx("🔔 Sonido de alertas: Activo", "🔔 Alert sound: On")
                 : tx("🔕 Sonido de alertas: Silenciado", "🔕 Alert sound: Off")}
             </button>
+            {!previewMode && isTestnetEnv() && (
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => void linkPhone()}
+                  className="rounded-lg border border-pi-violet-700 bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
+                >
+                  {tx("📱 Vincular celular (app Android)", "📱 Link phone (Android app)")}
+                </button>
+                {deviceLink && (
+                  <div className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3 text-foreground">
+                    <textarea
+                      readOnly
+                      rows={4}
+                      value={deviceLink.token}
+                      onFocus={(event) => event.currentTarget.select()}
+                      className="w-full rounded-md border border-input bg-background p-2 font-mono text-xs text-foreground"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        try {
+                          void navigator.clipboard.writeText(deviceLink.token).catch(() => undefined);
+                        } catch {
+                          // Clipboard blocked: the user can still select the text.
+                        }
+                      }}
+                      className="rounded-lg border border-pi-violet-700 bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
+                    >
+                      {tx("Copiar", "Copy")}
+                    </button>
+                    <p className="text-xs font-semibold">
+                      {tx("Vence: ", "Expires: ")}
+                      {new Date(deviceLink.expiresAt).toLocaleTimeString()}
+                    </p>
+                    <p className="text-xs">
+                      {tx(
+                        "Pegalo en la app OmniDrop Rider de este celular. Vale 12 horas; no lo compartas.",
+                        "Paste it in the OmniDrop Rider app on this phone. Valid for 12 hours; do not share it.",
+                      )}
+                    </p>
+                  </div>
+                )}
+                {deviceLinkError && (
+                  <p role="alert" className="text-xs font-semibold text-red-700">
+                    {deviceLinkError}
+                  </p>
+                )}
+              </div>
+            )}
             <label className="flex flex-col gap-1 text-sm">
               {t("rider.vehicle")}
               <select

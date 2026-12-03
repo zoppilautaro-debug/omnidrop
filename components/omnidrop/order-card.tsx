@@ -331,8 +331,13 @@ export function OrderCard({
   const { config } = usePlatformConfig();
   const { products, getStoreDetails } = useMerchantOperations();
   const { supportTickets } = useOmnidrop();
-  const { riderProfiles } = useRiderOperations();
+  const { riderProfiles, sharedRiderLocations } = useRiderOperations();
   const { t, language } = useTranslation();
+  // Bloque 7A: real shared GPS of the assigned rider, if any (refreshed every 5 s).
+  const liveRiderId = order.claimedByRiderId ?? order.riderId;
+  const liveLocation = liveRiderId
+    ? sharedRiderLocations.find((location) => location.riderId === liveRiderId)
+    : undefined;
   const store = getStoreDetails(order.storeId);
   const lines = decodeItems(order.items, products);
   const financials = calculateOrderFinancials(order, config, products);
@@ -554,14 +559,18 @@ export function OrderCard({
                     order={order}
                     showOverlay={false}
                     scrollWheelZoom={false}
-                    simulatedRiderLocation={getDemoRiderPosition(order)}
+                    simulatedRiderLocation={liveLocation ?? getDemoRiderPosition(order)}
                     riderLabel={assignedRiderName ?? (language === "es" ? "Repartidor" : "Rider")}
                   />
                 </div>
                 <p className="mt-1 text-center text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  {language === "es"
-                    ? "Seguimiento simulado (Demo)"
-                    : "Simulated tracking (Demo)"}
+                  {liveLocation
+                    ? language === "es"
+                      ? "Ubicación real del rider"
+                      : "Rider live location"
+                    : language === "es"
+                      ? "Seguimiento simulado (Demo)"
+                      : "Simulated tracking (Demo)"}
                 </p>
               </div>
             </div>
