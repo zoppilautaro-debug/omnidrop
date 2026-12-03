@@ -2319,8 +2319,8 @@ export function RiderView() {
   }
 
   return (
-    <div className="-mx-4 -mt-5">
-      <section className="relative isolate h-[calc(100dvh-250px)] min-h-[420px] overflow-hidden bg-secondary/30">
+    <div className="-mx-4 -mt-5 flex flex-1 flex-col">
+      <section className="relative isolate min-h-[420px] flex-1 overflow-hidden bg-secondary/30">
         <RiderMap
           order={selectedRouteOrder}
           // No floating banner or manual GPS button: GPS follows the shift.

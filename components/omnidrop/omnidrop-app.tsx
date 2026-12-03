@@ -12,14 +12,14 @@ function Shell() {
   const { role, ready } = useOmnidrop();
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="flex min-h-dvh flex-col bg-background">
       {/* Demo strip (roles + "Demo ▾") on top, then the real app header. */}
       <div className="sticky top-0 z-40">
         <AppHeader roleTabs />
       </div>
       <main
-        className={`mx-auto max-w-md px-4 pt-5 ${
-          role === "customer" ? "pb-[calc(8rem+var(--omni-bottom-safe))]" : role === "merchant" ? "pb-[calc(6rem+var(--omni-bottom-safe))]" : "pb-6"
+        className={`mx-auto w-full max-w-md flex-1 px-4 pt-5 ${
+          role === "customer" ? "pb-[calc(8rem+var(--omni-bottom-safe))]" : role === "merchant" ? "pb-[calc(6rem+var(--omni-bottom-safe))]" : role === "rider" ? "flex flex-col pb-[var(--omni-bottom-safe)]" : "pb-6"
         }`}
       >
         {!ready ? (
