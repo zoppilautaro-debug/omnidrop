@@ -84,10 +84,14 @@ export interface SharedRiderLocation {
  * sharing: real GPS position sent.
  * no_gps: GPS unavailable (no permission, not https or no support).
  * offline: the server could not be reached; the app keeps working locally.
+ * device: Bloque 2a: the OmniDrop π Rider app is the rider's GPS source, so
+ *         this browser stopped sending (it asks again after a minute).
  */
-export type LocationSharingState = "off" | "waiting" | "sharing" | "no_gps" | "offline";
+export type LocationSharingState = "off" | "waiting" | "sharing" | "no_gps" | "offline" | "device";
 
 const LOCATION_SEND_MIN_GAP_MS = 5_000;
+/** Bloque 2a: after "device_is_source", the browser tries again this much later. */
+const DEVICE_SOURCE_RETRY_MS = 60_000;
 const LOCATION_READ_INTERVAL_MS = 5_000;
 const LOCATION_REQUEST_TIMEOUT_MS = 8_000;
 
@@ -2171,7 +2175,19 @@ export function RiderOperationsProvider({
           cache: "no-store",
           signal: AbortSignal.timeout(LOCATION_REQUEST_TIMEOUT_MS),
         });
-        if (!stopped) setLocationSharing(response.ok ? "sharing" : "offline");
+        const answer = response.ok
+          ? ((await response.json().catch(() => null)) as { ignored?: string } | null)
+          : null;
+        if (stopped) return;
+        if (answer?.ignored === "device_is_source") {
+          // Bloque 2a: the phone app is the source; this browser goes quiet
+          // (GPS off) and asks again in a minute, in case the phone stopped.
+          setLocationSharing("device");
+          stopWatch();
+          retryTimer = window.setTimeout(startWatch, DEVICE_SOURCE_RETRY_MS);
+          return;
+        }
+        setLocationSharing(response.ok ? "sharing" : "offline");
       } catch {
         if (!stopped) setLocationSharing("offline");
       } finally {
@@ -2180,20 +2196,31 @@ export function RiderOperationsProvider({
     };
 
     let watchId: number | null = null;
-    try {
-      watchId = navigator.geolocation.watchPosition(
-        (position) => void send(position),
-        () => {
-          if (!stopped) setLocationSharing("no_gps");
-        },
-        { enableHighAccuracy: true, maximumAge: 5_000, timeout: 15_000 },
-      );
-    } catch {
-      setLocationSharing("no_gps");
+    let retryTimer: number | null = null;
+    function stopWatch() {
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      watchId = null;
     }
+    function startWatch() {
+      retryTimer = null;
+      if (stopped || watchId !== null) return;
+      try {
+        watchId = navigator.geolocation.watchPosition(
+          (position) => void send(position),
+          () => {
+            if (!stopped) setLocationSharing("no_gps");
+          },
+          { enableHighAccuracy: true, maximumAge: 5_000, timeout: 15_000 },
+        );
+      } catch {
+        setLocationSharing("no_gps");
+      }
+    }
+    startWatch();
     return () => {
       stopped = true;
-      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      stopWatch();
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
     };
   }, [previewMode, riderOnShift, sharingOrderId, sharingRiderId]);
 

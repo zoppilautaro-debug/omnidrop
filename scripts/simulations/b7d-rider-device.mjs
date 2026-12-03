@@ -211,8 +211,11 @@ db.omnidrop_rider_locations.splice(0);
 // Bloque 7D: earlier polls stamped the heartbeat; start (f) without it.
 db.omnidrop_users.find((u) => u.pi_uid === "uid-rider").rider_device_seen_at = null;
 r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });
-// R8 added gpsFresh and shiftActive to the answer.
-assert.deepEqual(r.body, { ok: true, riderId: "rider-demo-001", linked: true, lastSeenAt: null, online: false, gpsFresh: false, shiftActive: false });
+// R8 added gpsFresh and shiftActive to the answer; Bloque 2a appAlive and shiftState.
+assert.deepEqual(r.body, {
+  ok: true, riderId: "rider-demo-001", linked: true, lastSeenAt: null, online: false, gpsFresh: false, shiftActive: false,
+  appAlive: false, shiftState: "offline",
+});
 ok("(f) status before any phone position -> linked true, lastSeenAt null, online false");
 r = await call(location.POST, "/api/rider-location", { method: "POST", headers: bearer("uid-rider"), body: pos("rider-demo-001") });
 r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });
@@ -350,6 +353,75 @@ r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-ri
 assert.deepEqual([r.status, r.body.schemaUpdateRequired], [200, true]);
 missingColumns.delete("rider_device_seen_at");
 ok("(g) 7D SQL not run: poll + shift POST 503 schema_update_required; heartbeat failure never blocks poll; status flags it");
+
+// (h) Bloque 2a: the phone is the only writer, old readings, order tag, source
+const rows = () => db.omnidrop_rider_locations;
+const row001 = () => rows().find((l) => l.rider_id === "rider-demo-001");
+const place = (riderId, by) => {
+  rows().splice(0);
+  rows().push({ rider_id: riderId, order_id: null, latitude: -38.1, longitude: -57.6, accuracy_m: 5, updated_at: fresh2(), updated_by: by });
+};
+place("rider-demo-001", "device:uid-rider");
+userRow("uid-rider").rider_device_seen_at = fresh2();
+r = await call(location.POST, "/api/rider-location", { method: "POST", headers: bearer("uid-rider"), body: pos("rider-demo-001") });
+assert.deepEqual([r.status, r.body.ok, r.body.ignored], [200, true, "device_is_source"]);
+assert.deepEqual([row001().latitude, row001().updated_by], [-38.1, "device:uid-rider"]);
+ok("(h) phone signalling (heartbeat < 120 s): Pi Browser write -> 200 ignored device_is_source, row untouched");
+r = await call(location.POST, "/api/rider-location", { method: "POST", headers: bearer("uid-admin"), body: pos("rider-demo-001") });
+assert.deepEqual([r.status, r.body.ignored, row001().updated_by], [200, "device_is_source", "device:uid-rider"]);
+ok("(h) admin console writing for that rider -> also ignored (one writer per rider)");
+userRow("uid-rider").rider_device_seen_at = new Date(Date.now() - 121e3).toISOString();
+r = await call(location.POST, "/api/rider-location", { method: "POST", headers: bearer("uid-rider"), body: pos("rider-demo-001") });
+assert.deepEqual([r.status, r.body.ignored, row001().updated_by], [200, undefined, "pi:uid-rider"]);
+ok("(h) phone silent for more than 120 s -> the Pi Browser write is stored (fallback)");
+r = await call(location.POST, "/api/rider-location", { method: "POST", headers: bearer("uid-admin"), body: pos("rider-demo-009") });
+assert.deepEqual([r.status, r.body.ignored], [200, undefined]);
+ok("(h) demo rider without a Pi account -> admin write stored, as before");
+
+userRow("uid-rider").rider_device_seen_at = fresh2();
+place("rider-demo-001", "device:uid-rider");
+r = await call(location.POST, "/api/rider-location", { method: "POST", headers: device(riderDevice2), body: { ...pos("rider-demo-001"), fixAgeMs: 25_000 } });
+assert.deepEqual([r.status, r.body.ignored, row001().latitude], [200, "stale_fix", -38.1]);
+ok("(h) phone reading 25 s old (fixAgeMs) -> 200 ignored stale_fix, never stored as fresh");
+r = await call(location.POST, "/api/rider-location", { method: "POST", headers: device(riderDevice2), body: { ...pos("rider-demo-001"), fixAgeMs: 3_000 } });
+assert.deepEqual([r.status, r.body.ignored, row001().latitude], [200, undefined, -38.0]);
+place("rider-demo-001", "device:uid-rider");
+r = await call(location.POST, "/api/rider-location", { method: "POST", headers: device(riderDevice2), body: pos("rider-demo-001") });
+assert.deepEqual([r.status, row001().latitude], [200, -38.0]);
+ok("(h) reading 3 s old -> stored; no fixAgeMs at all (APK v1.1) -> stored as before");
+
+const open001 = db.omnidrop_orders.filter((o) => o.claimed_by_rider_id === "rider-demo-001" && o.status === "ready");
+for (const o of open001) o.status = "delivered";
+order("OD-B2A", { claimedBy: "rider-demo-001" });
+r = await call(location.POST, "/api/rider-location", { method: "POST", headers: device(riderDevice2), body: pos("rider-demo-001") });
+assert.deepEqual([r.status, row001().order_id], [200, "OD-B2A"]);
+ok("(h) phone sends no orderId -> tagged with the rider's open order (no longer cleared)");
+r = await call(location.POST, "/api/rider-location", { method: "POST", headers: device(riderDevice2), body: { ...pos("rider-demo-001"), orderId: "OD-404" } });
+assert.equal(row001().order_id, null);
+ok("(h) phone sends an order that is not its own open one -> saved without order (R7 unchanged)");
+db.omnidrop_orders.find((o) => o.id === "OD-B2A").status = "delivered";
+r = await call(location.POST, "/api/rider-location", { method: "POST", headers: device(riderDevice2), body: pos("rider-demo-001") });
+assert.equal(row001().order_id, null);
+ok("(h) no open order -> no tag (a delivered order never stays as the tag)");
+for (const o of open001) o.status = "ready";
+
+rows().push({ rider_id: "rider-demo-002", order_id: null, latitude: -38, longitude: -57.5, accuracy_m: 5, updated_at: fresh2(), updated_by: "pi:uid-admin" });
+rows().push({ rider_id: "rider-demo-003", order_id: null, latitude: -38, longitude: -57.5, accuracy_m: 5, updated_at: fresh2(), updated_by: "demo_sync" });
+r = await call(location.GET, "/api/rider-location", { headers: bearer("uid-admin") });
+const sources = Object.fromEntries(r.body.locations.map((l) => [l.riderId, l.source]));
+assert.deepEqual(sources, { "rider-demo-001": "device", "rider-demo-002": "pi", "rider-demo-003": "demo" });
+assert.ok(typeof r.body.serverTime === "number" && Math.abs(Date.now() - r.body.serverTime) < 5000);
+assert.equal(JSON.stringify(r.body).includes("uid-"), false);
+ok("(h) GET: source device / pi / demo and serverTime; no account id ever leaves");
+
+userRow("uid-rider").rider_device_seen_at = fresh2();
+rows().splice(0);
+r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });
+assert.deepEqual([r.body.appAlive, r.body.gpsFresh], [true, false]);
+userRow("uid-rider").rider_device_seen_at = new Date(Date.now() - 121e3).toISOString();
+r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });
+assert.equal(r.body.appAlive, false);
+ok("(h) status appAlive follows the heartbeat only (true without any GPS; false after 120 s)");
 
 console.log(out.join("\n"));
 console.log(`\n${out.length} checks passed`);

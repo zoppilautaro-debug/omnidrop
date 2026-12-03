@@ -139,6 +139,44 @@ s = await riderStatus();
 assert.equal(s.online, false);
 ok("no heartbeat for 5 min -> not app activa (unchanged)");
 
+// ----- Bloque 2a: appAlive and the derived shift state -----
+db.omnidrop_rider_locations.splice(0);
+beat("uid-r1");
+account("uid-r1").rider_shift = null;
+s = await riderStatus();
+assert.deepEqual([s.shiftState, s.appAlive, s.online], ["offline", true, true]);
+ok("2a off shift, phone signalling -> shiftState offline, appAlive");
+shift("uid-r1", 1 * MIN);
+s = await riderStatus();
+assert.equal(s.shiftState, "starting");
+ok("2a on shift for 1 min, no phone GPS yet -> starting");
+shift("uid-r1", 10 * MIN);
+s = await riderStatus();
+assert.deepEqual([s.shiftState, s.appAlive, s.online], ["degraded", true, false]);
+ok("2a on shift, app answering but no recent GPS -> degraded, appAlive true, online still false (start gate unchanged)");
+gps("rider-demo-001", "device:uid-r1", 20_000);
+s = await riderStatus();
+assert.deepEqual([s.shiftState, s.online], ["available", true]);
+ok("2a on shift with recent phone GPS and no order -> available");
+db.omnidrop_orders.push({ id: "OD-R8", status: "ready", claimed_by_rider_id: "rider-demo-001", payload: {} });
+s = await riderStatus();
+assert.equal(s.shiftState, "on_delivery");
+db.omnidrop_orders.find((o) => o.id === "OD-R8").status = "delivered";
+s = await riderStatus();
+assert.equal(s.shiftState, "available");
+ok("2a holding an open order -> on_delivery; once delivered -> available");
+shift("uid-r1", 10 * MIN, { pausedUntil: Date.now() + 10 * MIN });
+s = await riderStatus();
+assert.equal(s.shiftState, "paused");
+ok("2a paused shift -> paused");
+beat("uid-r1", 5 * MIN);
+shift("uid-r1", 10 * MIN);
+db.omnidrop_rider_locations.splice(0);
+s = await riderStatus();
+assert.deepEqual([s.shiftState, s.appAlive], ["degraded", false]);
+ok("2a on shift, app silent for 5 min -> degraded, appAlive false ('Abrí la app')");
+account("uid-r1").rider_shift = null;
+
 // ----- menor: admin reads the asked rider -----
 beat("uid-r1");
 account("uid-admin").rider_device_id = null;

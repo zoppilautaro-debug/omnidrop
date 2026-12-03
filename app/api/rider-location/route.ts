@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import {
   RIDER_DEVICE_HEADER,
+  USERS_TABLE,
   isStaff,
   resolveActor,
   resolveRiderDevice,
@@ -26,6 +27,19 @@ import {
  * only for its own rider id; updated_by "device:<uid>"), an admin session
  * may write for any rider, and a customer session reads only the riders
  * holding its own ready orders.
+ *
+ * Bloque 2a (one source of truth, no SQL change):
+ * - while the rider's real account has a linked phone with a recent heartbeat
+ *   (rider_device_seen_at within 120 s), the phone is the only writer: a
+ *   Pi Browser or demo write gets 200 { ok, ignored: "device_is_source" } and
+ *   changes nothing (the web then stops sending);
+ * - optional fixAgeMs (age of the reading when sent): older than 20 s gets
+ *   200 { ok, ignored: "stale_fix" }, so an old reading never looks fresh;
+ *   a phone without it (APK v1.1) is accepted as before;
+ * - a phone write without orderId is tagged with the rider's open order
+ *   ("ready", held by it: the R7 rule) instead of clearing the tag;
+ * - GET adds source ("device" | "pi" | "demo", from updated_by, never the uid)
+ *   and serverTime (ms), so screens measure ages on the server clock.
  */
 
 export const dynamic = "force-dynamic";
@@ -34,7 +48,11 @@ export const runtime = "nodejs";
 const NO_STORE = { "Cache-Control": "no-store" };
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
 const ACTIVE_WINDOW_MS = 10 * 60 * 1000;
-const LOCATION_COLUMNS = "rider_id,order_id,latitude,longitude,accuracy_m,updated_at";
+const LOCATION_COLUMNS = "rider_id,order_id,latitude,longitude,accuracy_m,updated_at,updated_by";
+/** Bloque 2a: a phone heartbeat this recent makes the phone the only writer. */
+const DEVICE_SOURCE_WINDOW_MS = 120 * 1000;
+/** Bloque 2a: readings older than this when sent are not stored. */
+const MAX_FIX_AGE_MS = 20 * 1000;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -45,6 +63,7 @@ interface LocationRow {
   longitude: number;
   accuracy_m: number | null;
   updated_at: string;
+  updated_by?: string | null;
 }
 
 function reply(status: number, body: JsonRecord) {
@@ -88,7 +107,37 @@ function toClientLocation(row: LocationRow) {
     longitude: row.longitude,
     accuracyM: row.accuracy_m,
     updatedAt: row.updated_at,
+    // Bloque 2a: who sent it, without the account id.
+    source: row.updated_by?.startsWith("device:") ? "device" : row.updated_by?.startsWith("pi:") ? "pi" : "demo",
   };
+}
+
+/** Bloque 2a: whether the real rider account behind this rider id has a phone signalling now. */
+async function deviceIsSource(client: AdminClient, riderId: string): Promise<boolean> {
+  const { data, error } = await client
+    .from(USERS_TABLE)
+    .select("rider_device_id,rider_device_seen_at")
+    .eq("role", "rider")
+    .eq("actor_id", riderId)
+    .limit(1);
+  // Without the 7C/7D columns (or on any error) the rule is skipped: as before.
+  if (error || !Array.isArray(data) || data.length === 0) return false;
+  const user = data[0] as { rider_device_id: string | null; rider_device_seen_at: string | null };
+  const seen = user.rider_device_seen_at ? Date.parse(user.rider_device_seen_at) : Number.NaN;
+  return Boolean(user.rider_device_id) && Number.isFinite(seen) && Date.now() - seen <= DEVICE_SOURCE_WINDOW_MS;
+}
+
+/** Bloque 2a: the rider's open order (R7: "ready" and held by it), newest first. */
+async function openOrderOf(client: AdminClient, riderId: string): Promise<string | null> {
+  const { data, error } = await client
+    .from("omnidrop_orders")
+    .select("id")
+    .eq("status", "ready")
+    .eq("claimed_by_rider_id", riderId)
+    .order("updated_at", { ascending: false })
+    .limit(1);
+  if (error || !Array.isArray(data) || data.length === 0) return null;
+  return (data[0] as { id: string }).id;
 }
 
 /** Bloque 7A: riders holding the customer's own ready orders. */
@@ -133,6 +182,7 @@ export async function GET(request: Request) {
   // Bloque 7A: a customer never sees which order (maybe another customer's) the rider carries.
   return reply(200, {
     ok: true,
+    serverTime: Date.now(),
     locations: riderIds ? locations.map((location) => ({ ...location, orderId: null })) : locations,
   });
 }
@@ -184,16 +234,31 @@ export async function POST(request: Request) {
   const riderId = typeof body.riderId === "string" ? body.riderId : "";
   if (!ID_PATTERN.test(riderId)) return reply(422, { ok: false, reason: "invalid_rider" });
   if (scope.riderId && scope.riderId !== riderId) return reply(403, { ok: false, reason: "rider_mismatch" });
-  const sentOrderId =
-    typeof body.orderId === "string" && ID_PATTERN.test(body.orderId) ? body.orderId : null;
-  // R7: only an open order this rider holds tags the position; otherwise it is
-  // saved without an order (the GPS never stops for a wrong tag).
-  const orderId = sentOrderId && (await holdsOrder(client, riderId, sentOrderId)) ? sentOrderId : null;
   const latitude = finite(body.latitude, -90, 90);
   const longitude = finite(body.longitude, -180, 180);
   if (latitude === null || longitude === null) {
     return reply(422, { ok: false, reason: "invalid_coordinates" });
   }
+  const fromDevice = updatedBy.startsWith("device:");
+  // Bloque 2a: the phone is the only writer while it signals.
+  if (!fromDevice && (await deviceIsSource(client, riderId))) {
+    return reply(200, { ok: true, ignored: "device_is_source" });
+  }
+  // Bloque 2a: an old reading is never stored as if it were fresh.
+  const fixAgeMs = finite(body.fixAgeMs, 0, Number.MAX_SAFE_INTEGER);
+  if (fixAgeMs !== null && fixAgeMs > MAX_FIX_AGE_MS) {
+    return reply(200, { ok: true, ignored: "stale_fix" });
+  }
+  const sentOrderId =
+    typeof body.orderId === "string" && ID_PATTERN.test(body.orderId) ? body.orderId : null;
+  // R7: only an open order this rider holds tags the position; otherwise it is
+  // saved without an order (the GPS never stops for a wrong tag). Bloque 2a: a
+  // phone that sends no orderId at all gets the rider's open order.
+  const orderId = sentOrderId
+    ? (await holdsOrder(client, riderId, sentOrderId)) ? sentOrderId : null
+    : fromDevice && body.orderId === undefined
+      ? await openOrderOf(client, riderId)
+      : null;
 
   const row = {
     rider_id: riderId,

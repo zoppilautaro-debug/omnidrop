@@ -111,6 +111,9 @@ type CompanionStatus = {
   linked?: boolean;
   lastSeenAt?: number | null;
   online?: boolean;
+  /** Bloque 2a: the phone's heartbeat is recent, whatever its GPS does. */
+  appAlive?: boolean;
+  shiftState?: "offline" | "starting" | "available" | "on_delivery" | "paused" | "degraded";
   schemaUpdateRequired?: boolean;
   reason?: string;
 };
@@ -2540,6 +2543,11 @@ export function RiderView() {
                       {companion.lastSeenAt
                         ? ` · ${tx("Última señal", "Last signal")}: ${new Date(companion.lastSeenAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`
                         : ""}
+                    </p>
+                  ) : companion.appAlive ? (
+                    // Bloque 2a: the app answers but has sent no recent GPS (indoors, still, no signal).
+                    <p role="status" className="text-sm font-semibold">
+                      {tx("✅ App activa · GPS sin señal reciente", "✅ App active · no recent GPS signal")}
                     </p>
                   ) : (
                     <>

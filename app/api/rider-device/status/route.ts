@@ -26,6 +26,15 @@ import {
  *             is also required
  * gpsFresh    R8: the phone sent a position within the last 120 s
  * shiftActive R8: on shift, not paused, reported by Pi Browser in the last 12 h
+ * appAlive    Bloque 2a: the phone's heartbeat (rider_device_seen_at) within
+ *             the last 120 s, whatever its GPS does ("online" is unchanged
+ *             and still gates the shift start)
+ * shiftState  Bloque 2a, derived (nothing stored): offline | starting |
+ *             available | on_delivery | paused | degraded
+ *             starting    on shift, inside the 2 min grace, no phone GPS yet
+ *             available   on shift, recent phone GPS, no open order
+ *             on_delivery on shift, recent phone GPS, holding an open order
+ *             degraded    on shift, no recent phone GPS (app closed or no signal)
  * R8: an admin asking about a rider reads that rider's account (its phone,
  * heartbeat, GPS and shift); a demo rider without a Pi account falls back to
  * the admin's own phone, as before.
@@ -80,7 +89,7 @@ export async function GET(request: Request) {
   const own = actor.kind === "pi" ? actor.uid : "";
   const uid = actor.kind === "pi" && actor.role === "admin" ? ((await riderAccount(client, riderId)) ?? own) : own;
 
-  const [device, location] = await Promise.all([
+  const [device, location, open] = await Promise.all([
     client
       .from(USERS_TABLE)
       .select("rider_device_id,rider_device_seen_at,rider_shift")
@@ -91,6 +100,13 @@ export async function GET(request: Request) {
       .select("updated_at,updated_by")
       .eq("rider_id", riderId)
       .maybeSingle(),
+    // Bloque 2a: an open order of this rider means "on_delivery".
+    client
+      .from("omnidrop_orders")
+      .select("id")
+      .eq("claimed_by_rider_id", riderId)
+      .in("status", ["new", "preparing", "ready"])
+      .limit(1),
   ]);
   const schemaUpdateRequired = isMissingColumn(device.error?.code);
   if (device.error && !schemaUpdateRequired) return supabaseFailure(device.status, device.error.code);
@@ -114,6 +130,19 @@ export async function GET(request: Request) {
   const reportedAt = isRecord(reported) ? Number(reported.updatedAt) : Number.NaN;
   const starting = Number.isFinite(reportedAt) && now - reportedAt <= GPS_GRACE_MS;
   const alive = lastSeenAt !== null && now - lastSeenAt <= ONLINE_WINDOW_MS;
+  const appAlive = Number.isFinite(beat) && now - beat <= ONLINE_WINDOW_MS;
+  const delivering = !open.error && Array.isArray(open.data) && open.data.length > 0;
+  const shiftState = !shift.active
+    ? shift.pausedUntil !== null
+      ? "paused"
+      : "offline"
+    : gpsFresh
+      ? delivering
+        ? "on_delivery"
+        : "available"
+      : starting
+        ? "starting"
+        : "degraded";
   return reply(200, {
     ok: true,
     riderId,
@@ -122,6 +151,8 @@ export async function GET(request: Request) {
     online: alive && (!shift.active || gpsFresh || starting),
     gpsFresh,
     shiftActive: shift.active,
+    appAlive,
+    shiftState,
     ...(schemaUpdateRequired ? { schemaUpdateRequired: true } : {}),
   });
 }
