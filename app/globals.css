@@ -212,6 +212,8 @@
    so touch phones get at least 52px; desktop keeps the real inset. */
 :root {
   --omni-bottom-safe: env(safe-area-inset-bottom, 0px);
+  /* Floating elements that sit above the app's bottom tab bar (~69px). */
+  --omni-nav-offset: calc(5rem + var(--omni-bottom-safe));
 }
 @media (max-width: 767px) and (pointer: coarse) {
   :root {

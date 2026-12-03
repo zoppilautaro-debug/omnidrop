@@ -2920,7 +2920,7 @@ export function RiderView() {
           side="bottom"
           closeLabel={t("rider.close")}
           // Same centered phone width as the Rider app, also on desktop.
-          className="mx-auto flex h-[88dvh] w-full max-w-md flex-col gap-3 rounded-t-3xl border-pi-violet-100 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-pi-violet-900 dark:bg-background"
+          className="mx-auto flex h-[88dvh] w-full max-w-md flex-col gap-3 rounded-t-3xl border-pi-violet-100 bg-white p-4 pb-[calc(1rem+var(--omni-bottom-safe))] dark:border-pi-violet-900 dark:bg-background"
         >
           <SheetHeader className="p-0 pr-8 text-left">
             <SheetTitle className="text-pi-violet-900 dark:text-pi-violet-100">
@@ -2997,7 +2997,7 @@ export function RiderView() {
         <SheetContent
           side="bottom"
           closeLabel={t("rider.close")}
-          className="rounded-t-3xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className="rounded-t-3xl p-4 pb-[calc(1rem+var(--omni-bottom-safe))]"
         >
           <SheetHeader className="p-0 pr-8 text-left">
             <SheetTitle>{t("rider.incidentTitle")}</SheetTitle>

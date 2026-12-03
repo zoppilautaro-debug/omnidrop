@@ -74,7 +74,7 @@ export function SplashScreen() {
       <span className="text-2xl font-extrabold tracking-tight text-white">
         OmniDrop <span className="text-pi-gold-400">π</span>
       </span>
-      <span className="absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1.5rem)] px-6 text-center text-[11px] font-medium text-white/75">
+      <span className="absolute inset-x-0 bottom-[calc(var(--omni-bottom-safe)+1.5rem)] px-6 text-center text-[11px] font-medium text-white/75">
         Independent application compatible with Pi Network
       </span>
     </div>

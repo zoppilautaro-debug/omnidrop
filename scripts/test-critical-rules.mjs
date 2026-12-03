@@ -10,6 +10,8 @@ import { register } from "node:module";
 import { pathToFileURL } from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 
 const ROOT = pathToFileURL(`${process.cwd()}/`).href;
 const aliasHook = `
@@ -237,4 +239,33 @@ test("ledger effects use fixed ids, so a retry never duplicates them", () => {
   assert.equal(refund.id, "refund:OD-LEDGER");
   assert.equal(refund.amount, order.total);
   assert.equal(refund.actor_uid, "uid-1");
+});
+
+// --- Bloque 6C-fix3: bottom elements clear the phone's system bar ----------
+
+test("bottom-fixed UI uses the shared safe-area variables", () => {
+  const roots = ["components", "app"];
+  const files = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) {
+        if (path.replace(/\\/g, "/") !== "components/ui") walk(path);
+      } else if (/\.(tsx|ts)$/.test(name)) files.push(path);
+    }
+  };
+  roots.forEach(walk);
+  const problems = [];
+  for (const file of files) {
+    readFileSync(file, "utf8").split(/\r?\n/).forEach((line, index) => {
+      const where = `${file.replace(/\\/g, "/")}:${index + 1}`;
+      // Android may report the inset as 0: always go through --omni-bottom-safe.
+      if (line.includes("env(safe-area-inset-bottom")) problems.push(`${where} uses env(safe-area-inset-bottom) directly`);
+      // A fixed element at the bottom must clear the system bar or the tab bar.
+      if (/\bfixed\b/.test(line) && /\bbottom-/.test(line) && !/--omni-(bottom-safe|nav-offset)/.test(line)) {
+        problems.push(`${where} is fixed at the bottom without --omni-bottom-safe / --omni-nav-offset`);
+      }
+    });
+  }
+  assert.deepEqual(problems, []);
 });

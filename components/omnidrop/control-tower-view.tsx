@@ -5487,8 +5487,8 @@ export function ControlTowerView({
   }
 
   return (
-    // pb-24 keeps the fixed bottom navigation from covering the last content.
-    <div className="mx-auto flex w-full max-w-md flex-col gap-5 pb-24">
+    // Bottom padding (6rem + --omni-bottom-safe) keeps the fixed bottom navigation from covering the last content.
+    <div className="mx-auto flex w-full max-w-md flex-col gap-5 pb-[calc(6rem+var(--omni-bottom-safe))]">
       {activeActorChat ? (
         <ActorChatScreen
           target={activeActorChat}
@@ -6336,7 +6336,7 @@ export function ControlTowerView({
       {/* Nueva barra de navegación inferior */}
       <nav
         aria-label="Admin Navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[var(--omni-bottom-safe)]"
       >
         <ul
           className={`mx-auto grid gap-1 px-2 py-1.5 max-w-md ${

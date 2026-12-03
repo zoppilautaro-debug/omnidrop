@@ -2184,7 +2184,7 @@ export function CustomerView() {
       {tab === "profile" && renderProfile()}
 
       {cartCount > 0 && (
-        <div className="fixed inset-x-0 bottom-20 z-30 px-4 pb-[env(safe-area-inset-bottom)]">
+        <div className="fixed inset-x-0 bottom-[var(--omni-nav-offset)] z-30 px-4">
           <Button
             type="button"
             onClick={() => setCartOpen(true)}
@@ -2240,7 +2240,7 @@ export function CustomerView() {
       >
         <SheetContent
           side="bottom"
-          className="mx-auto max-h-[88dvh] max-w-md overflow-y-auto rounded-t-3xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className="mx-auto max-h-[88dvh] max-w-md overflow-y-auto rounded-t-3xl p-4 pb-[calc(1rem+var(--omni-bottom-safe))]"
         >
           <SheetHeader className="p-0 pr-8 text-left">
             <SheetTitle className="flex items-center gap-2 text-pi-violet-700">
