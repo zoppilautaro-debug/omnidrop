@@ -1,13 +1,15 @@
-// OmniDrop Rider companion: background GPS + new-order alerts.
+// OmniDrop π Rider companion: background GPS + new-order alerts.
 const API_BASE = "https://omnidrop-iota.vercel.app";
 const TOKEN_KEY = "omnidrop_device_token";
-const EXPIRED_MSG = "Credencial vencida o inválida: generá una nueva en Pi Browser";
+const EXPIRED_MSG = "Credencial inválida: generá una nueva en Pi Browser";
+const REVOKED_MSG = "Este celular fue desvinculado (se vinculó otro). Volvé a vincularlo desde Pi Browser.";
 
 const $ = (id) => document.getElementById(id);
 const P = (window.Capacitor && window.Capacitor.Plugins) || {};
 const Geo = P.BackgroundGeolocation;
 const Notif = P.LocalNotifications;
 const Prefs = P.Preferences;
+const LocSettings = P.LocationSettings; // Bloque 7C: optional local plugin
 
 let token = "";
 let claims = null;
@@ -17,6 +19,11 @@ let timer = null;
 let lastSendAt = 0;
 let lastPollAt = 0;
 let knownIds = null; // null until first successful poll
+let starting = false;
+let startedAt = 0;
+let lastLocAt = 0;
+let permDenied = false;
+let blocked = null; // Bloque 7C: null | "settings" | "perm"
 
 const pad = (n) => String(n).padStart(2, "0");
 const hhmmss = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
@@ -33,11 +40,13 @@ function decode(t) {
 
 function setMsg(t) { $("msg").textContent = t || ""; }
 
+function credValid() {
+  // Bloque 7C: the credential is persistent; exp is honored only if present.
+  return !!claims && !(claims.exp && claims.exp * 1000 < Date.now());
+}
+
 function renderLink() {
-  if (!claims) { $("linkInfo").textContent = "Sin credencial"; return; }
-  if (claims.exp * 1000 < Date.now()) { $("linkInfo").textContent = "Credencial vencida"; return; }
-  const d = new Date(claims.exp * 1000);
-  $("linkInfo").textContent = `Rider: ${claims.riderId} · vence ${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  $("linkInfo").textContent = credValid() ? `Vinculado como ${claims.riderId}` : "Sin credencial";
 }
 
 function renderShift() {
@@ -52,9 +61,20 @@ async function setupNotifications() {
   } catch (e) {}
 }
 
-function authFail() {
-  stopShift();
+async function authFail() {
+  await clearToken(); // Bloque 7C: avoid an auto-start retry loop with a bad credential
   setMsg(EXPIRED_MSG);
+}
+
+// Bloque 7C: another phone was linked later; drop the credential.
+async function revoked() {
+  await clearToken();
+  setMsg(REVOKED_MSG);
+}
+
+async function isRevoked(r) {
+  if (r.status !== 401) return false;
+  try { const d = await r.clone().json(); return !!d && d.reason === "device_revoked"; } catch (e) { return false; }
 }
 
 async function sendLocation(loc) {
@@ -70,8 +90,10 @@ async function sendLocation(loc) {
       headers: { "content-type": "application/json", "x-omnidrop-device-token": token },
       body: JSON.stringify(body),
     });
-    if (r.status === 401 || r.status === 403) {
-      $("lastSend").textContent = `Último envío: ${t} · Error ${r.status} (credencial vencida o inválida)`;
+    if (await isRevoked(r)) {
+      await revoked();
+    } else if (r.status === 401 || r.status === 403) {
+      $("lastSend").textContent = `Último envío: ${t} · Error ${r.status} (credencial inválida)`;
       authFail();
     } else if (r.ok) {
       $("lastSend").textContent = `Último envío: ${t} · OK`;
@@ -88,6 +110,7 @@ async function poll() {
   lastPollAt = Date.now();
   try {
     const r = await fetch(`${API_BASE}/api/rider-device/poll`, { headers: { "x-omnidrop-device-token": token } });
+    if (await isRevoked(r)) { await revoked(); return; }
     if (r.status === 401 || r.status === 403) { authFail(); return; }
     if (!r.ok) return;
     const data = await r.json();
@@ -113,10 +136,15 @@ function onLocation(loc, err) {
       if (err.code === "NOT_AUTHORIZED") {
         $("gpsStatus").textContent = "Permiso de ubicación denegado";
         $("settingsBtn").hidden = false;
+        permDenied = true;
+        showBlock("perm");
       }
       return;
     }
     if (!loc || !onShift) return;
+    lastLocAt = Date.now();
+    permDenied = false;
+    hideBlock();
     if (Date.now() - lastSendAt >= 5000) sendLocation(loc);
     if (Date.now() - lastPollAt >= 10000) poll();
   } catch (e) {}
@@ -125,8 +153,10 @@ function onLocation(loc, err) {
 async function startShift() {
   if (onShift) return;
   if (!Geo) return setMsg("Abrí esta pantalla desde la app Android");
-  if (!claims || claims.exp * 1000 < Date.now()) return setMsg(EXPIRED_MSG);
+  if (!credValid()) return setMsg(EXPIRED_MSG);
   setMsg("");
+  permDenied = false;
+  startedAt = Date.now();
   $("settingsBtn").hidden = true;
   await setupNotifications();
   onShift = true;
@@ -135,7 +165,7 @@ async function startShift() {
   $("gpsStatus").textContent = "Esperando GPS…";
   try {
     watcherId = await Geo.addWatcher({
-      backgroundTitle: "OmniDrop Rider en turno",
+      backgroundTitle: "OmniDrop π Rider en turno",
       backgroundMessage: "Compartiendo tu ubicación con el pedido activo",
       requestPermissions: true,
       stale: false,
@@ -161,11 +191,61 @@ async function stopShift() {
   renderShift();
 }
 
+// Bloque 7C: GPS guardian (blocking overlay while location is unusable).
+function showBlock(kind) {
+  blocked = kind;
+  $("blockTitle").textContent = "📍 Activá la ubicación del celular para trabajar";
+  $("blockText").textContent = kind === "perm"
+    ? "OmniDrop π Rider no tiene permiso de ubicación. Sin eso no podemos asignarte pedidos."
+    : "Sin ubicación activa no podemos asignarte pedidos ni mostrar tu recorrido al cliente.";
+  $("blockOpen").textContent = kind === "perm" ? "Dar permiso de ubicación" : "Abrir ajustes de ubicación";
+  $("block").hidden = false;
+}
+
+function hideBlock() {
+  blocked = null;
+  $("block").hidden = true;
+}
+
+async function locEnabled() {
+  if (!LocSettings) return true; // plugin missing: skip this check
+  try { const r = await LocSettings.status(); return !r || r.enabled !== false; } catch (e) { return true; }
+}
+
+async function guardTick() {
+  if (!credValid() || !Geo || starting) return;
+  if (!(await locEnabled())) return showBlock("settings");
+  if (onShift && permDenied) return showBlock("perm");
+  if (onShift && Date.now() - startedAt > 25000 && lastLocAt < startedAt) return showBlock("settings");
+  hideBlock();
+  if (!onShift) {
+    starting = true;
+    try { await startShift(); } finally { starting = false; }
+  }
+}
+
+// Retry: forget a denied permission and restart the watcher.
+async function retryGuard() {
+  permDenied = false;
+  if (onShift) await stopShift();
+  hideBlock();
+  guardTick();
+}
+
+function openBlockSettings() {
+  try {
+    if (blocked === "perm") Geo && Geo.openSettings();
+    else if (LocSettings) LocSettings.open();
+    else Geo && Geo.openSettings();
+  } catch (e) {}
+}
+
 async function saveToken() {
   const t = $("token").value.trim();
   const c = decode(t);
   if (!c) return setMsg("Credencial inválida");
   token = t; claims = c;
+  setTimeout(guardTick, 0); // Bloque 7C: start right after linking
   try { if (Prefs) await Prefs.set({ key: TOKEN_KEY, value: t }); } catch (e) {}
   $("token").value = "";
   setMsg("Credencial guardada");
@@ -196,7 +276,14 @@ async function init() {
     if (r && r.value) { token = r.value; claims = decode(token); }
   } catch (e) {}
   renderLink();
-  setupNotifications();
+  await setupNotifications();
+  $("blockOpen").onclick = openBlockSettings;
+  $("blockRetry").onclick = retryGuard;
+  // Bloque 7C: auto-start on load/resume (also covers omnidrop-rider://start).
+  document.addEventListener("resume", retryGuard);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") guardTick(); });
+  setInterval(guardTick, 10000);
+  guardTick();
 }
 
 init();

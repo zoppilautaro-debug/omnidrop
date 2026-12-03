@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>OmniDrop Rider</title>
+<title>OmniDrop π Rider</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, sans-serif; font-size: 17px; background: #fff; color: #1c1917;
@@ -16,15 +16,20 @@
   button:disabled { opacity: .45; }
   #toggle { width: 100%; margin-right: 0; }
   p { margin: 8px 0; }
+  #block { position: fixed; inset: 0; z-index: 99; background: #143d2b; color: #fff; padding: 32px 24px; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+  #block[hidden] { display: none; }
+  #block h1 { font-size: 30px; margin: 0; }
+  #block p { font-size: 20px; }
+  #block button { background: #fff; color: #143d2b; font-size: 22px; min-height: 64px; margin: 0; }
   .help { font-size: 14px; padding: 16px; }
 </style>
 </head>
 <body>
-<header>🛵 OmniDrop Rider</header>
+<header>🛵 OmniDrop π Rider</header>
 
 <section>
   <h2>Vinculación</h2>
-  <textarea id="token" placeholder="Pegá acá la credencial de 'Vincular celular' (Perfil del Rider en Pi Browser)"></textarea>
+  <textarea id="token" placeholder="Pegá acá la credencial de 'Vincular este celular' (Perfil del Rider en Pi Browser)"></textarea>
   <button id="save">Guardar credencial</button>
   <button id="clear">Borrar</button>
   <p id="linkInfo">Sin credencial</p>
@@ -41,6 +46,13 @@
 </section>
 
 <p class="help">Dejá la app en 'Sin restricciones' en Ajustes &gt; Batería para que siga con la pantalla bloqueada.</p>
+
+<div id="block" hidden>
+  <h1 id="blockTitle"></h1>
+  <p id="blockText"></p>
+  <button id="blockOpen"></button>
+  <button id="blockRetry">Reintentar</button>
+</div>
 
 <script src="app.js"></script>
 </body>

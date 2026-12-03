@@ -90,6 +90,17 @@ import {
 } from "@/components/omnidrop/rider-hub-sheets";
 import type { Coordinates } from "@/lib/omnidrop/data";
 
+// Bloque 7C: companion app status and download link.
+type CompanionStatus = {
+  ok?: boolean;
+  linked?: boolean;
+  lastSeenAt?: number | null;
+  online?: boolean;
+  schemaUpdateRequired?: boolean;
+};
+const COMPANION_APK_URL =
+  "https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-pi-rider.apk";
+
 const RiderMap = dynamic(
   () => import("@/components/omnidrop/rider-map").then((module) => module.RiderMap),
   { ssr: false, loading: () => <div className="absolute inset-0 animate-pulse bg-secondary" /> },
@@ -497,7 +508,7 @@ export function RiderView() {
   const alertSound = useAlertSound();
   const [rainSurge, setRainSurge] = useState(false);
   // Bloque 7A: device-link token for the Android rider app.
-  const [deviceLink, setDeviceLink] = useState<{ token: string; expiresAt: number } | null>(null);
+  const [deviceLink, setDeviceLink] = useState<{ token: string } | null>(null);
   const [deviceLinkError, setDeviceLinkError] = useState<string | null>(null);
   const {
     isOnline,
@@ -616,11 +627,27 @@ export function RiderView() {
     };
   }, [isOnline]);
   // Bloque 6C: a rider verified on the server works only as its linked rider.
-  const { lockedRiderId } = useOperatorAccess();
+  const { lockedRiderId, role: operatorRole } = useOperatorAccess();
+  // Bloque 7C: real riders need the companion app; admin and demo are exempt.
+  const needsCompanion = !previewMode && isTestnetEnv() && operatorRole === "rider";
+  const [companion, setCompanion] = useState<CompanionStatus | null>(null);
+  const [companionGate, setCompanionGate] = useState<"idle" | "checking" | "missing">("idle");
+  const [companionKind, setCompanionKind] = useState<ShiftStartSource>("high_demand");
   const [selectedRiderId, setSelectedRiderId] = useState(lockedRiderId ?? DEMO_RIDERS[0].id);
   useEffect(() => {
     if (lockedRiderId && selectedRiderId !== lockedRiderId) setSelectedRiderId(lockedRiderId);
   }, [lockedRiderId, selectedRiderId]);
+  useEffect(() => {
+    if (!needsCompanion) return;
+    // Bloque 7C: load companion status for the profile card.
+    fetch(`/api/rider-device/status?riderId=${encodeURIComponent(selectedRiderId)}`, {
+      headers: sessionAuthHeaders(),
+      credentials: "include",
+    })
+      .then((response) => response.json())
+      .then((data: CompanionStatus) => setCompanion(data))
+      .catch(() => undefined);
+  }, [needsCompanion, selectedRiderId]);
   const activeRiders = DEMO_RIDERS.filter((rider) => isActorActive(rider.id));
   const riderProfile =
     riderProfiles[selectedRiderId] ?? DEFAULT_RIDER_PROFILE;
@@ -1355,6 +1382,41 @@ export function RiderView() {
         : "Start is only for high demand. Tap Schedule to book a shift.";
 
   const tx = (es: string, en: string) => (language === "es" ? es : en);
+  // Bloque 7C: shift start requires the companion app to be sending GPS.
+  const fetchCompanionStatus = async (): Promise<CompanionStatus | null> => {
+    try {
+      const response = await fetch(
+        `/api/rider-device/status?riderId=${encodeURIComponent(selectedRiderId)}`,
+        { headers: sessionAuthHeaders(), credentials: "include" },
+      );
+      const data = (await response.json().catch(() => null)) as CompanionStatus | null;
+      if (data) setCompanion(data);
+      return data;
+    } catch {
+      return null;
+    }
+  };
+  const startWithCompanion = async (kind: ShiftStartSource) => {
+    setCompanionKind(kind);
+    const go = () => {
+      setCompanionGate("idle");
+      unlockAlertSound();
+      beginShift(kind);
+    };
+    if (!needsCompanion) return go();
+    setCompanionGate("checking");
+    if ((await fetchCompanionStatus())?.online) return go();
+    try {
+      window.location.href = "omnidrop-rider://start";
+    } catch {
+      // Deep link blocked: polling below decides.
+    }
+    for (let i = 0; i < 8; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      if ((await fetchCompanionStatus())?.online) return go();
+    }
+    setCompanionGate("missing");
+  };
   const linkPhone = async () => {
     setDeviceLinkError(null);
     try {
@@ -1370,8 +1432,9 @@ export function RiderView() {
         expiresAt?: number;
         reason?: string;
       } | null;
-      if (response.ok && data?.ok && data.token && data.expiresAt) {
-        setDeviceLink({ token: data.token, expiresAt: data.expiresAt });
+      if (response.ok && data?.ok && data.token) {
+        setDeviceLink({ token: data.token });
+        void fetchCompanionStatus();
       } else {
         setDeviceLink(null);
         setDeviceLinkError(data?.reason ?? `HTTP ${response.status}`);
@@ -2191,12 +2254,47 @@ export function RiderView() {
             </button>
             {!previewMode && isTestnetEnv() && (
               <div className="flex flex-col gap-2">
+                <p className="text-sm font-bold">
+                  {tx("📱 OmniDrop π Rider (app Android)", "📱 OmniDrop π Rider (Android app)")}
+                </p>
+                {companion?.schemaUpdateRequired && (
+                  <p role="alert" className="text-xs font-semibold text-red-700">
+                    {tx("Falta actualizar la base (SQL del Bloque 7C)", "Database update missing (Block 7C SQL)")}
+                  </p>
+                )}
+                {companion?.linked ? (
+                  <p role="status" className="text-sm font-semibold">
+                    {tx("✅ App vinculada", "✅ App linked")} ·{" "}
+                    {companion.lastSeenAt
+                      ? `${tx("Última señal", "Last signal")}: ${new Date(companion.lastSeenAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`
+                      : tx("Sin señal reciente", "No recent signal")}
+                  </p>
+                ) : (
+                  <>
+                    <a
+                      href={COMPANION_APK_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-lg border border-pi-violet-700 bg-white px-3 py-2 text-center text-sm font-semibold text-pi-violet-900"
+                    >
+                      {tx("1. Descargá la app", "1. Download the app")}
+                    </a>
+                    <p className="text-xs">
+                      {tx(
+                        "Pegá la credencial en la app. Queda vinculada; si vinculás otro celular, este se desconecta.",
+                        "Paste the credential in the app. It stays linked; linking another phone disconnects this one.",
+                      )}
+                    </p>
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => void linkPhone()}
-                  className="rounded-lg border border-pi-violet-700 bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
+                  className={`rounded-lg border border-pi-violet-700 px-3 py-2 text-sm font-semibold ${companion?.linked ? "bg-white text-pi-violet-900" : "bg-pi-violet-700 text-white"}`}
                 >
-                  {tx("📱 Vincular celular (app Android)", "📱 Link phone (Android app)")}
+                  {companion?.linked
+                    ? tx("Volver a vincular", "Link again")
+                    : tx("2. Vincular este celular", "2. Link this phone")}
                 </button>
                 {deviceLink && (
                   <div className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3 text-foreground">
@@ -2220,14 +2318,10 @@ export function RiderView() {
                     >
                       {tx("Copiar", "Copy")}
                     </button>
-                    <p className="text-xs font-semibold">
-                      {tx("Vence: ", "Expires: ")}
-                      {new Date(deviceLink.expiresAt).toLocaleTimeString()}
-                    </p>
                     <p className="text-xs">
                       {tx(
-                        "Pegalo en la app OmniDrop Rider de este celular. Vale 12 horas; no lo compartas.",
-                        "Paste it in the OmniDrop Rider app on this phone. Valid for 12 hours; do not share it.",
+                        "Pegalo en la app OmniDrop π Rider de este celular; no lo compartas.",
+                        "Paste it in the OmniDrop π Rider app on this phone; do not share it.",
                       )}
                     </p>
                   </div>
@@ -2529,10 +2623,7 @@ export function RiderView() {
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     type="button"
-                    onClick={() => {
-                      unlockAlertSound();
-                      beginShift("high_demand");
-                    }}
+                    onClick={() => void startWithCompanion("high_demand")}
                     disabled={!shiftStatus.canStartHighDemand}
                     className="h-12 rounded-xl bg-pi-violet-700 font-semibold text-white shadow-sm hover:bg-pi-violet-700 disabled:bg-pi-violet-100 disabled:text-pi-violet-700 disabled:opacity-100 dark:disabled:bg-pi-violet-900 dark:disabled:text-pi-violet-100"
                   >
@@ -2549,6 +2640,36 @@ export function RiderView() {
                     {t("rider.schedule")}
                   </Button>
                 </div>
+                {companionGate === "checking" && (
+                  <p role="status" className="rounded-xl border border-pi-violet-900 bg-pi-violet-900 px-3 py-2 text-sm font-semibold text-white">
+                    {tx("Buscando la app OmniDrop π Rider…", "Looking for the OmniDrop π Rider app…")}
+                  </p>
+                )}
+                {companionGate === "missing" && (
+                  <div role="alert" className="flex flex-col gap-2 rounded-xl border-2 border-red-900 bg-red-900 p-3 text-white">
+                    <p className="text-sm font-bold">
+                      {tx(
+                        "No detectamos la app compañera OmniDrop π Rider en este celular. Descargala y vinculala para continuar.",
+                        "We did not detect the OmniDrop π Rider companion app on this phone. Download and link it to continue.",
+                      )}
+                    </p>
+                    <a
+                      href={COMPANION_APK_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-lg bg-white px-3 py-2 text-center text-sm font-bold text-red-900"
+                    >
+                      {tx("Descargar la app", "Download the app")}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => void startWithCompanion(companionKind)}
+                      className="rounded-lg border border-white px-3 py-2 text-sm font-bold text-white"
+                    >
+                      {tx("Reintentar", "Retry")}
+                    </button>
+                  </div>
+                )}
                 {shiftStartHint && (
                   <p className="text-center text-xs text-pi-violet-900/80 dark:text-pi-violet-100/80">
                     {shiftStartHint}
@@ -2592,10 +2713,7 @@ export function RiderView() {
                     )}
                     <Button
                       type="button"
-                      onClick={() => {
-                        unlockAlertSound();
-                        beginShift("scheduled");
-                      }}
+                      onClick={() => void startWithCompanion("scheduled")}
                       disabled={!shiftReady}
                       className="mt-3 h-11 w-full rounded-xl bg-pi-violet-700 font-semibold text-white shadow-sm hover:bg-pi-violet-700 disabled:bg-pi-violet-100 disabled:text-pi-violet-700 disabled:opacity-100 dark:disabled:bg-pi-violet-900 dark:disabled:text-pi-violet-100"
                     >

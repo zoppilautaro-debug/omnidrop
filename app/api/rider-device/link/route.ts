@@ -1,19 +1,26 @@
+import { randomUUID } from "node:crypto";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import {
   ID_PATTERN,
-  RIDER_DEVICE_TTL_SECONDS,
+  USERS_TABLE,
+  isMissingColumn,
   readBody,
   reply,
   resolveActor,
   signRiderDevice,
+  supabaseFailure,
   text,
 } from "@/app/api/orders/shared";
 
 /**
  * Bloque 7A: /api/rider-device/link — POST with a Pi session (cookie or
- * Bearer) returns a 12 h rider device token for the Android companion,
- * which cannot log in with Pi. A rider gets a token for its own rider id;
- * an admin sends { riderId } and may link any rider. Demo sync is refused.
+ * Bearer) returns a rider device token for the Android companion, which
+ * cannot log in with Pi. A rider gets a token for its own rider id; an admin
+ * sends { riderId } and may link any rider. Demo sync is refused.
+ *
+ * Bloque 7C: the token is persistent. Its random did is stored as the
+ * caller's omnidrop_users.rider_device_id, so linking again revokes the
+ * previous phone. Response: { ok, token, riderId, expiresAt: null }.
  */
 
 export const dynamic = "force-dynamic";
@@ -38,8 +45,15 @@ export async function POST(request: Request) {
     return reply(403, { ok: false, reason: "role_forbidden" });
   }
 
-  const exp = Math.floor(Date.now() / 1000) + RIDER_DEVICE_TTL_SECONDS;
-  const token = signRiderDevice({ kind: "rider_device", uid: actor.uid, riderId, exp });
+  const did = randomUUID();
+  const token = signRiderDevice({ kind: "rider_device", uid: actor.uid, riderId, did });
   if (!token) return reply(503, { ok: false, reason: "session_secret_missing" });
-  return reply(200, { ok: true, token, riderId, expiresAt: exp * 1000 });
+  // Bloque 7C: replacing the stored did revokes any phone linked before.
+  const { error, status } = await client
+    .from(USERS_TABLE)
+    .update({ rider_device_id: did, rider_device_linked_at: new Date().toISOString() })
+    .eq("pi_uid", actor.uid);
+  if (isMissingColumn(error?.code)) return reply(503, { ok: false, reason: "schema_update_required" });
+  if (error) return supabaseFailure(status, error.code);
+  return reply(200, { ok: true, token, riderId, expiresAt: null });
 }

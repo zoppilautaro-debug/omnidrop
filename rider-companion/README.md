@@ -1,8 +1,30 @@
-# OmniDrop Rider (app Android compañera)
+# OmniDrop π Rider (app Android compañera)
 
-App Capacitor que envía el GPS del rider con la pantalla bloqueada (servicio en
-primer plano) y avisa con sonido cuando hay pedidos nuevos. Está aislada de la
-web: Vercel la ignora (`.vercelignore`) y el `tsconfig.json` de la raíz la excluye.
+App Capacitor (`com.omnidrop.pi.rider`) que envía el GPS del rider con la
+pantalla bloqueada (servicio en primer plano) y avisa con sonido cuando hay
+pedidos nuevos. Solo la necesitan los riders reales. Está aislada de la web:
+Vercel la ignora (`.vercelignore`) y el `tsconfig.json` de la raíz la excluye.
+
+## Credencial del celular (Bloque 7C)
+
+- Es **persistente**: no vence a las 12 h. Queda guardada en la app.
+- Cada cuenta tiene **un** celular vinculado. Vincular otro lo reemplaza y el
+  anterior deja de funcionar al instante (responde `device_revoked`).
+- También deja de funcionar si la cuenta se suspende o deja de ser rider.
+
+### SQL que el fundador debe ejecutar una vez (Supabase > SQL Editor)
+
+```sql
+alter table public.omnidrop_users add column if not exists rider_device_id text;
+alter table public.omnidrop_users add column if not exists rider_device_linked_at timestamptz;
+```
+
+(Ya está en `supabase/schema.sql`.) Hasta ejecutarlo, vincular y usar la app
+responde `schema_update_required`; el resto de OmniDrop sigue igual.
+
+## Abrir la app desde Pi Browser
+
+El enlace `omnidrop-rider://start` abre la app si está instalada.
 
 ## Requisitos (Windows)
 
@@ -23,7 +45,7 @@ node -e "const fs=require('fs'),f='node_modules/@capacitor-community/background-
 No afecta al resultado: el plugin tiene `minifyEnabled false`. Si el build falla
 con un error sobre `proguard-android.txt`, falta este paso.
 
-## Compilar el APK de prueba (Git Bash)
+## Compilar el APK (Git Bash)
 
 ```bash
 cd rider-companion
@@ -32,14 +54,33 @@ npm install
 npx cap sync android
 cd android
 JAVA_HOME="C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot" ANDROID_HOME="C:\android\SDK" ./gradlew assembleDebug --no-daemon
+cd ..
+mkdir -p dist
+cp android/app/build/outputs/apk/debug/app-debug.apk dist/omnidrop-pi-rider.apk
 ```
 
-El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk` (Git lo ignora).
+`dist/` y los `.apk` están ignorados por Git.
+
+> El cambio de paquete (`app.omnidrop.rider` → `com.omnidrop.pi.rider`) hace
+> que Android la vea como otra app: desinstalar la versión vieja.
+
+## Publicar el APK (GitHub Releases)
+
+La web enlaza a
+`https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-pi-rider.apk`.
+Para que funcione:
+
+1. El repositorio debe ser **público**; si es privado, los riders no pueden descargarlo.
+2. GitHub > Releases > "Draft a new release", crear una etiqueta nueva (ej. `rider-v1.0.0`).
+3. Adjuntar `dist/omnidrop-pi-rider.apk` con ese nombre **exacto**.
+4. Publicarla (no como pre-release: `latest` ignora borradores y pre-releases).
+
+Con GitHub CLI: `gh release create rider-v1.0.0 dist/omnidrop-pi-rider.apk --title "OmniDrop π Rider 1.0.0"`.
 
 ## En el celular
 
-1. Instalar el APK (permitir "instalar apps desconocidas").
-2. Permitir notificaciones y ubicación ("Mientras se usa la app").
-3. Ajustes > Apps > OmniDrop Rider > Batería: **Sin restricciones**.
+1. Descargar e instalar el APK (permitir "instalar apps desconocidas").
+2. Permitir notificaciones y ubicación ("Mientras se usa la app"), y tener la ubicación del celular activada.
+3. Ajustes > Apps > OmniDrop π Rider > Batería: **Sin restricciones**.
 4. En Pi Browser, Perfil del Rider > "📱 Vincular celular", copiar la credencial
    y pegarla en la app.

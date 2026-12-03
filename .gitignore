@@ -31,3 +31,5 @@ tsconfig.tsbuildinfo
 
 # Bloque 7B: Android companion
 *.apk
+# Bloque 7C: copied APK for GitHub Releases
+rider-companion/dist/

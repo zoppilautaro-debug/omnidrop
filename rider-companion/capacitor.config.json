@@ -1,6 +1,6 @@
 {
-  "appId": "app.omnidrop.rider",
-  "appName": "OmniDrop Rider",
+  "appId": "com.omnidrop.pi.rider",
+  "appName": "OmniDrop π Rider",
   "webDir": "www",
   "android": {
     "useLegacyBridge": true

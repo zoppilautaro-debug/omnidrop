@@ -343,6 +343,10 @@ create table if not exists public.omnidrop_users (
 create index if not exists omnidrop_users_username_idx on public.omnidrop_users (username);
 create index if not exists omnidrop_users_role_idx     on public.omnidrop_users (role);
 
+-- Bloque 7C: celular vinculado del rider; vincular otro lo reemplaza y revoca el anterior.
+alter table public.omnidrop_users add column if not exists rider_device_id text;
+alter table public.omnidrop_users add column if not exists rider_device_linked_at timestamptz;
+
 -- ---------------------------------------------------------------------
 -- 1d. Bloque 4B (01/12/2026): códigos recuperables y dueño del pedido
 -- Código en claro junto al hash (solo servidor: RLS sin políticas y fuera

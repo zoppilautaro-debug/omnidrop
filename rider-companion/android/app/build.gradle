@@ -8,10 +8,10 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "app.omnidrop.rider"
+    namespace = "com.omnidrop.pi.rider"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.omnidrop.rider"
+        applicationId "com.omnidrop.pi.rider"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0"

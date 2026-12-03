@@ -383,8 +383,12 @@ function signWith(key: Buffer | null, claims: object): string | null {
   return `${body}.${mac}`;
 }
 
-/** Claims of a value signed with this key and not expired; null otherwise. */
-function readSigned(value: string | null, key: Buffer | null): JsonRecord | null {
+/**
+ * Claims of a value signed with this key and not expired; null otherwise.
+ * Bloque 7C: with requireExp false a missing exp is accepted (device tokens);
+ * an exp that is present must still be in the future.
+ */
+function readSigned(value: string | null, key: Buffer | null, requireExp = true): JsonRecord | null {
   if (!value || value.length > 2048 || !key) return null;
   const parts = value.split(".");
   if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
@@ -394,7 +398,9 @@ function readSigned(value: string | null, key: Buffer | null): JsonRecord | null
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
   try {
     const claims: unknown = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
-    if (!isRecord(claims) || typeof claims.exp !== "number" || claims.exp * 1000 <= Date.now()) return null;
+    if (!isRecord(claims)) return null;
+    if (!requireExp && claims.exp === undefined) return claims;
+    if (typeof claims.exp !== "number" || claims.exp * 1000 <= Date.now()) return null;
     return claims;
   } catch {
     return null;
@@ -423,14 +429,21 @@ export function verifySession(value: string | null): SessionClaims | null {
 // ---------------------------------------------------------------------------
 
 export const RIDER_DEVICE_HEADER = "x-omnidrop-device-token";
-export const RIDER_DEVICE_TTL_SECONDS = 12 * 60 * 60;
 
+/**
+ * Bloque 7C: persistent (no exp). did must match omnidrop_users.rider_device_id;
+ * linking another phone replaces it, which revokes this token.
+ */
 export interface RiderDeviceClaims {
   kind: "rider_device";
   uid: string;
   riderId: string;
-  /** Expiry, seconds since epoch. */
-  exp: number;
+  did: string;
+}
+
+/** Bloque 7C: undefined column (Postgres / PostgREST schema cache) = the 7C SQL was not run. */
+export function isMissingColumn(code: string | undefined): boolean {
+  return code === "42703" || code === "PGRST204";
 }
 
 /** Bloque 7A: own HMAC key, so a device token never passes as a session and vice versa. */
@@ -441,23 +454,26 @@ export function signRiderDevice(claims: RiderDeviceClaims): string | null {
 }
 
 export function verifyRiderDevice(value: string | null): RiderDeviceClaims | null {
-  const claims = readSigned(value, riderDeviceKey());
+  const claims = readSigned(value, riderDeviceKey(), false);
   if (
     !claims ||
     claims.kind !== "rider_device" ||
     typeof claims.uid !== "string" ||
     typeof claims.riderId !== "string" ||
-    !ID_PATTERN.test(claims.riderId)
+    !ID_PATTERN.test(claims.riderId) ||
+    typeof claims.did !== "string" ||
+    !ID_PATTERN.test(claims.did)
   ) {
     return null;
   }
-  return { kind: "rider_device", uid: claims.uid, riderId: claims.riderId, exp: claims.exp as number };
+  return { kind: "rider_device", uid: claims.uid, riderId: claims.riderId, did: claims.did };
 }
 
 /**
  * Bloque 7A: the device token of a request (RIDER_DEVICE_HEADER). The account
  * is read fresh: it must exist, not be suspended and still be the rider of
  * that rider id, or an admin (who may link any rider).
+ * Bloque 7C: and its rider_device_id must still be this token's did.
  */
 export async function resolveRiderDevice(
   request: Request,
@@ -465,12 +481,20 @@ export async function resolveRiderDevice(
 ): Promise<{ device: { uid: string; riderId: string } } | { response: Response }> {
   const claims = verifyRiderDevice(request.headers.get(RIDER_DEVICE_HEADER));
   if (!claims) return { response: reply(401, { ok: false, reason: "invalid_device_token" }) };
-  const { user, failed } = await readPiUser(client, claims.uid);
-  if (failed) return { response: reply(503, { ok: false, reason: "users_store_unavailable", table: USERS_TABLE }) };
+  // Bloque 7C: rider_device_id is read here, not in USER_COLUMNS, so other routes work before the 7C SQL.
+  const { data, error } = await client
+    .from(USERS_TABLE)
+    .select(`${USER_COLUMNS},rider_device_id`)
+    .eq("pi_uid", claims.uid)
+    .maybeSingle();
+  if (isMissingColumn(error?.code)) return { response: reply(503, { ok: false, reason: "schema_update_required" }) };
+  if (error) return { response: reply(503, { ok: false, reason: "users_store_unavailable", table: USERS_TABLE }) };
+  const user = data as (PiUserRow & { rider_device_id: string | null }) | null;
   if (!user) return { response: reply(401, { ok: false, reason: "unknown_user" }) };
   if (user.verification_status === "suspended") return { response: reply(403, { ok: false, reason: "suspended" }) };
   const allowed = user.role === "admin" || (user.role === "rider" && user.actor_id === claims.riderId);
   if (!allowed) return { response: reply(403, { ok: false, reason: "role_forbidden" }) };
+  if (user.rider_device_id !== claims.did) return { response: reply(401, { ok: false, reason: "device_revoked" }) };
   return { device: { uid: claims.uid, riderId: claims.riderId } };
 }
 
