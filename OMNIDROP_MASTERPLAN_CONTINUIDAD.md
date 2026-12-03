@@ -323,8 +323,13 @@ Fuente: AUDITORIA_PROYECTO.md. Cada bloque cumple el ciclo habitual:
 Simulaciones del servidor: `scripts/simulations/` (una base Supabase en memoria y la API de Pi simulada, sin red ni claves reales). Se corren todas con
 `node --no-warnings --experimental-strip-types scripts/simulations/run-all.mjs`.
 
+### Fase 6: bloques F6 cerrados
+| Bloque | Qué quedó | Commit |
+|---|---|---|
+| F6.1 | Onboarding del rider (ex 7E-2): ventana modal en la pantalla principal para riders reales cuyo celular nunca dio señal. Paso 1 "Instalar": descarga del APK con confirmación de un toque (evita descargas repetidas), recordatorio de los 4 permisos y de "Inicio automático" en Xiaomi/HyperOS, y la casilla "Ya descargué e instalé la app en este celular". Paso 2 "Vincular": credencial generada una sola vez (o la pendiente, que sobrevive a recargas), consulta cada 5 s y cierre solo con la primera señal real de la app (`lastSeenAt`). "Ahora no" la oculta por la sesión; iniciar turno sigue exigiendo la app. Regla en `lib/omnidrop/rider-onboarding.ts` con su simulación. Sin cambios en servidor, APK ni pagos. | checkpoint de F6.1 |
+
 ### Próximo bloque
-**F6.1** (onboarding modal del rider, ex 7E-2), a autorizar por el fundador.
+A definir por el fundador.
 
 ---
 

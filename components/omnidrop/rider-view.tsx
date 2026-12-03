@@ -31,6 +31,13 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -78,6 +85,7 @@ import { useTranslation } from "@/lib/i18n";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { isTestnetEnv } from "@/lib/system-config";
+import { ONBOARDING_POLL_MS, riderOnboardingStep } from "@/lib/omnidrop/rider-onboarding";
 import { useOperatorAccess } from "@/components/omnidrop/preview-access-screen";
 import { RiderStatusSheet, type RiderStatusView } from "@/components/omnidrop/rider-status-sheet";
 import { RiderHelpSheet } from "@/components/omnidrop/rider-help-sheet";
@@ -97,6 +105,7 @@ type CompanionStatus = {
   lastSeenAt?: number | null;
   online?: boolean;
   schemaUpdateRequired?: boolean;
+  reason?: string;
 };
 // R1: a freshly generated credential is kept here until the phone signals (or the rider closes it).
 const PENDING_LINK_KEY = "omnidrop_device_link_pending";
@@ -138,6 +147,25 @@ function openCompanionApp() {
     window.setTimeout(() => frame.remove(), 2000);
   } catch {
     // Blocked: the status polling decides.
+  }
+}
+
+/** F6.1: onboarding choices kept for this tab ("Ahora no", install confirmed). */
+const ONBOARDING_LATER_KEY = "omnidrop_rider_onboarding_later";
+const INSTALL_CONFIRMED_KEY = "omnidrop_rider_install_confirmed";
+function readSessionFlag(key: string): boolean {
+  try {
+    return window.sessionStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+function writeSessionFlag(key: string, on: boolean) {
+  try {
+    if (on) window.sessionStorage.setItem(key, "1");
+    else window.sessionStorage.removeItem(key);
+  } catch {
+    // Storage blocked: the choice lasts until the page reloads.
   }
 }
 
@@ -561,6 +589,16 @@ export function RiderView() {
   const [deviceLinkError, setDeviceLinkError] = useState<string | null>(null);
   // Bloque 7D: copy feedback ("copied" / "failed") for the credential.
   const [deviceCopy, setDeviceCopy] = useState<"copied" | "failed" | null>(null);
+  // F6.1: onboarding modal on the main screen (install, then link the phone once).
+  const [onboardingLater, setOnboardingLater] = useState(false);
+  const [installConfirmed, setInstallConfirmed] = useState(false);
+  const [downloadStep, setDownloadStep] = useState<"idle" | "confirm" | "started">("idle");
+  const [onboardingShown, setOnboardingShown] = useState(false);
+  const [onboardingClosed, setOnboardingClosed] = useState(false);
+  useEffect(() => {
+    setOnboardingLater(readSessionFlag(ONBOARDING_LATER_KEY));
+    setInstallConfirmed(readSessionFlag(INSTALL_CONFIRMED_KEY));
+  }, []);
   const {
     isOnline,
     connectedSince,
@@ -1538,6 +1576,108 @@ export function RiderView() {
       setDeviceLinkError(tx("Sin conexión", "No connection"));
     }
   };
+  /** Bloque 7D credential box (copy + 6-letter code); F6.1 also shows it in the onboarding modal. */
+  const credentialBox = (inModal: boolean) => {
+    if (!deviceLink) return null;
+    const tokenId = inModal ? "omnidrop-device-token-onboarding" : "omnidrop-device-token";
+    return (
+                  <div className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3 text-foreground">
+                    <textarea
+                      id={tokenId}
+                      readOnly
+                      rows={4}
+                      value={deviceLink.token}
+                      onFocus={(event) => event.currentTarget.select()}
+                      className="w-full rounded-md border border-input bg-background p-2 font-mono text-xs text-foreground"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        // Bloque 7D: confirm the copy; Pi Browser may block the clipboard API.
+                        const fallback = () => {
+                          const area = document.getElementById(tokenId) as HTMLTextAreaElement | null;
+                          area?.select();
+                          let copied = false;
+                          try {
+                            copied = document.execCommand("copy");
+                          } catch {
+                            copied = false;
+                          }
+                          setDeviceCopy(copied ? "copied" : "failed");
+                        };
+                        try {
+                          navigator.clipboard
+                            .writeText(deviceLink.token)
+                            .then(() => setDeviceCopy("copied"), fallback);
+                        } catch {
+                          fallback();
+                        }
+                      }}
+                      className="rounded-lg border border-pi-violet-700 bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
+                    >
+                      {tx("Copiar", "Copy")}
+                    </button>
+                    {deviceCopy && (
+                      <p role="status" className={`text-xs font-semibold ${deviceCopy === "copied" ? "text-green-800" : "text-red-700"}`}>
+                        {deviceCopy === "copied"
+                          ? tx("✅ Copiado", "✅ Copied")
+                          : tx("No se pudo copiar: mantené apretado el texto para copiarlo.", "Could not copy: long-press the text to copy it.")}
+                      </p>
+                    )}
+                    <p className="text-sm font-semibold">
+                      {tx("Código", "Code")}: <span className="font-mono">{deviceLink.token.slice(-6)}</span>{" "}
+                      <span className="text-xs font-normal">
+                        {tx("(la app tiene que mostrar el mismo)", "(the app must show the same)")}
+                      </span>
+                    </p>
+                    <p className="text-xs">
+                      {tx(
+                        "Pegalo en la app OmniDrop π Rider de este celular; no lo compartas.",
+                        "Paste it in the OmniDrop π Rider app on this phone; do not share it.",
+                      )}
+                    </p>
+                    {/* F6.1: inside the onboarding the credential stays until the app signals. */}
+                    {!inModal && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        writePendingLink(null);
+                        setDeviceLink(null);
+                      }}
+                      className="min-h-11 rounded-lg border border-border px-3 py-2 text-sm font-semibold"
+                    >
+                      {tx("Cerrar", "Close")}
+                    </button>
+                    )}
+                  </div>
+    );
+  };
+  // F6.1: onboarding step; the modal closes only after the app's first signal (lastSeenAt).
+  const onboardingStep = riderOnboardingStep({
+    eligible: needsCompanion,
+    status: companion,
+    dismissed: onboardingLater,
+    installConfirmed,
+    hasCredential: deviceLink !== null,
+  });
+  const onboardingOpen =
+    onboardingStep === "done" ? onboardingShown && !onboardingClosed : onboardingStep !== "hidden";
+  useEffect(() => {
+    if (onboardingStep !== "hidden" && onboardingStep !== "done") setOnboardingShown(true);
+  }, [onboardingStep]);
+  useEffect(() => {
+    // F6.1: "Listo" for a moment after the first signal, then the modal closes.
+    if (onboardingStep !== "done" || !onboardingShown || onboardingClosed) return;
+    const timer = window.setTimeout(() => setOnboardingClosed(true), 3000);
+    return () => window.clearTimeout(timer);
+  }, [onboardingStep, onboardingShown, onboardingClosed]);
+  useEffect(() => {
+    // F6.1: while the modal is open, ask every 5 s whether the app signalled.
+    if (!onboardingOpen || onboardingStep === "done") return;
+    const timer = window.setInterval(() => void fetchCompanionStatus(), ONBOARDING_POLL_MS);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onboardingOpen, onboardingStep, selectedRiderId]);
   const weekDayIndex = (dayOfWeek: number) =>
     SHIFT_WEEK_DAYS.findIndex((day) => day.dayOfWeek === dayOfWeek);
   const bandIndex = (band: string) => SHIFT_BANDS.findIndex((item) => item.id === band);
@@ -2445,74 +2585,7 @@ export function RiderView() {
                     </button>
                   </>
                 )}
-                {deviceLink && (
-                  <div className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3 text-foreground">
-                    <textarea
-                      id="omnidrop-device-token"
-                      readOnly
-                      rows={4}
-                      value={deviceLink.token}
-                      onFocus={(event) => event.currentTarget.select()}
-                      className="w-full rounded-md border border-input bg-background p-2 font-mono text-xs text-foreground"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        // Bloque 7D: confirm the copy; Pi Browser may block the clipboard API.
-                        const fallback = () => {
-                          const area = document.getElementById("omnidrop-device-token") as HTMLTextAreaElement | null;
-                          area?.select();
-                          let copied = false;
-                          try {
-                            copied = document.execCommand("copy");
-                          } catch {
-                            copied = false;
-                          }
-                          setDeviceCopy(copied ? "copied" : "failed");
-                        };
-                        try {
-                          navigator.clipboard
-                            .writeText(deviceLink.token)
-                            .then(() => setDeviceCopy("copied"), fallback);
-                        } catch {
-                          fallback();
-                        }
-                      }}
-                      className="rounded-lg border border-pi-violet-700 bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
-                    >
-                      {tx("Copiar", "Copy")}
-                    </button>
-                    {deviceCopy && (
-                      <p role="status" className={`text-xs font-semibold ${deviceCopy === "copied" ? "text-green-800" : "text-red-700"}`}>
-                        {deviceCopy === "copied"
-                          ? tx("✅ Copiado", "✅ Copied")
-                          : tx("No se pudo copiar: mantené apretado el texto para copiarlo.", "Could not copy: long-press the text to copy it.")}
-                      </p>
-                    )}
-                    <p className="text-sm font-semibold">
-                      {tx("Código", "Code")}: <span className="font-mono">{deviceLink.token.slice(-6)}</span>{" "}
-                      <span className="text-xs font-normal">
-                        {tx("(la app tiene que mostrar el mismo)", "(the app must show the same)")}
-                      </span>
-                    </p>
-                    <p className="text-xs">
-                      {tx(
-                        "Pegalo en la app OmniDrop π Rider de este celular; no lo compartas.",
-                        "Paste it in the OmniDrop π Rider app on this phone; do not share it.",
-                      )}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        writePendingLink(null);
-                        setDeviceLink(null);
-                      }}
-                      className="min-h-11 rounded-lg border border-border px-3 py-2 text-sm font-semibold"
-                    >
-                      {tx("Cerrar", "Close")}
-                    </button>
-                  </div>
-                )}
+                {credentialBox(false)}
                 {deviceLinkError && (
                   <p role="alert" className="text-xs font-semibold text-red-700">
                     {deviceLinkError}
@@ -3716,6 +3789,184 @@ export function RiderView() {
           </div>
         </SheetContent>
       </Sheet>
+      {/* F6.1: onboarding on the main screen: install the app, then link this phone once. */}
+      <Dialog open={onboardingOpen} onOpenChange={() => undefined}>
+        <DialogContent
+          showCloseButton={false}
+          onInteractOutside={(event) => event.preventDefault()}
+          onEscapeKeyDown={(event) => event.preventDefault()}
+          className="max-h-[90vh] overflow-y-auto"
+        >
+          <DialogHeader>
+            <DialogTitle>{tx("📍 Activá tu GPS de trabajo", "📍 Set up your work GPS")}</DialogTitle>
+            <DialogDescription>
+              {tx(
+                "Para tomar pedidos necesitás la app OmniDrop π Rider en este celular. Se configura una sola vez.",
+                "To take orders you need the OmniDrop π Rider app on this phone. It is set up only once.",
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <ol className="grid grid-cols-2 gap-2 text-center text-xs font-semibold">
+            <li
+              aria-current={onboardingStep === "install" ? "step" : undefined}
+              className={`rounded-lg px-2 py-1 ${onboardingStep === "install" ? "bg-pi-violet-700 text-white" : "bg-pi-violet-100 text-pi-violet-900"}`}
+            >
+              {tx("1. Instalar", "1. Install")}
+            </li>
+            <li
+              aria-current={onboardingStep === "link" || onboardingStep === "waiting" ? "step" : undefined}
+              className={`rounded-lg px-2 py-1 ${onboardingStep === "link" || onboardingStep === "waiting" ? "bg-pi-violet-700 text-white" : "bg-pi-violet-100 text-pi-violet-900"}`}
+            >
+              {tx("2. Vincular", "2. Link")}
+            </li>
+          </ol>
+          {onboardingStep === "install" && (
+            <div className="flex flex-col gap-3">
+              {downloadStep === "confirm" ? (
+                <div className="flex flex-col gap-2 rounded-lg border-2 border-pi-violet-700 p-3">
+                  <p className="text-sm font-semibold">
+                    {tx(
+                      "¿Descargar OmniDrop π Rider ahora? Tocá una sola vez y esperá unos segundos.",
+                      "Download OmniDrop π Rider now? Tap once and wait a few seconds.",
+                    )}
+                  </p>
+                  <a
+                    href={COMPANION_APK_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => setDownloadStep("started")}
+                    className="flex min-h-11 items-center justify-center rounded-lg bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
+                  >
+                    {tx("Sí, descargar", "Yes, download")}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setDownloadStep("idle")}
+                    className="min-h-11 rounded-lg border border-pi-violet-700 bg-white px-3 py-2 text-sm font-semibold text-pi-violet-900"
+                  >
+                    {tx("Cancelar", "Cancel")}
+                  </button>
+                </div>
+              ) : downloadStep === "started" ? (
+                <div className="flex flex-col gap-1">
+                  <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm font-semibold text-green-900">
+                    {tx(
+                      "⬇️ Descarga iniciada. Abrí «omnidrop-pi-rider.apk» desde Descargas para instalarla.",
+                      "⬇️ Download started. Open «omnidrop-pi-rider.apk» from Downloads to install it.",
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setDownloadStep("confirm")}
+                    className="min-h-11 text-xs font-semibold text-pi-violet-900 underline"
+                  >
+                    {tx("¿No se descargó? Volver a intentar", "Did not download? Try again")}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setDownloadStep("confirm")}
+                  className="min-h-11 rounded-lg bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
+                >
+                  ⬇️ {tx("Descargar OmniDrop π Rider (APK)", "Download OmniDrop π Rider (APK)")}
+                </button>
+              )}
+              <ul className="list-disc space-y-1 pl-5 text-xs">
+                <li>
+                  {tx(
+                    "Abrí el archivo e instalalo (si Android lo pide, permití instalar apps de esta fuente).",
+                    "Open the file and install it (if Android asks, allow installing apps from this source).",
+                  )}
+                </li>
+                <li>
+                  {tx(
+                    "Abrí OmniDrop π Rider y aceptá los 4 permisos: ubicación encendida, ubicación «Permitir todo el tiempo», batería sin restricciones y notificaciones.",
+                    "Open OmniDrop π Rider and accept the 4 permissions: location on, location \"Allow all the time\", unrestricted battery and notifications.",
+                  )}
+                </li>
+                <li>
+                  {tx(
+                    "Xiaomi / HyperOS: activá también «Inicio automático» para OmniDrop π Rider.",
+                    "Xiaomi / HyperOS: also turn on \"Autostart\" for OmniDrop π Rider.",
+                  )}
+                </li>
+              </ul>
+              <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  checked={installConfirmed}
+                  onChange={(event) => {
+                    setInstallConfirmed(event.target.checked);
+                    writeSessionFlag(INSTALL_CONFIRMED_KEY, event.target.checked);
+                  }}
+                  className="size-5 shrink-0 accent-pi-violet-700"
+                />
+                {tx("Ya descargué e instalé la app en este celular", "I downloaded and installed the app on this phone")}
+              </label>
+            </div>
+          )}
+          {onboardingStep === "link" && (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm">
+                {tx(
+                  "Generá tu credencial, copiala y pegala en la app OmniDrop π Rider. Se hace una sola vez.",
+                  "Generate your credential, copy it and paste it in the OmniDrop π Rider app. Done only once.",
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => void linkPhone()}
+                className="min-h-11 rounded-lg bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
+              >
+                {tx("Generar mi credencial", "Generate my credential")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setInstallConfirmed(false);
+                  writeSessionFlag(INSTALL_CONFIRMED_KEY, false);
+                }}
+                className="min-h-11 text-xs font-semibold text-pi-violet-900 underline"
+              >
+                {tx("← Volver al paso 1", "← Back to step 1")}
+              </button>
+            </div>
+          )}
+          {onboardingStep === "waiting" && (
+            <div className="flex flex-col gap-2">
+              {credentialBox(true)}
+              <p role="status" className="rounded-lg bg-pi-violet-100 px-3 py-2 text-sm font-semibold text-pi-violet-900">
+                {tx(
+                  "⏳ Esperando que la app confirme… Pegá la credencial en la app y tocá Vincular.",
+                  "⏳ Waiting for the app to confirm… Paste the credential in the app and tap Link.",
+                )}
+              </p>
+            </div>
+          )}
+          {deviceLinkError && onboardingStep !== "done" && (
+            <p role="alert" className="text-xs font-semibold text-red-700">
+              {deviceLinkError}
+            </p>
+          )}
+          {onboardingStep === "done" ? (
+            <p role="status" className="rounded-lg bg-green-50 px-3 py-3 text-center text-base font-bold text-green-900">
+              {tx("✅ ¡Listo! Tu celular quedó vinculado.", "✅ Done! Your phone is linked.")}
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setOnboardingLater(true);
+                writeSessionFlag(ONBOARDING_LATER_KEY, true);
+              }}
+              className="min-h-11 text-xs text-muted-foreground underline"
+            >
+              {tx("Ahora no", "Not now")}
+            </button>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
