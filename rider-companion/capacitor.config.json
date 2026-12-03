@@ -1,0 +1,11 @@
+{
+  "appId": "app.omnidrop.rider",
+  "appName": "OmniDrop Rider",
+  "webDir": "www",
+  "android": {
+    "useLegacyBridge": true
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}

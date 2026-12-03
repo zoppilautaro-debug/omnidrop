@@ -28,3 +28,6 @@ pnpm-debug.log*
 
 # TypeScript incremental build info (local only)
 tsconfig.tsbuildinfo
+
+# Bloque 7B: Android companion
+*.apk

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OmniDrop Rider</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; font-size: 17px; background: #fff; color: #1c1917;
+         padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  header { background: #143d2b; color: #fff; padding: calc(16px + env(safe-area-inset-top)) 16px 16px; font-size: 22px; font-weight: 700; }
+  section { padding: 16px; border-bottom: 1px solid #d6d3d1; }
+  h2 { margin: 0 0 10px; font-size: 18px; }
+  textarea { width: 100%; min-height: 90px; font-size: 14px; padding: 8px; border: 2px solid #1c1917; border-radius: 8px; color: #1c1917; }
+  button { min-height: 52px; font-size: 18px; font-weight: 600; background: #143d2b; color: #fff; border: 0; border-radius: 10px; padding: 0 16px; margin: 8px 8px 0 0; }
+  button:disabled { opacity: .45; }
+  #toggle { width: 100%; margin-right: 0; }
+  p { margin: 8px 0; }
+  .help { font-size: 14px; padding: 16px; }
+</style>
+</head>
+<body>
+<header>🛵 OmniDrop Rider</header>
+
+<section>
+  <h2>Vinculación</h2>
+  <textarea id="token" placeholder="Pegá acá la credencial de 'Vincular celular' (Perfil del Rider en Pi Browser)"></textarea>
+  <button id="save">Guardar credencial</button>
+  <button id="clear">Borrar</button>
+  <p id="linkInfo">Sin credencial</p>
+</section>
+
+<section>
+  <h2>Turno</h2>
+  <button id="toggle">▶ Iniciar turno (GPS en segundo plano)</button>
+  <p id="gpsStatus">Detenido</p>
+  <p id="lastSend">Último envío: —</p>
+  <p id="ordersInfo">Pedidos disponibles: —</p>
+  <p id="msg"></p>
+  <button id="settingsBtn" hidden>Abrir ajustes</button>
+</section>
+
+<p class="help">Dejá la app en 'Sin restricciones' en Ajustes &gt; Batería para que siga con la pantalla bloqueada.</p>
+
+<script src="app.js"></script>
+</body>
+</html>
