@@ -1,34 +1,32 @@
-// OmniDrop π Rider companion: background GPS + new-order alerts.
+// OmniDrop π Rider companion (Bloque 7D).
+// The GPS and the heartbeat run in the native RiderTrackingService (START_STICKY),
+// not here: this screen links the phone, walks the rider through the permissions
+// and shows what the service is doing. GPS is sent only while the rider's shift
+// (started in Pi Browser) is active.
 const API_BASE = "https://omnidrop-iota.vercel.app";
-const TOKEN_KEY = "omnidrop_device_token";
-const EXPIRED_MSG = "Credencial inválida: generá una nueva en Pi Browser";
-const REVOKED_MSG = "Este celular fue desvinculado (se vinculó otro). Volvé a vincularlo desde Pi Browser.";
+const TOKEN_KEY = "omnidrop_device_token"; // read by the native service too
+const DEAD_REASONS = ["device_revoked", "invalid_device_token", "unknown_user", "role_forbidden", "suspended"];
 
 const $ = (id) => document.getElementById(id);
 const P = (window.Capacitor && window.Capacitor.Plugins) || {};
-const Geo = P.BackgroundGeolocation;
-const Notif = P.LocalNotifications;
 const Prefs = P.Preferences;
-const LocSettings = P.LocationSettings; // Bloque 7C: optional local plugin
+const Native = P.LocationSettings; // local plugin (MainActivity)
 
 let token = "";
 let claims = null;
-let watcherId = null;
-let onShift = false;
-let timer = null;
-let lastSendAt = 0;
-let lastPollAt = 0;
-let knownIds = null; // null until first successful poll
-let starting = false;
-let startedAt = 0;
-let lastLocAt = 0;
-let permDenied = false;
-let blocked = null; // Bloque 7C: null | "settings" | "perm"
+let gen = 0; // Bloque 7D: bumps on every save/clear; stale answers are ignored
+let busy = false;
 
 const pad = (n) => String(n).padStart(2, "0");
-const hhmmss = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const hhmmss = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+const code = (t) => t.slice(-6);
 
-// Decode claims client-side (no signature verification).
+function setMsg(text, ok) {
+  $("msg").textContent = text || "";
+  $("msg").className = ok ? "ok" : "err";
+}
+
+// Decode claims client-side (no signature check; the server checks on save).
 function decode(t) {
   try {
     const b64 = t.split(".")[0].replace(/-/g, "+").replace(/_/g, "/");
@@ -38,252 +36,169 @@ function decode(t) {
   } catch (e) { return null; }
 }
 
-function setMsg(t) { $("msg").textContent = t || ""; }
-
-function credValid() {
-  // Bloque 7C: the credential is persistent; exp is honored only if present.
-  return !!claims && !(claims.exp && claims.exp * 1000 < Date.now());
-}
-
-function renderLink() {
-  $("linkInfo").textContent = credValid() ? `Vinculado como ${claims.riderId}` : "Sin credencial";
-}
-
-function renderShift() {
-  $("toggle").textContent = onShift ? "■ Detener turno" : "▶ Iniciar turno (GPS en segundo plano)";
-}
-
-async function setupNotifications() {
-  if (!Notif) return;
-  try { await Notif.requestPermissions(); } catch (e) {}
-  try {
-    await Notif.createChannel({ id: "omnidrop_orders", name: "Pedidos nuevos", description: "Aviso con sonido de pedidos nuevos", importance: 5, visibility: 1, vibration: true, lights: true });
-  } catch (e) {}
-}
-
-async function authFail() {
-  await clearToken(); // Bloque 7C: avoid an auto-start retry loop with a bad credential
-  setMsg(EXPIRED_MSG);
-}
-
-// Bloque 7C: another phone was linked later; drop the credential.
-async function revoked() {
-  await clearToken();
-  setMsg(REVOKED_MSG);
-}
-
-async function isRevoked(r) {
-  if (r.status !== 401) return false;
-  try { const d = await r.clone().json(); return !!d && d.reason === "device_revoked"; } catch (e) { return false; }
-}
-
-async function sendLocation(loc) {
-  lastSendAt = Date.now();
-  const body = { riderId: claims.riderId, latitude: loc.latitude, longitude: loc.longitude };
-  if (Number.isFinite(loc.accuracy) && loc.accuracy >= 0) body.accuracyM = loc.accuracy;
-  if (Number.isFinite(loc.bearing) && loc.bearing >= 0 && loc.bearing < 360) body.headingDeg = loc.bearing;
-  if (Number.isFinite(loc.speed) && loc.speed >= 0) body.speedKmh = loc.speed * 3.6;
-  const t = hhmmss(new Date());
-  try {
-    const r = await fetch(`${API_BASE}/api/rider-location`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-omnidrop-device-token": token },
-      body: JSON.stringify(body),
-    });
-    if (await isRevoked(r)) {
-      await revoked();
-    } else if (r.status === 401 || r.status === 403) {
-      $("lastSend").textContent = `Último envío: ${t} · Error ${r.status} (credencial inválida)`;
-      authFail();
-    } else if (r.ok) {
-      $("lastSend").textContent = `Último envío: ${t} · OK`;
-      $("gpsStatus").textContent = "Enviando";
-    } else {
-      $("lastSend").textContent = `Último envío: ${t} · Error ${r.status}`;
-    }
-  } catch (e) {
-    $("lastSend").textContent = `Último envío: ${t} · Sin conexión`;
+function reasonText(reason, t) {
+  switch (reason) {
+    case "device_revoked":
+      return `Esta credencial ya fue reemplazada por otra más nueva. Copiá la última que muestra Pi Browser${t ? ` (el código no es ${code(t)})` : ""}.`;
+    case "invalid_device_token": return "Credencial inválida o incompleta: copiala de nuevo desde Pi Browser.";
+    case "unknown_user": return "La cuenta de esta credencial no existe en OmniDrop.";
+    case "role_forbidden": return "Esta cuenta ya no es rider: pedí que te habiliten de nuevo.";
+    case "suspended": return "La cuenta está suspendida.";
+    case "schema_update_required": return "Falta actualizar la base de OmniDrop (SQL del Bloque 7D). Avisale al administrador.";
+    case "offline": return "Sin conexión: no se pudo verificar. Probá de nuevo.";
+    default: return `No se pudo verificar la credencial (${reason}).`;
   }
 }
 
-async function poll() {
-  lastPollAt = Date.now();
+function render() {
+  const linked = !!token && !!claims;
+  $("linkForm").hidden = linked;
+  $("linkedBox").hidden = !linked;
+  $("shiftBox").hidden = !linked;
+  if (linked) $("linkInfo").textContent = `✅ Celular vinculado como ${claims.riderId} · código ${code(token)}`;
+  $("save").disabled = busy;
+  $("clear").disabled = busy;
+}
+
+// ------------------------------------------------------------ link / unlink
+
+async function stopAll() {
+  try { await Native.stopService(); } catch (e) {}
+  try { await Prefs.remove({ key: TOKEN_KEY }); } catch (e) {}
+  token = ""; claims = null;
+}
+
+async function verify(t) {
   try {
-    const r = await fetch(`${API_BASE}/api/rider-device/poll`, { headers: { "x-omnidrop-device-token": token } });
-    if (await isRevoked(r)) { await revoked(); return; }
-    if (r.status === 401 || r.status === 403) { authFail(); return; }
-    if (!r.ok) return;
-    const data = await r.json();
-    const ids = (data.available || []).map((o) => o.id);
-    $("ordersInfo").textContent = `Pedidos disponibles: ${ids.length}`;
-    if (knownIds && Notif && ids.some((id) => !knownIds.has(id))) {
-      try {
-        await Notif.schedule({ notifications: [{
-          id: Date.now() % 2147483647,
-          title: "🛵 ¡Pedido nuevo disponible!",
-          body: "Abrí OmniDrop en Pi Browser para tomarlo.",
-          channelId: "omnidrop_orders",
-        }] });
-      } catch (e) {}
-    }
-    knownIds = new Set(ids);
-  } catch (e) {}
+    const r = await fetch(`${API_BASE}/api/rider-device/poll`, { headers: { "x-omnidrop-device-token": t } });
+    if (r.ok) return null;
+    const d = await r.json().catch(() => null);
+    return (d && d.reason) || `HTTP ${r.status}`;
+  } catch (e) { return "offline"; }
 }
 
-function onLocation(loc, err) {
-  try {
-    if (err) {
-      if (err.code === "NOT_AUTHORIZED") {
-        $("gpsStatus").textContent = "Permiso de ubicación denegado";
-        $("settingsBtn").hidden = false;
-        permDenied = true;
-        showBlock("perm");
-      }
-      return;
-    }
-    if (!loc || !onShift) return;
-    lastLocAt = Date.now();
-    permDenied = false;
-    hideBlock();
-    if (Date.now() - lastSendAt >= 5000) sendLocation(loc);
-    if (Date.now() - lastPollAt >= 10000) poll();
-  } catch (e) {}
-}
-
-async function startShift() {
-  if (onShift) return;
-  if (!Geo) return setMsg("Abrí esta pantalla desde la app Android");
-  if (!credValid()) return setMsg(EXPIRED_MSG);
-  setMsg("");
-  permDenied = false;
-  startedAt = Date.now();
-  $("settingsBtn").hidden = true;
-  await setupNotifications();
-  onShift = true;
-  knownIds = null;
-  renderShift();
-  $("gpsStatus").textContent = "Esperando GPS…";
-  try {
-    watcherId = await Geo.addWatcher({
-      backgroundTitle: "OmniDrop π Rider en turno",
-      backgroundMessage: "Compartiendo tu ubicación con el pedido activo",
-      requestPermissions: true,
-      stale: false,
-      distanceFilter: 10,
-    }, onLocation);
-  } catch (e) {
-    onShift = false;
-    renderShift();
-    $("gpsStatus").textContent = "Detenido";
-    return setMsg("No se pudo iniciar el GPS");
-  }
-  poll();
-  timer = setInterval(poll, 15000);
-}
-
-async function stopShift() {
-  const id = watcherId;
-  watcherId = null;
-  onShift = false;
-  if (timer) { clearInterval(timer); timer = null; }
-  if (id && Geo) { try { await Geo.removeWatcher({ id }); } catch (e) {} }
-  $("gpsStatus").textContent = "Detenido";
-  renderShift();
-}
-
-// Bloque 7C: GPS guardian (blocking overlay while location is unusable).
-function showBlock(kind) {
-  blocked = kind;
-  $("blockTitle").textContent = "📍 Activá la ubicación del celular para trabajar";
-  $("blockText").textContent = kind === "perm"
-    ? "OmniDrop π Rider no tiene permiso de ubicación. Sin eso no podemos asignarte pedidos."
-    : "Sin ubicación activa no podemos asignarte pedidos ni mostrar tu recorrido al cliente.";
-  $("blockOpen").textContent = kind === "perm" ? "Dar permiso de ubicación" : "Abrir ajustes de ubicación";
-  $("block").hidden = false;
-}
-
-function hideBlock() {
-  blocked = null;
-  $("block").hidden = true;
-}
-
-async function locEnabled() {
-  if (!LocSettings) return true; // plugin missing: skip this check
-  try { const r = await LocSettings.status(); return !r || r.enabled !== false; } catch (e) { return true; }
-}
-
-async function guardTick() {
-  if (!credValid() || !Geo || starting) return;
-  if (!(await locEnabled())) return showBlock("settings");
-  if (onShift && permDenied) return showBlock("perm");
-  if (onShift && Date.now() - startedAt > 25000 && lastLocAt < startedAt) return showBlock("settings");
-  hideBlock();
-  if (!onShift) {
-    starting = true;
-    try { await startShift(); } finally { starting = false; }
-  }
-}
-
-// Retry: forget a denied permission and restart the watcher.
-async function retryGuard() {
-  permDenied = false;
-  if (onShift) await stopShift();
-  hideBlock();
-  guardTick();
-}
-
-function openBlockSettings() {
-  try {
-    if (blocked === "perm") Geo && Geo.openSettings();
-    else if (LocSettings) LocSettings.open();
-    else Geo && Geo.openSettings();
-  } catch (e) {}
-}
-
+// Bloque 7D: atomic save — stop the old service, wipe, check the new credential, then store it.
 async function saveToken() {
-  const t = $("token").value.trim();
+  const my = ++gen;
+  busy = true;
+  await stopAll();
+  render();
+  const t = $("token").value.replace(/\s+/g, "");
   const c = decode(t);
-  if (!c) return setMsg("Credencial inválida");
+  if (!c) { busy = false; render(); return setMsg("Eso no es una credencial de OmniDrop π Rider. Copiala de nuevo desde Pi Browser."); }
+  if (c.exp || !c.did) {
+    busy = false; render();
+    return setMsg("Esta credencial es vieja (de una versión anterior). En Pi Browser tocá \"Reemplazar dispositivo\" y copiá la nueva.");
+  }
+  setMsg("Verificando con el servidor…", true);
+  const reason = await verify(t);
+  if (my !== gen) return; // another save/clear happened meanwhile
+  busy = false;
+  if (reason) { render(); return setMsg(reasonText(reason, t)); }
+  try { await Prefs.set({ key: TOKEN_KEY, value: t }); } catch (e) {}
   token = t; claims = c;
-  setTimeout(guardTick, 0); // Bloque 7C: start right after linking
-  try { if (Prefs) await Prefs.set({ key: TOKEN_KEY, value: t }); } catch (e) {}
   $("token").value = "";
-  setMsg("Credencial guardada");
-  renderLink();
+  setMsg(`✅ Celular vinculado · código ${code(t)}`, true);
+  render();
+  refresh(true);
 }
 
 async function clearToken() {
-  await stopShift();
-  token = ""; claims = null;
-  try { if (Prefs) await Prefs.remove({ key: TOKEN_KEY }); } catch (e) {}
+  gen++;
+  busy = false;
+  await stopAll();
   $("token").value = "";
   setMsg("");
-  renderLink();
+  render();
+}
+
+async function replaceDevice() {
+  if (!window.confirm("¿Reemplazar la credencial de este celular? Se borra la actual y vas a tener que pegar una nueva.")) return;
+  await clearToken();
+}
+
+// ------------------------------------------------- setup assistant + status
+
+const CHECKS = [
+  ["gps", "Ubicación del celular encendida"],
+  ["background", "Ubicación: \"Permitir todo el tiempo\""],
+  ["battery", "Batería sin restricciones"],
+  ["notifications", "Notificaciones activadas"],
+];
+
+function renderChecks(c) {
+  $("checks").innerHTML = "";
+  for (const [key, label] of CHECKS) {
+    const ok = key === "background" ? c.location && c.background : !!c[key];
+    const row = document.createElement("div");
+    row.className = "check";
+    const span = document.createElement("span");
+    span.textContent = `${ok ? "✅" : "❌"} ${label}`;
+    row.appendChild(span);
+    if (!ok) {
+      const b = document.createElement("button");
+      b.textContent = "Activar";
+      b.onclick = () => { Native.fix({ item: key === "background" && !c.location ? "location" : key }).catch(() => {}); };
+      row.appendChild(b);
+    }
+    $("checks").appendChild(row);
+  }
+}
+
+async function refresh(forceStart) {
+  if (!token || busy) return;
+  const my = gen; // a save/clear during the awaits below wins
+  let c;
+  try { c = await Native.checks(); } catch (e) { return; }
+  if (my !== gen) return;
+  const ready = c.gps && c.location && c.background && c.battery && c.notifications;
+  renderChecks(c);
+  $("block").hidden = ready;
+  if (!ready) return;
+
+  let s = {};
+  try { s = await Native.serviceStatus(); } catch (e) {}
+  if (my !== gen) return;
+  if (DEAD_REASONS.includes(s.error)) {
+    // The service removed the credential: show why and ask for a new one.
+    const reason = s.error;
+    await stopAll();
+    setMsg(reasonText(reason, ""));
+    return render();
+  }
+  const fresh = s.lastPollAt && Date.now() - Number(s.lastPollAt) < 40000;
+  if (forceStart || !fresh) { try { await Native.startService(); } catch (e) {} }
+
+  $("gpsStatus").textContent =
+    s.shift === "active" ? "🟢 En turno · enviando tu ubicación"
+    : s.shift === "paused" ? "⏸️ Turno en pausa · GPS apagado"
+    : "⚪ Esperando turno · iniciá el turno en OmniDrop (Pi Browser)";
+  $("lastSend").textContent = s.lastSendAt ? `Último envío: ${hhmmss(Number(s.lastSendAt))} · ${s.lastSendResult || ""}` : "Último envío: —";
+  $("ordersInfo").textContent = `Pedidos disponibles: ${s.available || "—"}`;
+  $("svcError").textContent = s.error && s.error !== "offline" ? reasonText(s.error, "") : s.error === "offline" ? "Sin conexión con OmniDrop" : "";
 }
 
 async function init() {
-  $("save").onclick = saveToken;
-  $("clear").onclick = clearToken;
-  $("toggle").onclick = () => (onShift ? stopShift() : startShift());
-  $("settingsBtn").onclick = () => { try { Geo && Geo.openSettings(); } catch (e) {} };
-  if (!Geo || !Notif || !Prefs) {
+  if (!Native || !Prefs) {
     setMsg("Abrí esta pantalla desde la app Android");
-    ["save", "clear", "toggle"].forEach((id) => ($(id).disabled = true));
+    ["save", "clear"].forEach((id) => ($(id).disabled = true));
     return;
   }
+  $("save").onclick = saveToken;
+  $("clear").onclick = clearToken;
+  $("replace").onclick = replaceDevice;
+  $("appSettings").onclick = () => Native.fix({ item: "app" }).catch(() => {});
   try {
     const r = await Prefs.get({ key: TOKEN_KEY });
     if (r && r.value) { token = r.value; claims = decode(token); }
   } catch (e) {}
-  renderLink();
-  await setupNotifications();
-  $("blockOpen").onclick = openBlockSettings;
-  $("blockRetry").onclick = retryGuard;
-  // Bloque 7C: auto-start on load/resume (also covers omnidrop-rider://start).
-  document.addEventListener("resume", retryGuard);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") guardTick(); });
-  setInterval(guardTick, 10000);
-  guardTick();
+  if (!claims) token = "";
+  render();
+  // Bloque 7D: re-check on open, on return to the foreground (also omnidrop-rider://start) and every 3 s.
+  document.addEventListener("resume", () => refresh(true));
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(true); });
+  setInterval(() => refresh(false), 3000);
+  refresh(true);
 }
 
 init();

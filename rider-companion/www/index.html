@@ -10,48 +10,60 @@
          padding-bottom: max(24px, env(safe-area-inset-bottom)); }
   header { background: #143d2b; color: #fff; padding: calc(16px + env(safe-area-inset-top)) 16px 16px; font-size: 22px; font-weight: 700; }
   section { padding: 16px; border-bottom: 1px solid #d6d3d1; }
+  section[hidden] { display: none; }
   h2 { margin: 0 0 10px; font-size: 18px; }
   textarea { width: 100%; min-height: 90px; font-size: 14px; padding: 8px; border: 2px solid #1c1917; border-radius: 8px; color: #1c1917; }
   button { min-height: 52px; font-size: 18px; font-weight: 600; background: #143d2b; color: #fff; border: 0; border-radius: 10px; padding: 0 16px; margin: 8px 8px 0 0; }
   button:disabled { opacity: .45; }
-  #toggle { width: 100%; margin-right: 0; }
+  button.link { background: none; color: #143d2b; text-decoration: underline; font-size: 14px; min-height: 40px; padding: 0; }
   p { margin: 8px 0; }
-  #block { position: fixed; inset: 0; z-index: 99; background: #143d2b; color: #fff; padding: 32px 24px; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+  #msg.ok { color: #166534; font-weight: 600; }
+  #msg.err { color: #b91c1c; font-weight: 600; }
+  #svcError { color: #b91c1c; }
+  #block { position: fixed; inset: 0; z-index: 99; background: #143d2b; color: #fff; padding: 32px 20px; display: flex; flex-direction: column; justify-content: center; gap: 12px; overflow-y: auto; }
   #block[hidden] { display: none; }
-  #block h1 { font-size: 30px; margin: 0; }
-  #block p { font-size: 20px; }
-  #block button { background: #fff; color: #143d2b; font-size: 22px; min-height: 64px; margin: 0; }
+  #block h1 { font-size: 26px; margin: 0; }
+  #block p { font-size: 16px; }
+  .check { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(255,255,255,.1); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; font-size: 17px; }
+  .check button, #block button { background: #fff; color: #143d2b; margin: 0; }
+  #appSettings { min-height: 44px; font-size: 15px; }
   .help { font-size: 14px; padding: 16px; }
 </style>
 </head>
 <body>
 <header>🛵 OmniDrop π Rider</header>
 
-<section>
+<section id="linkForm">
   <h2>Vinculación</h2>
-  <textarea id="token" placeholder="Pegá acá la credencial de 'Vincular este celular' (Perfil del Rider en Pi Browser)"></textarea>
+  <textarea id="token" placeholder="Pegá acá la credencial de Perfil del Rider (Pi Browser)"></textarea>
   <button id="save">Guardar credencial</button>
   <button id="clear">Borrar</button>
-  <p id="linkInfo">Sin credencial</p>
+</section>
+
+<section id="linkedBox" hidden>
+  <p id="linkInfo"></p>
+  <button id="replace" class="link">¿Cambiaste de celular? Reemplazar dispositivo</button>
 </section>
 
 <section>
-  <h2>Turno</h2>
-  <button id="toggle">▶ Iniciar turno (GPS en segundo plano)</button>
-  <p id="gpsStatus">Detenido</p>
-  <p id="lastSend">Último envío: —</p>
-  <p id="ordersInfo">Pedidos disponibles: —</p>
   <p id="msg"></p>
-  <button id="settingsBtn" hidden>Abrir ajustes</button>
 </section>
 
-<p class="help">Dejá la app en 'Sin restricciones' en Ajustes &gt; Batería para que siga con la pantalla bloqueada.</p>
+<section id="shiftBox" hidden>
+  <h2>Turno</h2>
+  <p id="gpsStatus">⚪ Esperando turno</p>
+  <p id="lastSend">Último envío: —</p>
+  <p id="ordersInfo">Pedidos disponibles: —</p>
+  <p id="svcError"></p>
+  <p class="help">El turno se inicia y se termina en OmniDrop (Pi Browser). Esta app manda tu ubicación sola mientras estés en turno, aunque la cierres o bloquees la pantalla.</p>
+</section>
 
 <div id="block" hidden>
-  <h1 id="blockTitle"></h1>
-  <p id="blockText"></p>
-  <button id="blockOpen"></button>
-  <button id="blockRetry">Reintentar</button>
+  <h1>📍 Prepará el celular para trabajar</h1>
+  <p>Activá estos 4 ajustes. Sin ellos no podemos asignarte pedidos ni mostrar tu recorrido al cliente.</p>
+  <div id="checks"></div>
+  <p>En Xiaomi también activá "Inicio automático" en los ajustes de la app.</p>
+  <button id="appSettings">Abrir ajustes de la app</button>
 </div>
 
 <script src="app.js"></script>

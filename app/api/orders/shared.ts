@@ -478,24 +478,25 @@ export function verifyRiderDevice(value: string | null): RiderDeviceClaims | nul
 export async function resolveRiderDevice(
   request: Request,
   client: AdminClient,
-): Promise<{ device: { uid: string; riderId: string } } | { response: Response }> {
+): Promise<{ device: { uid: string; riderId: string; shift: unknown } } | { response: Response }> {
   const claims = verifyRiderDevice(request.headers.get(RIDER_DEVICE_HEADER));
   if (!claims) return { response: reply(401, { ok: false, reason: "invalid_device_token" }) };
-  // Bloque 7C: rider_device_id is read here, not in USER_COLUMNS, so other routes work before the 7C SQL.
+  // Bloque 7C/7D: rider_device_id and rider_shift are read here, not in USER_COLUMNS, so other routes work before the 7C SQL.
   const { data, error } = await client
     .from(USERS_TABLE)
-    .select(`${USER_COLUMNS},rider_device_id`)
+    .select(`${USER_COLUMNS},rider_device_id,rider_shift`)
     .eq("pi_uid", claims.uid)
     .maybeSingle();
   if (isMissingColumn(error?.code)) return { response: reply(503, { ok: false, reason: "schema_update_required" }) };
   if (error) return { response: reply(503, { ok: false, reason: "users_store_unavailable", table: USERS_TABLE }) };
-  const user = data as (PiUserRow & { rider_device_id: string | null }) | null;
+  const user = data as (PiUserRow & { rider_device_id: string | null; rider_shift: unknown }) | null;
   if (!user) return { response: reply(401, { ok: false, reason: "unknown_user" }) };
   if (user.verification_status === "suspended") return { response: reply(403, { ok: false, reason: "suspended" }) };
   const allowed = user.role === "admin" || (user.role === "rider" && user.actor_id === claims.riderId);
   if (!allowed) return { response: reply(403, { ok: false, reason: "role_forbidden" }) };
   if (user.rider_device_id !== claims.did) return { response: reply(401, { ok: false, reason: "device_revoked" }) };
-  return { device: { uid: claims.uid, riderId: claims.riderId } };
+  // Bloque 7D: rider_shift (set by Pi Browser) tells the companion when to send GPS.
+  return { device: { uid: claims.uid, riderId: claims.riderId, shift: user.rider_shift } };
 }
 
 export function readSessionCookie(request: Request): string | null {

@@ -1,9 +1,18 @@
 package com.omnidrop.pi.rider;
 
+import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.location.LocationManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.PowerManager;
 import android.provider.Settings;
+import androidx.core.app.ActivityCompat;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.location.LocationManagerCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -11,27 +20,154 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-/** Bloque 7C: whether the phone's location (GPS) switch is on, and a shortcut to its settings. */
+/**
+ * Bloque 7C: whether the phone's location (GPS) switch is on, and a shortcut to its settings.
+ * Bloque 7D: permission checklist (GPS, background location, battery, notifications),
+ * one-tap shortcuts for each, and control of the native RiderTrackingService.
+ */
 @CapacitorPlugin(name = "LocationSettings")
 public class LocationSettingsPlugin extends Plugin {
 
+    private static final String ASKED_PREFS = "omnidrop_rider_asked";
+
     @PluginMethod
     public void status(PluginCall call) {
-        LocationManager manager = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
         JSObject result = new JSObject();
-        result.put("enabled", manager != null && LocationManagerCompat.isLocationEnabled(manager));
+        result.put("enabled", gpsOn());
         call.resolve(result);
     }
 
     @PluginMethod
     public void open(PluginCall call) {
-        Intent intent = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
+        if (!launch(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))) {
+            call.reject("location_settings_unavailable");
+            return;
+        }
+        call.resolve();
+    }
+
+    /** Bloque 7D: the four checks of the setup assistant. */
+    @PluginMethod
+    public void checks(PluginCall call) {
+        Context context = getContext();
+        JSObject result = new JSObject();
+        result.put("gps", gpsOn());
+        result.put("location", RiderTrackingService.hasFineLocation(context));
+        result.put("background", granted(backgroundPermission()));
+        PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        result.put("battery", power != null && power.isIgnoringBatteryOptimizations(context.getPackageName()));
+        result.put("notifications", NotificationManagerCompat.from(context).areNotificationsEnabled());
+        call.resolve(result);
+    }
+
+    /** Bloque 7D: fix one item: gps | location | background | battery | notifications | app. */
+    @PluginMethod
+    public void fix(PluginCall call) {
+        String item = call.getString("item", "");
+        String pkg = getContext().getPackageName();
+        Uri packageUri = Uri.parse("package:" + pkg);
+        boolean ok;
+        switch (item) {
+            case "gps":
+                ok = launch(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+                break;
+            case "location":
+                ok = askOnce("location", new String[] {
+                    Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION
+                });
+                break;
+            case "background":
+                // Android 11+ opens the location permission page ("Permitir todo el tiempo").
+                ok = !RiderTrackingService.hasFineLocation(getContext())
+                        ? askOnce("location", new String[] { Manifest.permission.ACCESS_FINE_LOCATION })
+                        : askOnce("background", new String[] { backgroundPermission() });
+                break;
+            case "battery":
+                ok = launch(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri))
+                        || launch(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                break;
+            case "notifications":
+                ok = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                        && askOnce("notifications", new String[] { Manifest.permission.POST_NOTIFICATIONS });
+                if (!ok) {
+                    ok = launch(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, pkg));
+                }
+                break;
+            default:
+                ok = false;
+        }
+        // Fallback (and "app"): the app's settings page (permissions, battery, Xiaomi autostart).
+        if (!ok) ok = launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri));
+        if (ok) call.resolve();
+        else call.reject("settings_unavailable");
+    }
+
+    @PluginMethod
+    public void startService(PluginCall call) {
+        try {
+            ContextCompat.startForegroundService(getContext(), new Intent(getContext(), RiderTrackingService.class));
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("service_start_failed");
+        }
+    }
+
+    @PluginMethod
+    public void stopService(PluginCall call) {
+        getContext().stopService(new Intent(getContext(), RiderTrackingService.class));
+        getContext().getSharedPreferences(RiderTrackingService.STATUS_PREFS, Context.MODE_PRIVATE).edit().clear().apply();
+        call.resolve();
+    }
+
+    /** Bloque 7D: what the service last wrote (state, shift, error, lastSendAt, ...). */
+    @PluginMethod
+    public void serviceStatus(PluginCall call) {
+        SharedPreferences prefs =
+                getContext().getSharedPreferences(RiderTrackingService.STATUS_PREFS, Context.MODE_PRIVATE);
+        JSObject result = new JSObject();
+        for (String key : prefs.getAll().keySet()) result.put(key, prefs.getString(key, ""));
+        call.resolve(result);
+    }
+
+    // ---------------------------------------------------------------- utils
+
+    private boolean gpsOn() {
+        LocationManager manager = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
+        return manager != null && LocationManagerCompat.isLocationEnabled(manager);
+    }
+
+    private static String backgroundPermission() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                ? Manifest.permission.ACCESS_BACKGROUND_LOCATION
+                : Manifest.permission.ACCESS_FINE_LOCATION;
+    }
+
+    private boolean granted(String permission) {
+        return ContextCompat.checkSelfPermission(getContext(), permission) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /**
+     * The system dialog the first time (and while Android still shows it); after a
+     * refusal it no longer appears, so false sends the user to the settings page.
+     */
+    private boolean askOnce(String key, String[] permissions) {
+        if (getActivity() == null) return false;
+        SharedPreferences asked = getContext().getSharedPreferences(ASKED_PREFS, Context.MODE_PRIVATE);
+        boolean first = !asked.getBoolean(key, false);
+        if (!first && !ActivityCompat.shouldShowRequestPermissionRationale(getActivity(), permissions[0])) return false;
+        asked.edit().putBoolean(key, true).apply();
+        ActivityCompat.requestPermissions(getActivity(), permissions, 7000);
+        return true;
+    }
+
+    private boolean launch(Intent intent) {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             getContext().startActivity(intent);
-            call.resolve();
+            return true;
         } catch (Exception error) {
-            call.reject("location_settings_unavailable");
+            return false;
         }
     }
 }

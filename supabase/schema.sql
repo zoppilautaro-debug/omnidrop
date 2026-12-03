@@ -346,6 +346,10 @@ create index if not exists omnidrop_users_role_idx     on public.omnidrop_users 
 -- Bloque 7C: celular vinculado del rider; vincular otro lo reemplaza y revoca el anterior.
 alter table public.omnidrop_users add column if not exists rider_device_id text;
 alter table public.omnidrop_users add column if not exists rider_device_linked_at timestamptz;
+-- Bloque 7D: turno informado por Pi Browser (la app compañera manda GPS solo en turno)
+-- y última señal de vida de la app compañera.
+alter table public.omnidrop_users add column if not exists rider_shift jsonb;
+alter table public.omnidrop_users add column if not exists rider_device_seen_at timestamptz;
 
 -- ---------------------------------------------------------------------
 -- 1d. Bloque 4B (01/12/2026): códigos recuperables y dueño del pedido

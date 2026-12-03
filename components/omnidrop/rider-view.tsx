@@ -510,6 +510,8 @@ export function RiderView() {
   // Bloque 7A: device-link token for the Android rider app.
   const [deviceLink, setDeviceLink] = useState<{ token: string } | null>(null);
   const [deviceLinkError, setDeviceLinkError] = useState<string | null>(null);
+  // Bloque 7D: copy feedback ("copied" / "failed") for the credential.
+  const [deviceCopy, setDeviceCopy] = useState<"copied" | "failed" | null>(null);
   const {
     isOnline,
     connectedSince,
@@ -637,8 +639,25 @@ export function RiderView() {
   useEffect(() => {
     if (lockedRiderId && selectedRiderId !== lockedRiderId) setSelectedRiderId(lockedRiderId);
   }, [lockedRiderId, selectedRiderId]);
+  // Bloque 7D: Pi sessions that can link a phone (the profile card) report their shift.
+  const reportsShift =
+    !previewMode && isTestnetEnv() && (operatorRole === "rider" || operatorRole === "admin");
   useEffect(() => {
-    if (!needsCompanion) return;
+    if (!reportsShift) return;
+    // Bloque 7D: the companion sends GPS only while this shift is on and not paused.
+    // Debounced so the stored state loading on mount never races a stale "off".
+    const timer = window.setTimeout(() => {
+      void fetch("/api/rider-device/status", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...sessionAuthHeaders() },
+        credentials: "include",
+        body: JSON.stringify({ riderId: selectedRiderId, online: isOnline, pausedUntil }),
+      }).catch(() => undefined);
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [reportsShift, selectedRiderId, isOnline, pausedUntil]);
+  useEffect(() => {
+    if (!reportsShift) return;
     // Bloque 7C: load companion status for the profile card.
     fetch(`/api/rider-device/status?riderId=${encodeURIComponent(selectedRiderId)}`, {
       headers: sessionAuthHeaders(),
@@ -647,7 +666,7 @@ export function RiderView() {
       .then((response) => response.json())
       .then((data: CompanionStatus) => setCompanion(data))
       .catch(() => undefined);
-  }, [needsCompanion, selectedRiderId]);
+  }, [reportsShift, selectedRiderId]);
   const activeRiders = DEMO_RIDERS.filter((rider) => isActorActive(rider.id));
   const riderProfile =
     riderProfiles[selectedRiderId] ?? DEFAULT_RIDER_PROFILE;
@@ -1419,6 +1438,7 @@ export function RiderView() {
   };
   const linkPhone = async () => {
     setDeviceLinkError(null);
+    setDeviceCopy(null);
     try {
       const response = await fetch("/api/rider-device/link", {
         method: "POST",
@@ -2287,18 +2307,39 @@ export function RiderView() {
                     </p>
                   </>
                 )}
-                <button
-                  type="button"
-                  onClick={() => void linkPhone()}
-                  className={`rounded-lg border border-pi-violet-700 px-3 py-2 text-sm font-semibold ${companion?.linked ? "bg-white text-pi-violet-900" : "bg-pi-violet-700 text-white"}`}
-                >
-                  {companion?.linked
-                    ? tx("Volver a vincular", "Link again")
-                    : tx("2. Vincular este celular", "2. Link this phone")}
-                </button>
+                {companion?.linked ? (
+                  // Bloque 7D: once linked, only a discreet replace link (with confirmation).
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          tx(
+                            "¿Reemplazar el celular vinculado? El celular actual deja de funcionar al instante.",
+                            "Replace the linked phone? The current phone stops working at once.",
+                          ),
+                        )
+                      ) {
+                        void linkPhone();
+                      }
+                    }}
+                    className="self-start text-xs font-semibold text-pi-violet-900 underline"
+                  >
+                    {tx("¿Cambiaste de celular? Reemplazar dispositivo", "Changed phones? Replace device")}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void linkPhone()}
+                    className="rounded-lg border border-pi-violet-700 bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
+                  >
+                    {tx("2. Vincular este celular", "2. Link this phone")}
+                  </button>
+                )}
                 {deviceLink && (
                   <div className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3 text-foreground">
                     <textarea
+                      id="omnidrop-device-token"
                       readOnly
                       rows={4}
                       value={deviceLink.token}
@@ -2308,16 +2349,43 @@ export function RiderView() {
                     <button
                       type="button"
                       onClick={() => {
+                        // Bloque 7D: confirm the copy; Pi Browser may block the clipboard API.
+                        const fallback = () => {
+                          const area = document.getElementById("omnidrop-device-token") as HTMLTextAreaElement | null;
+                          area?.select();
+                          let copied = false;
+                          try {
+                            copied = document.execCommand("copy");
+                          } catch {
+                            copied = false;
+                          }
+                          setDeviceCopy(copied ? "copied" : "failed");
+                        };
                         try {
-                          void navigator.clipboard.writeText(deviceLink.token).catch(() => undefined);
+                          navigator.clipboard
+                            .writeText(deviceLink.token)
+                            .then(() => setDeviceCopy("copied"), fallback);
                         } catch {
-                          // Clipboard blocked: the user can still select the text.
+                          fallback();
                         }
                       }}
                       className="rounded-lg border border-pi-violet-700 bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
                     >
                       {tx("Copiar", "Copy")}
                     </button>
+                    {deviceCopy && (
+                      <p role="status" className={`text-xs font-semibold ${deviceCopy === "copied" ? "text-green-800" : "text-red-700"}`}>
+                        {deviceCopy === "copied"
+                          ? tx("✅ Copiado", "✅ Copied")
+                          : tx("No se pudo copiar: mantené apretado el texto para copiarlo.", "Could not copy: long-press the text to copy it.")}
+                      </p>
+                    )}
+                    <p className="text-sm font-semibold">
+                      {tx("Código", "Code")}: <span className="font-mono">{deviceLink.token.slice(-6)}</span>{" "}
+                      <span className="text-xs font-normal">
+                        {tx("(la app tiene que mostrar el mismo)", "(the app must show the same)")}
+                      </span>
+                    </p>
                     <p className="text-xs">
                       {tx(
                         "Pegalo en la app OmniDrop π Rider de este celular; no lo compartas.",

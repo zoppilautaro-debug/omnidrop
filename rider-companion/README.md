@@ -1,8 +1,7 @@
 # OmniDrop π Rider (app Android compañera)
 
 App Capacitor (`com.omnidrop.pi.rider`) que envía el GPS del rider con la
-pantalla bloqueada (servicio en primer plano) y avisa con sonido cuando hay
-pedidos nuevos. Solo la necesitan los riders reales. Está aislada de la web:
+pantalla bloqueada y avisa con sonido cuando hay pedidos nuevos. Solo la necesitan los riders reales. Está aislada de la web:
 Vercel la ignora (`.vercelignore`) y el `tsconfig.json` de la raíz la excluye.
 
 ## Credencial del celular (Bloque 7C)
@@ -21,6 +20,30 @@ alter table public.omnidrop_users add column if not exists rider_device_linked_a
 
 (Ya está en `supabase/schema.sql`.) Hasta ejecutarlo, vincular y usar la app
 responde `schema_update_required`; el resto de OmniDrop sigue igual.
+
+## Servicio nativo y turno (Bloque 7D)
+
+- El GPS y la señal de vida corren en `RiderTrackingService` (Java, servicio en
+  primer plano `START_STICKY`), no en la pantalla: siguen aunque se cierre la app
+  desde recientes o se bloquee la pantalla.
+- Está siempre prendido mientras el celular esté vinculado (notificación fija
+  "Esperando turno"). Cada 15 s consulta `/api/rider-device/poll`, que devuelve si
+  el turno está activo. El turno lo informa Pi Browser (`POST /api/rider-device/status`).
+- Solo con turno activo y sin pausa enciende el GPS y manda la ubicación cada 5 s.
+- La app no tiene botón de turno: se inicia y termina en OmniDrop (Pi Browser).
+- Al guardar una credencial la app frena el servicio, borra la anterior, la
+  verifica con el servidor y recién ahí la guarda ("✅ Celular vinculado · código").
+- Asistente de permisos bloqueante: ubicación encendida, "Permitir todo el
+  tiempo", batería sin restricciones y notificaciones.
+
+### SQL del Bloque 7D (Supabase > SQL Editor, una vez)
+
+```sql
+alter table public.omnidrop_users add column if not exists rider_shift jsonb;
+alter table public.omnidrop_users add column if not exists rider_device_seen_at timestamptz;
+```
+
+Hasta ejecutarlo, la app responde `schema_update_required`.
 
 ## Abrir la app desde Pi Browser
 
@@ -80,7 +103,8 @@ Con GitHub CLI: `gh release create rider-v1.0.0 dist/omnidrop-pi-rider.apk --tit
 ## En el celular
 
 1. Descargar e instalar el APK (permitir "instalar apps desconocidas").
-2. Permitir notificaciones y ubicación ("Mientras se usa la app"), y tener la ubicación del celular activada.
-3. Ajustes > Apps > OmniDrop π Rider > Batería: **Sin restricciones**.
-4. En Pi Browser, Perfil del Rider > "📱 Vincular celular", copiar la credencial
-   y pegarla en la app.
+2. En Pi Browser, Perfil del Rider > "2. Vincular este celular", tocar "Copiar"
+   (debe decir "✅ Copiado") y pegar la credencial en la app. El código de 6
+   letras tiene que coincidir en las dos pantallas.
+3. Completar el asistente de 4 permisos de la app.
+4. Xiaomi: Ajustes de la app > **Inicio automático** activado.
