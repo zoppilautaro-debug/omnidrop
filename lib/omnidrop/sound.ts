@@ -1,0 +1,111 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+// Bloque 6D: shared alert sound (horn-like beep) for rider and merchant views.
+const STORAGE_KEY = "omnidrop_alert_sound";
+
+let audioContext: AudioContext | null = null;
+
+function getContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  if (audioContext) return audioContext;
+  const Ctor =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  try {
+    audioContext = new Ctor();
+  } catch {
+    audioContext = null;
+  }
+  return audioContext;
+}
+
+// Bloque 6D: call from a user gesture so browsers allow audio later.
+export function unlockAlertSound(): void {
+  try {
+    const ctx = getContext();
+    if (ctx && ctx.state === "suspended") void ctx.resume();
+  } catch {
+    // Audio is optional; never throw.
+  }
+}
+
+// Bloque 6D: two loud bursts, each a square (880Hz) + sawtooth (660Hz) pair.
+export function playHornAlert(): void {
+  try {
+    const ctx = getContext();
+    if (!ctx) return;
+    if (ctx.state === "suspended") void ctx.resume();
+    const burst = 0.18;
+    const gap = 0.08;
+    const start = ctx.currentTime + 0.02;
+    for (let i = 0; i < 2; i += 1) {
+      const t0 = start + i * (burst + gap);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + burst);
+      gain.connect(ctx.destination);
+      const tones: [OscillatorType, number][] = [
+        ["square", 880],
+        ["sawtooth", 660],
+      ];
+      for (const [type, freq] of tones) {
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.value = freq;
+        osc.connect(gain);
+        osc.start(t0);
+        osc.stop(t0 + burst + 0.02);
+      }
+    }
+  } catch {
+    // Audio is optional; never throw.
+  }
+}
+
+export function useAlertSound(): { enabled: boolean; setEnabled: (on: boolean) => void } {
+  const [enabled, setEnabledState] = useState(true);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      if (saved !== null) setEnabledState(saved === "1");
+    } catch {
+      // localStorage may be unavailable.
+    }
+  }, []);
+
+  const setEnabled = useCallback((on: boolean) => {
+    setEnabledState(on);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, on ? "1" : "0");
+    } catch {
+      // localStorage may be unavailable.
+    }
+    if (on) unlockAlertSound();
+  }, []);
+
+  return { enabled, setEnabled };
+}
+
+// Bloque 6D: plays the horn when an id that was not seen before appears.
+export function useNewItemAlert(ids: readonly string[], enabled: boolean): void {
+  const seen = useRef<Set<string> | null>(null);
+  const key = ids.join(",");
+
+  useEffect(() => {
+    const current = key ? key.split(",") : [];
+    if (seen.current === null) {
+      seen.current = new Set(current);
+      return;
+    }
+    const known = seen.current;
+    const hasNew = current.some((id) => !known.has(id));
+    current.forEach((id) => known.add(id));
+    if (hasNew && enabled) playHornAlert();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+}

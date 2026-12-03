@@ -83,6 +83,7 @@ import {
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { PeriodAnalyticsPanel, buildPeriodAnalytics } from "@/components/omnidrop/control-tower-view";
 import { useOmnidrop } from "@/lib/omnidrop/store";
+import { useAlertSound, useNewItemAlert } from "@/lib/omnidrop/sound";
 
 type MerchantTab = "orders" | "menu" | "promos" | "dashboard" | "store";
 
@@ -645,6 +646,13 @@ export function MerchantView() {
     (ticket) => ticket.source === "merchant" && ticket.storeId === storeId,
   );
   const newOrders = inStoreOrders.filter((order) => order.status === "new");
+  // Bloque 6D: horn when a new order arrives (any visible store, so switching
+  // stores never sounds by itself).
+  const alertSound = useAlertSound();
+  useNewItemAlert(
+    orders.filter((order) => order.status === "new").map((order) => order.id),
+    alertSound.enabled,
+  );
   // New orders waiting to be accepted, per store, for the selector badge and
   // the notice about other stores.
   const newOrderCountByStore = useMemo(() => {
@@ -1075,6 +1083,18 @@ export function MerchantView() {
               );
             })}
           </select>
+          <button
+            type="button"
+            aria-pressed={alertSound.enabled}
+            aria-label={language === "es" ? "Sonido de alertas" : "Alert sound"}
+            title={language === "es" ? "Sonido de alertas" : "Alert sound"}
+            onClick={() => alertSound.setEnabled(!alertSound.enabled)}
+            className={`shrink-0 rounded-xl border px-2.5 py-2 text-xs font-semibold ${alertSound.enabled ? "border-pi-violet-700 bg-pi-violet-700 text-white" : "border-border bg-background text-foreground"}`}
+          >
+            {alertSound.enabled
+              ? language === "es" ? "🔔 Activo" : "🔔 On"
+              : language === "es" ? "🔕 Silenciado" : "🔕 Off"}
+          </button>
           {(newOrderCountByStore[storeId] ?? 0) > 0 && (
             <span
               className="flex size-6 shrink-0 items-center justify-center rounded-full bg-pi-violet-700 text-xs font-bold text-white"

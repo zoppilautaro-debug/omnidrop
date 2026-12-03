@@ -38,6 +38,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useOmnidrop } from "@/lib/omnidrop/store";
+import { playHornAlert, unlockAlertSound, useAlertSound, useNewItemAlert } from "@/lib/omnidrop/sound";
 import {
   DeliveryEstimateNotice,
   OrderChatThread,
@@ -490,6 +491,9 @@ export function RiderView() {
   } = useOmnidrop();
   const { previewMode, user } = usePiAuth();
   const { config, isActorActive } = usePlatformConfig();
+  // Bloque 6D: alert sound preference and demo rain notice.
+  const alertSound = useAlertSound();
+  const [rainSurge, setRainSurge] = useState(false);
   const {
     isOnline,
     connectedSince,
@@ -638,6 +642,8 @@ export function RiderView() {
     (order) =>
       order.status === "ready" && !order.claimed && !rejectedOrderIds.has(order.id),
   );
+  // Bloque 6D: horn when a new order becomes available.
+  useNewItemAlert(available.map((o) => o.id), alertSound.enabled);
   const preparingOrders = orders.filter(
     (order) => order.status === "preparing" && !order.isCourier,
   );
@@ -1596,6 +1602,18 @@ export function RiderView() {
               {tx("Simular inicio de turno (Demo)", "Simulate shift start (Demo)")}
             </button>
           )}
+          <button
+            type="button"
+            aria-pressed={rainSurge}
+            onClick={() => {
+              unlockAlertSound();
+              if (!rainSurge && alertSound.enabled) playHornAlert();
+              setRainSurge(!rainSurge);
+            }}
+            className="text-left font-semibold text-pi-violet-700 underline underline-offset-2 dark:text-pi-violet-100"
+          >
+            {tx("🌧️ Simular lluvia / alta demanda", "🌧️ Simulate rain / high demand")}
+          </button>
           <label className="flex items-center justify-between gap-3">
             <span>{tx("🔥 Alta demanda (Demo)", "🔥 High demand (Demo)")}</span>
             <input
@@ -2130,6 +2148,16 @@ export function RiderView() {
                 ))}
               </select>
             </label>
+            <button
+              type="button"
+              aria-pressed={alertSound.enabled}
+              onClick={() => alertSound.setEnabled(!alertSound.enabled)}
+              className={`rounded-lg border px-3 py-2 text-sm font-semibold ${alertSound.enabled ? "border-pi-violet-700 bg-pi-violet-700 text-white" : "border-border bg-background text-foreground"}`}
+            >
+              {alertSound.enabled
+                ? tx("🔔 Sonido de alertas: Activo", "🔔 Alert sound: On")
+                : tx("🔕 Sonido de alertas: Silenciado", "🔕 Alert sound: Off")}
+            </button>
             <label className="flex flex-col gap-1 text-sm">
               {t("rider.vehicle")}
               <select
@@ -2401,12 +2429,29 @@ export function RiderView() {
                 {actionNotice}
               </p>
             )}
+            {rainSurge && (
+              <p role="status" className="rounded-xl border border-sky-700 bg-sky-900 px-3 py-2 text-sm font-semibold text-white">
+                {tx(
+                  "🌧️ Alta demanda / Lluvia en Zona Centro · +25% extra por entrega",
+                  "🌧️ High demand / Rain in Centro zone · +25% extra per delivery",
+                )}
+                <span className="mt-0.5 block text-[11px] font-normal text-white/85">
+                  {tx(
+                    "Demo: aviso informativo, no cambia el pago.",
+                    "Demo: informational notice, payout unchanged.",
+                  )}
+                </span>
+              </p>
+            )}
             {!isOnline && (
               <section aria-label={t("rider.nextShiftTitle")} className="flex flex-col gap-3">
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     type="button"
-                    onClick={() => beginShift("high_demand")}
+                    onClick={() => {
+                      unlockAlertSound();
+                      beginShift("high_demand");
+                    }}
                     disabled={!shiftStatus.canStartHighDemand}
                     className="h-12 rounded-xl bg-pi-violet-700 font-semibold text-white shadow-sm hover:bg-pi-violet-700 disabled:bg-pi-violet-100 disabled:text-pi-violet-700 disabled:opacity-100 dark:disabled:bg-pi-violet-900 dark:disabled:text-pi-violet-100"
                   >
@@ -2429,7 +2474,13 @@ export function RiderView() {
                   </p>
                 )}
 
-                {shiftWindow && (
+                {/* Bloque 6D: full shift card only within 30 min of the shift; 1h notice before that. */}
+                {shiftWindow && minutesToShift > 30 && minutesToShift <= 60 && (
+                  <p className="rounded-xl border border-pi-gold-400/60 bg-pi-gold-100 px-3 py-2 text-xs font-semibold text-pi-violet-900">
+                    {tx("⏰ Falta 1 hora para tu turno", "⏰ 1 hour to your shift")}
+                  </p>
+                )}
+                {shiftWindow && minutesToShift <= 30 && (
                   <article
                     className={`rounded-2xl border p-3 ${
                       shiftReady
@@ -2460,7 +2511,10 @@ export function RiderView() {
                     )}
                     <Button
                       type="button"
-                      onClick={() => beginShift("scheduled")}
+                      onClick={() => {
+                        unlockAlertSound();
+                        beginShift("scheduled");
+                      }}
                       disabled={!shiftReady}
                       className="mt-3 h-11 w-full rounded-xl bg-pi-violet-700 font-semibold text-white shadow-sm hover:bg-pi-violet-700 disabled:bg-pi-violet-100 disabled:text-pi-violet-700 disabled:opacity-100 dark:disabled:bg-pi-violet-900 dark:disabled:text-pi-violet-100"
                     >
