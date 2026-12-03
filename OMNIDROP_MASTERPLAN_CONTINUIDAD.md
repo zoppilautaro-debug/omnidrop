@@ -301,11 +301,11 @@ Fuente: AUDITORIA_PROYECTO.md. Cada bloque cumple el ciclo habitual:
 - R7 a R11 completan la remediación.
 
 **Pendiente del fundador ahora:**
-- Correr `supabase/schema.sql` completo en el SQL Editor de Supabase (es idempotente). Incluye el SQL de 7C, 7D y R3.
+- Correr `supabase/schema.sql` completo en el SQL Editor de Supabase (es idempotente). Incluye el SQL de 7C, 7D, R3 y R10.
 - Comprobarlo en `/admin`, tarjeta "Estado de la base de datos" (botón "Revisar", solo Propietario).
 - Revisar a mano el índice único de R3 en el SQL Editor: `select indexname from pg_indexes where indexname = 'omnidrop_payments_live_quote_idx';` (debe devolver 1 fila).
 
-### Remediación: bloques cerrados (03/12/2026)
+### Remediación: bloques cerrados (03/12/2026) — remediación R1–R11 completa
 | Bloque | Qué quedó | Commit |
 |---|---|---|
 | R1 | Vinculación en Pi Browser sin `window.confirm`: confirmación en pantalla, botones de 44 px separados, credencial pendiente guardada, "Iniciar turno" sin doble disparo. | 5e662b4 |
@@ -313,13 +313,18 @@ Fuente: AUDITORIA_PROYECTO.md. Cada bloque cumple el ciclo habitual:
 | R3 | Pagos reales: el servidor decide precio, envío gratis y comisión; solo `/api/pi/complete` crea pedidos pagados; cotización usada en forma atómica (`omnidrop_quote_use`) e índice único por cotización activa; cupones $OMNI desactivados con pago real. | 6f4be58 |
 | R4 | Integridad de pedidos: mandado = local de mandados, sin productos y con cotización; campos de dinero congelados; bono de puntualidad entre 0 y 0,2 π; cambios de estado por rol; el rider solo se asigna a sí mismo. | 46e48ce |
 | R5 | Estado compartido: cada comercio escribe solo su local; aprueban Admin y Moderador Principal; lectura filtrada por rol (sin tesorería, sin suspensiones de otros riders); cupón de envío gratis ignorado en mandados con pago real. | 82f85b7 |
-| R6 | Clave de demo solo en `demo_local`; cobro obligatorio fuera de la demo local y Mainnet sin pedidos nuevos (`mainnet_blocked`); `/api/health/supabase` para el Propietario con tablas, columnas y funciones SQL, y tarjeta "Estado de la base de datos" en `/admin`. | checkpoint de R6 |
+| R6 | Clave de demo solo en `demo_local`; cobro obligatorio fuera de la demo local y Mainnet sin pedidos nuevos (`mainnet_blocked`); `/api/health/supabase` para el Propietario con tablas, columnas y funciones SQL, y tarjeta "Estado de la base de datos" en `/admin`. | 164ad8c |
+| R7 | Privacidad del rider: resumen sin cliente, dirección exacta, teléfono ni detalle del mandado antes de tomar el pedido (zona ~1 km); el rider no puede pisar esos datos; filtro en la base; `orderId` de la ubicación validado. | 247728a |
+| R8 | El turno vence tras 12 h sin aviso de Pi Browser; "app activa" exige GPS reciente del celular en turno (2 min de gracia); el admin ve el estado del rider consultado. | 9ae85d8 |
+| R9 | Pagos del lado cliente: reintento automático de `/api/pi/complete` (2–60 s, sin duplicados); "Pagar" bloqueado desde el primer toque; solo "Pi Testnet"; si Pi tarda no se cancela el pago nuevo; pagos abandonados (30 min sin firmar, confirmado con Pi) y cancelados sin códigos. | d72f545 |
+| R10 | Límites de frecuencia (sesión 20/min por IP; cotización 10/min y 60/h; aprobación 30/min y 10 pagos nuevos cada 10 min) y "Cerrar sesión en todos los dispositivos" (columna `session_valid_after`, SQL nuevo). | ce5153d |
+| R11 | Bocina silenciosa los primeros 10 s al abrir; documentos de `/admin` dentro de la página; topes de 10 000 π y 50 km, minutos enteros y 422 `invalid_value` en lugar de 502; simulaciones del servidor en `scripts/simulations/`. | checkpoint de R11 |
 
-Simulaciones del servidor de cada bloque: carpeta de trabajo local de Claude Code. Se mueven a `scripts/` en R11.
+Simulaciones del servidor: `scripts/simulations/` (una base Supabase en memoria y la API de Pi simulada, sin red ni claves reales). Se corren todas con
+`node --no-warnings --experimental-strip-types scripts/simulations/run-all.mjs`.
 
 ### Próximo bloque
-**R7** (privacidad del rider), a autorizar por el fundador. El
-onboarding del rider (ex 7E-2, ahora F6.1) queda para después de R11.
+**F6.1** (onboarding modal del rider, ex 7E-2), a autorizar por el fundador.
 
 ---
 

@@ -4982,31 +4982,30 @@ function RiderDocumentReview({
 }) {
   const { riderDocuments, verifyRiderDocuments } = useRiderOperations();
   const [viewerMessage, setViewerMessage] = useState<string | null>(null);
+  // R11: the file is shown inside the page (Pi Browser blocks new tabs).
+  const [preview, setPreview] = useState<{ url: string; name: string; image: boolean } | null>(null);
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview.url);
+  }, [preview]);
   const record = riderDocuments[riderId];
   const canReview = role === "owner" || role === "moderator";
 
   /**
-   * Opens a saved file in a new tab. The tab is opened right away (inside the
-   * tap, so pop-up blockers allow it) and then pointed to a temporary URL of
-   * the file read from this browser.
+   * R11: shows a saved file inside the page: images right here, other files
+   * (PDF) with a "Descargar" link. Pi Browser does not open new tabs.
    */
-  async function openDocument(fileId: string) {
+  async function openDocument(fileId: string, name: string) {
     setViewerMessage(null);
-    const viewer = window.open("", "_blank");
+    setPreview(null);
     try {
       const blob = await loadRiderDocumentFile(fileId);
       if (!blob) {
-        viewer?.close();
         setViewerMessage("Este archivo no está guardado en este navegador (se adjuntó en otro dispositivo o se borraron los datos).");
         return;
       }
-      const url = URL.createObjectURL(blob);
-      if (viewer) viewer.location.href = url;
-      else window.open(url, "_blank");
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      setPreview({ url: URL.createObjectURL(blob), name, image: blob.type.startsWith("image/") });
     } catch (error) {
       console.error("Could not open the document:", error);
-      viewer?.close();
       setViewerMessage("No se pudo abrir el archivo en este navegador.");
     }
   }
@@ -5054,7 +5053,7 @@ function RiderDocumentReview({
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => void openDocument(document.fileId as string)}
+                    onClick={() => void openDocument(document.fileId as string, document.fileName)}
                   >
                     <Eye className="size-4" aria-hidden="true" />
                     Ver documento
@@ -5067,6 +5066,32 @@ function RiderDocumentReview({
             </li>
           ))}
         </ul>
+      )}
+      {preview && (
+        <div className="mt-2 flex flex-col gap-2 rounded-xl border border-border p-3" aria-live="polite">
+          <p className="break-all text-xs font-semibold">{preview.name}</p>
+          {preview.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={preview.url} alt={`Documento: ${preview.name}`} className="max-h-[60vh] w-full rounded-lg object-contain" />
+          ) : (
+            <>
+              <a
+                href={preview.url}
+                download={preview.name}
+                className="inline-flex min-h-11 items-center justify-center rounded-md border border-border bg-background px-3 text-sm font-semibold"
+              >
+                Descargar
+              </a>
+              <p className="text-xs text-muted-foreground">
+                Este archivo (por ejemplo, un PDF) no se puede mostrar dentro de la página. Si Pi Browser no lo
+                descarga, revisalo desde una computadora.
+              </p>
+            </>
+          )}
+          <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => setPreview(null)}>
+            Cerrar
+          </Button>
+        </div>
       )}
       {viewerMessage && (
         <p role="alert" className="mt-1 text-xs text-destructive">

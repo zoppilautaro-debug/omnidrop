@@ -250,6 +250,12 @@ export async function storeSecrets(client: AdminClient, orderId: string, secrets
  * Columns kept in step with the payload (for queries and the SQL Editor).
  * updatedBy records who wrote it: "demo_sync" or "pi:<uid>" (Bloque 3).
  */
+/** R11: minutes as a whole number (0 … 100 000), null when not a number. */
+function wholeMinutes(value: unknown): number | null {
+  const minutes = finite(value, 0, 100_000);
+  return minutes === null ? null : Math.round(minutes);
+}
+
 export function toColumns(order: JsonRecord, updatedBy = "demo_sync") {
   return {
     updated_by: updatedBy,
@@ -286,8 +292,9 @@ export function toColumns(order: JsonRecord, updatedBy = "demo_sync") {
     previous_rider_assignments: Array.isArray(order.previousRiderAssignments)
       ? order.previousRiderAssignments
       : [],
-    prep_time_minutes: finite(order.prepTimeMinutes, 0),
-    prep_delay_minutes: finite(order.prepDelayMinutes, 0) ?? 0,
+    // R11: whole minutes (the columns are integer; 12.5 used to end in a 502).
+    prep_time_minutes: wholeMinutes(order.prepTimeMinutes),
+    prep_delay_minutes: wholeMinutes(order.prepDelayMinutes) ?? 0,
     delayed: order.delayed === true,
     events: Array.isArray(order.events) ? order.events : [],
     created_at: timestamp(order.createdAt) ?? new Date().toISOString(),
@@ -309,6 +316,8 @@ export function toClientRow(row: OrderRow, secrets: SecretRow | null) {
 /** Supabase error → response. status 0 means no HTTP answer (DNS/network). */
 export function supabaseFailure(status: number, code: string | undefined) {
   if (status === 0) return reply(503, { ok: false, reason: "supabase_unavailable" });
+  // R11: Postgres refused a value (format, size or a table check): bad data, not a server fault.
+  if (code && (code.startsWith("22") || code === "23514")) return reply(422, { ok: false, reason: "invalid_value", code });
   return reply(502, { ok: false, reason: "supabase_error", code: code || `HTTP_${status}` });
 }
 

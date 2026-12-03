@@ -53,7 +53,9 @@ Diseño mobile-first para el visor vertical de Pi Browser.
   `./node_modules/.bin/tsc --noEmit --incremental false`
   (`tsconfig.tsbuildinfo` ya no está versionado: está en `.gitignore` desde el 01/12/2026; no incluirlo en commits).
 - No ejecutar `next build` mientras pueda interferir con `pnpm dev`.
-- ESLint no está instalado; no hay tests. TypeScript solo no prueba que algo esté listo para producción.
+- Pruebas: `node --no-warnings --test scripts/test-critical-rules.mjs` (7 reglas críticas) y las simulaciones del servidor
+  `node --no-warnings --experimental-strip-types scripts/simulations/run-all.mjs` (Supabase y Pi simulados, sin red).
+- ESLint no está instalado y no hay pruebas de pantalla. TypeScript y las simulaciones no prueban que algo esté listo para producción.
 
 ## Informe final
 Corto y comprensible para un fundador no programador: qué cambió en palabras simples, archivos tocados, pruebas y resultados, limitaciones, qué probar visualmente. Luego detenerse.

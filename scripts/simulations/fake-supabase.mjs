@@ -1,0 +1,225 @@
+// In-memory stand-in for "@/lib/supabase/server" (verification only): the
+// subset of the supabase-js query builder the OmniDrop API routes use.
+const PK = {
+  omnidrop_users: "pi_uid",
+  omnidrop_quotes: "id",
+  omnidrop_payments: "payment_id",
+  omnidrop_orders: "id",
+  omnidrop_order_secrets: "order_id",
+  omnidrop_ledger: "id",
+  omnidrop_shared_state: "key",
+  omnidrop_rider_locations: "rider_id",
+};
+export const db = Object.fromEntries(Object.keys(PK).map((table) => [table, []]));
+let tick = 0;
+// R3 test controls: inject temporary failures, simulate a missing SQL function, run code before an insert.
+// R6: missingColumns ("table.column") and missingFunctions simulate SQL not run yet.
+export const controls = { fail: [], rpcMissing: false, beforeInsert: null, missingColumns: new Set(), missingFunctions: new Set() };
+// R10: real clock (the limits count rows by creation time).
+const stamp = () => new Date(Date.now() + (tick++ % 1)).toISOString();
+const clone = (value) => JSON.parse(JSON.stringify(value));
+
+function splitTop(text) {
+  const parts = [];
+  let depth = 0, start = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    if (text[i] === "(") depth += 1;
+    else if (text[i] === ")") depth -= 1;
+    else if (text[i] === "," && depth === 0) { parts.push(text.slice(start, i)); start = i + 1; }
+  }
+  parts.push(text.slice(start));
+  return parts;
+}
+function term(text) {
+  if (text.startsWith("and(")) {
+    const inner = splitTop(text.slice(4, -1)).map(term);
+    return (row) => inner.every((check) => check(row));
+  }
+  const [column, op, ...rest] = text.split(".");
+  const value = rest.join(".");
+  if (op === "eq") return (row) => String(row[column]) === value;
+  if (op === "is") return (row) => (value === "null" ? row[column] == null : String(row[column]) === value);
+  if (op === "gte") return (row) => String(row[column]) >= value;
+  if (op === "in") { const list = value.slice(1, -1).split(","); return (row) => list.includes(String(row[column])); }
+  throw new Error("fake or: unsupported " + text);
+}
+function orFilter(expression) {
+  const terms = splitTop(expression).map(term);
+  return (row) => terms.some((check) => check(row));
+}
+
+class Query {
+  constructor(table) {
+    this.table = table;
+    this.op = "select";
+    this.filters = [];
+    this.columns = "*";
+    this.returning = false;
+    this.mode = "many";
+    this.max = Infinity;
+    this.payload = null;
+    this.opts = {};
+  }
+  select(columns = "*") {
+    if (this.op === "select") this.columns = columns;
+    else {
+      this.returning = true;
+      this.columns = columns;
+    }
+    return this;
+  }
+  insert(payload) { this.op = "insert"; this.payload = payload; return this; }
+  upsert(payload, opts = {}) { this.op = "upsert"; this.payload = payload; this.opts = opts; return this; }
+  update(payload) { this.op = "update"; this.payload = payload; return this; }
+  delete() { this.op = "delete"; return this; }
+  eq(column, value) { this.filters.push((row) => row[column] === value); return this; }
+  neq(column, value) { this.filters.push((row) => row[column] !== value); return this; }
+  in(column, values) { this.filters.push((row) => values.includes(row[column])); return this; }
+  contains(column, values) {
+    this.filters.push((row) => Array.isArray(row[column]) && values.every((value) => row[column].includes(value)));
+    return this;
+  }
+  is(column, value) { this.filters.push((row) => (value === null ? row[column] == null : row[column] === value)); return this; }
+  gte(column, value) { this.filters.push((row) => String(row[column]) >= String(value)); return this; }
+  lt(column, value) { this.filters.push((row) => String(row[column]) < String(value)); return this; }
+  not(column, op, value) {
+    if (op === "is" && value === null) this.filters.push((row) => row[column] != null);
+    return this;
+  }
+  // R7: PostgREST or=(...) with eq, is.null, in.(...), gte and nested and(...).
+  or(expression) { this.filters.push(orFilter(expression)); return this; }
+  order() { return this; }
+  abortSignal() { return this; }
+  limit(count) { this.max = count; return this; }
+  maybeSingle() { this.mode = "maybe"; return this; }
+  single() { this.mode = "single"; return this; }
+  project(row) {
+    if (!this.columns || this.columns === "*") return clone(row);
+    const out = {};
+    for (const column of this.columns.split(",").map((item) => item.trim())) out[column] = row[column] ?? null;
+    return clone(out);
+  }
+  finish(rows, status = 200) {
+    const data = rows.map((row) => this.project(row));
+    if (this.mode === "maybe") {
+      if (data.length > 1) return { data: null, error: { code: "PGRST116" }, status: 406 };
+      return { data: data[0] ?? null, error: null, status };
+    }
+    if (this.mode === "single") {
+      if (data.length !== 1) return { data: null, error: { code: "PGRST116" }, status: 406 };
+      return { data: data[0], error: null, status };
+    }
+    return { data, error: null, status };
+  }
+  run() {
+    const injected = controls.fail.findIndex((f) => f.table === this.table && (!f.op || f.op === this.op));
+    if (injected >= 0) {
+      controls.fail.splice(injected, 1);
+      return { data: null, error: { code: "XX000" }, status: 503 };
+    }
+    const table = db[this.table];
+    if (!table) return { data: null, error: { code: "42P01" }, status: 404 };
+    if (this.op === "select" && this.columns && this.columns !== "*" &&
+        this.columns.split(",").some((column) => controls.missingColumns.has(`${this.table}.${column.trim()}`))) {
+      return { data: null, error: { code: "42703" }, status: 400 };
+    }
+    // R10: a write (insert, update, upsert) to a column not created yet.
+    if (this.op !== "select" && (Array.isArray(this.payload) ? this.payload : [this.payload ?? {}]).some((item) =>
+      Object.keys(item).some((column) => controls.missingColumns.has(`${this.table}.${column}`)))) {
+      return { data: null, error: { code: "PGRST204" }, status: 400 };
+    }
+    const key = PK[this.table];
+    const match = (row) => this.filters.every((filter) => filter(row));
+    if (this.op === "select") return this.finish(table.filter(match).slice(0, this.max));
+    const items = Array.isArray(this.payload) ? this.payload : [this.payload];
+    if (this.op === "insert") {
+      if (controls.beforeInsert) {
+        const hook = controls.beforeInsert;
+        controls.beforeInsert = null;
+        hook(this.table);
+      }
+      // R3: partial unique index omnidrop_payments_live_quote_idx.
+      const live = (row) => row.status === "approved" || row.status === "completed";
+      if (
+        this.table === "omnidrop_payments" &&
+        items.some((item) => live({ status: item.status ?? "approved" }) && table.some((row) => live(row) && row.quote_id === item.quote_id))
+      ) {
+        return { data: null, error: { code: "23505" }, status: 409 };
+      }
+      if (items.some((item) => table.some((row) => row[key] === item[key]))) {
+        return { data: null, error: { code: "23505" }, status: 409 };
+      }
+      // Column defaults of schema.sql that the routes rely on.
+      const defaults = this.table === "omnidrop_payments" ? { status: "approved", order_status: "pending" } : {};
+      const added = items.map((item) => ({ created_at: stamp(), ...defaults, ...clone(item), updated_at: stamp() }));
+      table.push(...added);
+      return this.returning ? this.finish(added, 201) : { data: null, error: null, status: 201 };
+    }
+    if (this.op === "upsert") {
+      const out = [];
+      for (const item of items) {
+        const existing = table.find((row) => row[key] === item[key]);
+        if (existing) {
+          if (this.opts.ignoreDuplicates) continue;
+          Object.assign(existing, clone(item), { updated_at: stamp() });
+          out.push(existing);
+        } else {
+          const row = { created_at: stamp(), ...clone(item), updated_at: stamp() };
+          table.push(row);
+          out.push(row);
+        }
+      }
+      return this.returning ? this.finish(out, 201) : { data: null, error: null, status: 201 };
+    }
+    if (this.op === "update") {
+      const rows = table.filter(match);
+      for (const row of rows) Object.assign(row, clone(this.payload), { updated_at: stamp() });
+      return this.returning ? this.finish(rows) : { data: null, error: null, status: 204 };
+    }
+    for (let index = table.length - 1; index >= 0; index -= 1) if (match(table[index])) table.splice(index, 1);
+    return { data: null, error: null, status: 204 };
+  }
+  then(resolve, reject) {
+    try {
+      resolve(this.run());
+    } catch (error) {
+      reject(error);
+    }
+  }
+}
+
+/** omnidrop_custody_attempt: attempt number (1..5), 0 when locked, -1 without secrets. */
+function rpc(name, args) {
+  return {
+    abortSignal() { return this; },
+    then(resolve) {
+      if (controls.missingFunctions.has(name)) return resolve({ data: null, error: { code: "PGRST202" }, status: 404 });
+      if (name === "omnidrop_quote_use") {
+        if (controls.rpcMissing) return resolve({ data: null, error: { code: "PGRST202" } });
+        const quote = db.omnidrop_quotes.find((q) => q.id === args.p_quote_id);
+        if (!quote) return resolve({ data: false, error: null });
+        const uses = quote.used_order_ids ?? [];
+        const same = (u) => u.orderId === args.p_order_id && u.storeId === args.p_store_id;
+        if (!uses.some((u) => u.storeId === args.p_store_id || u.orderId === args.p_order_id)) {
+          quote.used_order_ids = [...uses, { orderId: args.p_order_id, storeId: args.p_store_id }];
+          return resolve({ data: true, error: null });
+        }
+        return resolve({ data: uses.some(same), error: null });
+      }
+      if (name !== "omnidrop_custody_attempt") return resolve({ data: null, error: { code: "42883" } });
+      const row = db.omnidrop_order_secrets.find((item) => item.order_id === args.p_order_id);
+      if (!row) return resolve({ data: -1, error: null });
+      const key = args.p_kind === "pickup" ? "pickup_attempts" : "delivery_attempts";
+      row[key] = (row[key] ?? 0) + 1;
+      return resolve({ data: row[key] > 5 ? 0 : row[key], error: null });
+    },
+  };
+}
+
+export function getSupabaseAdminClient() {
+  return { from: (table) => new Query(table), rpc };
+}
+export function getSupabaseEnvStatus() {
+  return {};
+}
+export const OMNIDROP_TABLES = [];

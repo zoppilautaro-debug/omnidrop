@@ -91,21 +91,30 @@ export function useAlertSound(): { enabled: boolean; setEnabled: (on: boolean) =
   return { enabled, setEnabled };
 }
 
+/**
+ * R11: the list fills in after the view opens (saved orders, then the
+ * server): orders that appear in this first window are known, not new.
+ */
+export const ALERT_QUIET_MS = 10_000;
+
 // Bloque 6D: plays the horn when an id that was not seen before appears.
 export function useNewItemAlert(ids: readonly string[], enabled: boolean): void {
   const seen = useRef<Set<string> | null>(null);
+  const openedAt = useRef(0);
   const key = ids.join(",");
 
   useEffect(() => {
     const current = key ? key.split(",") : [];
     if (seen.current === null) {
       seen.current = new Set(current);
+      openedAt.current = Date.now();
       return;
     }
     const known = seen.current;
     const hasNew = current.some((id) => !known.has(id));
     current.forEach((id) => known.add(id));
-    if (hasNew && enabled) playHornAlert();
+    // R11: silent while the list fills in after opening (the screen shows them at once).
+    if (hasNew && enabled && Date.now() - openedAt.current >= ALERT_QUIET_MS) playHornAlert();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 }

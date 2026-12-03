@@ -37,6 +37,10 @@ import {
 
 const MAX_PAYLOAD_CHARS = 64_000;
 
+/** R11: largest order total (π) and distance (km) the server accepts. */
+export const MAX_ORDER_TOTAL_PI = 10_000;
+export const MAX_ORDER_DISTANCE_KM = 50;
+
 /**
  * Shape checks shared by POST and PATCH. Returns the order without "mine"
  * and without custody secrets; secrets sent inside the order by an older
@@ -51,7 +55,11 @@ export function validateOrder(
   if (typeof value.customer !== "string" || !value.customer.trim()) return { reason: "invalid_customer" };
   if (typeof value.address !== "string") return { reason: "invalid_address" };
   if (typeof value.items !== "string") return { reason: "invalid_items" };
-  if (finite(value.total, 0) === null) return { reason: "invalid_total" };
+  // R11: technical caps (founder decision): 10 000 π per order, 50 km.
+  if (finite(value.total, 0, MAX_ORDER_TOTAL_PI) === null) return { reason: "invalid_total" };
+  if (value.distanceKm !== undefined && value.distanceKm !== null && finite(value.distanceKm, 0, MAX_ORDER_DISTANCE_KM) === null) {
+    return { reason: "invalid_distance" };
+  }
   if (!isStatus(value.status)) return { reason: "invalid_status" };
   if (finite(value.createdAt, 0) === null) return { reason: "invalid_created_at" };
   // "mine" only means "created on this device"; each device decides it.
