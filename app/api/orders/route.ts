@@ -28,7 +28,7 @@ import {
   PAYMENTS_TABLE,
   applyQuote,
   creationError,
-  findCompletedPayment,
+  findPaymentHolding,
   insertNewOrder,
   isManager,
   validateOrder,
@@ -245,23 +245,41 @@ export async function POST(request: Request) {
   let order = withoutPaymentFields(
     actor.kind === "pi" ? { ...checked.order, customer: `@${actor.username}` } : checked.order,
   );
+  // R3: an order listed by a live Pi payment is created only by
+  // /api/pi/complete, from the copy priced at approval. Here it is never
+  // created: if it exists the device gets it back (409 already_exists below),
+  // otherwise 402 (the device stops retrying; a completed payment without its
+  // order is refunded by hand).
+  // Real payments exist only on the Pi Testnet deploy (demo may lack the table).
+  const holding = isTestnetEnv() ? await findPaymentHolding(client, id) : { status: null, failed: false };
+  if (holding.failed) return reply(503, { ok: false, reason: "payments_unavailable", table: PAYMENTS_TABLE });
+  if (holding.status) {
+    const current = await fetchCurrent(client, id);
+    if (!current) {
+      return reply(402, {
+        ok: false,
+        reason: holding.status === "completed" ? "paid_order_missing" : "order_in_payment",
+      });
+    }
+    const visible = visibleTo(actor, current) ? current : null;
+    const stored = visible ? await fetchSecretRow(client, id) : null;
+    return reply(409, {
+      ok: false,
+      reason: "already_exists",
+      order: visible && toClientRow(visible, stored?.row ?? null),
+    });
+  }
   // Bloque 6B: on the Pi Testnet deploy a Pi session's store order exists only
   // once its Pi payment is completed (/api/pi/complete creates it). Mandados
   // keep the simulated balance in this block (founder decision).
-  let paid = false;
   if (isTestnetEnv() && actor.kind === "pi" && order.isCourier !== true) {
-    const found = await findCompletedPayment(client, id);
-    if (found.failed) return reply(503, { ok: false, reason: "payments_unavailable", table: PAYMENTS_TABLE });
-    if (!found.payment) return reply(402, { ok: false, reason: "payment_required" });
-    order = { ...order, payment: found.payment };
-    paid = true;
+    return reply(402, { ok: false, reason: "payment_required" });
   }
-  // Bloque 4C: with a quote, the server's amounts replace the device's. A paid
-  // order keeps the price locked when its payment was approved (Bloque 6B).
+  // Bloque 4C: with a quote, the server's amounts replace the device's.
   const quoteId = text(body?.quoteId);
   let quoted: Extract<QuoteCheck, { order: JsonRecord }> | null = null;
   if (quoteId) {
-    const check = await applyQuote(client, quoteId, order, actor, { ignoreExpiry: paid });
+    const check = await applyQuote(client, quoteId, order, actor);
     if ("reason" in check) return reply(check.status, { ok: false, reason: check.reason });
     quoted = check;
     order = check.order;
@@ -279,6 +297,10 @@ export async function POST(request: Request) {
         reason: "already_exists",
         order: visible && toClientRow(visible, stored?.row ?? null),
       });
+    }
+    if (inserted.reason === "quote_used") {
+      // R3: another order took this store's quote use at the same time.
+      return reply(409, { ok: false, reason: "quote_used" });
     }
     if (inserted.reason === "custody_store_unavailable") {
       // Without its secrets the order could be picked up or delivered with any

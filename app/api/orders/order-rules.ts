@@ -114,7 +114,7 @@ export async function applyQuote(
   quoteId: string,
   order: JsonRecord,
   actor: Actor,
-  options: { ignoreExpiry?: boolean } = {},
+  options: { ignoreExpiry?: boolean; realPayment?: boolean } = {},
 ): Promise<QuoteCheck> {
   if (!ID_PATTERN.test(quoteId)) return { status: 422, reason: "invalid_quote" };
   const { data, error } = await client
@@ -180,10 +180,18 @@ export async function applyQuote(
   if (!store || !lines || !Array.isArray(store.lines) || !sameLines(lines, store.lines)) {
     return { status: 422, reason: "quote_mismatch" };
   }
-  const amounts = authorizeStoreOrder(store, {
-    freeDelivery: order.freeDelivery === true,
-    commissionPercent: finite(order.platformCommissionPercent, 0, 100),
-  });
+  // R3: on a real Pi payment the device's $OMNI benefits (free-delivery coupon,
+  // merchant commission discount) cannot be verified: only the quote counts
+  // (approved free-delivery promotion, quoted commission).
+  const amounts = authorizeStoreOrder(
+    store,
+    options.realPayment
+      ? { freeDelivery: false, commissionPercent: null }
+      : {
+          freeDelivery: order.freeDelivery === true,
+          commissionPercent: finite(order.platformCommissionPercent, 0, 100),
+        },
+  );
   const { freeDelivery: _freeDelivery, promoDiscountPi: _promo, ...rest } = order;
   const { freeDelivery, promoDiscountPi, ...money } = amounts;
   return {
@@ -215,6 +223,7 @@ export type InsertOutcome =
   | { ok: true; row: OrderRow; secretRow: SecretRow | null }
   | { ok: false; reason: "already_exists"; current: OrderRow | null }
   | { ok: false; reason: "custody_store_unavailable" }
+  | { ok: false; reason: "quote_used" }
   | { ok: false; reason: "supabase_error"; status: number; code: string | undefined };
 
 /**
@@ -252,12 +261,41 @@ export async function insertNewOrder(
   }
   if (quoted && !quoted.uses.some((use) => use.orderId === quoted.use.orderId)) {
     // Mark the quote as used for this store (one order per store and quote).
+    const claimed = await claimQuoteUse(client, quoted);
+    if (!claimed) {
+      // R3: another order took this store's use first: undo this one (its
+      // secrets go with it, on delete cascade).
+      await client.from("omnidrop_orders").delete().eq("id", id);
+      return { ok: false, reason: "quote_used" };
+    }
+  }
+  return { ok: true, row: data as OrderRow, secretRow: saved.row };
+}
+
+/**
+ * R3: reserves the quote's use for this store atomically in the database
+ * (omnidrop_quote_use). Until that function exists (SQL not run yet) it falls
+ * back to the previous read-then-write update, so nothing breaks meanwhile.
+ * false: another order already holds this store's use.
+ */
+async function claimQuoteUse(
+  client: AdminClient,
+  quoted: Extract<QuoteCheck, { order: JsonRecord }>,
+): Promise<boolean> {
+  const { data, error } = await client.rpc("omnidrop_quote_use", {
+    p_quote_id: quoted.quoteId,
+    p_order_id: quoted.use.orderId,
+    p_store_id: quoted.use.storeId,
+  });
+  if (!error) return data === true;
+  if (error.code === "PGRST202" || error.code === "42883") {
     await client
       .from(QUOTES_TABLE)
       .update({ used_order_ids: [...quoted.uses, quoted.use] })
       .eq("id", quoted.quoteId);
   }
-  return { ok: true, row: data as OrderRow, secretRow: saved.row };
+  // Any other error: the order was already checked against the quote; keep it.
+  return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -299,6 +337,25 @@ export async function findCompletedPayment(
     },
     failed: false,
   };
+}
+
+/**
+ * R3: the live payment (approved or completed) that lists this order id, if
+ * any. Such an order is created only by /api/pi/complete, never by POST.
+ */
+export async function findPaymentHolding(
+  client: AdminClient,
+  orderId: string,
+): Promise<{ status: string | null; failed: boolean }> {
+  const { data, error } = await client
+    .from(PAYMENTS_TABLE)
+    .select("payment_id,status")
+    .in("status", ["approved", "completed"])
+    .contains("order_ids", [orderId])
+    .limit(1)
+    .maybeSingle();
+  if (error) return { status: null, failed: true };
+  return { status: isRecord(data) && typeof data.status === "string" ? data.status : null, failed: false };
 }
 
 /** Payment fields belong to the server: whatever a device sends there is dropped. */

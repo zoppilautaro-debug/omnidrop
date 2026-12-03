@@ -2852,11 +2852,16 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         ...emptyOmniBenefits(),
         ...current.omniBenefits.customer,
       };
+      // R3: uniqueIds is set only by checkoutWithPi (real Pi payment). There the
+      // $OMNI benefits (free-delivery coupon, merchant commission discount) live
+      // only on this device and the server cannot verify them, so they are not
+      // applied: the server prices the order with the quote alone.
+      const realPayment = uniqueIds;
       const availableDeliveryCoupons =
-        options.useFreeDeliveryReward === false
+        realPayment || options.useFreeDeliveryReward === false
           ? 0
           : customerBenefits.freeDeliveryCoupons;
-      const explicitFreeDelivery = options.freeDelivery === true;
+      const explicitFreeDelivery = !realPayment && options.freeDelivery === true;
 
       const orders: Order[] = [];
       const merchantDiscountsUsed: string[] = [];
@@ -2926,7 +2931,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           ...current.omniBenefits[merchantRoleKey],
         };
         const hasCommissionDiscount =
-          merchantBenefits.merchantCommissionDiscountOrders > 0;
+          !realPayment && merchantBenefits.merchantCommissionDiscountOrders > 0;
         if (hasCommissionDiscount) merchantDiscountsUsed.push(storeId);
         const commissionPercent = Math.max(
           0,

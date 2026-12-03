@@ -49,29 +49,41 @@ function withPayment(order: JsonRecord, info: OrderPaymentInfo): JsonRecord {
  * Creates the paid orders one by one: each re-reads its quote (so every
  * store is marked used) with the price locked at approval. An order that
  * already exists for this same payment counts as created (a retry).
+ *
+ * R3: "retry" when any failure is temporary (database or quote store down):
+ * the payment stays pending with its drafts and the next completion call
+ * tries again. Only a final refusal (quote used or not matching, id taken by
+ * another order) makes it "missing" (manual refund).
  */
 async function createPaidOrders(
   client: AdminClient,
   actor: PiActor,
   row: PaymentRow,
   info: OrderPaymentInfo,
-): Promise<"created" | "missing"> {
+): Promise<"created" | "missing" | "retry"> {
   const drafts = row.drafts ?? [];
   if (drafts.length === 0) return "missing";
   let missing = 0;
+  let retry = 0;
   for (const draft of drafts) {
     const order = withPayment(draft.order, info);
-    const quoted = await applyQuote(client, row.quote_id, order, actor, { ignoreExpiry: true });
+    const quoted = await applyQuote(client, row.quote_id, order, actor, { ignoreExpiry: true, realPayment: true });
     if ("reason" in quoted) {
-      missing += 1;
+      if (quoted.status >= 500) retry += 1;
+      else missing += 1;
       continue;
     }
     const outcome = await insertNewOrder(client, actor, quoted.order, draft.secrets, quoted);
     if (outcome.ok) continue;
+    if (outcome.reason === "supabase_error" || outcome.reason === "custody_store_unavailable") {
+      retry += 1;
+      continue;
+    }
     const existing = outcome.reason === "already_exists" ? (outcome.current?.payload ?? null) : null;
     const existingPayment = existing && isRecord(existing.payment) ? existing.payment : null;
     if (existingPayment?.paymentId !== info.paymentId) missing += 1;
   }
+  if (retry > 0) return "retry";
   return missing === 0 ? "created" : "missing";
 }
 
@@ -130,7 +142,7 @@ export async function POST(request: Request) {
   if (!row) {
     // Approved outside this flow: Pi is settled, but there is no priced order
     // to create. Recorded for a manual refund (founder decision).
-    await client.from(PAYMENTS_TABLE).insert({
+    const recorded = await client.from(PAYMENTS_TABLE).insert({
       payment_id: paymentId,
       customer_uid: actor.uid,
       quote_id: text(payment.metadata.quoteId) ?? "unknown",
@@ -144,6 +156,10 @@ export async function POST(request: Request) {
       completed_at: completedAt,
       updated_by: actor.label,
     });
+    // R3: not recorded yet: answer 503 so the completion is retried and recorded.
+    if (recorded.error && recorded.error.code !== "23505") {
+      return reply(503, { ok: false, reason: "payments_unavailable", table: PAYMENTS_TABLE });
+    }
     return reply(200, { ok: true, paymentId, txid, orderIds: [], orderStatus: "missing" });
   }
 
@@ -155,10 +171,14 @@ export async function POST(request: Request) {
 
   const info: OrderPaymentInfo = { paymentId, txid, amountPi: row.amount_pi, network: payment.network };
   const orderStatus = await createPaidOrders(client, actor, row, info);
+  // R3: a temporary failure keeps order_status "pending" (and the drafts), so
+  // the next completion call (Pi SDK or incomplete payment at login) retries.
+  if (orderStatus === "retry") return reply(503, { ok: false, reason: "orders_pending" });
   // The custody codes now live in omnidrop_order_secrets: drop the copies.
-  await client
+  const saved = await client
     .from(PAYMENTS_TABLE)
     .update({ order_status: orderStatus, ...(orderStatus === "created" ? { drafts: null } : {}), updated_by: actor.label })
     .eq("payment_id", paymentId);
+  if (saved.error) return reply(503, { ok: false, reason: "payments_unavailable", table: PAYMENTS_TABLE });
   return reply(200, { ok: true, paymentId, txid, orderIds: row.order_ids, orderStatus });
 }

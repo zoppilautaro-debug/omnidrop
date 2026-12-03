@@ -73,6 +73,10 @@ async function quoteHolder(
       live.ok &&
       (live.payment.status.cancelled || live.payment.status.user_cancelled || live.payment.transaction === null);
     if (!closed) return { failed: false, reason: "quote_in_payment" };
+    // R3: an unsigned open payment is also cancelled at Pi, not only here.
+    if (live.ok && !live.payment.status.cancelled && !live.payment.status.user_cancelled) {
+      await cancelPiPayment(other.payment_id);
+    }
     await client
       .from(PAYMENTS_TABLE)
       .update({ status: "cancelled" })
@@ -135,6 +139,9 @@ export async function POST(request: Request) {
   // Every order as POST /api/orders would take it, priced by the server.
   const drafts: PaymentDraft[] = [];
   const orderIds: string[] = [];
+  // R3: one order per store in a payment (a quote has one use per store, so a
+  // second one could never be created and would end as a paid "missing").
+  const storeIds = new Set<string>();
   let expectedPi = 0;
   for (const raw of rawOrders) {
     if (!isRecord(raw)) return refuse(422, "invalid_orders");
@@ -148,8 +155,11 @@ export async function POST(request: Request) {
     if (sentSecrets === null || checked.inlineSecrets === null) return refuse(422, "invalid_secrets");
     const id = checked.order.id as string;
     if (orderIds.includes(id)) return refuse(422, "duplicate_order");
+    const storeId = String(checked.order.storeId);
+    if (storeIds.has(storeId)) return refuse(422, "duplicate_store");
+    storeIds.add(storeId);
     const order = withoutPaymentFields({ ...checked.order, customer: `@${actor.username}` });
-    const quoted = await applyQuote(client, quoteId, order, actor);
+    const quoted = await applyQuote(client, quoteId, order, actor, { realPayment: true });
     if ("reason" in quoted) return refuse(quoted.status, quoted.reason);
     const total = quoted.order.total;
     if (typeof total !== "number" || !Number.isFinite(total) || total < 0) return refuse(422, "invalid_total");
@@ -189,9 +199,16 @@ export async function POST(request: Request) {
     network: payment.network,
     updated_by: actor.label,
   });
-  // 23505: the same approval arrived twice at once; the payment is recorded.
   if (error && error.code !== "23505") {
     return reply(503, { ok: false, reason: "payments_unavailable", table: PAYMENTS_TABLE });
+  }
+  if (error) {
+    // 23505: either the same approval arrived twice at once (this payment is
+    // recorded) or, R3, another live payment took this quote first (unique
+    // index omnidrop_payments_live_quote_idx): that one wins.
+    const again = await readPaymentRow(client, paymentId);
+    if (again.failed) return reply(503, { ok: false, reason: "payments_unavailable", table: PAYMENTS_TABLE });
+    if (!again.row) return refuse(409, "quote_in_payment");
   }
 
   if (!payment.status.developer_approved) {

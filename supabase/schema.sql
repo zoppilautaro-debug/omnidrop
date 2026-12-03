@@ -453,6 +453,44 @@ create index if not exists omnidrop_payments_customer_idx on public.omnidrop_pay
 create index if not exists omnidrop_payments_quote_idx    on public.omnidrop_payments (quote_id);
 create index if not exists omnidrop_payments_orders_idx   on public.omnidrop_payments using gin (order_ids);
 
+-- R3 (03/12/2026): una cotización solo puede tener un pago activo (aprobado o
+-- completado). Si esta línea falla, hay pagos duplicados viejos: revisarlos con
+--   select quote_id, count(*) from public.omnidrop_payments
+--   where status in ('approved','completed') group by quote_id having count(*) > 1;
+create unique index if not exists omnidrop_payments_live_quote_idx
+  on public.omnidrop_payments (quote_id) where status in ('approved', 'completed');
+
+-- R3: reservar de forma atómica el uso de una cotización para un local (un
+-- pedido por local y cotización). true = reservado para este pedido (o ya lo
+-- estaba); false = otro pedido ya tiene ese local. Solo el servidor la usa.
+create or replace function public.omnidrop_quote_use(p_quote_id text, p_order_id text, p_store_id text)
+returns boolean
+language plpgsql
+set search_path = ''
+as $$
+begin
+  update public.omnidrop_quotes
+     set used_order_ids = coalesce(used_order_ids, '[]'::jsonb)
+                          || jsonb_build_array(jsonb_build_object('orderId', p_order_id, 'storeId', p_store_id))
+   where id = p_quote_id
+     and not exists (
+       select 1 from jsonb_array_elements(coalesce(used_order_ids, '[]'::jsonb)) as u
+        where u ->> 'storeId' = p_store_id or u ->> 'orderId' = p_order_id
+     );
+  if found then
+    return true;
+  end if;
+  return exists (
+    select 1
+      from public.omnidrop_quotes as q, jsonb_array_elements(q.used_order_ids) as u
+     where q.id = p_quote_id and u ->> 'orderId' = p_order_id and u ->> 'storeId' = p_store_id
+  );
+end;
+$$;
+
+revoke all on function public.omnidrop_quote_use(text, text, text) from public, anon, authenticated;
+grant execute on function public.omnidrop_quote_use(text, text, text) to service_role;
+
 -- ---------------------------------------------------------------------
 -- Triggers de updated_at
 -- ---------------------------------------------------------------------

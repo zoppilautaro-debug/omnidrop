@@ -169,7 +169,8 @@ export function CartSheet({
             100,
         ) / 100
       : 0;
-  let couponsAvailable = omni.benefits.customer?.freeDeliveryCoupons ?? 0;
+  // R3: $OMNI coupons are not applied to real Pi payments (the server cannot verify them).
+  let couponsAvailable = realPiPayments ? 0 : (omni.benefits.customer?.freeDeliveryCoupons ?? 0);
   const deliveryDue = storeIds.reduce((due, storeId) => {
     const promotionCoversDelivery =
       selectedPromotion?.kind === "free_delivery" &&
@@ -599,7 +600,14 @@ export function CartSheet({
                     <dd className="shrink-0 text-right">-<Price amount={promoDiscount} /></dd>
                   </div>
                 )}
-                {(omni.benefits.customer?.freeDeliveryCoupons ?? 0) > 0 && (
+                {realPiPayments && (omni.benefits.customer?.freeDeliveryCoupons ?? 0) > 0 && (
+                  <p className="text-xs font-semibold text-stone-700">
+                    {language === "es"
+                      ? "Los cupones $OMNI todavía no se usan con pagos reales: los conservás para más adelante."
+                      : "$OMNI coupons are not used with real payments yet: you keep them for later."}
+                  </p>
+                )}
+                {!realPiPayments && (omni.benefits.customer?.freeDeliveryCoupons ?? 0) > 0 && (
                   <p className="text-xs text-pi-violet-700">
                     {t("cart.freeDeliveryRewards")
                       .replace(
