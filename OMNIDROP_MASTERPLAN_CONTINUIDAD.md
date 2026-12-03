@@ -141,8 +141,9 @@ espejan en Supabase con una clave compartida; los PINs se validan
 en el servidor y existe sesión Pi verificada (Bloques 2 y 3), pero
 la app todavía sincroniza solo con la clave compartida.
 No hay pagos, liquidación ni escrow.
-Auditoría vigente: 00_AUDITORIA_CODIGO.md, Parte A (estado tras los
-Bloques 1, 2, 3 y 3B, 01/12/2026); Parte B = corte post-Fase 5.
+Auditoría vigente (03/12/2026): AUDITORIA_PROYECTO.md (corte 62ffbf2,
+estado por módulo, hallazgos C1–C7 / M1–M11 y SQL pendiente).
+Históricas: 00_AUDITORIA_CODIGO.md (Partes A y B) y OMNIDROP_PASO_01_BASELINE.md.
 
 ### Bloques terminados
 | Bloque | Resultado | Commit |
@@ -257,9 +258,53 @@ turno queda activo en el servidor hasta terminarlo en Pi Browser.
 La app compañera todavía muestra "¿Cambiaste de celular? Reemplazar
 dispositivo": se quita en el próximo APK.
 
+### Numeración única (desde el 03/12/2026)
+- **Fases 0–9** (secciones 6 a 16) son la hoja de ruta. No se renumeran.
+- **Bloques de trabajo ya cerrados**, cada uno con su fase:
+
+  | Bloques | Fase |
+  |---|---|
+  | 0, 1, 2, 3, 3B | Fases 2–5: núcleo, identidad y custodia en el servidor |
+  | 4A–4C, 5 | Fase 5: Supabase y estado compartido |
+  | 6A–6D | Fase 6: Pi Testnet, pagos reales, acceso por rol y turnos |
+  | 7A–7E-1 | Línea "App compañera OmniDrop π Rider", dentro de la Fase 6. **No es** la Fase 7 (excepciones operativas), que sigue pendiente |
+
+- **Bloques nuevos:**
+  - primero **R1…R11** (remediación, abajo), uno por vez y sin mezclar;
+  - después, el nombre `F<fase>.<n>`; por ejemplo, el onboarding del rider (ex 7E-2) pasa a ser `F6.1`, y la Fase 7 empieza en `F7.1`.
+
+### Plan de Remediación Ordenado (antes de nuevas funciones)
+Fuente: AUDITORIA_PROYECTO.md. Cada bloque cumple el ciclo habitual:
+1. diagnóstico;
+2. autorización del fundador;
+3. cambio acotado;
+4. TypeScript, pruebas críticas y una simulación del servidor que cubra el arreglo;
+5. checkpoint y push.
+
+| Bloque | Qué arregla | Hallazgos | Toca |
+|---|---|---|---|
+| R1 | Vinculación en Pi Browser: confirmación dentro de la pantalla en lugar de `window.confirm`, botones grandes y separados ("Reactivar" ≠ "Descargar"), credencial nueva guardada hasta que la app dé señal, "Iniciar turno" sin doble disparo, enlace a la app sin reemplazar la página | B1, M9 | web (`rider-view.tsx`) |
+| R2 | APK v1.1.0: versión visible y `versionCode` creciente; `allowBackup=false`; notificación del servicio antes de cerrarse; pedidos nuevos solo en turno; paso "Inicio automático" de Xiaomi; reinicio tras apagar el celular si Android lo permite; nuevo Release | B2, M11, menores de la app | `rider-companion/` + Release |
+| R3 | Precio de pagos reales: el servidor decide el envío gratis y la comisión; solo `/api/pi/complete` crea pedidos pagados; un pedido por local y pago; reintento en `complete`; índice único por cotización activa (SQL nuevo) | C1, C2, M2, M3, M7 | `app/api/orders`, `app/api/pi`, `schema.sql` |
+| R4 | Integridad de pedidos: mandados reales (local de mandados, sin productos y con cotización); campos de dinero congelados; tope al bono; tabla de cambios de estado por rol; solo el rider reclama | C3, C4, C7, M1 | `app/api/orders` |
+| R5 | Estado compartido: cada comercio solo escribe su local; aprobaciones solo admin; lectura filtrada por rol | C5 + menor | `app/api/shared-state` |
+| R6 | Clave de demo solo en `demo_local`; cobro obligatorio fuera de demo (también Mainnet); chequeo de salud con columnas, accesible al admin | C6, M4, B3 | `shared.ts`, `orders`, `health` |
+| R7 | Privacidad del rider: resumen sin teléfono ni dirección antes de tomar el pedido; filtro en la base; `orderId` de ubicación validado | M5 + menor | `app/api/orders`, `rider-location` |
+| R8 | Turno y GPS: el turno vence (~12 h sin aviso); "app activa" exige GPS reciente; estado de admin leído del rider correcto | M8 + menor | `rider-device/*` |
+| R9 | Pagos del lado cliente: reintento de `complete`, bloqueo de doble toque, red "Pi Testnet" validada, limpieza de pedidos de pagos abandonados | M10 + menores | `pi-payment-client.ts`, `cart-sheet.tsx`, `pi/approve` |
+| R10 | Límites de frecuencia en cotización, sesión y aprobación; cerrar sesión invalida la copia Bearer | M6 + menor | `app/api/*` |
+| R11 | Menores restantes (bocina al abrir, documentos en `/admin`, valores fuera de rango) + mover las simulaciones del servidor a `scripts/` | menores, deuda técnica | varios |
+
+**Orden:**
+- R1 y R2 primero, porque bloquean las pruebas en el celular.
+- R3 a R6 cierran los riesgos de dinero y acceso: van antes de cualquier prueba con usuarios reales.
+- R7 a R11 completan la remediación.
+
+**Pendiente del fundador ahora:** correr el SQL de AUDITORIA_PROYECTO.md, sección 4, y comprobarlo con la consulta de esa misma sección.
+
 ### Próximo bloque
-Bloque 7E-2: carteles de onboarding en la pantalla principal del Rider,
-Paso 1 "Instalar" y Paso 2 "Vincular", a autorizar por el fundador.
+**R1** (vinculación en Pi Browser), a autorizar por el fundador. El
+onboarding del rider (ex 7E-2, ahora F6.1) queda para después de R11.
 
 ---
 
