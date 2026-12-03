@@ -237,12 +237,29 @@ No hay tests automáticos ni build ejecutado.
 - Textos legales: falta publicar un canal oficial de contacto
   y la revisión legal antes del lanzamiento abierto.
 
+### Bloques 7A–7E-1: app compañera OmniDrop π Rider (03/12/2026)
+Numeración de bloques de trabajo: no es la "Fase 7" de este plan
+(excepciones operativas, sección 14), que sigue pendiente.
+
+| Bloque | Qué quedó | Commit |
+|---|---|---|
+| 7A | GPS del rider con sesión Pi; el cliente ve en vivo solo al rider de su pedido listo; credencial firmada para el celular del rider (/api/rider-device/link, /poll). | bdc855a |
+| 7B | App Android compañera (Capacitor, carpeta rider-companion/, fuera de Vercel y de tsconfig) con GPS en segundo plano y aviso de pedidos nuevos. | 50e3816 |
+| 7C | Paquete com.omnidrop.pi.rider "OmniDrop π Rider"; credencial permanente, revocada al vincular otro celular o suspender la cuenta (omnidrop_users.rider_device_id); enlace omnidrop-rider://start; guardián de GPS; tarjeta de descarga en Perfil; "Iniciar turno" exige la app para riders reales. APK publicado en GitHub Releases. | 728d5cb |
+| 7D | Vinculación atómica (la app verifica la credencial con el servidor antes de guardarla y muestra el motivo exacto); "Copiar" con confirmación y código de 6 letras; servicio nativo Java START_STICKY siempre prendido ("Esperando turno") que manda GPS solo con turno activo, informado por Pi Browser (omnidrop_users.rider_shift) y con señal de vida (rider_device_seen_at); asistente bloqueante de 4 permisos. | a3d9cac |
+| 7E-1 | Vínculo permanente en la web: en uso normal solo "✅ App activa"; sin señal reciente, solo el aviso "Abrí la app OmniDrop π Rider en tu celular para activar el GPS", con "Descargar / reinstalar la app" y "¿Borraste la app? Reactivar" (credencial nueva, 1 celular por cuenta). Sin cambios en el APK. | commit "checkpoint: bloque 7e-1 vinculo permanente y reconexion automatica" |
+
+Pendientes del fundador: correr en Supabase el SQL de 7C y 7D
+(supabase/schema.sql, sección omnidrop_users) y probar en celular real
+(Xiaomi: activar "Inicio automático").
+Límites: tras reiniciar el celular hay que abrir la app una vez; el
+turno queda activo en el servidor hasta terminarlo en Pi Browser.
+La app compañera todavía muestra "¿Cambiaste de celular? Reemplazar
+dispositivo": se quita en el próximo APK.
+
 ### Próximo bloque
-Bloque 4 del plan de 00_AUDITORIA_CODIGO.md (Parte A6): sesión Pi en
-la sincronización y entidades compartidas en Supabase, a autorizar por
-el fundador. Estado de los críticos: C1 cerrado, C2 parcial, C3 abierto.
-Pendientes del fundador: correr el SQL del Bloque 3, probar la sesión
-en Pi Browser y rotar las claves compartidas en el chat.
+Bloque 7E-2: carteles de onboarding en la pantalla principal del Rider,
+Paso 1 "Instalar" y Paso 2 "Vincular", a autorizar por el fundador.
 
 ---
 

@@ -659,13 +659,18 @@ export function RiderView() {
   useEffect(() => {
     if (!reportsShift) return;
     // Bloque 7C: load companion status for the profile card.
-    fetch(`/api/rider-device/status?riderId=${encodeURIComponent(selectedRiderId)}`, {
-      headers: sessionAuthHeaders(),
-      credentials: "include",
-    })
-      .then((response) => response.json())
-      .then((data: CompanionStatus) => setCompanion(data))
-      .catch(() => undefined);
+    // Bloque 7E-1: refreshed every 30 s so the "open the app" notice clears by itself.
+    const load = () =>
+      fetch(`/api/rider-device/status?riderId=${encodeURIComponent(selectedRiderId)}`, {
+        headers: sessionAuthHeaders(),
+        credentials: "include",
+      })
+        .then((response) => response.json())
+        .then((data: CompanionStatus) => setCompanion(data))
+        .catch(() => undefined);
+    void load();
+    const timer = window.setInterval(() => void load(), 30_000);
+    return () => window.clearInterval(timer);
   }, [reportsShift, selectedRiderId]);
   const activeRiders = DEMO_RIDERS.filter((rider) => isActorActive(rider.id));
   const riderProfile =
@@ -2279,16 +2284,57 @@ export function RiderView() {
                 </p>
                 {companion?.schemaUpdateRequired && (
                   <p role="alert" className="text-xs font-semibold text-red-700">
-                    {tx("Falta actualizar la base (SQL del Bloque 7C)", "Database update missing (Block 7C SQL)")}
+                    {tx("Falta actualizar la base de OmniDrop. Avisale al administrador.", "OmniDrop database update missing. Tell the administrator.")}
                   </p>
                 )}
                 {companion?.linked ? (
-                  <p role="status" className="text-sm font-semibold">
-                    {tx("✅ App vinculada", "✅ App linked")} ·{" "}
-                    {companion.lastSeenAt
-                      ? `${tx("Última señal", "Last signal")}: ${new Date(companion.lastSeenAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`
-                      : tx("Sin señal reciente", "No recent signal")}
-                  </p>
+                  // Bloque 7E-1: the link is permanent. Normal use shows only its status;
+                  // without a recent signal, a simple "open the app" notice.
+                  companion.online ? (
+                    <p role="status" className="text-sm font-semibold">
+                      {tx("✅ App activa", "✅ App active")}
+                      {companion.lastSeenAt
+                        ? ` · ${tx("Última señal", "Last signal")}: ${new Date(companion.lastSeenAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`
+                        : ""}
+                    </p>
+                  ) : (
+                    <>
+                      <p role="alert" className="rounded-lg border-2 border-amber-700 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-950">
+                        {tx(
+                          "📍 Abrí la app OmniDrop π Rider en tu celular para activar el GPS",
+                          "📍 Open the OmniDrop π Rider app on your phone to turn on GPS",
+                        )}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <a
+                          href={COMPANION_APK_URL}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-xs font-semibold text-pi-violet-900 underline"
+                        >
+                          {tx("Descargar / reinstalar la app", "Download / reinstall the app")}
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                tx(
+                                  "¿Borraste la app? Te damos una credencial nueva para pegarla en la app reinstalada. La anterior deja de funcionar.",
+                                  "Deleted the app? You get a new credential to paste in the reinstalled app. The previous one stops working.",
+                                ),
+                              )
+                            ) {
+                              void linkPhone();
+                            }
+                          }}
+                          className="text-xs font-semibold text-pi-violet-900 underline"
+                        >
+                          {tx("¿Borraste la app? Reactivar", "Deleted the app? Reactivate")}
+                        </button>
+                      </div>
+                    </>
+                  )
                 ) : (
                   <>
                     <a
@@ -2301,40 +2347,18 @@ export function RiderView() {
                     </a>
                     <p className="text-xs">
                       {tx(
-                        "Pegá la credencial en la app. Queda vinculada; si vinculás otro celular, este se desconecta.",
-                        "Paste the credential in the app. It stays linked; linking another phone disconnects this one.",
+                        "Se configura una sola vez: pegá la credencial en la app y queda vinculada.",
+                        "One-time setup: paste the credential in the app and it stays linked.",
                       )}
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => void linkPhone()}
+                      className="rounded-lg border border-pi-violet-700 bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
+                    >
+                      {tx("2. Vincular este celular", "2. Link this phone")}
+                    </button>
                   </>
-                )}
-                {companion?.linked ? (
-                  // Bloque 7D: once linked, only a discreet replace link (with confirmation).
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          tx(
-                            "¿Reemplazar el celular vinculado? El celular actual deja de funcionar al instante.",
-                            "Replace the linked phone? The current phone stops working at once.",
-                          ),
-                        )
-                      ) {
-                        void linkPhone();
-                      }
-                    }}
-                    className="self-start text-xs font-semibold text-pi-violet-900 underline"
-                  >
-                    {tx("¿Cambiaste de celular? Reemplazar dispositivo", "Changed phones? Replace device")}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => void linkPhone()}
-                    className="rounded-lg border border-pi-violet-700 bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
-                  >
-                    {tx("2. Vincular este celular", "2. Link this phone")}
-                  </button>
                 )}
                 {deviceLink && (
                   <div className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3 text-foreground">
@@ -2716,10 +2740,15 @@ export function RiderView() {
                 {companionGate === "missing" && (
                   <div role="alert" className="flex flex-col gap-2 rounded-xl border-2 border-red-900 bg-red-900 p-3 text-white">
                     <p className="text-sm font-bold">
-                      {tx(
-                        "No detectamos la app compañera OmniDrop π Rider en este celular. Descargala y vinculala para continuar.",
-                        "We did not detect the OmniDrop π Rider companion app on this phone. Download and link it to continue.",
-                      )}
+                      {companion?.linked
+                        ? tx(
+                            "📍 Abrí la app OmniDrop π Rider en tu celular para activar el GPS y tocá Reintentar.",
+                            "📍 Open the OmniDrop π Rider app on your phone to turn on GPS, then tap Retry.",
+                          )
+                        : tx(
+                            "No detectamos la app compañera OmniDrop π Rider en este celular. Descargala y vinculala para continuar.",
+                            "We did not detect the OmniDrop π Rider companion app on this phone. Download and link it to continue.",
+                          )}
                     </p>
                     <a
                       href={COMPANION_APK_URL}
