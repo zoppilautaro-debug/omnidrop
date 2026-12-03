@@ -3,8 +3,11 @@ import { approvePiPayment, cancelPiPayment, getPiPayment } from "@/lib/omnidrop/
 import {
   ID_PATTERN,
   isRecord,
+  overMemoryLimit,
+  rateLimitedReply,
   readBody,
   readSecrets,
+  recentRowTimes,
   reply,
   text,
   type AdminClient,
@@ -24,6 +27,7 @@ import {
   sameAmount,
   type PaymentDraft,
 } from "../payments";
+import { isDemoLocalEnv } from "@/lib/system-config";
 
 /**
  * POST /api/pi/approve — server-side approval of a real Pi payment (Bloque 6B).
@@ -47,6 +51,10 @@ import {
  * R9: only Pi Testnet payments; when Pi does not answer about another payment
  * the approval waits (503, retried) instead of refusing; abandoned payments
  * (30 min unsigned, as Pi confirms) are closed and their order codes dropped.
+ *
+ * R10: at most 30 calls per minute per user (memory) and 10 new payments per
+ * 10 minutes per user (omnidrop_payments). A limit answers 429 before asking
+ * Pi and never cancels the payment: the SDK retries the approval later.
  */
 
 export const dynamic = "force-dynamic";
@@ -129,6 +137,8 @@ export async function POST(request: Request) {
   const opened = await openPaymentRequest(request);
   if ("response" in opened) return opened.response;
   const { client, actor } = opened;
+  const limits = !isDemoLocalEnv();
+  if (limits && overMemoryLimit(`approve:${actor.uid}`, 30, 60_000)) return rateLimitedReply(60);
 
   const body = await readBody(request);
   const paymentId = text(body?.paymentId);
@@ -151,6 +161,12 @@ export async function POST(request: Request) {
       if (!approved.ok) return reply(approved.status, { ok: false, reason: approved.reason });
     }
     return reply(200, { ok: true, paymentId, amountPi: row.amount_pi, orderIds: row.order_ids });
+  }
+
+  // R10: a new payment, counted before asking Pi (no cancel on a limit).
+  if (limits) {
+    const times = await recentRowTimes(client, PAYMENTS_TABLE, actor.uid, Date.now() - 10 * 60_000, 10);
+    if (times && times.length >= 10) return rateLimitedReply(600);
   }
 
   // The payment as Pi knows it: payer and amount come from Pi, not the device.

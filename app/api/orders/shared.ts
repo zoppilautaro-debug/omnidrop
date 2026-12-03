@@ -343,6 +343,8 @@ export interface PiUserRow {
   /** Store id (merchant) or rider id (rider) this user operates as. */
   actor_id: string | null;
   verification_status: "pi_verified" | "suspended";
+  /** R10: sessions signed before this moment are closed (all devices). */
+  session_valid_after?: string | null;
 }
 
 export type Actor =
@@ -416,6 +418,8 @@ export interface SessionClaims {
   username: string;
   /** Expiry, seconds since epoch. */
   exp: number;
+  /** R10: when it was signed, ms since epoch (older sessions have none). */
+  iat?: number;
 }
 
 export function signSession(claims: SessionClaims): string | null {
@@ -425,7 +429,12 @@ export function signSession(claims: SessionClaims): string | null {
 export function verifySession(value: string | null): SessionClaims | null {
   const claims = readSigned(value, sessionKey());
   if (!claims || typeof claims.uid !== "string" || typeof claims.username !== "string") return null;
-  return { uid: claims.uid, username: claims.username, exp: claims.exp as number };
+  return {
+    uid: claims.uid,
+    username: claims.username,
+    exp: claims.exp as number,
+    ...(typeof claims.iat === "number" ? { iat: claims.iat } : {}),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -599,9 +608,84 @@ export async function readPiUser(
   client: AdminClient,
   uid: string,
 ): Promise<{ user: PiUserRow | null; failed: boolean }> {
+  // R10: with session_valid_after; without it while the R10 SQL was not run.
+  if (Date.now() - sessionColumnMissingAt > 5 * 60_000) {
+    const { data, error } = await client
+      .from(USERS_TABLE)
+      .select(`${USER_COLUMNS},session_valid_after`)
+      .eq("pi_uid", uid)
+      .maybeSingle();
+    if (!error) return { user: (data as PiUserRow | null) ?? null, failed: false };
+    if (!isMissingColumn(error.code)) return { user: null, failed: true };
+    sessionColumnMissingAt = Date.now();
+  }
   const { data, error } = await client.from(USERS_TABLE).select(USER_COLUMNS).eq("pi_uid", uid).maybeSingle();
   if (error) return { user: null, failed: true };
   return { user: (data as PiUserRow | null) ?? null, failed: false };
+}
+
+/** R10: when this server copy last found the R10 SQL missing (checked again after 5 min). */
+let sessionColumnMissingAt = 0;
+
+/** R10: the session was signed before "Cerrar sesión en todos los dispositivos". */
+export function sessionRevoked(claims: SessionClaims, user: PiUserRow): boolean {
+  const after = user.session_valid_after ? Date.parse(user.session_valid_after) : NaN;
+  return Number.isFinite(after) && (claims.iat ?? 0) < after;
+}
+
+// ---------------------------------------------------------------------------
+// R10: rate limits (never in demo_local)
+
+/** Calls per key, in this server copy only (Vercel runs several copies). */
+const recentCalls = new Map<string, number[]>();
+
+/** R10: true when key already made max calls in the last windowMs (memory). */
+export function overMemoryLimit(key: string, max: number, windowMs: number): boolean {
+  const now = Date.now();
+  const recent = (recentCalls.get(key) ?? []).filter((at) => at > now - windowMs);
+  const limited = recent.length >= max;
+  if (!limited) recent.push(now);
+  recentCalls.set(key, recent);
+  if (recentCalls.size > 5000) {
+    for (const [other, calls] of recentCalls) {
+      if (!calls.some((at) => at > now - 60 * 60 * 1000)) recentCalls.delete(other);
+    }
+  }
+  return limited;
+}
+
+/**
+ * R10: creation times (ms) of this customer's rows in a table since sinceMs,
+ * at most max of them; null when the database cannot say (the call goes on).
+ */
+export async function recentRowTimes(
+  client: AdminClient,
+  table: string,
+  customerUid: string,
+  sinceMs: number,
+  max: number,
+): Promise<number[] | null> {
+  const { data, error } = await client
+    .from(table)
+    .select("created_at")
+    .eq("customer_uid", customerUid)
+    .gte("created_at", new Date(sinceMs).toISOString())
+    .limit(max);
+  if (error) return null;
+  return ((data ?? []) as { created_at: string }[]).map((row) => Date.parse(row.created_at));
+}
+
+/** R10: the caller's IP as Vercel passes it. */
+export function clientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || request.headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+/** R10: 429 with the seconds to wait. */
+export function rateLimitedReply(retryAfterSeconds: number) {
+  const response = reply(429, { ok: false, reason: "rate_limited", retryAfterSeconds });
+  response.headers.set("Retry-After", String(retryAfterSeconds));
+  return response;
 }
 
 /**
@@ -627,6 +711,7 @@ export async function resolveActor(
   if (failed) return { response: reply(503, { ok: false, reason: "users_store_unavailable", table: USERS_TABLE }) };
   if (!user) return { response: reply(401, { ok: false, reason: "unknown_user" }) };
   if (user.verification_status === "suspended") return { response: reply(403, { ok: false, reason: "suspended" }) };
+  if (sessionRevoked(claims, user)) return { response: reply(401, { ok: false, reason: "session_revoked" }) };
   return {
     actor: {
       kind: "pi",

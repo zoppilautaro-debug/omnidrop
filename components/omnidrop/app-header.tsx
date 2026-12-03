@@ -24,6 +24,7 @@ import { useSubAccounts } from "@/contexts/subaccount-context";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 import { cn } from "@/lib/utils";
 import { OMNIDROP_ENV, omnidropEnvLabel } from "@/lib/system-config";
+import { clearSessionToken, sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 
 const SYNC_LABEL: Record<string, { es: string; en: string }> = {
   saved: { es: "Guardado en tu cuenta Pi", en: "Saved to your Pi account" },
@@ -70,6 +71,44 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
   const [logoFailed, setLogoFailed] = useState(false);
   const currentLanguage = LANGUAGE_OPTIONS.find((option) => option.id === locale);
   const connected = user !== null;
+  // R10: "Cerrar sesión en todos los dispositivos" (real Pi session only).
+  const canSignOut = connected && !previewMode;
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+
+  /** R10: closes every session of this user; this device reloads and signs in again with Pi. */
+  async function signOutEverywhere() {
+    setSigningOut(true);
+    setSignOutError(null);
+    try {
+      const response = await fetch("/api/session", {
+        method: "DELETE",
+        headers: sessionAuthHeaders(),
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => null)) as { reason?: string } | null;
+        setSignOutError(
+          data?.reason === "session_sql_missing"
+            ? language === "es"
+              ? "Falta correr el SQL del R10 en Supabase."
+              : "The R10 SQL has not been run in Supabase."
+            : language === "es"
+              ? "No se pudo cerrar la sesión. Probá de nuevo."
+              : "Could not sign out. Try again.",
+        );
+        return;
+      }
+      clearSessionToken();
+      window.location.reload();
+    } catch {
+      setSignOutError(language === "es" ? "Sin conexión con OmniDrop." : "No connection to OmniDrop.");
+    } finally {
+      setSigningOut(false);
+    }
+  }
   const hideFinancialData =
     (adminPreviewMode !== "owner" &&
       (role === "admin" || previewAccess?.module === "admin")) ||
@@ -312,8 +351,18 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
             </span>
           </div>
 
-          <div
-            className="flex min-w-0 items-center gap-1.5 rounded-full border border-pi-gold-400/40 bg-white/10 py-0.5 pl-2 pr-2.5 text-xs"
+          {/* R10: with a real Pi session the chip opens "Cerrar sesión en todos los dispositivos". */}
+          <span className="relative min-w-0">
+          <button
+            type="button"
+            disabled={!canSignOut}
+            aria-expanded={canSignOut ? accountOpen : undefined}
+            aria-controls={canSignOut ? "omnidrop-account-menu" : undefined}
+            onClick={() => {
+              setAccountOpen((open) => !open);
+              setSignOutError(null);
+            }}
+            className="flex min-w-0 items-center gap-1.5 rounded-full border border-pi-gold-400/40 bg-white/10 py-0.5 pl-2 pr-2.5 text-xs disabled:cursor-default"
             aria-label={
               connected
                 ? `Pi wallet connected as ${user?.username}`
@@ -330,7 +379,35 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
               {t("common.testPi")}
               {!hideFinancialData && <> {formatPi(balance)}</>}
             </span>
-          </div>
+          </button>
+          {accountOpen && canSignOut && (
+            <div
+              id="omnidrop-account-menu"
+              className="absolute right-0 top-full z-50 mt-1 flex w-60 flex-col gap-1.5 rounded-xl border border-pi-gold-400/40 bg-card p-2.5 text-xs text-foreground shadow-lg"
+            >
+              <p className="text-[11px] text-muted-foreground">
+                {language === "es"
+                  ? "Cierra tu sesión en todos los celulares y computadoras. Este equipo vuelve a entrar con Pi."
+                  : "Signs you out on every phone and computer. This device signs in again with Pi."}
+              </p>
+              <button
+                type="button"
+                disabled={signingOut}
+                onClick={() => void signOutEverywhere()}
+                className="rounded-md border border-destructive bg-background px-2 py-1.5 text-left font-semibold text-destructive hover:bg-red-50 disabled:opacity-60"
+              >
+                {signingOut
+                  ? language === "es" ? "Cerrando…" : "Signing out…"
+                  : language === "es" ? "Cerrar sesión en todos los dispositivos" : "Sign out on all devices"}
+              </button>
+              {signOutError && (
+                <p role="alert" className="font-semibold text-red-700">
+                  {signOutError}
+                </p>
+              )}
+            </div>
+          )}
+          </span>
         </div>
 
         {/* Row 2: every control on one line. */}

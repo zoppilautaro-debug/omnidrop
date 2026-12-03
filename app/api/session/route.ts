@@ -4,16 +4,22 @@ import {
   SESSION_TTL_SECONDS,
   USERS_TABLE,
   USER_COLUMNS,
+  clientIp,
+  isMissingColumn,
   isRecord,
+  overMemoryLimit,
+  rateLimitedReply,
   readBody,
   readPiUser,
   reply,
   sessionCookieOptions,
+  sessionRevoked,
   signSession,
   verifyRequestSession,
   type AdminClient,
   type PiUserRow,
 } from "../orders/shared";
+import { isDemoLocalEnv } from "@/lib/system-config";
 
 /**
  * /api/session — verified Pi identity on the server (Bloque 3).
@@ -25,7 +31,10 @@ import {
  *                         signed value (sessionToken) for browsers that block
  *                         the cookie; the app sends it back as a Bearer header.
  * GET                     the active session's user (cookie or Bearer), or 401.
- * DELETE                  closes the session (clears the cookie).
+ * DELETE                  closes the session (clears the cookie). R10: with a
+ *                         valid session it also closes every session of that
+ *                         user on every device (session_valid_after = now).
+ * R10: POST is limited to 20 calls per minute per IP (not in demo_local).
  *
  * New users start as "customer". Roles assigned by the platform in the
  * database are never overwritten by a login. The Pi access token is only
@@ -116,6 +125,7 @@ async function registerLogin(
 }
 
 export async function POST(request: Request) {
+  if (!isDemoLocalEnv() && overMemoryLimit(`session:${clientIp(request)}`, 20, 60_000)) return rateLimitedReply(60);
   const body = await readBody(request);
   const accessToken = typeof body?.accessToken === "string" ? body.accessToken.trim() : "";
   if (!accessToken || accessToken.length > MAX_TOKEN_CHARS) {
@@ -132,7 +142,7 @@ export async function POST(request: Request) {
   if (user.verification_status === "suspended") return reply(403, { ok: false, reason: "suspended" });
 
   const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
-  const token = signSession({ uid: user.pi_uid, username: user.username, exp });
+  const token = signSession({ uid: user.pi_uid, username: user.username, exp, iat: Date.now() });
   if (!token) return reply(503, { ok: false, reason: "session_secret_missing" });
 
   const response = reply(200, {
@@ -154,11 +164,25 @@ export async function GET(request: Request) {
   if (failed) return reply(503, { ok: false, reason: "users_store_unavailable", table: USERS_TABLE });
   if (!user) return reply(401, { ok: false, reason: "unknown_user" });
   if (user.verification_status === "suspended") return reply(403, { ok: false, reason: "suspended" });
+  if (sessionRevoked(claims, user)) return reply(401, { ok: false, reason: "session_revoked" });
   return reply(200, { ok: true, user: publicUser(user), expiresAt: claims.exp * 1000 });
 }
 
-export async function DELETE() {
-  const response = reply(200, { ok: true });
+export async function DELETE(request: Request) {
+  // R10: a valid session closes every session of its user, on every device.
+  const claims = verifyRequestSession(request);
+  const client = claims ? getSupabaseAdminClient() : null;
+  if (claims && client) {
+    const { error } = await client
+      .from(USERS_TABLE)
+      .update({ session_valid_after: new Date().toISOString() })
+      .eq("pi_uid", claims.uid);
+    if (error) {
+      const reason = isMissingColumn(error.code) ? "session_sql_missing" : "users_store_unavailable";
+      return reply(503, { ok: false, reason, table: USERS_TABLE });
+    }
+  }
+  const response = reply(200, { ok: true, allDevices: Boolean(claims && client) });
   response.cookies.set(SESSION_COOKIE, "", sessionCookieOptions(0));
   return response;
 }

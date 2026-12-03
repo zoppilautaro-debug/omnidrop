@@ -75,6 +75,7 @@ const LATER_COLUMNS: readonly { table: string; column: string; block: string }[]
   { table: "omnidrop_users", column: "rider_device_linked_at", block: "Bloque 7C" },
   { table: "omnidrop_users", column: "rider_shift", block: "Bloque 7D" },
   { table: "omnidrop_users", column: "rider_device_seen_at", block: "Bloque 7D" },
+  { table: "omnidrop_users", column: "session_valid_after", block: "R10" },
 ];
 
 /** R6: SQL functions, called with ids that do not exist (they change nothing). */

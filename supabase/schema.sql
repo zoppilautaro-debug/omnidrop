@@ -350,6 +350,9 @@ alter table public.omnidrop_users add column if not exists rider_device_linked_a
 -- y última señal de vida de la app compañera.
 alter table public.omnidrop_users add column if not exists rider_shift jsonb;
 alter table public.omnidrop_users add column if not exists rider_device_seen_at timestamptz;
+-- R10: "Cerrar sesión en todos los dispositivos": las sesiones firmadas antes
+-- de este momento quedan cerradas (cookie y copia Bearer, en todos los equipos).
+alter table public.omnidrop_users add column if not exists session_valid_after timestamptz;
 
 -- ---------------------------------------------------------------------
 -- 1d. Bloque 4B (01/12/2026): códigos recuperables y dueño del pedido

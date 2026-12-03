@@ -16,13 +16,16 @@ import type { MerchantPromotion, PlacementRequest, StorePause } from "@/contexts
 import {
   finite,
   isRecord,
+  rateLimitedReply,
   readBody,
+  recentRowTimes,
   reply,
   resolveActor,
   text,
   type AdminClient,
   type JsonRecord,
 } from "@/app/api/orders/shared";
+import { isDemoLocalEnv } from "@/lib/system-config";
 
 /**
  * POST /api/quotes — authoritative quote on the server (Bloque 4C).
@@ -38,6 +41,8 @@ import {
  * POST /api/orders validates orders against it (quoteId).
  *
  * Callers: demo sync key (while demo sync is on) or a verified Pi session.
+ * R10: at most 10 quotes per minute and 60 per hour per Pi user, counted in
+ * omnidrop_quotes (not in demo_local).
  */
 
 export const dynamic = "force-dynamic";
@@ -106,6 +111,13 @@ export async function POST(request: Request) {
   const auth = await resolveActor(request, client);
   if ("response" in auth) return auth.response;
   const { actor } = auth;
+
+  if (actor.kind === "pi" && !isDemoLocalEnv()) {
+    const now = Date.now();
+    const times = await recentRowTimes(client, QUOTES_TABLE, actor.uid, now - 60 * 60_000, 60);
+    if (times && times.length >= 60) return rateLimitedReply(600);
+    if (times && times.filter((at) => at > now - 60_000).length >= 10) return rateLimitedReply(60);
+  }
 
   const body = await readBody(request);
   const cityId = text(body?.cityId) ?? ACTIVE_CITY.id;
