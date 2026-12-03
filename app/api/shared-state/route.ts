@@ -1,5 +1,6 @@
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
-import { isRecord, readBody, reply, resolveActor, type Actor, type JsonRecord } from "@/app/api/orders/shared";
+import { isRecord, isStaff, readBody, reply, resolveActor, type Actor, type JsonRecord } from "@/app/api/orders/shared";
+import { DEMO_PROMOTIONS, PRODUCTS, getStore } from "@/lib/omnidrop/data";
 
 /**
  * /api/shared-state — operating state shared by every device (Bloque 4C).
@@ -15,10 +16,12 @@ import { isRecord, readBody, reply, resolveActor, type Actor, type JsonRecord } 
  * device).
  *
  * Callers: demo sync key (while demo sync is on) or a verified Pi session.
- * Everyone may read. Writing platform_config: admin or demo_sync.
- * Writing merchant_operations: admin, moderator, demo_sync, or a merchant
- * (only its operating sections, not the ad price list). Per-store ownership
- * of a merchant's changes is not enforced yet.
+ * Writing platform_config: admin or demo_sync.
+ * Writing merchant_operations: admin, moderator (Moderador Principal),
+ * demo_sync, or a merchant (only its operating sections, not the ad price list).
+ * R5: a merchant only changes its own store (the rest is kept as stored) and
+ * never the review of a promotion or placement (only admin and moderator).
+ * R5: reading is filtered by role (see forReader).
  */
 
 export const dynamic = "force-dynamic";
@@ -117,8 +120,134 @@ function mayWrite(actor: Actor, key: SharedKey, sections: JsonRecord): boolean {
   return false;
 }
 
-function toClient(row: SharedRow | undefined) {
-  return row ? { value: row.value, updatedAt: row.updated_at, updatedBy: row.updated_by } : null;
+/** R5: fields of a placement request only admin and moderator set. */
+const PLACEMENT_REVIEW = ["approval", "reviewedAt", "featuredUntil", "rejectionNote", "omniRefunded"] as const;
+const TREASURY_FIELDS = ["treasuryOperationsPercent", "treasuryReservePercent"];
+const DEMO_PROMOTION_IDS = new Set(DEMO_PROMOTIONS.map((promotion) => promotion.id));
+
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+const dict = (value: unknown): JsonRecord => (isRecord(value) ? value : {});
+
+/**
+ * R5: what a merchant sends, reduced to its own store. Other stores' entries
+ * come from the stored value; promotions and placements keep the stored
+ * review (a new one starts "pending"; preloaded demo promotions "approved").
+ */
+function ownStoreSections(storeId: string, stored: JsonRecord, sections: JsonRecord): JsonRecord {
+  const own = (item: unknown) => isRecord(item) && item.storeId === storeId;
+  const storedProducts = list(stored.customProducts).filter(isRecord);
+  const otherIds = new Set([
+    ...PRODUCTS.filter((product) => product.storeId !== storeId).map((product) => product.id),
+    ...storedProducts.filter((product) => !own(product)).map((product) => String(product.id)),
+  ]);
+  const sentProducts = list(sections.customProducts).filter(
+    (product) => own(product) && !otherIds.has(String((product as JsonRecord).id)),
+  );
+  const productStore = new Map<string, unknown>([
+    ...PRODUCTS.map((product): [string, unknown] => [product.id, product.storeId]),
+    ...[...storedProducts, ...(sentProducts as JsonRecord[])].map((product): [string, unknown] => [
+      String(product.id),
+      product.storeId,
+    ]),
+  ]);
+  const isOwnProduct = (id: unknown) => typeof id === "string" && productStore.get(id) === storeId;
+  const reviewed = (name: string, item: unknown): JsonRecord => {
+    const sent = item as JsonRecord;
+    const before = list(stored[name]).find((old) => isRecord(old) && old.id === sent.id && own(old)) as
+      | JsonRecord
+      | undefined;
+    if (name === "promotions") {
+      const approval = before ? before.approval : DEMO_PROMOTION_IDS.has(String(sent.id)) ? "approved" : "pending";
+      return { ...sent, approval };
+    }
+    const result: JsonRecord = { ...sent };
+    for (const field of PLACEMENT_REVIEW) delete result[field];
+    if (isRecord(result.offer)) {
+      const offer: JsonRecord = { ...result.offer };
+      delete offer.promotionId;
+      if (before && isRecord(before.offer) && before.offer.promotionId !== undefined) {
+        offer.promotionId = before.offer.promotionId;
+      }
+      result.offer = offer;
+    }
+    if (!before) return { ...result, approval: "pending", reviewedAt: null, featuredUntil: null };
+    for (const field of PLACEMENT_REVIEW) if (before[field] !== undefined) result[field] = before[field];
+    return result;
+  };
+
+  const out: JsonRecord = {};
+  for (const [name, value] of Object.entries(sections)) {
+    if (name === "customProducts") {
+      out[name] = [...storedProducts.filter((product) => !own(product)), ...sentProducts];
+    } else if (name === "removedProductIds") {
+      out[name] = [
+        ...list(stored[name]).filter((id) => !isOwnProduct(id)),
+        ...list(value).filter(isOwnProduct),
+      ];
+    } else if (name === "stockStatus") {
+      out[name] = {
+        ...Object.fromEntries(Object.entries(dict(stored[name])).filter(([id]) => !isOwnProduct(id))),
+        ...Object.fromEntries(Object.entries(dict(value)).filter(([id]) => isOwnProduct(id))),
+      };
+    } else if (name === "storeDetails" || name === "storePauses" || name === "storeClosures") {
+      const { [storeId]: _mine, ...others } = dict(stored[name]);
+      const sent = dict(value);
+      out[name] = storeId in sent ? { ...others, [storeId]: sent[storeId] } : others;
+    } else if (name === "promotions" || name === "placementRequests") {
+      const others = list(stored[name]).filter((item) => !own(item));
+      const taken = new Set(others.map((item) => (item as JsonRecord).id));
+      out[name] = [
+        ...others,
+        ...list(value)
+          .filter((item) => own(item) && !taken.has((item as JsonRecord).id))
+          .map((item) => reviewed(name, item)),
+      ];
+    }
+  }
+  return out;
+}
+
+/**
+ * R5: what each caller reads. Admin: everything. Others: no treasury.
+ * Outside staff: suspensions only of stores and of the caller itself;
+ * promotions of other stores only approved; placement requests of other
+ * stores without the rejected ones and the rejection notes.
+ */
+function forReader(actor: Actor, key: SharedKey, value: JsonRecord): JsonRecord {
+  if (actor.kind === "demo_sync" || actor.role === "admin") return value;
+  const result: JsonRecord = { ...value };
+  if (key === "platform_config") {
+    for (const field of TREASURY_FIELDS) delete result[field];
+    if (!isStaff(actor) && isRecord(value.actorStatuses)) {
+      result.actorStatuses = Object.fromEntries(
+        Object.entries(value.actorStatuses).filter(([id]) => getStore(id) !== undefined || id === actor.actorId),
+      );
+    }
+    return result;
+  }
+  if (isStaff(actor)) return result;
+  const mine = (item: JsonRecord) => Boolean(actor.actorId) && item.storeId === actor.actorId;
+  if (Array.isArray(value.promotions)) {
+    result.promotions = value.promotions.filter(
+      (item) => isRecord(item) && (mine(item) || item.approval === "approved"),
+    );
+  }
+  if (Array.isArray(value.placementRequests)) {
+    result.placementRequests = value.placementRequests
+      .filter((item): item is JsonRecord => isRecord(item) && (mine(item) || item.approval !== "rejected"))
+      .map((item) => {
+        if (mine(item)) return item;
+        const { rejectionNote: _note, ...rest } = item;
+        return rest;
+      });
+  }
+  return result;
+}
+
+function toClient(actor: Actor, row: SharedRow | undefined) {
+  return row
+    ? { value: forReader(actor, row.key, row.value), updatedAt: row.updated_at, updatedBy: row.updated_by }
+    : null;
 }
 
 export async function GET(request: Request) {
@@ -126,6 +255,7 @@ export async function GET(request: Request) {
   if (!client) return reply(503, { ok: false, reason: "supabase_not_configured" });
   const auth = await resolveActor(request, client);
   if ("response" in auth) return auth.response;
+  const { actor } = auth;
 
   const { data, error } = await client.from(TABLE).select("key,value,updated_at,updated_by").in("key", [...KEYS]);
   if (error) return reply(503, { ok: false, reason: "shared_state_unavailable", table: TABLE });
@@ -133,8 +263,8 @@ export async function GET(request: Request) {
   return reply(200, {
     ok: true,
     state: {
-      platform_config: toClient(rows.get("platform_config")),
-      merchant_operations: toClient(rows.get("merchant_operations")),
+      platform_config: toClient(actor, rows.get("platform_config")),
+      merchant_operations: toClient(actor, rows.get("merchant_operations")),
     },
   });
 }
@@ -165,7 +295,10 @@ export async function PATCH(request: Request) {
       .maybeSingle();
     if (current.error) return reply(503, { ok: false, reason: "shared_state_unavailable", table: TABLE });
     const row = current.data as SharedRow | null;
-    const value = { ...(row?.value ?? {}), ...sections };
+    // R5: a merchant changes only its own store.
+    const merchant = actor.kind === "pi" && actor.role === "merchant";
+    const written = merchant ? ownStoreSections(actor.actorId as string, row?.value ?? {}, sections) : sections;
+    const value = { ...(row?.value ?? {}), ...written };
     if (JSON.stringify(value).length > MAX_VALUE_CHARS) return reply(413, { ok: false, reason: "state_too_large" });
     const now = new Date().toISOString();
 
@@ -175,7 +308,7 @@ export async function PATCH(request: Request) {
         .insert({ key, value, updated_at: now, updated_by: actor.label })
         .select("key,value,updated_at,updated_by")
         .single();
-      if (!inserted.error) return reply(200, { ok: true, [key]: toClient(inserted.data as SharedRow) });
+      if (!inserted.error) return reply(200, { ok: true, [key]: toClient(actor, inserted.data as SharedRow) });
       if (inserted.error.code === "23505") continue; // created meanwhile: merge again
       return reply(503, { ok: false, reason: "shared_state_unavailable", table: TABLE });
     }
@@ -188,7 +321,7 @@ export async function PATCH(request: Request) {
       .select("key,value,updated_at,updated_by")
       .maybeSingle();
     if (updated.error) return reply(503, { ok: false, reason: "shared_state_unavailable", table: TABLE });
-    if (updated.data) return reply(200, { ok: true, [key]: toClient(updated.data as SharedRow) });
+    if (updated.data) return reply(200, { ok: true, [key]: toClient(actor, updated.data as SharedRow) });
     // Someone wrote in between: read again and merge.
   }
   return reply(409, { ok: false, reason: "conflict" });

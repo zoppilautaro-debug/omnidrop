@@ -297,6 +297,7 @@ export function CustomerView() {
     createSupportTicket,
     supportTickets,
     redeemOmniTokens,
+    realPiPayments,
   } = useOmnidrop();
   // Demo: one customer per browser, so every customer ticket here is theirs.
   const customerTickets = supportTickets.filter((ticket) => ticket.source === "customer");
@@ -491,7 +492,8 @@ export function CustomerView() {
       : 0;
   // $OMNI the customer earns when this errand is delivered, from the same rule that
   // credits it (calculateOmniTokenRewards): +10 for an errand (+5 for store orders).
-  const courierCouponUsed = freeDeliveryCoupons > 0;
+  // R5: with real payments the coupon is not used (the server charges the fee).
+  const courierCouponUsed = !realPiPayments && freeDeliveryCoupons > 0;
   const courierOmniReward = calculateOmniTokenRewards({
     id: "courier-preview",
     storeId: "courier",
@@ -2298,7 +2300,7 @@ export function CustomerView() {
             <div className="rounded-xl bg-pi-violet-100 p-3">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-semibold">{t("customer.courier.estimatedFee")}</span>
-                {freeDeliveryCoupons > 0 ? (
+                {courierCouponUsed ? (
                   <span className="font-bold text-pi-violet-700">
                     {t("customer.courier.freeCoupon")}
                   </span>
@@ -2306,6 +2308,13 @@ export function CustomerView() {
                   <Price amount={courierFee} className="font-bold text-pi-violet-700" />
                 )}
               </div>
+              {realPiPayments && freeDeliveryCoupons > 0 && (
+                <p className="mt-1 text-xs font-semibold text-stone-700">
+                  {language === "es"
+                    ? "Los cupones $OMNI todavía no se usan con pagos reales: los conservás para más adelante."
+                    : "$OMNI coupons are not used with real payments yet: you keep them for later."}
+                </p>
+              )}
               <p className="mt-1 text-xs text-muted-foreground">
                 {/* Distance tiers of the rider fee (Bloque 3B). */}
                 {t("customer.courier.feeRule")

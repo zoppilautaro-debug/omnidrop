@@ -3637,7 +3637,9 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         if (!Number.isFinite(feePi) || feePi <= 0) {
           return { ok: false, message: "The courier fee is invalid." };
         }
+        // R5: with real payments the server charges the fee, so the coupon stays (like the cart, R3).
         const freeDeliveryCouponUsed =
+          !(isTestnetEnv() && !previewModeRef.current) &&
           (current.omniBenefits.customer?.freeDeliveryCoupons ?? 0) > 0;
         const total = freeDeliveryCouponUsed ? 0 : feePi;
         if (total > current.balance) {
