@@ -65,6 +65,8 @@ public class RiderTrackingService extends Service {
     private String riderId = null;
     private Set<String> knownIds = null;
     private String shownText = "";
+    // R2: set in onDestroy; a tick still running never registers GPS afterwards.
+    private volatile boolean destroyed = false;
 
     private final LocationListener listener = this::onLocation;
     private final Runnable tick = this::tick;
@@ -72,6 +74,15 @@ public class RiderTrackingService extends Service {
     static boolean hasFineLocation(Context context) {
         return ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** R2: credential saved and location allowed all the time (needed for a start from the background). */
+    static boolean canStart(Context context) {
+        String token = context.getSharedPreferences(TOKEN_PREFS, MODE_PRIVATE).getString(TOKEN_KEY, "");
+        boolean background = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                || ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                        == PackageManager.PERMISSION_GRANTED;
+        return token != null && !token.isEmpty() && hasFineLocation(context) && background;
     }
 
     @Override
@@ -86,10 +97,8 @@ public class RiderTrackingService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (token().isEmpty() || !hasFineLocation(this)) {
-            stopSelf();
-            return START_NOT_STICKY;
-        }
+        // R2: startForeground comes first, always: stopping before it makes Android close the app.
+        boolean ready = !token().isEmpty() && hasFineLocation(this);
         try {
             Notification notification = buildNotification("Esperando turno");
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -103,6 +112,10 @@ public class RiderTrackingService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        if (!ready) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         status("state", "waiting");
         status("error", "");
         handler.removeCallbacks(tick);
@@ -112,6 +125,7 @@ public class RiderTrackingService extends Service {
 
     @Override
     public void onDestroy() {
+        destroyed = true;
         handler.removeCallbacksAndMessages(null);
         stopLocation();
         thread.quitSafely();
@@ -146,7 +160,7 @@ public class RiderTrackingService extends Service {
                 boolean active = shift != null && shift.optBoolean("active", false);
                 status("shift", active ? "active" : (shift != null && !shift.isNull("pausedUntil") ? "paused" : "off"));
                 status("error", "");
-                notifyNewOrders(data.optJSONArray("available"));
+                notifyNewOrders(data.optJSONArray("available"), active);
                 if (active) startLocation();
                 else stopLocation();
             } else {
@@ -156,7 +170,7 @@ public class RiderTrackingService extends Service {
         } catch (Exception error) {
             status("error", "offline");
         } finally {
-            if (!token().isEmpty()) handler.postDelayed(tick, TICK_MS);
+            if (!destroyed && !token().isEmpty()) handler.postDelayed(tick, TICK_MS);
         }
     }
 
@@ -172,7 +186,7 @@ public class RiderTrackingService extends Service {
     // ------------------------------------------------------------ location
 
     private void startLocation() {
-        if (tracking || locationManager == null || !hasFineLocation(this)) return;
+        if (destroyed || tracking || locationManager == null || !hasFineLocation(this)) return;
         try {
             // Registered even while the location switch is off: fixes start when it is turned on.
             java.util.List<String> providers = locationManager.getAllProviders();
@@ -264,7 +278,8 @@ public class RiderTrackingService extends Service {
         getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, buildNotification(text));
     }
 
-    private void notifyNewOrders(JSONArray available) {
+    /** R2: the count is always shown; the sound alert only while on shift. */
+    private void notifyNewOrders(JSONArray available, boolean onShift) {
         if (available == null) return;
         Set<String> ids = new HashSet<>();
         for (int i = 0; i < available.length(); i++) {
@@ -273,7 +288,7 @@ public class RiderTrackingService extends Service {
         }
         status("available", String.valueOf(ids.size()));
         boolean fresh = false;
-        if (knownIds != null) {
+        if (knownIds != null && onShift) {
             for (String id : ids) if (!knownIds.contains(id)) fresh = true;
         }
         knownIds = ids;

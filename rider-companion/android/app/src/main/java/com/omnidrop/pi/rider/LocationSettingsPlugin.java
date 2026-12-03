@@ -1,6 +1,7 @@
 package com.omnidrop.pi.rider;
 
 import android.Manifest;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -57,6 +58,8 @@ public class LocationSettingsPlugin extends Plugin {
         PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
         result.put("battery", power != null && power.isIgnoringBatteryOptimizations(context.getPackageName()));
         result.put("notifications", NotificationManagerCompat.from(context).areNotificationsEnabled());
+        // R2: Xiaomi / Redmi / POCO (HyperOS) also need "Inicio automático", which cannot be read.
+        result.put("xiaomi", isXiaomi());
         call.resolve(result);
     }
 
@@ -79,7 +82,9 @@ public class LocationSettingsPlugin extends Plugin {
             case "background":
                 // Android 11+ opens the location permission page ("Permitir todo el tiempo").
                 ok = !RiderTrackingService.hasFineLocation(getContext())
-                        ? askOnce("location", new String[] { Manifest.permission.ACCESS_FINE_LOCATION })
+                        ? askOnce("location", new String[] {
+                            Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION
+                        })
                         : askOnce("background", new String[] { backgroundPermission() });
                 break;
             case "battery":
@@ -94,6 +99,11 @@ public class LocationSettingsPlugin extends Plugin {
                             .putExtra(Settings.EXTRA_APP_PACKAGE, pkg));
                 }
                 break;
+            case "autostart":
+                // R2: HyperOS / MIUI autostart list; the app settings page is the fallback.
+                ok = launch(new Intent().setComponent(new ComponentName(
+                        "com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")));
+                break;
             default:
                 ok = false;
         }
@@ -103,8 +113,26 @@ public class LocationSettingsPlugin extends Plugin {
         else call.reject("settings_unavailable");
     }
 
+    /** R2: the installed version, shown in the app (versionName from build.gradle). */
+    @PluginMethod
+    public void info(PluginCall call) {
+        JSObject result = new JSObject();
+        try {
+            result.put("version", getContext().getPackageManager()
+                    .getPackageInfo(getContext().getPackageName(), 0).versionName);
+        } catch (Exception error) {
+            result.put("version", "");
+        }
+        call.resolve(result);
+    }
+
     @PluginMethod
     public void startService(PluginCall call) {
+        // R2: never start it without credential and permissions (Android would close the app).
+        if (!RiderTrackingService.canStart(getContext())) {
+            call.reject("not_ready");
+            return;
+        }
         try {
             ContextCompat.startForegroundService(getContext(), new Intent(getContext(), RiderTrackingService.class));
             call.resolve();
@@ -135,6 +163,11 @@ public class LocationSettingsPlugin extends Plugin {
     private boolean gpsOn() {
         LocationManager manager = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
         return manager != null && LocationManagerCompat.isLocationEnabled(manager);
+    }
+
+    private static boolean isXiaomi() {
+        String maker = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase(java.util.Locale.ROOT);
+        return maker.contains("xiaomi") || maker.contains("redmi") || maker.contains("poco");
     }
 
     private static String backgroundPermission() {

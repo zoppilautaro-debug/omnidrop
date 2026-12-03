@@ -45,6 +45,17 @@ alter table public.omnidrop_users add column if not exists rider_device_seen_at 
 
 Hasta ejecutarlo, la app responde `schema_update_required`.
 
+## Versión y arranque (R2, v1.1.0)
+
+- La versión se ve en el encabezado de la app ("OmniDrop π Rider v1.1.0").
+  Subir `versionCode` y `versionName` en `android/app/build.gradle` en cada APK nuevo.
+- Después de reiniciar el celular o actualizar la app, el servicio arranca solo
+  si hay credencial y ubicación "Permitir todo el tiempo".
+- Xiaomi / Redmi / POCO: el asistente agrega un 5.º paso bloqueante,
+  "Inicio automático", con botón directo y "Ya lo activé" (Android no deja
+  comprobarlo desde la app).
+- `allowBackup` está apagado: la credencial no viaja en respaldos.
+
 ## Abrir la app desde Pi Browser
 
 El enlace `omnidrop-rider://start` abre la app si está instalada.
@@ -52,28 +63,15 @@ El enlace `omnidrop-rider://start` abre la app si está instalada.
 ## Requisitos (Windows)
 
 - Android SDK en `C:\android\SDK`.
-- **JDK 21** (Eclipse Temurin 21). `@capacitor/local-notifications` 9 exige Java 21
-  exacto; el JDK 25 de Android Studio no sirve para compilar.
-
-## Paso manual obligatorio después de cada `npm install`
-
-El plugin `@capacitor-community/background-geolocation` 1.3.2 usa
-`proguard-android.txt`, que el Android Gradle Plugin 9 rechaza. Después de cada
-`npm install` en esta carpeta, ejecutá una vez:
-
-```bash
-node -e "const fs=require('fs'),f='node_modules/@capacitor-community/background-geolocation/android/build.gradle';fs.writeFileSync(f,fs.readFileSync(f,'utf8').split('proguard-android.txt').join('proguard-android-optimize.txt'))"
-```
-
-No afecta al resultado: el plugin tiene `minifyEnabled false`. Si el build falla
-con un error sobre `proguard-android.txt`, falta este paso.
+- **JDK 21** (Eclipse Temurin 21); el JDK 25 de Android Studio no sirve para compilar.
+- Desde R2 (v1.1.0) no hay parche manual: se quitaron las librerías
+  `background-geolocation` y `local-notifications`, que ya no se usaban.
 
 ## Compilar el APK (Git Bash)
 
 ```bash
 cd rider-companion
 npm install
-# (paso manual de arriba)
 npx cap sync android
 cd android
 JAVA_HOME="C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot" ANDROID_HOME="C:\android\SDK" ./gradlew assembleDebug --no-daemon
@@ -94,11 +92,12 @@ La web enlaza a
 Para que funcione:
 
 1. El repositorio debe ser **público**; si es privado, los riders no pueden descargarlo.
-2. GitHub > Releases > "Draft a new release", crear una etiqueta nueva (ej. `rider-v1.0.0`).
+2. GitHub > Releases > "Draft a new release", crear una etiqueta nueva por versión
+   (ej. `v1.1.0-rider`); así `latest` apunta siempre a la última.
 3. Adjuntar `dist/omnidrop-pi-rider.apk` con ese nombre **exacto**.
 4. Publicarla (no como pre-release: `latest` ignora borradores y pre-releases).
 
-Con GitHub CLI: `gh release create rider-v1.0.0 dist/omnidrop-pi-rider.apk --title "OmniDrop π Rider 1.0.0"`.
+Con GitHub CLI: `gh release create v1.1.0-rider dist/omnidrop-pi-rider.apk --title "OmniDrop π Rider 1.1.0"`.
 
 ## En el celular
 
@@ -107,4 +106,4 @@ Con GitHub CLI: `gh release create rider-v1.0.0 dist/omnidrop-pi-rider.apk --tit
    (debe decir "✅ Copiado") y pegar la credencial en la app. El código de 6
    letras tiene que coincidir en las dos pantallas.
 3. Completar el asistente de 4 permisos de la app.
-4. Xiaomi: Ajustes de la app > **Inicio automático** activado.
+4. Xiaomi: el asistente pide **Inicio automático** (paso 5).

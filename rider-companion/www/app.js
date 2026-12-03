@@ -5,6 +5,7 @@
 // (started in Pi Browser) is active.
 const API_BASE = "https://omnidrop-iota.vercel.app";
 const TOKEN_KEY = "omnidrop_device_token"; // read by the native service too
+const AUTOSTART_KEY = "omnidrop_autostart_ok"; // R2: Xiaomi "Inicio automático" confirmed by the rider
 const DEAD_REASONS = ["device_revoked", "invalid_device_token", "unknown_user", "role_forbidden", "suspended"];
 
 const $ = (id) => document.getElementById(id);
@@ -16,6 +17,7 @@ let token = "";
 let claims = null;
 let gen = 0; // Bloque 7D: bumps on every save/clear; stale answers are ignored
 let busy = false;
+let autostartOk = false;
 
 const pad = (n) => String(n).padStart(2, "0");
 const hhmmss = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
@@ -88,7 +90,7 @@ async function saveToken() {
   if (!c) { busy = false; render(); return setMsg("Eso no es una credencial de OmniDrop π Rider. Copiala de nuevo desde Pi Browser."); }
   if (c.exp || !c.did) {
     busy = false; render();
-    return setMsg("Esta credencial es vieja (de una versión anterior). En Pi Browser tocá \"Reemplazar dispositivo\" y copiá la nueva.");
+    return setMsg("Esta credencial es vieja (de una versión anterior). En OmniDrop (Pi Browser), Perfil del Rider, tocá \"¿Borraste la app? Reactivar\" y copiá la nueva.");
   }
   setMsg("Verificando con el servidor…", true);
   const reason = await verify(t);
@@ -110,11 +112,6 @@ async function clearToken() {
   $("token").value = "";
   setMsg("");
   render();
-}
-
-async function replaceDevice() {
-  if (!window.confirm("¿Reemplazar la credencial de este celular? Se borra la actual y vas a tener que pegar una nueva.")) return;
-  await clearToken();
 }
 
 // ------------------------------------------------- setup assistant + status
@@ -143,6 +140,29 @@ function renderChecks(c) {
     }
     $("checks").appendChild(row);
   }
+  // R2: Xiaomi / Redmi / POCO: "Inicio automático" cannot be read, so the rider confirms it.
+  if (c.xiaomi) {
+    const row = document.createElement("div");
+    row.className = "check";
+    const span = document.createElement("span");
+    span.textContent = `${autostartOk ? "✅" : "❌"} Inicio automático activado (Xiaomi)`;
+    row.appendChild(span);
+    if (!autostartOk) {
+      const open = document.createElement("button");
+      open.textContent = "Abrir";
+      open.onclick = () => { Native.fix({ item: "autostart" }).catch(() => {}); };
+      const done = document.createElement("button");
+      done.textContent = "Ya lo activé";
+      done.onclick = async () => {
+        autostartOk = true;
+        try { await Prefs.set({ key: AUTOSTART_KEY, value: "1" }); } catch (e) {}
+        refresh(true);
+      };
+      row.appendChild(open);
+      row.appendChild(done);
+    }
+    $("checks").appendChild(row);
+  }
 }
 
 async function refresh(forceStart) {
@@ -151,7 +171,7 @@ async function refresh(forceStart) {
   let c;
   try { c = await Native.checks(); } catch (e) { return; }
   if (my !== gen) return;
-  const ready = c.gps && c.location && c.background && c.battery && c.notifications;
+  const ready = c.gps && c.location && c.background && c.battery && c.notifications && (!c.xiaomi || autostartOk);
   renderChecks(c);
   $("block").hidden = ready;
   if (!ready) return;
@@ -186,12 +206,13 @@ async function init() {
   }
   $("save").onclick = saveToken;
   $("clear").onclick = clearToken;
-  $("replace").onclick = replaceDevice;
-  $("appSettings").onclick = () => Native.fix({ item: "app" }).catch(() => {});
   try {
     const r = await Prefs.get({ key: TOKEN_KEY });
     if (r && r.value) { token = r.value; claims = decode(token); }
+    autostartOk = ((await Prefs.get({ key: AUTOSTART_KEY })) || {}).value === "1";
   } catch (e) {}
+  // R2: show the installed version (versionName).
+  try { const i = await Native.info(); if (i && i.version) $("version").textContent = `v${i.version}`; } catch (e) {}
   if (!claims) token = "";
   render();
   // Bloque 7D: re-check on open, on return to the foreground (also omnidrop-rider://start) and every 3 s.

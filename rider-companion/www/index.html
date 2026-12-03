@@ -26,12 +26,13 @@
   #block p { font-size: 16px; }
   .check { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(255,255,255,.1); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; font-size: 17px; }
   .check button, #block button { background: #fff; color: #143d2b; margin: 0; }
-  #appSettings { min-height: 44px; font-size: 15px; }
+  #version { font-size: 14px; font-weight: 400; opacity: .8; }
+  .check button + button { margin-left: 6px; }
   .help { font-size: 14px; padding: 16px; }
 </style>
 </head>
 <body>
-<header>🛵 OmniDrop π Rider</header>
+<header>🛵 OmniDrop π Rider <span id="version"></span></header>
 
 <section id="linkForm">
   <h2>Vinculación</h2>
@@ -42,7 +43,6 @@
 
 <section id="linkedBox" hidden>
   <p id="linkInfo"></p>
-  <button id="replace" class="link">¿Cambiaste de celular? Reemplazar dispositivo</button>
 </section>
 
 <section>
@@ -62,8 +62,6 @@
   <h1>📍 Prepará el celular para trabajar</h1>
   <p>Activá estos 4 ajustes. Sin ellos no podemos asignarte pedidos ni mostrar tu recorrido al cliente.</p>
   <div id="checks"></div>
-  <p>En Xiaomi también activá "Inicio automático" en los ajustes de la app.</p>
-  <button id="appSettings">Abrir ajustes de la app</button>
 </div>
 
 <script src="app.js"></script>
