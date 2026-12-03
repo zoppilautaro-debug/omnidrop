@@ -1,6 +1,6 @@
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { recordLedgerEntry, refundLedgerEntry } from "@/lib/omnidrop/ledger-server";
-import { isTestnetEnv } from "@/lib/system-config";
+import { isDemoLocalEnv, isMainnetBlocked } from "@/lib/system-config";
 import {
   ROW_COLUMNS,
   SECRETS_TABLE,
@@ -291,6 +291,9 @@ export async function POST(request: Request) {
     return reply(403, { ok: false, reason: "role_forbidden" });
   }
 
+  // R6: Mainnet is blocked (no real-money flow is authorized): no new order at all.
+  if (isMainnetBlocked()) return reply(403, { ok: false, reason: "mainnet_blocked" });
+
   const body = await readBody(request);
   const checked = validateOrder(body?.order);
   if ("reason" in checked) return reply(422, { ok: false, reason: checked.reason });
@@ -311,8 +314,8 @@ export async function POST(request: Request) {
   // created: if it exists the device gets it back (409 already_exists below),
   // otherwise 402 (the device stops retrying; a completed payment without its
   // order is refunded by hand).
-  // Real payments exist only on the Pi Testnet deploy (demo may lack the table).
-  const holding = isTestnetEnv() ? await findPaymentHolding(client, id) : { status: null, failed: false };
+  // Real payments exist outside the local demo only (demo may lack the table, R6).
+  const holding = !isDemoLocalEnv() ? await findPaymentHolding(client, id) : { status: null, failed: false };
   if (holding.failed) return reply(503, { ok: false, reason: "payments_unavailable", table: PAYMENTS_TABLE });
   if (holding.status) {
     const current = await fetchCurrent(client, id);
@@ -330,17 +333,17 @@ export async function POST(request: Request) {
       order: visible && toClientRow(visible, stored?.row ?? null),
     });
   }
-  // Bloque 6B: on the Pi Testnet deploy a Pi session's store order exists only
-  // once its Pi payment is completed (/api/pi/complete creates it). Mandados
-  // keep the simulated balance in this block (founder decision).
-  if (isTestnetEnv() && actor.kind === "pi" && order.isCourier !== true) {
+  // Bloque 6B: outside the local demo (R6) a Pi session's store order exists
+  // only once its Pi payment is completed (/api/pi/complete creates it).
+  // Mandados keep the simulated balance (founder decision).
+  if (!isDemoLocalEnv() && actor.kind === "pi" && order.isCourier !== true) {
     return reply(402, { ok: false, reason: "payment_required" });
   }
   // Bloque 4C: with a quote, the server's amounts replace the device's.
   const quoteId = text(body?.quoteId);
   // R4: a Pi session's mandado is priced only by the server's courier quote
   // (402: the device stops retrying; the reason does not start with "quote_").
-  if (isTestnetEnv() && actor.kind === "pi" && order.isCourier === true && !quoteId) {
+  if (!isDemoLocalEnv() && actor.kind === "pi" && order.isCourier === true && !quoteId) {
     return reply(402, { ok: false, reason: "courier_quote_required" });
   }
   let quoted: Extract<QuoteCheck, { order: JsonRecord }> | null = null;

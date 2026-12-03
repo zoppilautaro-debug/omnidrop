@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
+import { isDemoLocalEnv } from "@/lib/system-config";
 
 /**
  * Server-only helpers shared by /api/orders, /api/orders/custody,
@@ -42,10 +43,13 @@ function digest(value: string) {
 
 /**
  * Demo sync (shared test key) is allowed while OMNIDROP_SYNC_TOKEN is set on
- * the server, unless OMNIDROP_DEMO_SYNC=off turns it off (e.g. production).
+ * the server, unless OMNIDROP_DEMO_SYNC=off turns it off. R6: only on a
+ * demo_local build; on Pi Testnet and Mainnet it is always off.
  */
 export function demoSyncAllowed(): boolean {
-  return Boolean(process.env.OMNIDROP_SYNC_TOKEN) && process.env.OMNIDROP_DEMO_SYNC !== "off";
+  return (
+    isDemoLocalEnv() && Boolean(process.env.OMNIDROP_SYNC_TOKEN) && process.env.OMNIDROP_DEMO_SYNC !== "off"
+  );
 }
 
 /** null when the shared key is right; otherwise the response to send. */

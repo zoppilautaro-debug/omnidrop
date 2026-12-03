@@ -5,7 +5,7 @@ import {
   type QuoteLine,
   type StoreQuote,
 } from "@/lib/omnidrop/pricing";
-import { isTestnetEnv } from "@/lib/system-config";
+import { isDemoLocalEnv } from "@/lib/system-config";
 import {
   ID_PATTERN,
   ROW_COLUMNS,
@@ -163,8 +163,8 @@ export async function applyQuote(
     if (order.isCourier !== true || fee === null || distanceKm === null) {
       return { status: 422, reason: "quote_mismatch" };
     }
-    // $OMNI coupon, kept on the device: ignored for a Pi session on Testnet (R5, like the cart in R3).
-    const freeDelivery = order.freeDelivery === true && !(isTestnetEnv() && actor.kind === "pi");
+    // $OMNI coupon, kept on the device: ignored for a Pi session outside the local demo (R5, R6).
+    const freeDelivery = order.freeDelivery === true && !(!isDemoLocalEnv() && actor.kind === "pi");
     return {
       quoteId,
       uses,

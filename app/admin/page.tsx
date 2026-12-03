@@ -10,8 +10,16 @@ import { useSubAccounts, type AdminPreviewMode } from "@/contexts/subaccount-con
 import { PreviewAccessGate } from "@/components/omnidrop/preview-access-screen";
 import { isTestnetEnv } from "@/lib/system-config";
 import { useServerRole } from "@/lib/omnidrop/server-role";
+import { DatabaseHealthCard } from "@/components/omnidrop/database-health-card";
 
-function AdminDashboard({ allowedModes }: { allowedModes?: readonly AdminPreviewMode[] }) {
+function AdminDashboard({
+  allowedModes,
+  owner = false,
+}: {
+  allowedModes?: readonly AdminPreviewMode[];
+  /** R6: Propietario verified on the server (role admin): shows the database check. */
+  owner?: boolean;
+}) {
   return (
     <OmnidropProvider>
       <div className="min-h-dvh bg-background">
@@ -23,6 +31,7 @@ function AdminDashboard({ allowedModes }: { allowedModes?: readonly AdminPreview
           >
             Volver a OmniDrop
           </Link>
+          {owner && <DatabaseHealthCard />}
           <ControlTowerView allowedAdminModes={allowedModes} />
         </main>
       </div>
@@ -81,7 +90,9 @@ export default function AdminPage() {
     );
   }
 
-  if (serverCheck && allowedViews) return <AdminDashboard allowedModes={allowedViews} />;
+  if (serverCheck && allowedViews) {
+    return <AdminDashboard allowedModes={allowedViews} owner={server.status === "ready" && server.role === "admin"} />;
+  }
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background px-6">

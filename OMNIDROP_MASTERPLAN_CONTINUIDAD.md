@@ -300,10 +300,25 @@ Fuente: AUDITORIA_PROYECTO.md. Cada bloque cumple el ciclo habitual:
 - R3 a R6 cierran los riesgos de dinero y acceso: van antes de cualquier prueba con usuarios reales.
 - R7 a R11 completan la remediación.
 
-**Pendiente del fundador ahora:** correr el SQL de AUDITORIA_PROYECTO.md, sección 4, y comprobarlo con la consulta de esa misma sección.
+**Pendiente del fundador ahora:**
+- Correr `supabase/schema.sql` completo en el SQL Editor de Supabase (es idempotente). Incluye el SQL de 7C, 7D y R3.
+- Comprobarlo en `/admin`, tarjeta "Estado de la base de datos" (botón "Revisar", solo Propietario).
+- Revisar a mano el índice único de R3 en el SQL Editor: `select indexname from pg_indexes where indexname = 'omnidrop_payments_live_quote_idx';` (debe devolver 1 fila).
+
+### Remediación: bloques cerrados (03/12/2026)
+| Bloque | Qué quedó | Commit |
+|---|---|---|
+| R1 | Vinculación en Pi Browser sin `window.confirm`: confirmación en pantalla, botones de 44 px separados, credencial pendiente guardada, "Iniciar turno" sin doble disparo. | 5e662b4 |
+| R2 | APK v1.1.0 (versionCode 2) con versión visible, arranque automático tras reiniciar o actualizar, paso "Inicio automático" de Xiaomi, `allowBackup=false`. | 281dd15 |
+| R3 | Pagos reales: el servidor decide precio, envío gratis y comisión; solo `/api/pi/complete` crea pedidos pagados; cotización usada en forma atómica (`omnidrop_quote_use`) e índice único por cotización activa; cupones $OMNI desactivados con pago real. | 6f4be58 |
+| R4 | Integridad de pedidos: mandado = local de mandados, sin productos y con cotización; campos de dinero congelados; bono de puntualidad entre 0 y 0,2 π; cambios de estado por rol; el rider solo se asigna a sí mismo. | 46e48ce |
+| R5 | Estado compartido: cada comercio escribe solo su local; aprueban Admin y Moderador Principal; lectura filtrada por rol (sin tesorería, sin suspensiones de otros riders); cupón de envío gratis ignorado en mandados con pago real. | 82f85b7 |
+| R6 | Clave de demo solo en `demo_local`; cobro obligatorio fuera de la demo local y Mainnet sin pedidos nuevos (`mainnet_blocked`); `/api/health/supabase` para el Propietario con tablas, columnas y funciones SQL, y tarjeta "Estado de la base de datos" en `/admin`. | checkpoint de R6 |
+
+Simulaciones del servidor de cada bloque: carpeta de trabajo local de Claude Code. Se mueven a `scripts/` en R11.
 
 ### Próximo bloque
-**R1** (vinculación en Pi Browser), a autorizar por el fundador. El
+**R7** (privacidad del rider), a autorizar por el fundador. El
 onboarding del rider (ex 7E-2, ahora F6.1) queda para después de R11.
 
 ---
