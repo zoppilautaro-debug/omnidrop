@@ -19,7 +19,7 @@ function Shell() {
       </div>
       <main
         className={`mx-auto max-w-md px-4 pt-5 ${
-          role === "customer" ? "pb-32" : role === "merchant" ? "pb-24" : "pb-6"
+          role === "customer" ? "pb-[calc(8rem+var(--omni-bottom-safe))]" : role === "merchant" ? "pb-[calc(6rem+var(--omni-bottom-safe))]" : "pb-6"
         }`}
       >
         {!ready ? (

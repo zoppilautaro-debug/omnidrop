@@ -2724,7 +2724,7 @@ export function MerchantView() {
 
       <nav
         aria-label={t("merchant.navigation")}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[var(--omni-bottom-safe)]"
       >
         <ul className={`mx-auto grid max-w-md gap-1 px-2 py-1.5 ${
           visibleTabs.length === 1 ? "grid-cols-1" : "grid-cols-5"

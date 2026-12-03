@@ -537,7 +537,7 @@ export function CartSheet({
         {lines.length > 0 && (
           <div className="flex shrink-0 flex-col gap-3 border-t border-border px-4 pt-4">
             {/* Bloque 6C-fix: the summary scrolls on its own; the action bar below has a
-                solid white background and wide bottom room for the phone's system bar
+                solid white background and bottom room (--omni-bottom-safe) for the phone's system bar
                 (Android/iOS), so Clear and Pay are never covered. */}
             <div className="flex max-h-[38dvh] flex-col gap-3 overflow-y-auto overscroll-contain">
               <dl className="flex flex-col gap-1 text-sm">
@@ -648,7 +648,7 @@ export function CartSheet({
               )}
 
             </div>
-            <div className="-mx-4 flex gap-2 border-t border-stone-200 bg-white px-4 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+            <div className="-mx-4 flex gap-2 border-t border-stone-200 bg-white px-4 pt-3 pb-[calc(1rem+var(--omni-bottom-safe))]">
               <Button
                 variant="outline"
                 onClick={() => {

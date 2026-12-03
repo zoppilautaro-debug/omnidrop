@@ -2340,7 +2340,7 @@ export function CustomerView() {
 
       <nav
         aria-label={t("customer.navLabel")}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[var(--omni-bottom-safe)]"
       >
         <ul className="mx-auto grid max-w-md grid-cols-5 gap-1 px-2 py-1.5">
           {CUSTOMER_TABS.map(({ id, labelKey, Icon }) => (

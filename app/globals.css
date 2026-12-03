@@ -206,3 +206,15 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Bloque 6C-fix2: bottom room for the phone's system bar. Pi Browser on
+   Android draws under it but may report env(safe-area-inset-bottom) as 0,
+   so touch phones get at least 52px; desktop keeps the real inset. */
+:root {
+  --omni-bottom-safe: env(safe-area-inset-bottom, 0px);
+}
+@media (max-width: 767px) and (pointer: coarse) {
+  :root {
+    --omni-bottom-safe: max(env(safe-area-inset-bottom, 0px), 52px);
+  }
+}
