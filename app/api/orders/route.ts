@@ -4,6 +4,7 @@ import { isDemoLocalEnv, isMainnetBlocked } from "@/lib/system-config";
 import {
   ROW_COLUMNS,
   SECRETS_TABLE,
+  ID_PATTERN,
   fetchCurrent,
   fetchSecretRow,
   fetchSecretRows,
@@ -208,6 +209,66 @@ function mayUpdate(actor: Actor, row: OrderRow, next: JsonRecord): boolean {
   return false;
 }
 
+/** R7: customer data a rider sees only once it holds the order. */
+const PRIVATE_FIELDS = [
+  "customer",
+  "customerPhone",
+  "address",
+  "pickupAddress",
+  "description",
+  "deliveryCoordinates",
+  "pickupCoordinates",
+] as const;
+
+/** R7: coordinates rounded to 2 decimals (about 1 km), for the map before claiming. */
+function approximate(value: unknown): JsonRecord | undefined {
+  if (!isRecord(value)) return undefined;
+  const { latitude, longitude } = value;
+  if (typeof latitude !== "number" || typeof longitude !== "number") return undefined;
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return undefined;
+  return { latitude: Math.round(latitude * 100) / 100, longitude: Math.round(longitude * 100) / 100 };
+}
+
+/**
+ * R7: a rider that does not hold the order gets a summary: store, products,
+ * amounts, distance and the approximate zone; never the customer, the exact
+ * address, the phone, the errand details or the customer's name in the events.
+ */
+function forReader(actor: Actor, row: OrderRow): OrderRow {
+  const order = row.payload;
+  if (!order || actor.kind !== "pi" || actor.role !== "rider") return row;
+  if (actor.actorId && text(order.claimedByRiderId) === actor.actorId) return row;
+  const summary: JsonRecord = { ...order, customer: "Cliente", address: "Dirección exacta al tomar el pedido" };
+  delete summary.customerPhone;
+  if (text(order.pickupAddress)) summary.pickupAddress = "Retiro exacto al tomar el pedido";
+  if (text(order.description)) summary.description = "Detalle del mandado al tomarlo";
+  for (const key of ["deliveryCoordinates", "pickupCoordinates"] as const) {
+    const zone = approximate(order[key]);
+    if (zone) summary[key] = zone;
+    else delete summary[key];
+  }
+  if (Array.isArray(order.events)) {
+    summary.events = order.events.map((event) =>
+      isRecord(event) && typeof event.actor === "string" && event.actor.startsWith("@")
+        ? { ...event, actor: "cliente" }
+        : event,
+    );
+  }
+  return { ...row, payload: summary };
+}
+
+/**
+ * R7: a rider never changes the customer data. Whatever its device sent (it
+ * may have seen only the summary), the stored values are kept.
+ */
+function keepPrivateFields(actor: Actor, previous: JsonRecord, next: JsonRecord): void {
+  if (actor.kind !== "pi" || actor.role !== "rider") return;
+  for (const key of PRIVATE_FIELDS) {
+    if (previous[key] === undefined) delete next[key];
+    else next[key] = previous[key];
+  }
+}
+
 /**
  * Server clock on an update: creation and delivery times stay as stored,
  * a new claim gets the server time, and events added by this update get the
@@ -268,6 +329,11 @@ export async function GET(request: Request) {
   if (actor.kind === "pi" && actor.role === "merchant" && actor.actorId) {
     query = query.eq("store_id", actor.actorId);
   }
+  // R7: a rider's own orders and the free ready ones, filtered before the list limit.
+  if (actor.kind === "pi" && actor.role === "rider" && actor.actorId) {
+    if (!ID_PATTERN.test(actor.actorId)) return reply(403, { ok: false, reason: "role_not_linked" });
+    query = query.or(`claimed_by_rider_id.eq.${actor.actorId},and(status.eq.ready,claimed_by_rider_id.is.null)`);
+  }
   const { data, error, status } = await query.order("created_at", { ascending: false }).limit(LIST_LIMIT);
   if (error) return supabaseFailure(status, error.code);
   const rows = (data as OrderRow[]).filter((row) => visibleTo(actor, row));
@@ -277,7 +343,7 @@ export async function GET(request: Request) {
   );
   return reply(200, {
     ok: true,
-    orders: rows.map((row) => toClientRow(row, secrets.get(row.id) ?? null)),
+    orders: rows.map((row) => toClientRow(forReader(actor, row), secrets.get(row.id) ?? null)),
   });
 }
 
@@ -405,8 +471,9 @@ export async function PATCH(request: Request) {
   }
   if (!visibleTo(actor, current) && !isManager(actor)) return reply(404, { ok: false, reason: "not_found" });
   if (!mayUpdate(actor, current, checked.order)) return reply(403, { ok: false, reason: "role_forbidden" });
+  keepPrivateFields(actor, current.payload ?? {}, checked.order);
   const stored = await fetchSecretRow(client, id);
-  const currentRow = () => toClientRow(current, stored.row);
+  const currentRow = () => toClientRow(forReader(actor, current), stored.row);
   if (current.updated_at !== baseUpdatedAt) {
     return reply(409, { ok: false, reason: "conflict", order: currentRow() });
   }
@@ -455,12 +522,12 @@ export async function PATCH(request: Request) {
   if (error) return supabaseFailure(status, error.code);
   if (!data) {
     const latest = await fetchCurrent(client, id);
-    return reply(409, { ok: false, reason: "conflict", order: latest && toClientRow(latest, secretRow) });
+    return reply(409, { ok: false, reason: "conflict", order: latest && toClientRow(forReader(actor, latest), secretRow) });
   }
   // Cancelled before pickup: the customer's refund, recorded once for every device.
   if (previous.status !== "cancelled" && next.status === "cancelled" && previous.pickedUp !== true && !paidWith) {
     const refund = refundLedgerEntry(next, current.customer_uid, actor.label);
     if (refund) await recordLedgerEntry(client, refund);
   }
-  return reply(200, { ok: true, order: toClientRow(data as OrderRow, secretRow) });
+  return reply(200, { ok: true, order: toClientRow(forReader(actor, data as OrderRow), secretRow) });
 }

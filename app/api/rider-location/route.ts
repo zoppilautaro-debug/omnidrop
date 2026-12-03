@@ -137,6 +137,18 @@ export async function GET(request: Request) {
   });
 }
 
+/** R7: whether the order is open ("ready") and held by this rider. */
+async function holdsOrder(client: AdminClient, riderId: string, orderId: string): Promise<boolean> {
+  const { data, error } = await client
+    .from("omnidrop_orders")
+    .select("status,claimed_by_rider_id")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (error || !data) return false;
+  const row = data as { status: string | null; claimed_by_rider_id: string | null };
+  return row.status === "ready" && row.claimed_by_rider_id === riderId;
+}
+
 /** Bloque 7A: who writes a position — the device token when sent, otherwise demo sync or Pi session. */
 async function resolveWriter(
   request: Request,
@@ -172,8 +184,11 @@ export async function POST(request: Request) {
   const riderId = typeof body.riderId === "string" ? body.riderId : "";
   if (!ID_PATTERN.test(riderId)) return reply(422, { ok: false, reason: "invalid_rider" });
   if (scope.riderId && scope.riderId !== riderId) return reply(403, { ok: false, reason: "rider_mismatch" });
-  const orderId =
+  const sentOrderId =
     typeof body.orderId === "string" && ID_PATTERN.test(body.orderId) ? body.orderId : null;
+  // R7: only an open order this rider holds tags the position; otherwise it is
+  // saved without an order (the GPS never stops for a wrong tag).
+  const orderId = sentOrderId && (await holdsOrder(client, riderId, sentOrderId)) ? sentOrderId : null;
   const latitude = finite(body.latitude, -90, 90);
   const longitude = finite(body.longitude, -180, 180);
   if (latitude === null || longitude === null) {
