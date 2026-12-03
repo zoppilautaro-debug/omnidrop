@@ -43,6 +43,10 @@ import {
  *
  * A refusal once the payment is known also cancels it at Pi, so the user's
  * payment screen closes. Idempotent: the SDK retries approvals.
+ *
+ * R9: only Pi Testnet payments; when Pi does not answer about another payment
+ * the approval waits (503, retried) instead of refusing; abandoned payments
+ * (30 min unsigned, as Pi confirms) are closed and their order codes dropped.
  */
 
 export const dynamic = "force-dynamic";
@@ -58,32 +62,67 @@ async function quoteHolder(
   client: AdminClient,
   quoteId: string,
   paymentId: string,
-): Promise<{ failed: true } | { failed: false; reason: string | null }> {
+): Promise<{ failed: boolean; reason: string | null }> {
   const { data, error } = await client
     .from(PAYMENTS_TABLE)
     .select("payment_id,status")
     .eq("quote_id", quoteId)
     .neq("payment_id", paymentId)
     .in("status", ["approved", "completed"]);
-  if (error) return { failed: true };
+  if (error) return { failed: true, reason: "payments_unavailable" };
   for (const other of (data ?? []) as { payment_id: string; status: string }[]) {
     if (other.status === "completed") return { failed: false, reason: "quote_paid" };
     const live = await getPiPayment(other.payment_id);
+    // R9: Pi did not answer: retry later, never refuse (and cancel) the new payment.
+    if (!live.ok) return { failed: true, reason: "pi_unreachable" };
     const closed =
-      live.ok &&
       (live.payment.status.cancelled || live.payment.status.user_cancelled || live.payment.transaction === null);
     if (!closed) return { failed: false, reason: "quote_in_payment" };
     // R3: an unsigned open payment is also cancelled at Pi, not only here.
-    if (live.ok && !live.payment.status.cancelled && !live.payment.status.user_cancelled) {
+    if (!live.payment.status.cancelled && !live.payment.status.user_cancelled) {
       await cancelPiPayment(other.payment_id);
     }
     await client
       .from(PAYMENTS_TABLE)
-      .update({ status: "cancelled" })
+      .update({ status: "cancelled", drafts: null })
       .eq("payment_id", other.payment_id)
       .eq("status", "approved");
   }
   return { failed: false, reason: null };
+}
+
+/** R9: an approved payment still unsigned after this long counts as abandoned. */
+const ABANDONED_MS = 30 * 60 * 1000;
+
+/**
+ * R9: closes this customer's abandoned payments (approved here more than
+ * 30 min ago) and drops their order codes. Only when Pi answers that the
+ * payment is cancelled or still unsigned; if Pi does not answer it is kept.
+ * Best effort: never blocks the new approval.
+ */
+async function closeAbandoned(client: AdminClient, customerUid: string, paymentId: string) {
+  const { data, error } = await client
+    .from(PAYMENTS_TABLE)
+    .select("payment_id")
+    .eq("customer_uid", customerUid)
+    .eq("status", "approved")
+    .neq("payment_id", paymentId)
+    .lt("created_at", new Date(Date.now() - ABANDONED_MS).toISOString())
+    .limit(10);
+  if (error) return;
+  for (const other of (data ?? []) as { payment_id: string }[]) {
+    const live = await getPiPayment(other.payment_id);
+    if (!live.ok) continue;
+    const status = live.payment.status;
+    const cancelled = status.cancelled || status.user_cancelled;
+    if (!cancelled && live.payment.transaction !== null) continue;
+    if (!cancelled && !(await cancelPiPayment(other.payment_id)).ok) continue;
+    await client
+      .from(PAYMENTS_TABLE)
+      .update({ status: "cancelled", drafts: null })
+      .eq("payment_id", other.payment_id)
+      .eq("status", "approved");
+  }
 }
 
 export async function POST(request: Request) {
@@ -129,6 +168,9 @@ export async function POST(request: Request) {
     if (status < 500) await cancelPiPayment(paymentId);
     return reply(status, { ok: false, reason });
   };
+
+  // R9: this deploy works on Pi Testnet only.
+  if (payment.network !== "Pi Testnet") return refuse(422, "payment_network");
 
   if (payment.direction !== null && payment.direction !== "user_to_app") return refuse(422, "payment_direction");
   if (text(payment.metadata.quoteId) !== quoteId) return refuse(422, "payment_metadata_mismatch");
@@ -185,8 +227,9 @@ export async function POST(request: Request) {
   if ((taken.data ?? []).length > 0) return refuse(409, "order_id_taken");
 
   const holder = await quoteHolder(client, quoteId, paymentId);
-  if (holder.failed) return reply(503, { ok: false, reason: "payments_unavailable", table: PAYMENTS_TABLE });
+  if (holder.failed) return reply(503, { ok: false, reason: holder.reason, table: PAYMENTS_TABLE });
   if (holder.reason) return refuse(409, holder.reason);
+  await closeAbandoned(client, actor.uid, paymentId);
 
   const { error } = await client.from(PAYMENTS_TABLE).insert({
     payment_id: paymentId,

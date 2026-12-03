@@ -78,6 +78,33 @@ async function callPaymentApi(
   }
 }
 
+/** R9: waits between completion retries (network error or server trouble). */
+const COMPLETE_RETRY_DELAYS_MS = [2_000, 4_000, 8_000, 15_000, 30_000, 60_000];
+/** R9: one completion at a time per payment (the SDK repeats its callback). */
+const completing = new Map<string, Promise<ApiResult>>();
+
+/**
+ * R9: POST /api/pi/complete, retried with growing waits while the answer is a
+ * network error or a 5xx (e.g. orders_pending). A 2xx or 4xx ends it. A repeated
+ * call for the same payment joins the running one, so orders are never
+ * requested twice at once (the server is idempotent anyway).
+ */
+function completeOnServer(paymentId: string, txid: string): Promise<ApiResult> {
+  const running = completing.get(paymentId);
+  if (running) return running;
+  const run = (async () => {
+    let result = await callPaymentApi("/api/pi/complete", { paymentId, txid });
+    for (const delay of COMPLETE_RETRY_DELAYS_MS) {
+      if (result.status !== 0 && result.status < 500) break;
+      await new Promise((done) => window.setTimeout(done, delay));
+      result = await callPaymentApi("/api/pi/complete", { paymentId, txid });
+    }
+    return result;
+  })().finally(() => completing.delete(paymentId));
+  completing.set(paymentId, run);
+  return run;
+}
+
 /**
  * Runs one payment. approval: what /api/pi/approve needs besides the payment
  * id (quoteId and the orders). Resolves once: completed, cancelled (by the
@@ -122,7 +149,7 @@ export function startPiPayment(
         },
         onReadyForServerCompletion: (paymentId, txid) => {
           signed = true;
-          void callPaymentApi("/api/pi/complete", { paymentId, txid }).then((result) => {
+          void completeOnServer(paymentId, txid).then((result) => {
             if (result.ok) {
               const ids = result.data?.orderIds;
               const orderStatus = result.data?.orderStatus;
@@ -136,10 +163,8 @@ export function startPiPayment(
               return;
             }
             serverReason = result.reason ?? `http_${result.status}`;
-            // A definite refusal ends the wait; server trouble is retried by the SDK.
-            if (result.status >= 400 && result.status < 500) {
-              finish({ status: "error", reason: serverReason, stage: "completion" });
-            }
+            // A refusal, or server trouble after every retry, ends the wait.
+            finish({ status: "error", reason: serverReason, stage: "completion" });
           });
         },
         onCancel: () => afterApproval(() => finish({ status: "cancelled", reason: serverReason })),
@@ -175,7 +200,7 @@ export async function completeIncompletePayment(payment: unknown): Promise<void>
   const txid = typeof transaction?.txid === "string" ? transaction.txid : null;
   // Not signed: nothing to complete (Pi cancels it when a new payment starts).
   if (!paymentId || !txid) return;
-  const result = await callPaymentApi("/api/pi/complete", { paymentId, txid });
+  const result = await completeOnServer(paymentId, txid);
   if (!result.ok) {
     console.warn(`[PiPayments] Incomplete payment ${paymentId} not completed (${result.reason ?? result.status}).`);
   }

@@ -249,6 +249,16 @@ export function CartSheet({
 
   async function handleCheckout() {
     if (submitting || payingRef.current) return;
+    // R9: locked from the first tap (before the quote), so a double tap starts one payment.
+    payingRef.current = true;
+    try {
+      await runCheckout();
+    } finally {
+      payingRef.current = false;
+    }
+  }
+
+  async function runCheckout() {
     if (!deliveryAddress.trim()) {
       setError(t("cart.addressRequired"));
       return;
@@ -290,7 +300,6 @@ export function CartSheet({
       setRateLock({ rate: quote.piExchangeRate, expiresAt: quote.expiresAt });
       setClockNow(Date.now());
       setError(null);
-      payingRef.current = true;
       setSubmitting(true);
       let paid: PiCheckoutResult;
       try {
@@ -300,7 +309,6 @@ export function CartSheet({
           quoteId: quote.quoteId,
         });
       } finally {
-        payingRef.current = false;
         setSubmitting(false);
       }
       if (!paid.ok) {

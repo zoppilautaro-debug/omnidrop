@@ -119,7 +119,11 @@ export async function POST(request: Request) {
   if (payment.user_uid !== actor.uid) return reply(403, { ok: false, reason: "payment_user_mismatch" });
   if (payment.status.cancelled || payment.status.user_cancelled) {
     if (row && row.status === "approved") {
-      await client.from(PAYMENTS_TABLE).update({ status: "cancelled", updated_by: actor.label }).eq("payment_id", paymentId);
+      // R9: a cancelled payment creates no order: its order codes are dropped.
+      await client
+        .from(PAYMENTS_TABLE)
+        .update({ status: "cancelled", drafts: null, updated_by: actor.label })
+        .eq("payment_id", paymentId);
     }
     return reply(409, { ok: false, reason: "payment_cancelled" });
   }
@@ -175,9 +179,11 @@ export async function POST(request: Request) {
   // the next completion call (Pi SDK or incomplete payment at login) retries.
   if (orderStatus === "retry") return reply(503, { ok: false, reason: "orders_pending" });
   // The custody codes now live in omnidrop_order_secrets: drop the copies.
+  // R9: "missing" keeps the orders (for the manual refund) without the codes.
+  const drafts = orderStatus === "created" ? null : (row.drafts ?? []).map((draft) => ({ order: draft.order, secrets: {} }));
   const saved = await client
     .from(PAYMENTS_TABLE)
-    .update({ order_status: orderStatus, ...(orderStatus === "created" ? { drafts: null } : {}), updated_by: actor.label })
+    .update({ order_status: orderStatus, drafts, updated_by: actor.label })
     .eq("payment_id", paymentId);
   if (saved.error) return reply(503, { ok: false, reason: "payments_unavailable", table: PAYMENTS_TABLE });
   return reply(200, { ok: true, paymentId, txid, orderIds: row.order_ids, orderStatus });
