@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   BadgeCheck,
   Bike,
@@ -98,6 +98,49 @@ type CompanionStatus = {
   online?: boolean;
   schemaUpdateRequired?: boolean;
 };
+// R1: a freshly generated credential is kept here until the phone signals (or the rider closes it).
+const PENDING_LINK_KEY = "omnidrop_device_link_pending";
+type PendingDeviceLink = { token: string; riderId: string; createdAt: number };
+
+function readPendingLink(): PendingDeviceLink | null {
+  try {
+    const value = JSON.parse(window.sessionStorage.getItem(PENDING_LINK_KEY) ?? "null") as unknown;
+    if (!value || typeof value !== "object") return null;
+    const link = value as Partial<PendingDeviceLink>;
+    return typeof link.token === "string" && typeof link.riderId === "string" && typeof link.createdAt === "number"
+      ? (link as PendingDeviceLink)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function writePendingLink(link: PendingDeviceLink | null) {
+  try {
+    if (link) window.sessionStorage.setItem(PENDING_LINK_KEY, JSON.stringify(link));
+    else window.sessionStorage.removeItem(PENDING_LINK_KEY);
+  } catch {
+    // Storage blocked: the box still shows until the page reloads.
+  }
+}
+
+/**
+ * R1: try omnidrop-rider://start from a hidden iframe. Assigning it to
+ * window.location could replace OmniDrop with an error page in Pi Browser
+ * when the scheme is unknown; an iframe never leaves the page.
+ */
+function openCompanionApp() {
+  try {
+    const frame = document.createElement("iframe");
+    frame.style.display = "none";
+    frame.src = "omnidrop-rider://start";
+    document.body.appendChild(frame);
+    window.setTimeout(() => frame.remove(), 2000);
+  } catch {
+    // Blocked: the status polling decides.
+  }
+}
+
 const COMPANION_APK_URL =
   "https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-pi-rider.apk";
 
@@ -508,7 +551,13 @@ export function RiderView() {
   const alertSound = useAlertSound();
   const [rainSurge, setRainSurge] = useState(false);
   // Bloque 7A: device-link token for the Android rider app.
-  const [deviceLink, setDeviceLink] = useState<{ token: string } | null>(null);
+  // R1: riderId + createdAt let the box survive a reload (sessionStorage) until the app signals.
+  const [deviceLink, setDeviceLink] = useState<PendingDeviceLink | null>(null);
+  // R1: inline confirmation for "Reactivar" (Pi Browser silently cancels native confirm dialogs).
+  const [confirmReactivate, setConfirmReactivate] = useState(false);
+  // R1: "Iniciar turno" ignores repeated taps while the app search runs.
+  const [isStarting, setIsStarting] = useState(false);
+  const startingRef = useRef(false);
   const [deviceLinkError, setDeviceLinkError] = useState<string | null>(null);
   // Bloque 7D: copy feedback ("copied" / "failed") for the credential.
   const [deviceCopy, setDeviceCopy] = useState<"copied" | "failed" | null>(null);
@@ -672,6 +721,18 @@ export function RiderView() {
     const timer = window.setInterval(() => void load(), 30_000);
     return () => window.clearInterval(timer);
   }, [reportsShift, selectedRiderId]);
+  useEffect(() => {
+    // R1: bring back a credential generated before a reload of this tab.
+    const pending = readPendingLink();
+    setDeviceLink(pending && pending.riderId === selectedRiderId ? pending : null);
+  }, [selectedRiderId]);
+  useEffect(() => {
+    // R1: the phone signalled after the credential was generated: the box is no longer needed.
+    if (deviceLink && companion?.online && (companion.lastSeenAt ?? 0) >= deviceLink.createdAt) {
+      writePendingLink(null);
+      setDeviceLink(null);
+    }
+  }, [deviceLink, companion]);
   const activeRiders = DEMO_RIDERS.filter((rider) => isActorActive(rider.id));
   const riderProfile =
     riderProfiles[selectedRiderId] ?? DEFAULT_RIDER_PROFILE;
@@ -1421,25 +1482,30 @@ export function RiderView() {
     }
   };
   const startWithCompanion = async (kind: ShiftStartSource) => {
-    setCompanionKind(kind);
-    const go = () => {
-      setCompanionGate("idle");
-      unlockAlertSound();
-      beginShift(kind);
-    };
-    if (!needsCompanion) return go();
-    setCompanionGate("checking");
-    if ((await fetchCompanionStatus())?.online) return go();
+    // R1: one search at a time; repeated taps are ignored until it ends.
+    if (startingRef.current) return;
+    startingRef.current = true;
+    setIsStarting(true);
     try {
-      window.location.href = "omnidrop-rider://start";
-    } catch {
-      // Deep link blocked: polling below decides.
-    }
-    for (let i = 0; i < 8; i += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 3000));
+      setCompanionKind(kind);
+      const go = () => {
+        setCompanionGate("idle");
+        unlockAlertSound();
+        beginShift(kind);
+      };
+      if (!needsCompanion) return go();
+      setCompanionGate("checking");
       if ((await fetchCompanionStatus())?.online) return go();
+      openCompanionApp();
+      for (let i = 0; i < 8; i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        if ((await fetchCompanionStatus())?.online) return go();
+      }
+      setCompanionGate("missing");
+    } finally {
+      startingRef.current = false;
+      setIsStarting(false);
     }
-    setCompanionGate("missing");
   };
   const linkPhone = async () => {
     setDeviceLinkError(null);
@@ -1458,14 +1524,17 @@ export function RiderView() {
         reason?: string;
       } | null;
       if (response.ok && data?.ok && data.token) {
-        setDeviceLink({ token: data.token });
+        const pending = { token: data.token, riderId: selectedRiderId, createdAt: Date.now() };
+        writePendingLink(pending);
+        setDeviceLink(pending);
         void fetchCompanionStatus();
       } else {
+        writePendingLink(null);
         setDeviceLink(null);
         setDeviceLinkError(data?.reason ?? `HTTP ${response.status}`);
       }
     } catch {
-      setDeviceLink(null);
+      // The previous box (if any) stays: nothing was replaced on the server.
       setDeviceLinkError(tx("Sin conexión", "No connection"));
     }
   };
@@ -2305,34 +2374,50 @@ export function RiderView() {
                           "📍 Open the OmniDrop π Rider app on your phone to turn on GPS",
                         )}
                       </p>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                        <a
-                          href={COMPANION_APK_URL}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-xs font-semibold text-pi-violet-900 underline"
-                        >
-                          {tx("Descargar / reinstalar la app", "Download / reinstall the app")}
-                        </a>
+                      {/* R1: reactivate first, with an inline confirmation; download far below it. */}
+                      {confirmReactivate ? (
+                        <div className="flex flex-col gap-2 rounded-lg border-2 border-pi-violet-700 p-3">
+                          <p className="text-sm font-semibold">
+                            {tx(
+                              "Te damos una credencial nueva para pegarla en la app reinstalada. La anterior deja de funcionar.",
+                              "You get a new credential to paste in the reinstalled app. The previous one stops working.",
+                            )}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmReactivate(false);
+                              void linkPhone();
+                            }}
+                            className="min-h-11 rounded-lg bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
+                          >
+                            {tx("Sí, generar nueva credencial", "Yes, generate a new credential")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmReactivate(false)}
+                            className="min-h-11 rounded-lg border border-pi-violet-700 bg-white px-3 py-2 text-sm font-semibold text-pi-violet-900"
+                          >
+                            {tx("Cancelar", "Cancel")}
+                          </button>
+                        </div>
+                      ) : (
                         <button
                           type="button"
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                tx(
-                                  "¿Borraste la app? Te damos una credencial nueva para pegarla en la app reinstalada. La anterior deja de funcionar.",
-                                  "Deleted the app? You get a new credential to paste in the reinstalled app. The previous one stops working.",
-                                ),
-                              )
-                            ) {
-                              void linkPhone();
-                            }
-                          }}
-                          className="text-xs font-semibold text-pi-violet-900 underline"
+                          onClick={() => setConfirmReactivate(true)}
+                          className="min-h-11 rounded-lg border border-pi-violet-700 bg-white px-3 py-2 text-sm font-semibold text-pi-violet-900"
                         >
                           {tx("¿Borraste la app? Reactivar", "Deleted the app? Reactivate")}
                         </button>
-                      </div>
+                      )}
+                      <a
+                        href={COMPANION_APK_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-4 flex min-h-11 items-center justify-center rounded-lg border border-dashed border-stone-400 px-3 py-2 text-center text-xs font-semibold text-stone-700"
+                      >
+                        ⬇️ {tx("Descargar / reinstalar la app (APK)", "Download / reinstall the app (APK)")}
+                      </a>
                     </>
                   )
                 ) : (
@@ -2416,6 +2501,16 @@ export function RiderView() {
                         "Paste it in the OmniDrop π Rider app on this phone; do not share it.",
                       )}
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        writePendingLink(null);
+                        setDeviceLink(null);
+                      }}
+                      className="min-h-11 rounded-lg border border-border px-3 py-2 text-sm font-semibold"
+                    >
+                      {tx("Cerrar", "Close")}
+                    </button>
                   </div>
                 )}
                 {deviceLinkError && (
@@ -2716,7 +2811,7 @@ export function RiderView() {
                   <Button
                     type="button"
                     onClick={() => void startWithCompanion("high_demand")}
-                    disabled={!shiftStatus.canStartHighDemand}
+                    disabled={!shiftStatus.canStartHighDemand || isStarting}
                     className="h-12 rounded-xl bg-pi-violet-700 font-semibold text-white shadow-sm hover:bg-pi-violet-700 disabled:bg-pi-violet-100 disabled:text-pi-violet-700 disabled:opacity-100 dark:disabled:bg-pi-violet-900 dark:disabled:text-pi-violet-100"
                   >
                     <Zap className="size-4" aria-hidden="true" />
@@ -2761,7 +2856,8 @@ export function RiderView() {
                     <button
                       type="button"
                       onClick={() => void startWithCompanion(companionKind)}
-                      className="rounded-lg border border-white px-3 py-2 text-sm font-bold text-white"
+                      disabled={isStarting}
+                      className="rounded-lg border border-white px-3 py-2 text-sm font-bold text-white disabled:opacity-50"
                     >
                       {tx("Reintentar", "Retry")}
                     </button>
@@ -2811,7 +2907,7 @@ export function RiderView() {
                     <Button
                       type="button"
                       onClick={() => void startWithCompanion("scheduled")}
-                      disabled={!shiftReady}
+                      disabled={!shiftReady || isStarting}
                       className="mt-3 h-11 w-full rounded-xl bg-pi-violet-700 font-semibold text-white shadow-sm hover:bg-pi-violet-700 disabled:bg-pi-violet-100 disabled:text-pi-violet-700 disabled:opacity-100 dark:disabled:bg-pi-violet-900 dark:disabled:text-pi-violet-100"
                     >
                       <Zap className="size-4" aria-hidden="true" />
