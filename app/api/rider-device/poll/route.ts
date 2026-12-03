@@ -1,9 +1,9 @@
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import {
   USERS_TABLE,
-  isRecord,
   reply,
   resolveRiderDevice,
+  shiftActive,
   supabaseFailure,
   text,
   type JsonRecord,
@@ -20,14 +20,8 @@ import {
  * omnidrop_users.rider_device_seen_at and returns
  *   shift      { active, pausedUntil } from rider_shift (written by Pi Browser):
  *              active = on shift and not paused; the service sends GPS only then.
+ *              R8: a shift with no report from Pi Browser for 12 h is not active.
  */
-
-/** Bloque 7D: on shift and not inside a pause. */
-function shiftActive(shift: unknown, now = Date.now()): { active: boolean; pausedUntil: number | null } {
-  if (!isRecord(shift) || shift.online !== true) return { active: false, pausedUntil: null };
-  const until = typeof shift.pausedUntil === "number" && shift.pausedUntil > now ? shift.pausedUntil : null;
-  return { active: until === null, pausedUntil: until };
-}
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

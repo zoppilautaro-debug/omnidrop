@@ -3,11 +3,14 @@ import {
   ID_PATTERN,
   USERS_TABLE,
   isMissingColumn,
+  isRecord,
   readBody,
   reply,
   resolveActor,
+  shiftActive,
   supabaseFailure,
   type Actor,
+  type AdminClient,
 } from "@/app/api/orders/shared";
 
 /**
@@ -18,7 +21,14 @@ import {
  * lastSeenAt  ms of the phone's last sign of life: a position sent by a phone
  *             (updated_by "device:") or, Bloque 7D, its heartbeat
  *             (rider_device_seen_at, stamped by /api/rider-device/poll)
- * online      lastSeenAt within the last 120 s
+ * online      lastSeenAt within the last 120 s; R8: while the shift is active
+ *             (and 2 min after it started) a recent GPS position of the phone
+ *             is also required
+ * gpsFresh    R8: the phone sent a position within the last 120 s
+ * shiftActive R8: on shift, not paused, reported by Pi Browser in the last 12 h
+ * R8: an admin asking about a rider reads that rider's account (its phone,
+ * heartbeat, GPS and shift); a demo rider without a Pi account falls back to
+ * the admin's own phone, as before.
  *
  * Bloque 7D: POST { online, pausedUntil } with a Pi session (rider or admin)
  * stores the caller's shift as omnidrop_users.rider_shift, which the companion
@@ -29,6 +39,20 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const ONLINE_WINDOW_MS = 120 * 1000;
+/** R8: time the GPS gets to start after the shift begins before "app activa" needs it. */
+const GPS_GRACE_MS = 2 * 60 * 1000;
+
+/** R8: the Pi account of a rider id (an admin's question), or null. */
+async function riderAccount(client: AdminClient, riderId: string): Promise<string | null> {
+  const { data, error } = await client
+    .from(USERS_TABLE)
+    .select("pi_uid")
+    .eq("role", "rider")
+    .eq("actor_id", riderId)
+    .limit(1);
+  if (error || !Array.isArray(data) || data.length === 0) return null;
+  return (data[0] as { pi_uid: string }).pi_uid;
+}
 
 /** The rider id this Pi session may ask about, or an error response. */
 function callerRider(actor: Actor, requested: string): { riderId: string } | { response: Response } {
@@ -53,10 +77,15 @@ export async function GET(request: Request) {
   const scope = callerRider(actor, new URL(request.url).searchParams.get("riderId") ?? "");
   if ("response" in scope) return scope.response;
   const { riderId } = scope;
-  const uid = actor.kind === "pi" ? actor.uid : "";
+  const own = actor.kind === "pi" ? actor.uid : "";
+  const uid = actor.kind === "pi" && actor.role === "admin" ? ((await riderAccount(client, riderId)) ?? own) : own;
 
   const [device, location] = await Promise.all([
-    client.from(USERS_TABLE).select("rider_device_id,rider_device_seen_at").eq("pi_uid", uid).maybeSingle(),
+    client
+      .from(USERS_TABLE)
+      .select("rider_device_id,rider_device_seen_at,rider_shift")
+      .eq("pi_uid", uid)
+      .maybeSingle(),
     client
       .from("omnidrop_rider_locations")
       .select("updated_at,updated_by")
@@ -67,18 +96,32 @@ export async function GET(request: Request) {
   if (device.error && !schemaUpdateRequired) return supabaseFailure(device.status, device.error.code);
   if (location.error) return supabaseFailure(location.status, location.error.code);
 
-  const user = device.data as { rider_device_id: string | null; rider_device_seen_at: string | null } | null;
+  const user = device.data as {
+    rider_device_id: string | null;
+    rider_device_seen_at: string | null;
+    rider_shift: unknown;
+  } | null;
   const row = location.data as { updated_at: string; updated_by: string | null } | null;
-  const gps = row?.updated_by?.startsWith("device:") ? Date.parse(row.updated_at) : NaN;
+  const now = Date.now();
+  // R8: only a position sent by this account's phone counts.
+  const gps = row?.updated_by === `device:${uid}` ? Date.parse(row.updated_at) : NaN;
   const beat = user?.rider_device_seen_at ? Date.parse(user.rider_device_seen_at) : NaN;
   const seen = [gps, beat].filter(Number.isFinite);
   const lastSeenAt = seen.length > 0 ? Math.max(...seen) : null;
+  const gpsFresh = Number.isFinite(gps) && now - gps <= ONLINE_WINDOW_MS;
+  const shift = shiftActive(user?.rider_shift, now);
+  const reported = user?.rider_shift;
+  const reportedAt = isRecord(reported) ? Number(reported.updatedAt) : Number.NaN;
+  const starting = Number.isFinite(reportedAt) && now - reportedAt <= GPS_GRACE_MS;
+  const alive = lastSeenAt !== null && now - lastSeenAt <= ONLINE_WINDOW_MS;
   return reply(200, {
     ok: true,
     riderId,
     linked: Boolean(user?.rider_device_id),
     lastSeenAt,
-    online: lastSeenAt !== null && Date.now() - lastSeenAt <= ONLINE_WINDOW_MS,
+    online: alive && (!shift.active || gpsFresh || starting),
+    gpsFresh,
+    shiftActive: shift.active,
     ...(schemaUpdateRequired ? { schemaUpdateRequired: true } : {}),
   });
 }

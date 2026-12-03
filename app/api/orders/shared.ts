@@ -450,6 +450,22 @@ export function isMissingColumn(code: string | undefined): boolean {
   return code === "42703" || code === "PGRST204";
 }
 
+/** R8: a shift with no word from Pi Browser for 12 hours is over. */
+export const SHIFT_MAX_SILENCE_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * Bloque 7D: on shift and not inside a pause (rider_shift, written by Pi
+ * Browser). R8: a shift whose last report (updatedAt) is older than 12 hours
+ * counts as finished, so a closed Pi Browser never leaves the GPS on forever.
+ */
+export function shiftActive(shift: unknown, now = Date.now()): { active: boolean; pausedUntil: number | null } {
+  if (!isRecord(shift) || shift.online !== true) return { active: false, pausedUntil: null };
+  const reportedAt = typeof shift.updatedAt === "number" ? shift.updatedAt : Number.NaN;
+  if (!Number.isFinite(reportedAt) || now - reportedAt > SHIFT_MAX_SILENCE_MS) return { active: false, pausedUntil: null };
+  const until = typeof shift.pausedUntil === "number" && shift.pausedUntil > now ? shift.pausedUntil : null;
+  return { active: until === null, pausedUntil: until };
+}
+
 /** Bloque 7A: own HMAC key, so a device token never passes as a session and vice versa. */
 const riderDeviceKey = () => sessionKey("omnidrop-rider-device-v1");
 
