@@ -89,7 +89,6 @@ import { ONBOARDING_POLL_MS, riderOnboardingStep } from "@/lib/omnidrop/rider-on
 import { useOperatorAccess } from "@/components/omnidrop/preview-access-screen";
 import { RiderStatusSheet, type RiderStatusView } from "@/components/omnidrop/rider-status-sheet";
 import { RiderHelpSheet } from "@/components/omnidrop/rider-help-sheet";
-import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
 import {
   RiderHubSheet,
   getExternalRouteUrl,
@@ -97,6 +96,14 @@ import {
   type RiderHubView,
 } from "@/components/omnidrop/rider-hub-sheets";
 import type { Coordinates } from "@/lib/omnidrop/data";
+import {
+  WEAK_MAX_MS,
+  freshnessLabel,
+  isLowAccuracy,
+  locationAgeMs,
+  lowAccuracyNotice,
+  usableForArrival,
+} from "@/lib/omnidrop/location-freshness";
 
 // Bloque 7C: companion app status and download link.
 type CompanionStatus = {
@@ -176,9 +183,6 @@ const RiderMap = dynamic(
   () => import("@/components/omnidrop/rider-map").then((module) => module.RiderMap),
   { ssr: false, loading: () => <div className="absolute inset-0 animate-pulse bg-secondary" /> },
 );
-
-/** Demo rider location in the active city center, used when live GPS is unavailable. */
-const DEMO_RIDER_START: Coordinates = ACTIVE_CITY.center;
 
 const WEEKDAYS = [
   "sunday",
@@ -633,6 +637,8 @@ export function RiderView() {
     reportIncident,
     updateRiderProfile,
     signIndependentAgreement,
+    sharedRiderLocations,
+    serverClockOffsetMs,
   } = useRiderOperations();
   const { language, t } = useTranslation();
   const pickedUpReleaseNotice =
@@ -681,40 +687,13 @@ export function RiderView() {
     arrivedAt: number | null;
     waitStartedAt: number | null;
   }>({ orderId: null, arrivedAt: null, waitStartedAt: null });
-  const [riderLocation, setRiderLocation] = useState<Coordinates>(DEMO_RIDER_START);
-  const [riderHasLiveGps, setRiderHasLiveGps] = useState(false);
-  // GPS follows the shift: it turns on when the shift starts and off when it
-  // ends. Without permission or support the demo location is used.
-  useEffect(() => {
-    const applyFallback = () => {
-      setRiderLocation(DEMO_RIDER_START);
-      setRiderHasLiveGps(false);
-    };
-    if (!isOnline || typeof navigator === "undefined" || !navigator.geolocation) {
-      applyFallback();
-      return;
-    }
-    let watchId: number | null = null;
-    try {
-      watchId = navigator.geolocation.watchPosition(
-        (position) => {
-          setRiderLocation({
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-          });
-          setRiderHasLiveGps(true);
-        },
-        applyFallback,
-        { enableHighAccuracy: true, maximumAge: 5_000, timeout: 12_000 },
-      );
-    } catch (error) {
-      console.warn("Could not start rider GPS; using the demo location.", error);
-      applyFallback();
-    }
-    return () => {
-      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-    };
-  }, [isOnline]);
+  // Bloque 1: this screen's own GPS reading (admin, demo and preview); null until a real one.
+  const [localFix, setLocalFix] = useState<{
+    latitude: number;
+    longitude: number;
+    accuracyM: number | null;
+    at: number;
+  } | null>(null);
   // Bloque 6C: a rider verified on the server works only as its linked rider.
   const { lockedRiderId, role: operatorRole } = useOperatorAccess();
   // Bloque 7C: real riders need the companion app; admin and demo are exempt.
@@ -726,6 +705,61 @@ export function RiderView() {
   useEffect(() => {
     if (lockedRiderId && selectedRiderId !== lockedRiderId) setSelectedRiderId(lockedRiderId);
   }, [lockedRiderId, selectedRiderId]);
+  // Bloque 1: a real rider's own position is the one its OmniDrop π Rider app
+  // published (the same one customers see), so this screen runs no GPS of its
+  // own. Admin, demo and preview keep the screen GPS while on shift. An error
+  // keeps the last real reading (it just gets old): never the city center.
+  useEffect(() => {
+    if (needsCompanion || !isOnline || typeof navigator === "undefined" || !navigator.geolocation) {
+      setLocalFix(null);
+      return;
+    }
+    let watchId: number | null = null;
+    try {
+      watchId = navigator.geolocation.watchPosition(
+        (position) =>
+          setLocalFix({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            accuracyM: Number.isFinite(position.coords.accuracy) ? position.coords.accuracy : null,
+            at: position.timestamp,
+          }),
+        () => undefined,
+        { enableHighAccuracy: true, maximumAge: 5_000, timeout: 12_000 },
+      );
+    } catch (error) {
+      console.warn("Could not start the rider screen GPS.", error);
+    }
+    return () => {
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    };
+  }, [isOnline, needsCompanion]);
+  const publishedFix = needsCompanion
+    ? sharedRiderLocations.find((location) => location.riderId === selectedRiderId) ?? null
+    : null;
+  // Ages: the app's position on the server clock; this screen's reading on the phone clock (both its own).
+  const ownFix = publishedFix
+    ? {
+        latitude: publishedFix.latitude,
+        longitude: publishedFix.longitude,
+        accuracyM: publishedFix.accuracyM,
+        ageMs: locationAgeMs(publishedFix.updatedAt, clockNow + serverClockOffsetMs),
+      }
+    : !needsCompanion && localFix
+      ? { ...localFix, ageMs: locationAgeMs(localFix.at, clockNow) }
+      : null;
+  const ownLatitude = ownFix?.latitude ?? null;
+  const ownLongitude = ownFix?.longitude ?? null;
+  const riderLocation = useMemo<Coordinates | null>(
+    () =>
+      ownLatitude === null || ownLongitude === null
+        ? null
+        : { latitude: ownLatitude, longitude: ownLongitude },
+    [ownLatitude, ownLongitude],
+  );
+  // R7 + Bloque 1: the arrival at the store needs a recent (30 s) and precise (100 m) position.
+  const riderHasLiveGps = ownFix !== null && usableForArrival(ownFix.ageMs, ownFix.accuracyM);
+  const riderStale = ownFix !== null && (ownFix.ageMs === null || ownFix.ageMs > WEAK_MAX_MS);
   // Bloque 7D: Pi sessions that can link a phone (the profile card) report their shift.
   const reportsShift =
     !previewMode && isTestnetEnv() && (operatorRole === "rider" || operatorRole === "admin");
@@ -980,6 +1014,7 @@ export function RiderView() {
       !selectedRouteOrder ||
       selectedRouteOrder.pickedUp ||
       !riderHasLiveGps ||
+      !riderLocation ||
       !pickupCoordinates ||
       getDistanceMeters(riderLocation, pickupCoordinates) > 150
     ) {
@@ -1085,7 +1120,7 @@ export function RiderView() {
     if (!destination) return null;
     return (
       <a
-        href={getExternalRouteUrl(navigationPreference, destination, riderLocation)}
+        href={getExternalRouteUrl(navigationPreference, destination, riderLocation ?? undefined)}
         target="_blank"
         rel="noopener noreferrer"
         className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-pi-violet-700/40 bg-pi-violet-700/5 px-3 py-2.5 text-sm font-semibold text-pi-violet-700 hover:bg-pi-violet-700/10"
@@ -2789,13 +2824,40 @@ export function RiderView() {
           // No floating banner or manual GPS button: GPS follows the shift.
           showOverlay={false}
           simulatedRiderLocation={
-            riderHasLiveGps
-              ? riderLocation
-              : previewMode && selectedRouteOrder
-                ? getDemoRiderPosition(selectedRouteOrder)
-                : riderLocation
+            !riderHasLiveGps && previewMode && selectedRouteOrder
+              ? getDemoRiderPosition(selectedRouteOrder)
+              : riderLocation
           }
+          riderStale={riderStale}
+          recenterClassName="right-3 top-[4.25rem]"
         />
+
+        {/* Bloque 1: how fresh the rider's own position is (never invented). */}
+        {(ownFix || (isOnline && !previewMode)) && (
+          <p
+            role="status"
+            className="pointer-events-none absolute left-3 top-[4.25rem] z-[1100] max-w-[62%] rounded-2xl border border-border/70 bg-card/95 px-3 py-1 text-[11px] font-semibold text-pi-violet-900 shadow-lg backdrop-blur"
+          >
+            {ownFix ? (
+              <>
+                📍{" "}
+                {ownFix.ageMs === null
+                  ? tx("Ubicación sin hora", "Location without time")
+                  : freshnessLabel(ownFix.ageMs, language)}
+                {isLowAccuracy(ownFix.accuracyM) && (
+                  <span className="mt-0.5 block font-normal">{lowAccuracyNotice(language)}</span>
+                )}
+              </>
+            ) : needsCompanion ? (
+              tx(
+                "📍 Esperando la ubicación de la app OmniDrop π Rider",
+                "📍 Waiting for the OmniDrop π Rider app location",
+              )
+            ) : (
+              tx("📍 Buscando GPS…", "📍 Looking for GPS…")
+            )}
+          </p>
+        )}
 
         <header className="absolute inset-x-3 top-3 z-[1250] flex items-center justify-between gap-3">
           <Button

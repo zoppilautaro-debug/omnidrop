@@ -24,6 +24,7 @@ import {
 } from "@/lib/omnidrop/data";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
+import { serverClockOffset } from "@/lib/omnidrop/location-freshness";
 
 // ---------------------------------------------------------------------------
 // Cloud sync for the multi-device test (Fase 5, bloque 2)
@@ -675,6 +676,8 @@ interface RiderOperationsContextValue extends RiderOperationsState {
   updatePreferences: (patch: Partial<RiderPreferences>) => void;
   /** Latest rider positions shared through Supabase (empty in local mode). */
   sharedRiderLocations: SharedRiderLocation[];
+  /** Bloque 1: server time minus this phone's time (Date header of the last read), for position ages. */
+  serverClockOffsetMs: number;
   /** State of this device's GPS sharing. */
   locationSharing: LocationSharingState;
   /** Called by the order store: which rider this device is and its active order. */
@@ -2106,6 +2109,7 @@ export function RiderOperationsProvider({
   const [sharedLocationTarget, setSharedLocationTargetState] =
     useState<SharedLocationTarget | null>(null);
   const [sharedRiderLocations, setSharedRiderLocations] = useState<SharedRiderLocation[]>([]);
+  const [serverClockOffsetMs, setServerClockOffsetMs] = useState(0);
   const [locationSharing, setLocationSharing] = useState<LocationSharingState>("off");
 
   const setSharedLocationTarget = useCallback((target: SharedLocationTarget | null) => {
@@ -2215,8 +2219,12 @@ export function RiderOperationsProvider({
           signal: AbortSignal.timeout(LOCATION_REQUEST_TIMEOUT_MS),
         });
         if (!response.ok || stopped) return;
+        // Bloque 1: ages are measured on the server clock, never this phone's.
+        const dateHeader = response.headers.get("date");
         const locations = parseSharedLocations(await response.json());
-        if (!stopped) setSharedRiderLocations(locations);
+        if (stopped) return;
+        setSharedRiderLocations(locations);
+        if (dateHeader) setServerClockOffsetMs(serverClockOffset(dateHeader, Date.now()));
       } catch {
         // Offline: keep the last known positions; the app keeps working.
       }
@@ -2268,6 +2276,7 @@ export function RiderOperationsProvider({
         verifyRiderDocuments,
         updatePreferences,
         sharedRiderLocations,
+        serverClockOffsetMs,
         locationSharing,
         setSharedLocationTarget,
       }}

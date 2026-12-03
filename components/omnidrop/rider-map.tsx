@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import L, { type LatLngTuple } from "leaflet";
 import {
   Circle,
@@ -53,16 +53,54 @@ const riderIcon = L.divIcon({
   iconAnchor: [19, 19],
 });
 
-function FocusRoute({ points }: { points: LatLngTuple[] }) {
+/**
+ * Bloque 1: moves the camera only when the points really change (compared by
+ * value, so the 1 s clock of the rider screen no longer recenters it), only
+ * while following, and never fights the user: dragging the map stops the
+ * following until "Centrar" is tapped. A moving rider is followed with a pan
+ * that keeps the user's zoom.
+ */
+function FocusRoute({
+  points,
+  follow,
+  recenterTick,
+  onUserMove,
+}: {
+  points: LatLngTuple[];
+  follow: boolean;
+  recenterTick: number;
+  onUserMove: () => void;
+}) {
   const map = useMap();
+  const framed = useRef<string | null>(null);
+  const key = points.map((point) => point.join(",")).join(";");
 
   useEffect(() => {
+    map.on("dragstart", onUserMove);
+    return () => {
+      map.off("dragstart", onUserMove);
+    };
+  }, [map, onUserMove]);
+
+  useEffect(() => {
+    framed.current = null;
+  }, [recenterTick]);
+
+  useEffect(() => {
+    if (!follow) return;
     if (points.length > 1) {
       map.fitBounds(points, { padding: [36, 36], maxZoom: 15 });
+    } else if (points.length === 1) {
+      if (framed.current === null) map.setView(points[0], 15);
+      else map.panTo(points[0]);
     } else {
-      map.setView(points[0] ?? DEFAULT_CENTER, points.length ? 15 : DEFAULT_ZOOM);
+      map.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
     }
-  }, [map, points]);
+    // Only a single followed point is panned afterwards; anything else frames again.
+    framed.current = points.length === 1 ? key : null;
+    // points is read through its value key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, key, follow, recenterTick]);
 
   return null;
 }
@@ -72,14 +110,23 @@ export function RiderMap({
   onLocationChange,
   showOverlay = true,
   simulatedRiderLocation,
+  riderStale = false,
+  recenterClassName = "right-2 top-2",
   riderLabel,
   scrollWheelZoom = true,
 }: {
   order: Order | null;
   onLocationChange?: (coordinates: Coordinates, isLive: boolean) => void;
   showOverlay?: boolean;
-  /** Demo position drawn for the rider while live GPS is not active. */
-  simulatedRiderLocation?: Coordinates;
+  /**
+   * Position drawn for the rider while this map's own GPS is not active.
+   * Bloque 1: null = no known position, so no rider marker (never the city center).
+   */
+  simulatedRiderLocation?: Coordinates | null;
+  /** Bloque 1: the position is old (no recent signal): drawn in gray. */
+  riderStale?: boolean;
+  /** Bloque 1: where the "Centrar" button sits inside the map. */
+  recenterClassName?: string;
   riderLabel?: string;
   scrollWheelZoom?: boolean;
 }) {
@@ -104,15 +151,19 @@ export function RiderMap({
     : store?.name ?? (language === "es" ? "Comercio" : "Store");
   const pickupPoint: LatLngTuple = [pickup.latitude, pickup.longitude];
   const deliveryPoint: LatLngTuple = [delivery.latitude, delivery.longitude];
-  // Live GPS wins; otherwise the demo position, if one was given.
+  // Live GPS wins; otherwise the given position (Bloque 1: null = none).
   const displayedRiderLocation =
-    gpsStatus === "active"
+    gpsStatus === "active" || simulatedRiderLocation === undefined
       ? riderLocation
-      : simulatedRiderLocation ?? riderLocation;
-  const riderPoint: LatLngTuple = [
-    displayedRiderLocation.latitude,
-    displayedRiderLocation.longitude,
-  ];
+      : simulatedRiderLocation;
+  const riderPoint: LatLngTuple | null = displayedRiderLocation
+    ? [displayedRiderLocation.latitude, displayedRiderLocation.longitude]
+    : null;
+  const [follow, setFollow] = useState(true);
+  const [recenterTick, setRecenterTick] = useState(0);
+  const stopFollowing = useCallback(() => setFollow(false), []);
+  // Another order on screen: show it again, even after the user moved the map.
+  useEffect(() => setFollow(true), [order?.id]);
   const routePoints = useMemo<LatLngTuple[]>(
     () => [pickupPoint, deliveryPoint],
     [
@@ -123,11 +174,11 @@ export function RiderMap({
       deliveryPoint[1],
     ],
   );
-  const focusPoints = order ? routePoints : [riderPoint];
+  const focusPoints = order ? routePoints : riderPoint ? [riderPoint] : [];
   const directions = order
     ? new URLSearchParams({
         api: "1",
-        origin: (order.pickedUp ? riderPoint : pickupPoint).join(","),
+        origin: (order.pickedUp ? riderPoint ?? pickupPoint : pickupPoint).join(","),
         destination: (order.pickedUp ? deliveryPoint : pickupPoint).join(","),
         travelmode: "bicycling",
       })
@@ -193,7 +244,12 @@ export function RiderMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <FocusRoute points={focusPoints} />
+        <FocusRoute
+          points={focusPoints}
+          follow={follow}
+          recenterTick={recenterTick}
+          onUserMove={stopFollowing}
+        />
         {/* Operating perimeter of the active city and its four zones. */}
         <Circle
           center={DEFAULT_CENTER}
@@ -244,24 +300,46 @@ export function RiderMap({
             </Marker>
           </>
         )}
-        <CircleMarker
-          center={riderPoint}
-          radius={7}
-          pathOptions={{
-            color: "#ffffff",
-            fillColor: gpsStatus === "active" ? "#D69E4E" : "#154036",
-            fillOpacity: 1,
-            weight: 3,
-          }}
-        />
-        <Marker
-          position={riderPoint}
-          icon={riderIcon}
-          title={
-            riderLabel ?? (language === "es" ? "Tu ubicación" : "Your location")
-          }
-        />
+        {riderPoint && (
+          <>
+            <CircleMarker
+              center={riderPoint}
+              radius={7}
+              pathOptions={{
+                color: "#ffffff",
+                fillColor: riderStale
+                  ? "#9ca3af"
+                  : gpsStatus === "active"
+                    ? "#D69E4E"
+                    : "#154036",
+                fillOpacity: 1,
+                weight: 3,
+              }}
+            />
+            <Marker
+              position={riderPoint}
+              icon={riderIcon}
+              opacity={riderStale ? 0.5 : 1}
+              title={
+                riderLabel ?? (language === "es" ? "Tu ubicación" : "Your location")
+              }
+            />
+          </>
+        )}
       </MapContainer>
+
+      {!follow && (
+        <button
+          type="button"
+          onClick={() => {
+            setFollow(true);
+            setRecenterTick((tick) => tick + 1);
+          }}
+          className={`absolute z-[1100] rounded-full border border-border/70 bg-card/95 px-3 py-1.5 text-xs font-bold text-pi-violet-900 shadow-lg backdrop-blur ${recenterClassName}`}
+        >
+          {language === "es" ? "◎ Centrar" : "◎ Center"}
+        </button>
+      )}
 
       {showOverlay && (
       <div className="pointer-events-none absolute left-14 right-3 top-[4.75rem] z-[1100] mx-auto max-w-md rounded-2xl border border-border/70 bg-card/95 p-3 shadow-lg backdrop-blur">

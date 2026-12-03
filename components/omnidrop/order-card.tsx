@@ -25,6 +25,7 @@ import {
   type Order,
   type OrderChatSender,
 } from "@/lib/omnidrop/data";
+import { WEAK_MAX_MS, freshnessLabel, locationAgeMs } from "@/lib/omnidrop/location-freshness";
 import { getSupportTicketStatus, useOmnidrop } from "@/lib/omnidrop/store";
 
 // Leaflet needs the browser, so the map loads only on the client.
@@ -331,13 +332,17 @@ export function OrderCard({
   const { config } = usePlatformConfig();
   const { products, getStoreDetails } = useMerchantOperations();
   const { supportTickets } = useOmnidrop();
-  const { riderProfiles, sharedRiderLocations } = useRiderOperations();
+  const { riderProfiles, sharedRiderLocations, serverClockOffsetMs, demoMode } = useRiderOperations();
   const { t, language } = useTranslation();
   // Bloque 7A: real shared GPS of the assigned rider, if any (refreshed every 5 s).
   const liveRiderId = order.claimedByRiderId ?? order.riderId;
   const liveLocation = liveRiderId
     ? sharedRiderLocations.find((location) => location.riderId === liveRiderId)
     : undefined;
+  // Bloque 1: age on the server clock; refreshed with every 5 s read of the positions.
+  const liveAgeMs = liveLocation
+    ? locationAgeMs(liveLocation.updatedAt, Date.now() + serverClockOffsetMs)
+    : null;
   const store = getStoreDetails(order.storeId);
   const lines = decodeItems(order.items, products);
   const financials = calculateOrderFinancials(order, config, products);
@@ -559,18 +564,30 @@ export function OrderCard({
                     order={order}
                     showOverlay={false}
                     scrollWheelZoom={false}
-                    simulatedRiderLocation={liveLocation ?? getDemoRiderPosition(order)}
+                    // Bloque 1: the demo position only in demo mode; a real order never shows an invented rider.
+                    simulatedRiderLocation={
+                      liveLocation ?? (demoMode ? getDemoRiderPosition(order) : null)
+                    }
+                    riderStale={liveLocation !== undefined && (liveAgeMs === null || liveAgeMs > WEAK_MAX_MS)}
                     riderLabel={assignedRiderName ?? (language === "es" ? "Repartidor" : "Rider")}
                   />
                 </div>
                 <p className="mt-1 text-center text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                   {liveLocation
-                    ? language === "es"
-                      ? "Ubicación real del rider"
-                      : "Rider live location"
-                    : language === "es"
-                      ? "Seguimiento simulado (Demo)"
-                      : "Simulated tracking (Demo)"}
+                    ? `${language === "es" ? "Ubicación real del rider" : "Rider live location"} · ${
+                        liveAgeMs === null
+                          ? language === "es"
+                            ? "sin hora"
+                            : "no time"
+                          : freshnessLabel(liveAgeMs, language)
+                      }`
+                    : demoMode
+                      ? language === "es"
+                        ? "Seguimiento simulado (Demo)"
+                        : "Simulated tracking (Demo)"
+                      : language === "es"
+                        ? "Esperando la ubicación del rider"
+                        : "Waiting for the rider's location"}
                 </p>
               </div>
             </div>
