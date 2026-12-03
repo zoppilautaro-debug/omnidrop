@@ -51,6 +51,8 @@ export const runtime = "nodejs";
 const MAX_WRITE_ATTEMPTS = 3;
 const MAX_CODE_ATTEMPTS = 5;
 const LOCK_SECONDS = 15 * 60;
+/** R4: highest punctuality bonus of the rider levels (platinum, rider-view.tsx). */
+const MAX_BONUS_PI = 0.2;
 
 type CustodyAction = "pickup" | "deliver";
 
@@ -157,7 +159,8 @@ export async function POST(request: Request) {
   const pin = typeof body?.pin === "string" ? body.pin.trim() : "";
   const qrToken = typeof body?.qrToken === "string" ? body.qrToken.trim() : "";
   if (pin.length > 16 || qrToken.length > 200) return reply(422, { ok: false, reason: "invalid_credentials" });
-  const bonusPi = finite(body?.performanceBonusPi, 0) ?? 0;
+  // R4: the punctuality bonus goes from 0 to platinum (0.2 π); more is cut, never refused.
+  const bonusPi = Math.min(MAX_BONUS_PI, finite(body?.performanceBonusPi, 0) ?? 0);
 
   const stored = await fetchSecretRow(client, orderId);
   // Fail closed: without the secrets table a delivery would need no PIN.

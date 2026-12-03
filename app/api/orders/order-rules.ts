@@ -60,6 +60,9 @@ export function validateOrder(
   return { order, inlineSecrets: readSecrets(value) };
 }
 
+/** Store id of every mandado (lib/omnidrop/store.tsx). */
+export const COURIER_STORE_ID = "courier-express";
+
 /**
  * Creation rule: only a fresh order. Store orders start "new"; a mandado
  * (isCourier) skips the store and may start "ready" (founder decision,
@@ -74,6 +77,10 @@ export function creationError(order: JsonRecord): string | null {
     order.deliveredAt === undefined &&
     (!Array.isArray(order.previousRiderAssignments) || order.previousRiderAssignments.length === 0);
   if (!fresh) return "only_new_orders";
+  // R4: a mandado is only the courier service, with no products of a store.
+  const courier = order.isCourier === true;
+  if (courier !== (order.storeId === COURIER_STORE_ID)) return "courier_mismatch";
+  if (courier && text(order.items)) return "courier_mismatch";
   if (order.status === "new") return null;
   if (order.status === "ready" && order.isCourier === true) return null;
   return "only_new_orders";

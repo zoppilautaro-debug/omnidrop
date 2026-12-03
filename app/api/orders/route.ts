@@ -90,13 +90,33 @@ const STATUS_RANK: Record<OrderStatus, number> = {
   delivered: 3,
   cancelled: 3,
 };
+/** R4: amounts fixed at creation (the ledger and the refunds read them). */
+const MONEY_FIELDS = [
+  "items",
+  "split_merchant_pi",
+  "split_rider_pi",
+  "split_admin_pi",
+  "riderFeePi",
+  "platformCommissionPi",
+  "platformCommissionPercent",
+  "pi_rate_locked",
+  "piExchangeRate",
+  "distanceKm",
+  "promoDiscountPi",
+] as const;
+const MONEY_FLAGS = ["isCourier", "freeDelivery"] as const;
+/** Missing and non-finite compare equal (the device drops non-finite numbers). */
+function moneyValue(value: unknown): unknown {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  return value ?? null;
+}
 const RECENT_MS = 24 * 60 * 60 * 1000;
 const LIST_LIMIT = 150;
 
 /**
  * Server-side transition rules between the stored order and the update:
- * no going back in status, finished orders stay finished, price, store and
- * customer are fixed, a rider cannot take an order another rider holds, and
+ * no going back in status, finished orders stay finished, price, store,
+ * customer and the money fields (R4) are fixed, a rider cannot take an order another rider holds, and
  * pickup or delivery only happen through /api/orders/custody.
  */
 function checkTransition(previous: JsonRecord, next: JsonRecord): string | null {
@@ -107,6 +127,8 @@ function checkTransition(previous: JsonRecord, next: JsonRecord): string | null 
   if (next.total !== previous.total) return "price_locked";
   if (next.storeId !== previous.storeId) return "store_locked";
   if (next.customer !== previous.customer) return "customer_locked";
+  if (MONEY_FIELDS.some((key) => moneyValue(next[key]) !== moneyValue(previous[key]))) return "money_locked";
+  if (MONEY_FLAGS.some((key) => (next[key] === true) !== (previous[key] === true))) return "money_locked";
   const heldBy = text(previous.claimedByRiderId);
   const claimedBy = text(next.claimedByRiderId);
   if (heldBy && claimedBy && claimedBy !== heldBy) return "rider_conflict";
@@ -131,18 +153,57 @@ function visibleTo(actor: Actor, row: OrderRow): boolean {
   return false;
 }
 
-/** Whether a caller may change this order (the transition rules apply on top). */
+/**
+ * Whether a caller may change this order (the transition rules apply on top).
+ * R4, status changes by role (admin, support and the demo sync may do all):
+ * - customer: only cancel; a store order while "new", a mandado until picked up;
+ * - merchant (own store): new → preparing → ready, or cancel before pickup;
+ * - rider: no status change (pickup and delivery go through /api/orders/custody).
+ * Only a rider assigns a rider, and only itself: it claims a free ready order or
+ * releases its own before pickup.
+ */
 function mayUpdate(actor: Actor, row: OrderRow, next: JsonRecord): boolean {
   if (actor.kind === "demo_sync" || isManager(actor)) return true;
   const previous = row.payload ?? {};
-  if (actor.role === "customer") return Boolean(row.customer_uid) && row.customer_uid === actor.uid;
+  const statusChange = next.status !== previous.status;
+  const claimChange =
+    text(next.claimedByRiderId) !== text(previous.claimedByRiderId) ||
+    text(next.riderId) !== text(previous.riderId) ||
+    (next.claimed === true) !== (previous.claimed === true);
+  const beforePickup = previous.pickedUp !== true;
+  if (actor.role === "customer") {
+    if (!row.customer_uid || row.customer_uid !== actor.uid || claimChange) return false;
+    if (!statusChange) return true;
+    const cancellable = previous.isCourier === true ? beforePickup : previous.status === "new";
+    return next.status === "cancelled" && cancellable;
+  }
   if (!actor.actorId) return false;
-  if (actor.role === "merchant") return previous.storeId === actor.actorId;
+  if (actor.role === "merchant") {
+    if (previous.storeId !== actor.actorId || claimChange) return false;
+    if (!statusChange) return true;
+    if (next.status === "cancelled") return beforePickup;
+    return (
+      (previous.status === "new" && next.status === "preparing") ||
+      (previous.status === "preparing" && next.status === "ready")
+    );
+  }
   if (actor.role === "rider") {
+    if (statusChange) return false;
     const holder = text(previous.claimedByRiderId);
-    // Own order (including releasing it), or claiming a free ready order for itself.
-    if (holder) return holder === actor.actorId;
-    return previous.status === "ready" && text(next.claimedByRiderId) === actor.actorId;
+    if (holder && holder !== actor.actorId) return false;
+    if (!claimChange) return Boolean(holder);
+    if (!beforePickup) return false;
+    if (holder) {
+      // Release of its own order.
+      return !text(next.claimedByRiderId) && !text(next.riderId) && next.claimed !== true;
+    }
+    // Claim of a free ready order, for itself only.
+    return (
+      previous.status === "ready" &&
+      next.claimed === true &&
+      text(next.claimedByRiderId) === actor.actorId &&
+      text(next.riderId) === actor.actorId
+    );
   }
   return false;
 }
@@ -277,6 +338,11 @@ export async function POST(request: Request) {
   }
   // Bloque 4C: with a quote, the server's amounts replace the device's.
   const quoteId = text(body?.quoteId);
+  // R4: a Pi session's mandado is priced only by the server's courier quote
+  // (402: the device stops retrying; the reason does not start with "quote_").
+  if (isTestnetEnv() && actor.kind === "pi" && order.isCourier === true && !quoteId) {
+    return reply(402, { ok: false, reason: "courier_quote_required" });
+  }
   let quoted: Extract<QuoteCheck, { order: JsonRecord }> | null = null;
   if (quoteId) {
     const check = await applyQuote(client, quoteId, order, actor);
