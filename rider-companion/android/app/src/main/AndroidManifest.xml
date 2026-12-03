@@ -39,6 +39,11 @@
             android:stopWithTask="false"
             android:foregroundServiceType="location" />
 
+        <!-- APK v1.2: "Silenciar" button and swipe away of the new-order alarm. -->
+        <receiver
+            android:name=".OrderAlertController$SilenceReceiver"
+            android:exported="false" />
+
         <!-- R2: restart the service after a reboot or an app update (when allowed). -->
         <receiver
             android:name=".BootReceiver"
@@ -73,4 +78,7 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- R2: restart after reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- APK v1.2: processor awake only while on shift; vibration of the new-order alarm. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

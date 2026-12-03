@@ -1,6 +1,8 @@
 package com.omnidrop.pi.rider;
 
 import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -25,6 +27,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * Bloque 7C: whether the phone's location (GPS) switch is on, and a shortcut to its settings.
  * Bloque 7D: permission checklist (GPS, background location, battery, notifications),
  * one-tap shortcuts for each, and control of the native RiderTrackingService.
+ * APK v1.2: also checks the new-order alarm channel (not muted, not lowered).
  */
 @CapacitorPlugin(name = "LocationSettings")
 public class LocationSettingsPlugin extends Plugin {
@@ -58,6 +61,7 @@ public class LocationSettingsPlugin extends Plugin {
         PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
         result.put("battery", power != null && power.isIgnoringBatteryOptimizations(context.getPackageName()));
         result.put("notifications", NotificationManagerCompat.from(context).areNotificationsEnabled());
+        result.put("alarm", alarmOn(context));
         // R2: Xiaomi / Redmi / POCO (HyperOS) also need "Inicio automático", which cannot be read.
         result.put("xiaomi", isXiaomi());
         call.resolve(result);
@@ -94,6 +98,17 @@ public class LocationSettingsPlugin extends Plugin {
             case "notifications":
                 ok = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                         && askOnce("notifications", new String[] { Manifest.permission.POST_NOTIFICATIONS });
+                if (!ok) {
+                    ok = launch(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, pkg));
+                }
+                break;
+            case "alarm":
+                // APK v1.2: the alarm channel's own settings page (importance, lock screen).
+                ok = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                        && launch(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, pkg)
+                                .putExtra(Settings.EXTRA_CHANNEL_ID, OrderAlertController.CHANNEL));
                 if (!ok) {
                     ok = launch(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                             .putExtra(Settings.EXTRA_APP_PACKAGE, pkg));
@@ -163,6 +178,16 @@ public class LocationSettingsPlugin extends Plugin {
     private boolean gpsOn() {
         LocationManager manager = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
         return manager != null && LocationManagerCompat.isLocationEnabled(manager);
+    }
+
+    /** APK v1.2: notifications allowed and the alarm channel still at "high" (pops up and vibrates). */
+    private static boolean alarmOn(Context context) {
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true;
+        OrderAlertController.createChannel(context);
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        NotificationChannel channel = manager == null ? null : manager.getNotificationChannel(OrderAlertController.CHANNEL);
+        return channel != null && channel.getImportance() >= NotificationManager.IMPORTANCE_HIGH;
     }
 
     private static boolean isXiaomi() {

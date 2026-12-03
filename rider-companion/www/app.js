@@ -121,6 +121,8 @@ const CHECKS = [
   ["background", "Ubicación: \"Permitir todo el tiempo\""],
   ["battery", "Batería sin restricciones"],
   ["notifications", "Notificaciones activadas"],
+  // APK v1.2: the strong new-order alarm must not be muted or lowered.
+  ["alarm", "Alarma de pedidos nuevos activada"],
 ];
 
 function renderChecks(c) {
@@ -171,7 +173,7 @@ async function refresh(forceStart) {
   let c;
   try { c = await Native.checks(); } catch (e) { return; }
   if (my !== gen) return;
-  const ready = c.gps && c.location && c.background && c.battery && c.notifications && (!c.xiaomi || autostartOk);
+  const ready = c.gps && c.location && c.background && c.battery && c.notifications && c.alarm && (!c.xiaomi || autostartOk);
   renderChecks(c);
   $("block").hidden = ready;
   if (!ready) return;
