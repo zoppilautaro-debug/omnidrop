@@ -254,17 +254,17 @@ function maskDocument(type: DocumentTypeId, value: string): string {
 }
 
 /** National phone number: digits only (spaces, dashes and brackets removed). */
-function cleanPhone(value: string): string {
+export function cleanPhone(value: string): string {
   return value.replace(/[\s()\-]/g, "");
 }
 
 /** 6 to 12 digits after the country prefix (E.164 allows 15 in total). */
-function isValidPhone(value: string): boolean {
+export function isValidPhone(value: string): boolean {
   return /^\d{6,12}$/.test(cleanPhone(value));
 }
 
 /** Prefix and number as saved: "+54 2235551234". */
-function formatPhone(dialCode: DialCode, value: string): string {
+export function formatPhone(dialCode: DialCode, value: string): string {
   return `${dialCode} ${cleanPhone(value)}`;
 }
 
@@ -368,13 +368,15 @@ function FileField({
  * Phone field: compact country prefix selector plus the national number.
  * Each control has its own accessible name (one label cannot hold two).
  */
-function PhoneField({
+export function PhoneField({
   label,
   dialLabel,
   dialCode,
   onDialCodeChange,
   value,
   onChange,
+  required = true,
+  placeholder,
 }: {
   label: string;
   dialLabel: string;
@@ -382,6 +384,9 @@ function PhoneField({
   onDialCodeChange: (code: DialCode) => void;
   value: string;
   onChange: (value: string) => void;
+  /** F6.3: the customer's checkout phone is optional. */
+  required?: boolean;
+  placeholder?: string;
 }) {
   return (
     <div className="flex flex-col gap-1.5 text-sm font-medium">
@@ -407,7 +412,8 @@ function PhoneField({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           autoComplete="tel-national"
-          required
+          placeholder={placeholder}
+          required={required}
         />
       </div>
     </div>

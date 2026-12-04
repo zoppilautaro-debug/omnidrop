@@ -711,6 +711,24 @@ export function isValidCustomerPhone(value: unknown): value is string {
   return typeof value === "string" && CUSTOMER_PHONE_PATTERN.test(value.trim());
 }
 
+/** F6.3: the rider's prefilled WhatsApp message when arriving. */
+export const RIDER_WHATSAPP_ARRIVAL_TEXT =
+  "Hola, soy tu rider de OmniDrop π. Estoy en la puerta con tu pedido.";
+
+/**
+ * F6.3: one-tap WhatsApp link to the customer ("+54 2235551234" → wa.me/5492235551234).
+ * WhatsApp needs the mobile 9 after +54 (Argentina); the phone call keeps the number as is.
+ */
+export function customerWhatsAppUrl(
+  phone: unknown,
+  text: string = RIDER_WHATSAPP_ARRIVAL_TEXT,
+): string | null {
+  if (!isValidCustomerPhone(phone)) return null;
+  let digits = phone.replace(/\D/g, "");
+  if (phone.trim().startsWith("+54") && !digits.startsWith("549")) digits = `549${digits.slice(2)}`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}
+
 export interface RiderContactAttempt {
   channel: RiderContactChannel;
   at: number;

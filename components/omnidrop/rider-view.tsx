@@ -64,6 +64,7 @@ import {
   RIDER_ZONES,
   SHIFT_BANDS,
   SHIFT_WEEK_DAYS,
+  customerWhatsAppUrl,
   formatPi,
   getDemoRiderPosition,
   getRiderContactAttempts,
@@ -1922,6 +1923,8 @@ export function RiderView() {
   function renderContactPanel(order: Order) {
     const calls = getRiderContactAttempts(order).filter((attempt) => attempt.channel === "call");
     const canCall = Boolean(order.customerPhone) || previewMode;
+    // F6.3: R7 keeps the phone away until the rider holds the order; this panel shows after pickup.
+    const whatsAppUrl = customerWhatsAppUrl(order.customerPhone);
     return (
       <div className="mt-3 flex flex-col gap-2 rounded-xl border border-pi-violet-100 bg-pi-violet-50/70 p-3 dark:border-pi-violet-900 dark:bg-pi-violet-900/40">
         <p className="text-xs font-semibold text-pi-violet-900 dark:text-pi-violet-100">
@@ -1970,6 +1973,17 @@ export function RiderView() {
             ? tx("Llamar al cliente", "Call customer")
             : tx("Llamar (Demo)", "Call (Demo)")}
         </Button>
+        {whatsAppUrl && (
+          <a
+            href={whatsAppUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => recordContact(order, "message", "Aviso por WhatsApp")}
+            className="flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+          >
+            💬 {tx("Avisar por WhatsApp", "Notify on WhatsApp")}
+          </a>
+        )}
         {!canCall && (
           <p className="text-xs text-muted-foreground">
             {tx(

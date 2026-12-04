@@ -217,6 +217,8 @@ export interface CheckoutOptions {
   promotionId?: string;
   freeDelivery?: boolean;
   useFreeDeliveryReward?: boolean;
+  /** F6.3: optional phone for the rider (call and WhatsApp), kept only if valid. */
+  customerPhone?: string;
 }
 
 export type SupportTicketSource = "customer" | "merchant" | "rider";
@@ -285,6 +287,8 @@ export interface CreateCourierOrderInput {
   feePi: number;
   /** Server quote of the mandado (Bloque 5): sent with the order and checked. */
   quoteId?: string;
+  /** F6.3: optional phone for the rider (call and WhatsApp), kept only if valid. */
+  customerPhone?: string;
 }
 
 export interface RedeemOmniTokensInput {
@@ -2989,6 +2993,9 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           storeId,
           customer: userRef.current?.username ? `@${userRef.current.username}` : "You",
           address,
+          ...(isValidCustomerPhone(options.customerPhone)
+            ? { customerPhone: options.customerPhone.trim() }
+            : {}),
           ...(store?.address ? { pickupAddress: store.address } : {}),
           items: encodeItems(lines),
           total,
@@ -3683,6 +3690,9 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             ? `@${userRef.current.username}`
             : "You",
           address: dropoffAddress,
+          ...(isValidCustomerPhone(input.customerPhone)
+            ? { customerPhone: input.customerPhone.trim() }
+            : {}),
           pickupAddress,
           description,
           items: "",

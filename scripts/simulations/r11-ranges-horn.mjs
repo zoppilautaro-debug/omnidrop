@@ -99,6 +99,7 @@ ok("real database trouble -> still 502 / 503 (unchanged)");
 
 // ----- horn -----
 let horns = 0;
+let lastOsc = null;
 const contexts = [];
 globalThis.window = {
   AudioContext: class {
@@ -108,7 +109,7 @@ globalThis.window = {
     constructor() { contexts.push(this); }
     resume() { this.state = "running"; }
     createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
-    createOscillator() { horns += 1; return { connect() {}, start() {}, stop() {}, frequency: {} }; }
+    createOscillator() { horns += 1; return (lastOsc = { connect() {}, start() {}, stop() {}, frequency: {} }); }
     createBuffer() { return {}; }
     createBufferSource() { return { connect() {}, start() {} }; }
   },
@@ -174,6 +175,37 @@ before = horns;
 sound.playHornAlert(3);
 assert.deepEqual([single, horns - before], [4, 12]);
 ok("Alerta: rider horn 3 times (about 2 s); the store keeps one double beep");
+
+// F6.3: customer doorbell (soft two-tone "ding-dong") plus a short vibration.
+const vibrations = [];
+Object.defineProperty(globalThis.navigator, "vibrate", { value: (pattern) => vibrations.push(pattern), configurable: true });
+before = horns;
+sound.playDoorbellAlert();
+assert.deepEqual([horns - before, lastOsc.type, vibrations], [2, "sine", [[200, 100, 200]]]);
+ok("F6.3: customer doorbell -> two soft sine tones and a vibration");
+delete globalThis.navigator.vibrate;
+before = horns;
+sound.playDoorbellAlert();
+assert.equal(horns - before, 2);
+ok("F6.3: a phone without vibration still plays the doorbell (no error)");
+let rings = 0;
+const customer = (ids, enabled = true) =>
+  react.render(() => sound.useNewItemAlert(ids, enabled, 1, () => { rings += 1; }));
+react.unmount();
+before = horns;
+customer(["MSG-1"]);
+clock += 4_000;
+customer(["MSG-1", "MSG-2"]);
+assert.equal(rings, 0);
+ok("F6.3: rider messages already there when the customer opens -> quiet the first 10 s");
+clock += 7_000;
+customer(["MSG-1", "MSG-2", "MSG-3"]);
+assert.deepEqual([rings, horns - before], [1, 0]);
+ok("F6.3: a new rider message -> the customer's sound plays, never the horn");
+clock += 1_000;
+customer(["MSG-1", "MSG-2", "MSG-3", "MSG-4"], false);
+assert.equal(rings, 1);
+ok("F6.3: \"Recibir avisos\" off -> no doorbell");
 Date.now = realNow;
 
 console.log(results.join("\n"));

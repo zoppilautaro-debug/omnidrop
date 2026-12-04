@@ -49,7 +49,9 @@ import {
   type CategoryTheme,
   type CategoryThemeId,
 } from "@/lib/omnidrop/category-theme";
-import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
+import { ACTIVE_CITY, DIAL_CODES, type DialCode } from "@/lib/omnidrop/cities";
+import { PhoneField, formatPhone, isValidPhone } from "@/components/omnidrop/role-onboarding-form";
+import { armAlertSoundUnlock, playDoorbellAlert, useNewItemAlert } from "@/lib/omnidrop/sound";
 import { SupportTicketList } from "@/components/omnidrop/support-ticket-list";
 import {
   Sheet,
@@ -159,6 +161,8 @@ const CUSTOMER_HELP_ISSUES: {
 const ADDRESS_KEY = "omnidrop_delivery_address";
 const FAVORITES_KEY = "omnidrop_customer_favorites";
 const NOTIFICATIONS_KEY = "omnidrop_customer_notifications";
+// F6.3: last phone typed for the rider, saved as "+54 2235551234" on this phone only.
+const PHONE_KEY = "omnidrop_customer_phone";
 // Demo address of the active city (lib/omnidrop/cities.ts).
 const DEFAULT_ADDRESS = ACTIVE_CITY.demoAddresses[0];
 const DEFAULT_COURIER_DISTANCE_KM = 3;
@@ -350,10 +354,29 @@ export function CustomerView() {
   const [socialMessage, setSocialMessage] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [phoneDialCode, setPhoneDialCode] = useState<DialCode>(ACTIVE_CITY.dialCode);
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [preferencesReady, setPreferencesReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
 
   const myOrders = orders.filter((order) => order.mine);
+  /** F6.3: "" no phone, null typed but invalid (the order is not sent). */
+  const customerPhone = !phoneNumber.trim()
+    ? ""
+    : isValidPhone(phoneNumber)
+      ? formatPhone(phoneDialCode, phoneNumber)
+      : null;
+  // F6.3: the first touch unlocks the sound; a new rider message (including
+  // "Estoy en la puerta" and the WhatsApp notice) rings the doorbell.
+  useEffect(() => armAlertSoundUnlock(), []);
+  useNewItemAlert(
+    myOrders.flatMap((order) =>
+      (order.chatMessages ?? []).filter((message) => message.sender === "rider").map((message) => message.id),
+    ),
+    notificationsEnabled,
+    1,
+    playDoorbellAlert,
+  );
   // Cart promotions created by paid placements count only while the campaign is live.
   const liveOfferPromotionIds = new Set(
     (["hero", "category", "promos"] as const).flatMap((slot) =>
@@ -539,6 +562,13 @@ export function CustomerView() {
       if (savedNotifications !== null) {
         setNotificationsEnabled(savedNotifications === "true");
       }
+
+      const savedPhone = window.localStorage.getItem(PHONE_KEY);
+      const savedDial = DIAL_CODES.find(({ code }) => savedPhone?.startsWith(`${code} `));
+      if (savedPhone && savedDial) {
+        setPhoneDialCode(savedDial.code);
+        setPhoneNumber(savedPhone.slice(savedDial.code.length + 1));
+      }
     } catch (error) {
       console.error("Could not load customer preferences:", error);
       setStorageError(true);
@@ -553,12 +583,39 @@ export function CustomerView() {
       window.localStorage.setItem(ADDRESS_KEY, deliveryAddress);
       window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
       window.localStorage.setItem(NOTIFICATIONS_KEY, String(notificationsEnabled));
+      // F6.3: an invalid phone being typed is not saved.
+      if (customerPhone !== null) window.localStorage.setItem(PHONE_KEY, customerPhone);
       setStorageError(false);
     } catch (error) {
       console.error("Could not save customer preferences:", error);
       setStorageError(true);
     }
-  }, [deliveryAddress, favorites, notificationsEnabled, preferencesReady]);
+  }, [customerPhone, deliveryAddress, favorites, notificationsEnabled, preferencesReady]);
+
+  /** F6.3: optional phone for the rider, shared by the cart and Mandados. */
+  const phoneField = (
+    <div className="flex flex-col gap-1">
+      <PhoneField
+        label={language === "es" ? "Teléfono / WhatsApp para el rider (opcional)" : "Phone / WhatsApp for the rider (optional)"}
+        dialLabel={language === "es" ? "Prefijo del país" : "Country prefix"}
+        dialCode={phoneDialCode}
+        onDialCodeChange={setPhoneDialCode}
+        value={phoneNumber}
+        onChange={setPhoneNumber}
+        required={false}
+        placeholder={language === "es" ? "223 555 1234 (sin 0 ni 15)" : "223 555 1234"}
+      />
+      <span className={`text-xs ${customerPhone === null ? "font-semibold text-destructive" : "text-muted-foreground"}`}>
+        {customerPhone === null
+          ? language === "es"
+            ? "Solo el número (6 a 12 dígitos), sin el prefijo del país. O dejalo vacío."
+            : "Only the number (6 to 12 digits), without the country prefix. Or leave it empty."
+          : language === "es"
+            ? "Solo lo ve el rider que lleva tu pedido, después de retirarlo."
+            : "Only the rider carrying your order sees it, after pickup."}
+      </span>
+    </div>
+  );
 
   function chooseTab(nextTab: CustomerTab) {
     setTab(nextTab);
@@ -650,6 +707,14 @@ export function CustomerView() {
       setCourierError(t("customer.courier.invalid"));
       return;
     }
+    if (customerPhone === null) {
+      setCourierError(
+        language === "es"
+          ? "Revisá el teléfono: solo el número (6 a 12 dígitos), sin el prefijo del país. O dejalo vacío."
+          : "Check the phone: only the number (6 to 12 digits), without the country prefix. Or leave it empty.",
+      );
+      return;
+    }
     // Bloque 5: with cloud sync the server prices the mandado (distance-tier
     // fee, 15-minute Rate Lock); without it, or if it cannot, the local fee stays.
     setCourierQuoting(true);
@@ -670,6 +735,7 @@ export function CustomerView() {
       distanceKm: parsedCourierDistance,
       feePi: quote.status === "ok" ? quote.totalPi : courierFee,
       ...(quote.status === "ok" ? { quoteId: quote.quoteId } : {}),
+      ...(customerPhone ? { customerPhone } : {}),
     });
     if (!result.ok) {
       setCourierError(
@@ -2206,6 +2272,8 @@ export function CustomerView() {
         onOpenChange={setCartOpen}
         deliveryAddress={deliveryAddress}
         onDeliveryAddressChange={setDeliveryAddress}
+        customerPhone={customerPhone}
+        phoneField={phoneField}
         selectedPromotion={
           selectedPromotion
             ? { ...selectedPromotion, title: getPromotionTitle(selectedPromotion) }
@@ -2282,6 +2350,7 @@ export function CustomerView() {
                 className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3"
               />
             </label>
+            {phoneField}
             <label className="text-sm font-medium">
               {t("customer.courier.distance")}
               <input

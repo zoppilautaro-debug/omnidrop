@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Minus, Plus, Trash2, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,6 +47,8 @@ export function CartSheet({
   onPlaced,
   deliveryAddress,
   onDeliveryAddressChange,
+  customerPhone = "",
+  phoneField,
   selectedPromotion,
   onRemovePromotion,
   availablePromotions = [],
@@ -57,6 +59,10 @@ export function CartSheet({
   onPlaced: () => void;
   deliveryAddress: string;
   onDeliveryAddressChange: (address: string) => void;
+  /** F6.3: optional phone for the rider ("" none, null typed but invalid). */
+  customerPhone?: string | null;
+  /** F6.3: the phone field, drawn by the customer view (shared with Mandados). */
+  phoneField?: ReactNode;
   selectedPromotion: MerchantPromotion | null;
   onRemovePromotion: () => void;
   /** Approved promotions of the stores in the cart (titles already localized). */
@@ -263,6 +269,14 @@ export function CartSheet({
       setError(t("cart.addressRequired"));
       return;
     }
+    if (customerPhone === null) {
+      setError(
+        language === "es"
+          ? "Revisá el teléfono: solo el número (6 a 12 dígitos), sin el prefijo del país. O dejalo vacío."
+          : "Check the phone: only the number (6 to 12 digits), without the country prefix. Or leave it empty.",
+      );
+      return;
+    }
     if (!configReady) {
       setError(t("cart.rateLoading"));
       return;
@@ -305,6 +319,7 @@ export function CartSheet({
       try {
         paid = await checkoutWithPi(quote.piExchangeRate, {
           address: deliveryAddress,
+          ...(customerPhone ? { customerPhone } : {}),
           ...(selectedPromotion ? { promotionId: selectedPromotion.id } : {}),
           quoteId: quote.quoteId,
         });
@@ -339,6 +354,7 @@ export function CartSheet({
 
     const result = checkout(activeRateLock.rate, {
       address: deliveryAddress,
+      ...(customerPhone ? { customerPhone } : {}),
       ...(selectedPromotion ? { promotionId: selectedPromotion.id } : {}),
       ...(quote.status === "ok" ? { quoteId: quote.quoteId } : {}),
     });
@@ -405,6 +421,7 @@ export function CartSheet({
                   className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm font-normal"
                 />
               </label>
+              {phoneField}
               {selectedPromotion && (
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-pi-gold-400/60 bg-pi-gold-100 p-3 text-sm">
                   <span className="min-w-0">

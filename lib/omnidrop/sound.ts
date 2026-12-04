@@ -99,6 +99,44 @@ export function playHornAlert(times = 1): void {
   }
 }
 
+/**
+ * F6.3: soft "ding-dong" for the customer (rider message or "at the door"):
+ * two sine tones, about 0.8 s, plus a short vibration where the phone allows it.
+ */
+export function playDoorbellAlert(): void {
+  try {
+    navigator.vibrate?.([200, 100, 200]);
+  } catch {
+    // Vibration is optional; never throw.
+  }
+  try {
+    const ctx = getContext();
+    if (!ctx) return;
+    if (ctx.state === "suspended") void ctx.resume();
+    const start = ctx.currentTime + 0.02;
+    const notes: [number, number][] = [
+      [988, 0],
+      [784, 0.35],
+    ];
+    for (const [freq, offset] of notes) {
+      const t0 = start + offset;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.3, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.45);
+      gain.connect(ctx.destination);
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      osc.connect(gain);
+      osc.start(t0);
+      osc.stop(t0 + 0.47);
+    }
+  } catch {
+    // Audio is optional; never throw.
+  }
+}
+
 export function useAlertSound(): { enabled: boolean; setEnabled: (on: boolean) => void } {
   const [enabled, setEnabledState] = useState(true);
 
@@ -131,7 +169,13 @@ export function useAlertSound(): { enabled: boolean; setEnabled: (on: boolean) =
 export const ALERT_QUIET_MS = 10_000;
 
 // Bloque 6D: plays the horn when an id that was not seen before appears.
-export function useNewItemAlert(ids: readonly string[], enabled: boolean, times = 1): void {
+// F6.3: `play` swaps the sound (the customer uses the doorbell).
+export function useNewItemAlert(
+  ids: readonly string[],
+  enabled: boolean,
+  times = 1,
+  play?: () => void,
+): void {
   const seen = useRef<Set<string> | null>(null);
   const openedAt = useRef(0);
   const key = ids.join(",");
@@ -147,7 +191,10 @@ export function useNewItemAlert(ids: readonly string[], enabled: boolean, times 
     const hasNew = current.some((id) => !known.has(id));
     current.forEach((id) => known.add(id));
     // R11: silent while the list fills in after opening (the screen shows them at once).
-    if (hasNew && enabled && Date.now() - openedAt.current >= ALERT_QUIET_MS) playHornAlert(times);
+    if (hasNew && enabled && Date.now() - openedAt.current >= ALERT_QUIET_MS) {
+      if (play) play();
+      else playHornAlert(times);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 }
