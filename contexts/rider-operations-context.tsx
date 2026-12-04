@@ -25,6 +25,7 @@ import {
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { serverClockOffset } from "@/lib/omnidrop/location-freshness";
+import { SHIFT_LAST_CALL_MS } from "@/lib/omnidrop/shift-end";
 
 // ---------------------------------------------------------------------------
 // Cloud sync for the multi-device test (Fase 5, bloque 2)
@@ -439,6 +440,15 @@ export function getShiftWindow(
   return best;
 }
 
+/** F6.2: end of the booked shift the connection covers (shift clock), or null. */
+function activeShiftEnd(state: Pick<RiderOperationsState, "isOnline" | "activeBooking" | "bookings">): number | null {
+  if (!state.isOnline || !state.activeBooking) return null;
+  const { bookingId, occurrenceStartsAt } = state.activeBooking;
+  const booking = state.bookings.find((item) => item.id === bookingId);
+  if (!booking) return null;
+  return occurrenceStartsAt + getBand(booking.band).durationHours * 60 * 60_000;
+}
+
 function evaluateShiftStart(
   shifts: ScheduledShift[],
   highDemand: boolean,
@@ -645,12 +655,23 @@ interface RiderOperationsContextValue extends RiderOperationsState {
    * Without a source, either allowed way is accepted.
    */
   startShift: (source?: ShiftStartSource) => boolean;
-  endShift: () => void;
+  /**
+   * F6.2: `endedAt` (real time) records an automatic close at the shift's end
+   * even when the app was closed then; it is kept between the start and now.
+   */
+  endShift: (endedAt?: number) => void;
+  /**
+   * F6.2: end of the booked shift this connection covers, on the shift clock
+   * (demo offset included); null without one (free high-demand delivery).
+   */
+  activeShiftEndsAt: number | null;
   /** Returns false unless the rider is on shift. */
   pauseShift: (minutes: PauseMinutes) => boolean;
   resumeShift: () => void;
   /** Demo only: jumps the shift clock to the start of the next scheduled shift. */
   simulateShiftStart: () => boolean;
+  /** Demo only (F6.2): jumps the shift clock to 5 min before the current shift ends. */
+  simulateShiftEnd: () => boolean;
   setHighDemand: (enabled: boolean) => void;
   /**
    * Preview only. Back to "Sin turno": no active shift, pause, bookings, swap
@@ -1637,12 +1658,15 @@ export function RiderOperationsProvider({
     return true;
   }, [commit, getShiftStatus]);
 
-  const endShift = useCallback(() => {
+  const endShift = useCallback((endedAt?: number) => {
     const current = stateRef.current;
     if (!current.isOnline || current.connectedSince === null) return;
-    const now = Date.now();
     commit((latest) => {
       if (!latest.isOnline || latest.connectedSince === null) return latest;
+      const now =
+        typeof endedAt === "number" && Number.isFinite(endedAt)
+          ? Math.min(Date.now(), Math.max(latest.connectedSince, endedAt))
+          : Date.now();
       const session: ShiftSession = {
         startedAt: latest.connectedSince,
         endedAt: Math.max(latest.connectedSince, now),
@@ -1712,6 +1736,17 @@ export function RiderOperationsProvider({
     // One second into the shift; the saved schedule is left untouched.
     const offset = Math.max(0, next.startsAt - now + 1000);
     return commit((current) => ({ ...current, simulatedClockOffsetMs: offset }));
+  }, [commit]);
+
+  const simulateShiftEnd = useCallback(() => {
+    if (!previewModeRef.current) return false;
+    const current = stateRef.current;
+    const endsAt = activeShiftEnd(current);
+    if (endsAt === null) return false;
+    // Shift clock to 5 min (minus 2 s) before the end; the schedule is left untouched.
+    const realNow = Date.now();
+    const offset = Math.max(current.simulatedClockOffsetMs, endsAt - SHIFT_LAST_CALL_MS + 2000 - realNow);
+    return commit((latest) => ({ ...latest, simulatedClockOffsetMs: offset }));
   }, [commit]);
 
   const setHighDemand = useCallback(
@@ -1933,6 +1968,7 @@ export function RiderOperationsProvider({
     });
   }, [commit]);
 
+  const activeShiftEndsAt = activeShiftEnd(state);
   const weeklySchedule = useMemo(
     () => bookingsToSchedule(state.bookings),
     [state.bookings],
@@ -2279,9 +2315,11 @@ export function RiderOperationsProvider({
         getShiftStatus,
         startShift,
         endShift,
+        activeShiftEndsAt,
         pauseShift,
         resumeShift,
         simulateShiftStart,
+        simulateShiftEnd,
         setHighDemand,
         resetDemoShiftState,
         weeklySchedule,

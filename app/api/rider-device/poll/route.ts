@@ -8,6 +8,7 @@ import {
   text,
   type JsonRecord,
 } from "@/app/api/orders/shared";
+import { shiftEndPhase } from "@/lib/omnidrop/shift-end";
 
 /**
  * Bloque 7A: /api/rider-device/poll — GET with the rider device token
@@ -21,6 +22,10 @@ import {
  *   shift      { active, pausedUntil } from rider_shift (written by Pi Browser):
  *              active = on shift and not paused; the service sends GPS only then.
  *              R8: a shift with no report from Pi Browser for 12 h is not active.
+ *              F6.2: a booked shift ends at its end time (rider_shift.endsAt)
+ *              plus 2 min, or when its last open order closes.
+ * F6.2: in the last 5 min of a booked shift (and after it) "available" is
+ * empty, so the phone never rings for orders the rider can no longer take.
  */
 
 export const dynamic = "force-dynamic";
@@ -65,5 +70,13 @@ export async function GET(request: Request) {
     .filter((row) => row.payload?.claimed !== true && !text(row.payload?.claimedByRiderId))
     .map((row) => ({ id: row.id, createdAt: Date.parse(row.created_at) }));
   const assigned = (mine.data as { id: string; status: string }[]).map((row) => ({ id: row.id, status: row.status }));
-  return reply(200, { ok: true, riderId, shift: shiftActive(shift), available, assigned });
+  const endsAt = shift && typeof shift === "object" ? (shift as JsonRecord).endsAt : null;
+  const takesOrders = shiftEndPhase(typeof endsAt === "number" ? endsAt : null, Date.now()) === "open";
+  return reply(200, {
+    ok: true,
+    riderId,
+    shift: shiftActive(shift, Date.now(), assigned.length > 0),
+    available: takesOrders ? available : [],
+    assigned,
+  });
 }

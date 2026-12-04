@@ -42,6 +42,8 @@ import {
  * Bloque 7D: POST { online, pausedUntil } with a Pi session (rider or admin)
  * stores the caller's shift as omnidrop_users.rider_shift, which the companion
  * reads through /api/rider-device/poll to send GPS only while on shift.
+ * F6.2: optional endsAt (ms, end of the booked shift, within 24 h of now);
+ * the server ends the shift by itself after it (see shiftActive).
  */
 
 export const dynamic = "force-dynamic";
@@ -125,13 +127,13 @@ export async function GET(request: Request) {
   const seen = [gps, beat].filter(Number.isFinite);
   const lastSeenAt = seen.length > 0 ? Math.max(...seen) : null;
   const gpsFresh = Number.isFinite(gps) && now - gps <= ONLINE_WINDOW_MS;
-  const shift = shiftActive(user?.rider_shift, now);
+  const delivering = !open.error && Array.isArray(open.data) && open.data.length > 0;
+  const shift = shiftActive(user?.rider_shift, now, delivering);
   const reported = user?.rider_shift;
   const reportedAt = isRecord(reported) ? Number(reported.updatedAt) : Number.NaN;
   const starting = Number.isFinite(reportedAt) && now - reportedAt <= GPS_GRACE_MS;
   const alive = lastSeenAt !== null && now - lastSeenAt <= ONLINE_WINDOW_MS;
   const appAlive = Number.isFinite(beat) && now - beat <= ONLINE_WINDOW_MS;
-  const delivering = !open.error && Array.isArray(open.data) && open.data.length > 0;
   const shiftState = !shift.active
     ? shift.pausedUntil !== null
       ? "paused"
@@ -171,7 +173,13 @@ export async function POST(request: Request) {
     body.online && typeof body.pausedUntil === "number" && Number.isFinite(body.pausedUntil)
       ? body.pausedUntil
       : null;
-  const shift = { online: body.online, pausedUntil, riderId: scope.riderId, updatedAt: Date.now() };
+  const reportedAt = Date.now();
+  const endsAt =
+    body.online && typeof body.endsAt === "number" && Number.isFinite(body.endsAt) &&
+    Math.abs(body.endsAt - reportedAt) <= 24 * 60 * 60 * 1000
+      ? body.endsAt
+      : null;
+  const shift = { online: body.online, pausedUntil, endsAt, riderId: scope.riderId, updatedAt: reportedAt };
 
   const { error, status } = await client
     .from(USERS_TABLE)

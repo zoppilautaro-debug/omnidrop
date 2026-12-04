@@ -1,4 +1,5 @@
-// R8 check: the shift expires after 12 h without a report from Pi Browser,
+// R8 check (+ F6.2: a booked shift ends at its end time unless an order is open):
+// the shift expires after 12 h without a report from Pi Browser,
 // "app activa" needs a recent phone GPS while on shift (2 min of grace), and
 // an admin reads the asked rider's account (demo riders: the admin's own).
 // In-memory Supabase, no network. Run from the project root.
@@ -200,6 +201,48 @@ assert.equal(r.status, 200, JSON.stringify(r.body));
 assert.equal(account("uid-r1").rider_shift, null);
 assert.equal(account("uid-admin").rider_shift.online, true);
 ok("admin starts a shift in the rider console -> saved on the admin's account, the real rider's shift untouched");
+
+// ----- F6.2: the booked shift ends at its end time (endsAt) -----
+db.omnidrop_orders.splice(0);
+account("uid-r1").rider_device_id = "dev-r1";
+db.omnidrop_orders.push({ id: "OD-F62", status: "ready", claimed_by_rider_id: null, created_at: iso(Date.now()), payload: {} });
+const pollBody = async () => (await call(poll.GET, "/api/rider-device/poll", { [shared.RIDER_DEVICE_HEADER]: deviceToken })).body;
+shift("uid-r1", 0);
+let p = await pollBody();
+assert.deepEqual([p.shift.active, p.available.length], [true, 1]);
+ok("F6.2 shift without endsAt (old report, high demand) -> active and offered orders, as before");
+shift("uid-r1", 0, { endsAt: Date.now() + 30 * MIN });
+p = await pollBody();
+assert.deepEqual([p.shift.active, p.available.length], [true, 1]);
+ok("F6.2 30 min left -> active, orders offered");
+shift("uid-r1", 0, { endsAt: Date.now() + 4 * MIN });
+p = await pollBody();
+assert.deepEqual([p.shift.active, p.available.length], [true, 0]);
+ok("F6.2 last 5 min -> still active (GPS on) but no orders offered (the phone never rings)");
+shift("uid-r1", 0, { endsAt: Date.now() - 1 * MIN });
+assert.equal(await pollShift(), true);
+ok("F6.2 1 min after the end -> still active (2 min grace for the phone clock)");
+shift("uid-r1", 0, { endsAt: Date.now() - 3 * MIN });
+p = await pollBody();
+assert.deepEqual([p.shift.active, p.available.length], [false, 0]);
+assert.equal((await riderStatus()).shiftActive, false);
+ok("F6.2 3 min after the end, no open order -> off for the phone and R8, even with Pi Browser closed");
+db.omnidrop_orders.push({ id: "OD-F62B", status: "ready", claimed_by_rider_id: "rider-demo-001", created_at: iso(Date.now()), payload: {} });
+assert.equal(await pollShift(), true);
+assert.equal((await riderStatus()).shiftActive, true);
+ok("F6.2 ended but holding an open order -> stays active until delivery (Finalizando al entregar)");
+db.omnidrop_orders.find((o) => o.id === "OD-F62B").status = "delivered";
+assert.equal(await pollShift(), false);
+ok("F6.2 the last order delivered -> off");
+await call(status.POST, "/api/rider-device/status", bearer("uid-r1"), { online: true, endsAt: Date.now() + 3 * HOUR });
+assert.equal(typeof account("uid-r1").rider_shift.endsAt, "number");
+await call(status.POST, "/api/rider-device/status", bearer("uid-r1"), { online: true, endsAt: Date.now() + 48 * HOUR });
+assert.equal(account("uid-r1").rider_shift.endsAt, null);
+await call(status.POST, "/api/rider-device/status", bearer("uid-r1"), { online: false, endsAt: Date.now() + HOUR });
+assert.equal(account("uid-r1").rider_shift.endsAt, null);
+ok("F6.2 endsAt saved only while on shift and within 24 h of now");
+account("uid-r1").rider_shift = null;
+db.omnidrop_orders.splice(0);
 
 console.log(results.join("\n"));
 console.log(`\n${results.length} checks passed`);

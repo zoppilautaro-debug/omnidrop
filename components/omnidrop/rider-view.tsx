@@ -105,6 +105,7 @@ import {
   lowAccuracyNotice,
   usableForArrival,
 } from "@/lib/omnidrop/location-freshness";
+import { shiftEndPhase } from "@/lib/omnidrop/shift-end";
 
 // Bloque 7C: companion app status and download link.
 type CompanionStatus = {
@@ -627,9 +628,11 @@ export function RiderView() {
     getShiftStatus,
     startShift,
     endShift,
+    activeShiftEndsAt,
     pauseShift,
     resumeShift,
     simulateShiftStart,
+    simulateShiftEnd,
     setHighDemand,
     bookings,
     shiftSlots,
@@ -784,11 +787,17 @@ export function RiderView() {
         method: "POST",
         headers: { "content-type": "application/json", ...sessionAuthHeaders() },
         credentials: "include",
-        body: JSON.stringify({ riderId: selectedRiderId, online: isOnline, pausedUntil }),
+        // F6.2: end of the booked shift in real time (the demo offset is 0 outside preview).
+        body: JSON.stringify({
+          riderId: selectedRiderId,
+          online: isOnline,
+          pausedUntil,
+          endsAt: activeShiftEndsAt,
+        }),
       }).catch(() => undefined);
     }, 800);
     return () => window.clearTimeout(timer);
-  }, [reportsShift, selectedRiderId, isOnline, pausedUntil]);
+  }, [reportsShift, selectedRiderId, isOnline, pausedUntil, activeShiftEndsAt]);
   useEffect(() => {
     if (!reportsShift) return;
     // Bloque 7C: load companion status for the profile card.
@@ -844,7 +853,12 @@ export function RiderView() {
       order.status === "ready" && !order.claimed && !rejectedOrderIds.has(order.id),
   );
   // Bloque 6D: horn when a new order becomes available.
-  useNewItemAlert(available.map((o) => o.id), alertSound.enabled);
+  // F6.2: no horn in the last 5 min of a booked shift (no new orders then).
+  const hornShiftNow = getShiftStatus(clockNow).shiftNow;
+  useNewItemAlert(
+    available.map((o) => o.id),
+    alertSound.enabled && shiftEndPhase(activeShiftEndsAt, hornShiftNow) === "open",
+  );
   const preparingOrders = orders.filter(
     (order) => order.status === "preparing" && !order.isCourier,
   );
@@ -933,6 +947,20 @@ export function RiderView() {
     pauseRemainingSeconds % 60,
   ).padStart(2, "0")}`;
   const shiftNow = shiftStatus.shiftNow;
+  // F6.2: last 5 min of the booked shift (no new orders) and its end.
+  const shiftPhase = shiftEndPhase(activeShiftEndsAt, shiftNow);
+  const lastCallMinutes =
+    activeShiftEndsAt === null ? 0 : Math.max(1, Math.ceil((activeShiftEndsAt - shiftNow) / 60_000));
+  const shiftEndNotice =
+    !isOnline || shiftPhase === "open" || (shiftPhase === "ended" && myDeliveries.length === 0)
+      ? null
+      : shiftPhase === "last_call"
+        ? language === "es"
+          ? `Tu turno termina en ${lastCallMinutes} min: ya no podés tomar pedidos nuevos.`
+          : `Your shift ends in ${lastCallMinutes} min: you can no longer take new orders.`
+        : language === "es"
+          ? "Finalizando al entregar: tu turno se cierra cuando completes este pedido."
+          : "Finishing on delivery: your shift closes when you complete this order.";
   // Current shift or the next one that has not ended (several per day allowed).
   const nextShift = shiftStatus.window;
   const connectedMs =
@@ -940,6 +968,27 @@ export function RiderView() {
     (isOnline && connectedSince !== null
       ? Math.max(0, clockNow - connectedSince)
       : 0);
+  // F6.2: at the end of a booked shift, close it by itself; with an order in
+  // course ("Finalizando al entregar"), as soon as no order is left.
+  const finishingOnDelivery = useRef(false);
+  const deliveriesLeft = myDeliveries.length;
+  useEffect(() => {
+    if (!isOnline || shiftPhase !== "ended" || activeShiftEndsAt === null) {
+      finishingOnDelivery.current = false;
+      return;
+    }
+    if (deliveriesLeft > 0) {
+      finishingOnDelivery.current = true;
+      return;
+    }
+    // Closed on time: the session ends at the shift's end (real time), even if
+    // the app was closed then; after a last delivery, now.
+    const endReal = activeShiftEndsAt - (shiftNow - clockNow);
+    endShift(finishingOnDelivery.current ? undefined : endReal);
+    finishingOnDelivery.current = false;
+    setActionNotice(language === "es" ? "Tu turno ha finalizado." : "Your shift has ended.");
+  }, [activeShiftEndsAt, clockNow, deliveriesLeft, endShift, isOnline, language, shiftNow, shiftPhase]);
+
   const messages = useMemo(() => {
     const items: { id: string; title: string; detail: string }[] = [];
 
@@ -1086,6 +1135,23 @@ export function RiderView() {
    */
   function beginShift(source?: ShiftStartSource) {
     setClockNow(Date.now());
+    // F6.2: a booked shift with 5 min or less left cannot be started.
+    const startStatus = getShiftStatus(Date.now());
+    const startWindow = startStatus.window;
+    if (
+      source !== "high_demand" &&
+      startStatus.canStartScheduledShift &&
+      startWindow &&
+      shiftEndPhase(startWindow.endsAt, startStatus.shiftNow) !== "open"
+    ) {
+      const left = Math.max(1, Math.ceil((startWindow.endsAt - startStatus.shiftNow) / 60_000));
+      setActionNotice(
+        language === "es"
+          ? `Tu turno termina en ${left} min: ya no podés tomar pedidos nuevos.`
+          : `Your shift ends in ${left} min: you can no longer take new orders.`,
+      );
+      return;
+    }
     if (!startShift(source)) {
       setActionNotice(
         language === "es"
@@ -1211,6 +1277,19 @@ export function RiderView() {
     setActionNotice(null);
   }
 
+  function runShiftEndSimulation() {
+    setClockNow(Date.now());
+    if (!simulateShiftEnd()) {
+      setActionNotice(
+        language === "es"
+          ? "Comenzá un turno agendado para simular su fin."
+          : "Start a booked shift to simulate its end.",
+      );
+      return;
+    }
+    setActionNotice(null);
+  }
+
   async function finishDelivery(order: Order) {
     // The bonus follows the rider assigned to the order, not whoever is
     // selected on screen.
@@ -1257,6 +1336,10 @@ export function RiderView() {
             ? "You are paused. Resume your shift to accept orders."
             : "Tap Start to begin your shift and accept orders.",
       );
+      return;
+    }
+    if (shiftPhase !== "open" && shiftEndNotice) {
+      setActionNotice(shiftEndNotice);
       return;
     }
     if (!isActorActive(selectedRiderId)) {
@@ -1986,6 +2069,15 @@ export function RiderView() {
               className="text-left font-semibold text-pi-violet-700 underline underline-offset-2 dark:text-pi-violet-100"
             >
               {tx("Simular inicio de turno (Demo)", "Simulate shift start (Demo)")}
+            </button>
+          )}
+          {isOnline && activeShiftEndsAt !== null && (
+            <button
+              type="button"
+              onClick={runShiftEndSimulation}
+              className="text-left font-semibold text-pi-violet-700 underline underline-offset-2 dark:text-pi-violet-100"
+            >
+              {tx("Simular fin de turno (Demo)", "Simulate shift end (Demo)")}
             </button>
           )}
           <button
@@ -2953,6 +3045,11 @@ export function RiderView() {
                 {actionNotice}
               </p>
             )}
+            {shiftEndNotice && shiftEndNotice !== actionNotice && (
+              <p role="status" className="rounded-xl border border-pi-gold-400 bg-pi-gold-100 p-3 text-xs font-semibold text-pi-violet-900">
+                {shiftEndNotice}
+              </p>
+            )}
             {rainSurge && (
               <p role="status" className="rounded-xl border border-sky-700 bg-sky-900 px-3 py-2 text-sm font-semibold text-white">
                 {tx(
@@ -3340,18 +3437,26 @@ export function RiderView() {
                       language={language}
                       statusLabel={t("rider.readySection")}
                       estimateVehicle={riderProfiles[selectedRiderId]?.vehicle ?? "bike"}
-                      action={{
-                        label: language === "es" ? "Aceptar" : "Accept",
-                        Icon: Bike,
-                        onClick: () => acceptAvailableOrder(order),
-                        disabled: !isActorActive(selectedRiderId),
-                      }}
-                      secondaryAction={{
-                        label: language === "es" ? "Rechazar" : "Reject",
-                        Icon: X,
-                        onClick: () => rejectAvailableOrder(order),
-                        disabled: !isActorActive(selectedRiderId),
-                      }}
+                      action={
+                        shiftPhase === "open"
+                          ? {
+                              label: language === "es" ? "Aceptar" : "Accept",
+                              Icon: Bike,
+                              onClick: () => acceptAvailableOrder(order),
+                              disabled: !isActorActive(selectedRiderId),
+                            }
+                          : undefined
+                      }
+                      secondaryAction={
+                        shiftPhase === "open"
+                          ? {
+                              label: language === "es" ? "Rechazar" : "Reject",
+                              Icon: X,
+                              onClick: () => rejectAvailableOrder(order),
+                              disabled: !isActorActive(selectedRiderId),
+                            }
+                          : undefined
+                      }
                     />
                   ))
                 )}

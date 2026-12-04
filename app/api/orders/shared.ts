@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
+import { SHIFT_END_GRACE_MS } from "@/lib/omnidrop/shift-end";
 import { isDemoLocalEnv } from "@/lib/system-config";
 
 /**
@@ -475,11 +476,21 @@ export const SHIFT_MAX_SILENCE_MS = 12 * 60 * 60 * 1000;
  * Bloque 7D: on shift and not inside a pause (rider_shift, written by Pi
  * Browser). R8: a shift whose last report (updatedAt) is older than 12 hours
  * counts as finished, so a closed Pi Browser never leaves the GPS on forever.
+ * F6.2: a booked shift (endsAt) is over 2 min after its end, unless the rider
+ * still holds an open order ("Finalizando al entregar": then at delivery).
  */
-export function shiftActive(shift: unknown, now = Date.now()): { active: boolean; pausedUntil: number | null } {
+export function shiftActive(
+  shift: unknown,
+  now = Date.now(),
+  hasOpenOrder = false,
+): { active: boolean; pausedUntil: number | null } {
   if (!isRecord(shift) || shift.online !== true) return { active: false, pausedUntil: null };
   const reportedAt = typeof shift.updatedAt === "number" ? shift.updatedAt : Number.NaN;
   if (!Number.isFinite(reportedAt) || now - reportedAt > SHIFT_MAX_SILENCE_MS) return { active: false, pausedUntil: null };
+  const endsAt = typeof shift.endsAt === "number" ? shift.endsAt : Number.NaN;
+  if (Number.isFinite(endsAt) && now >= endsAt + SHIFT_END_GRACE_MS && !hasOpenOrder) {
+    return { active: false, pausedUntil: null };
+  }
   const until = typeof shift.pausedUntil === "number" && shift.pausedUntil > now ? shift.pausedUntil : null;
   return { active: until === null, pausedUntil: until };
 }
