@@ -52,6 +52,8 @@ final class OrderAlertController {
     private static final int ALERT_ID = 7002;
     private static final int WAITING_ID = 7003;
     private static final long MAX_RING_MS = 30_000;
+    /** APK v1.2.1: "Probar alarma (5 s)". */
+    private static final long TEST_RING_MS = 5_000;
     static final String ACTION_SILENCE = "com.omnidrop.pi.rider.SILENCE_ALARM";
     static final String EXTRA_SILENCE = "omnidrop_silence_alarm";
     private static final long[] VIBRATION = {0, 800, 300, 800, 300, 800};
@@ -66,6 +68,7 @@ final class OrderAlertController {
     private MediaPlayer player;
     private AudioFocusRequest focus;
     private final Runnable timeout = this::quiet;
+    private final Runnable testEnd = this::endTest;
 
     OrderAlertController(Context context, Handler handler) {
         this.context = context.getApplicationContext();
@@ -98,6 +101,18 @@ final class OrderAlertController {
         if (controller != null) controller.handler.post(controller::quiet);
     }
 
+    /**
+     * APK v1.2.1: "Probar alarma (5 s)" in the app: the same sound, stream
+     * (the phone's ALARM volume) and vibration. False when the service is not
+     * running (phone not linked or permissions missing).
+     */
+    static boolean test() {
+        OrderAlertController controller = current;
+        if (controller == null) return false;
+        controller.handler.post(controller::testRing);
+        return true;
+    }
+
     State state() {
         return state;
     }
@@ -108,7 +123,8 @@ final class OrderAlertController {
         boolean wasOnShift = prefs.getBoolean(ON_SHIFT_KEY, false);
         Set<String> seen = new HashSet<>(prefs.getStringSet(SEEN_KEY, new HashSet<>()));
         if (!onShift) {
-            stop();
+            // APK v1.2.1: IDLE means nothing real rings; a "Probar alarma" test keeps its 5 s.
+            if (state != State.IDLE) stop();
             NotificationManagerCompat.from(context).cancel(WAITING_ID);
         } else if (!wasOnShift) {
             // R11: the shift just started; what is already waiting never rings.
@@ -248,6 +264,20 @@ final class OrderAlertController {
             if (player != null) player.release();
             player = null;
         }
+    }
+
+    /** A test is not an order: the state stays as it was, so a poll never stops or counts it. */
+    private void testRing() {
+        if (state == State.ALERTING) return; // a real new order is ringing
+        State before = state;
+        startSound();
+        state = before;
+        handler.removeCallbacks(testEnd);
+        handler.postDelayed(testEnd, TEST_RING_MS);
+    }
+
+    private void endTest() {
+        if (state != State.ALERTING) quiet(); // a real order that started meanwhile keeps ringing
     }
 
     /** "Silenciar" button and swipe away. */

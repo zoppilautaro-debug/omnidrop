@@ -25,24 +25,57 @@ function getContext(): AudioContext | null {
 // Bloque 6D: call from a user gesture so browsers allow audio later.
 export function unlockAlertSound(): void {
   try {
+    // Created here, inside the touch, the context may start (WebView autoplay rule).
     const ctx = getContext();
-    if (ctx && ctx.state === "suspended") void ctx.resume();
+    if (!ctx || ctx.state === "running") return;
+    void Promise.resolve(ctx.resume()).catch(() => undefined);
+    // A silent frame started inside the touch opens the audio output (some WebViews).
+    const source = ctx.createBufferSource();
+    source.buffer = ctx.createBuffer(1, 1, 22050);
+    source.connect(ctx.destination);
+    source.start(0);
   } catch {
     // Audio is optional; never throw.
   }
 }
 
+/**
+ * Alerta: Chromium lets audio start only right after a touch or a key
+ * ("user activation": pointerup and touchend count, pointerdown does not on
+ * touch screens). Every one of them unlocks the sound again, so audio that
+ * Android suspended in the background comes back with the next touch.
+ * Returns the cleanup.
+ */
+const UNLOCK_EVENTS = ["pointerup", "touchend", "keydown"] as const;
+
+export function armAlertSoundUnlock(): () => void {
+  if (typeof document === "undefined") return () => undefined;
+  const unlock = () => unlockAlertSound();
+  for (const type of UNLOCK_EVENTS) document.addEventListener(type, unlock, { capture: true, passive: true });
+  return () => {
+    for (const type of UNLOCK_EVENTS) document.removeEventListener(type, unlock, { capture: true });
+  };
+}
+
+/** Alerta: the sound can play now (unlocked and not suspended). */
+export function alertSoundReady(): boolean {
+  return audioContext !== null && audioContext.state === "running";
+}
+
 // Bloque 6D: two loud bursts, each a square (880Hz) + sawtooth (660Hz) pair.
-export function playHornAlert(): void {
+// Alerta: `times` repeats the pair (the rider uses 3, about 2 s; the store 1).
+export function playHornAlert(times = 1): void {
   try {
     const ctx = getContext();
     if (!ctx) return;
     if (ctx.state === "suspended") void ctx.resume();
     const burst = 0.18;
     const gap = 0.08;
+    const pause = 0.25;
     const start = ctx.currentTime + 0.02;
-    for (let i = 0; i < 2; i += 1) {
-      const t0 = start + i * (burst + gap);
+    const repeats = Math.max(1, Math.min(5, Math.floor(times)));
+    for (let i = 0; i < 2 * repeats; i += 1) {
+      const t0 = start + i * (burst + gap) + Math.floor(i / 2) * pause;
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, t0);
       gain.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02);
@@ -98,7 +131,7 @@ export function useAlertSound(): { enabled: boolean; setEnabled: (on: boolean) =
 export const ALERT_QUIET_MS = 10_000;
 
 // Bloque 6D: plays the horn when an id that was not seen before appears.
-export function useNewItemAlert(ids: readonly string[], enabled: boolean): void {
+export function useNewItemAlert(ids: readonly string[], enabled: boolean, times = 1): void {
   const seen = useRef<Set<string> | null>(null);
   const openedAt = useRef(0);
   const key = ids.join(",");
@@ -114,7 +147,7 @@ export function useNewItemAlert(ids: readonly string[], enabled: boolean): void 
     const hasNew = current.some((id) => !known.has(id));
     current.forEach((id) => known.add(id));
     // R11: silent while the list fills in after opening (the screen shows them at once).
-    if (hasNew && enabled && Date.now() - openedAt.current >= ALERT_QUIET_MS) playHornAlert();
+    if (hasNew && enabled && Date.now() - openedAt.current >= ALERT_QUIET_MS) playHornAlert(times);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 }

@@ -28,6 +28,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * Bloque 7D: permission checklist (GPS, background location, battery, notifications),
  * one-tap shortcuts for each, and control of the native RiderTrackingService.
  * APK v1.2: also checks the new-order alarm channel (not muted, not lowered).
+ * APK v1.2.1: "Probar alarma (5 s)" (testAlarm).
  */
 @CapacitorPlugin(name = "LocationSettings")
 public class LocationSettingsPlugin extends Plugin {
@@ -138,6 +139,14 @@ public class LocationSettingsPlugin extends Plugin {
         } catch (Exception error) {
             result.put("version", "");
         }
+        call.resolve(result);
+    }
+
+    /** APK v1.2.1: "Probar alarma (5 s)": the new-order sound with the phone's ALARM volume. */
+    @PluginMethod
+    public void testAlarm(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("ok", OrderAlertController.test());
         call.resolve(result);
     }
 

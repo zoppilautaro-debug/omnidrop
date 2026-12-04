@@ -2522,6 +2522,15 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
     cloudKick.current?.();
   }, [state.orders]);
 
+  // Alerta: back in front (screen on, back from another app): sync now, not in up to 3.5 s.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") cloudKick.current?.();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
   // Tag this device's GPS with the rider who took an order here.
   useEffect(() => {
     if (deviceRiderId.current === null) {

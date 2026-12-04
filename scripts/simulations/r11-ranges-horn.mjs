@@ -1,6 +1,7 @@
 // R11 check: order caps (10 000 π, 50 km) answer 422, minutes are stored as
 // whole numbers, a value Postgres refuses is a 422 (not a 502), and the horn
-// stays quiet while the list fills in after opening the view.
+// stays quiet while the list fills in after opening the view. Alerta: any touch
+// unlocks the sound (also after Android suspended it) and the rider horn repeats 3 times.
 // In-memory Supabase, fake React and audio. Run from the project root:
 // node --no-warnings --experimental-strip-types scripts/simulations/r11-ranges-horn.mjs
 import { register } from "node:module";
@@ -98,18 +99,36 @@ ok("real database trouble -> still 502 / 503 (unchanged)");
 
 // ----- horn -----
 let horns = 0;
+const contexts = [];
 globalThis.window = {
   AudioContext: class {
     state = "running";
     currentTime = 0;
     destination = {};
-    resume() {}
+    constructor() { contexts.push(this); }
+    resume() { this.state = "running"; }
     createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
     createOscillator() { horns += 1; return { connect() {}, start() {}, stop() {}, frequency: {} }; }
+    createBuffer() { return {}; }
+    createBufferSource() { return { connect() {}, start() {} }; }
   },
 };
 const react = await import(REACT);
 const sound = await import(`${ROOT}lib/omnidrop/sound.ts`);
+
+// Alerta: Pi Browser blocks audio until a touch; any touch or key unlocks it.
+const listeners = {};
+globalThis.document = {
+  addEventListener(type, fn) { (listeners[type] ??= []).push(fn); },
+  removeEventListener(type, fn) { listeners[type] = (listeners[type] ?? []).filter((item) => item !== fn); },
+};
+assert.equal(sound.alertSoundReady(), false);
+ok("Alerta: no touch yet -> sound not ready (the rider screen shows the 🔇 notice)");
+const disarm = sound.armAlertSoundUnlock();
+assert.deepEqual(Object.keys(listeners).sort(), ["keydown", "pointerup", "touchend"]);
+listeners.touchend[0]();
+assert.deepEqual([contexts.length, contexts[0].state, sound.alertSoundReady()], [1, "running", true]);
+ok("Alerta: the first touch creates and starts the audio (pointerup, touchend and keydown count)");
 const realNow = Date.now;
 let clock = realNow();
 Date.now = () => clock;
@@ -138,6 +157,23 @@ assert.equal(sounded(() => view(["OD-9"])), false);
 clock += 12_000;
 assert.equal(sounded(() => view(["OD-9", "OD-10"])), true);
 ok("view opened again later -> quiet again only for its first 10 s");
+
+// Alerta: Android suspended the audio in the background; the next touch brings it back.
+contexts[0].state = "suspended";
+assert.equal(sound.alertSoundReady(), false);
+listeners.pointerup[0]();
+assert.equal(sound.alertSoundReady(), true);
+ok("Alerta: audio suspended in the background -> the next touch unlocks it again");
+disarm();
+assert.deepEqual([listeners.pointerup.length, listeners.touchend.length, listeners.keydown.length], [0, 0, 0]);
+ok("Alerta: leaving the rider screen removes the touch listeners");
+let before = horns;
+sound.playHornAlert();
+const single = horns - before;
+before = horns;
+sound.playHornAlert(3);
+assert.deepEqual([single, horns - before], [4, 12]);
+ok("Alerta: rider horn 3 times (about 2 s); the store keeps one double beep");
 Date.now = realNow;
 
 console.log(results.join("\n"));

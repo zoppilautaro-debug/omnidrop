@@ -43,9 +43,13 @@ import org.json.JSONObject;
  * /api/rider-device/poll (heartbeat): the server answers whether the rider's
  * shift (reported by Pi Browser) is active. GPS runs only while it is.
  *
+ * APK v1.2.1: the poll runs every 5 s while the shift is active (new orders
+ * ring sooner, and the alarm stops sooner once the order is taken), 15 s
+ * otherwise.
+ *
  * APK v1.2 (Bloques 3 y 4):
  * - A: while the shift is active a partial wake lock (10 min, renewed every
- *   poll) keeps the processor awake, so the 15 s poll keeps its pace with the
+ *   poll) keeps the processor awake, so the poll keeps its pace with the
  *   screen off; it is released on pause, end of shift and when the service
  *   stops. All network calls run on one dedicated thread, so a slow network
  *   never blocks the GPS or the poll timer; a GPS reading brings forward a
@@ -70,8 +74,10 @@ public class RiderTrackingService extends Service {
     private static final String TRACKING_CHANNEL = "omnidrop_tracking";
     private static final int NOTIFICATION_ID = 7001;
     private static final long TICK_MS = 15_000;
-    /** A: a poll this late is brought forward by the next GPS reading. */
-    private static final long POLL_LATE_MS = TICK_MS + 5_000;
+    /** APK v1.2.1: poll interval while the shift is active. */
+    private static final long ACTIVE_TICK_MS = 5_000;
+    /** A: a poll this much later than its interval is brought forward by the next GPS reading. */
+    private static final long POLL_LATE_EXTRA_MS = 5_000;
     /** A: renewed every poll; it ends by itself if the service dies without releasing it. */
     private static final long WAKE_LOCK_MS = 10 * 60_000;
 
@@ -98,6 +104,7 @@ public class RiderTrackingService extends Service {
     private boolean tracking = false;
     private boolean restMode = false;
     private boolean hasOrder = false;
+    private volatile boolean shiftActive = false;
     private volatile boolean polling = false;
     private volatile boolean sending = false;
     private volatile long lastPollAt = 0; // elapsedRealtime
@@ -201,7 +208,7 @@ public class RiderTrackingService extends Service {
             stopSelf();
             return;
         }
-        handler.postDelayed(tick, TICK_MS);
+        handler.postDelayed(tick, pollInterval());
         if (polling) return;
         polling = true;
         try {
@@ -243,6 +250,13 @@ public class RiderTrackingService extends Service {
         boolean active = shift != null && shift.optBoolean("active", false);
         status("shift", active ? "active" : (shift != null && !shift.isNull("pausedUntil") ? "paused" : "off"));
         status("error", "");
+        // APK v1.2.1: on shift, the next poll in 5 s (not the 15 s already scheduled).
+        boolean wasActive = shiftActive;
+        shiftActive = active;
+        if (active && !wasActive) {
+            handler.removeCallbacks(tick);
+            handler.postDelayed(tick, ACTIVE_TICK_MS);
+        }
         JSONArray assigned = data.optJSONArray("assigned");
         hasOrder = assigned != null && assigned.length() > 0;
         if (active) holdWakeLock();
@@ -266,6 +280,11 @@ public class RiderTrackingService extends Service {
         alerts.stop();
         releaseWakeLock();
         stopSelf();
+    }
+
+    /** APK v1.2.1: 5 s while the shift is active, 15 s otherwise. */
+    private long pollInterval() {
+        return shiftActive ? ACTIVE_TICK_MS : TICK_MS;
     }
 
     private void holdWakeLock() {
@@ -351,7 +370,7 @@ public class RiderTrackingService extends Service {
         if (!tracking || destroyed) return;
         long now = SystemClock.elapsedRealtime();
         // A: a poll that fell behind (processor asleep, slow network) goes now.
-        if (now - lastPollAt > POLL_LATE_MS && !polling) handler.post(tick);
+        if (now - lastPollAt > pollInterval() + POLL_LATE_EXTRA_MS && !polling) handler.post(tick);
         if (riderId == null) return;
 
         // C: age on the monotonic clock; an old reading is never sent.

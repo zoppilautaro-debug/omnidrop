@@ -45,7 +45,14 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useOmnidrop } from "@/lib/omnidrop/store";
-import { playHornAlert, unlockAlertSound, useAlertSound, useNewItemAlert } from "@/lib/omnidrop/sound";
+import {
+  alertSoundReady,
+  armAlertSoundUnlock,
+  playHornAlert,
+  unlockAlertSound,
+  useAlertSound,
+  useNewItemAlert,
+} from "@/lib/omnidrop/sound";
 import {
   DeliveryEstimateNotice,
   OrderChatThread,
@@ -854,11 +861,20 @@ export function RiderView() {
   );
   // Bloque 6D: horn when a new order becomes available.
   // F6.2: no horn in the last 5 min of a booked shift (no new orders then).
+  // Alerta: only on shift and not paused (as the phone app), 3 times (~2 s).
   const hornShiftNow = getShiftStatus(clockNow).shiftNow;
+  const hornPaused = pausedUntil !== null && clockNow < pausedUntil;
   useNewItemAlert(
     available.map((o) => o.id),
-    alertSound.enabled && shiftEndPhase(activeShiftEndsAt, hornShiftNow) === "open",
+    alertSound.enabled &&
+      isOnline &&
+      !hornPaused &&
+      shiftEndPhase(activeShiftEndsAt, hornShiftNow) === "open",
+    3,
   );
+  // Alerta: any touch or key on this screen unlocks the sound (Pi Browser blocks audio until then).
+  useEffect(() => armAlertSoundUnlock(), []);
+  const soundLocked = isOnline && alertSound.enabled && !alertSoundReady();
   const preparingOrders = orders.filter(
     (order) => order.status === "preparing" && !order.isCourier,
   );
@@ -2711,7 +2727,7 @@ export function RiderView() {
                       rel="noreferrer"
                       className="mt-4 flex min-h-11 items-center justify-center rounded-lg border border-dashed border-stone-400 px-3 py-2 text-center text-xs font-semibold text-stone-700"
                     >
-                      ⬇️ {tx("Descargar / actualizar app (v1.2.0)", "Download / update app (v1.2.0)")}
+                      ⬇️ {tx("Descargar / actualizar app (v1.2.1)", "Download / update app (v1.2.1)")}
                     </a>
                   </>
                 ) : (
@@ -3043,6 +3059,14 @@ export function RiderView() {
             {actionNotice && (
               <p role="status" className="rounded-xl bg-primary/10 p-3 text-xs text-primary">
                 {actionNotice}
+              </p>
+            )}
+            {soundLocked && (
+              <p role="status" className="rounded-xl border border-pi-violet-700/30 bg-pi-violet-100 p-3 text-xs font-semibold text-pi-violet-900">
+                {tx(
+                  "🔇 Tocá la pantalla una vez para activar el sonido de pedidos nuevos.",
+                  "🔇 Tap the screen once to turn on the new-order sound.",
+                )}
               </p>
             )}
             {shiftEndNotice && shiftEndNotice !== actionNotice && (
