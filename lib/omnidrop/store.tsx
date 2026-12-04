@@ -2167,6 +2167,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         ) {
           delete kept.pickupPin;
           delete kept.pickupQrToken;
+          // Ask the server for the current code again (the store side may read it).
+          codesAsked.delete(`merchant:${row.id}:${parsed.status}`);
         }
         return { ...parsed, ...kept, mine: local?.mine ?? false };
       };
@@ -2292,7 +2294,10 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         return merged;
       };
 
-      /** Orders this device already asked codes for, per side. */
+      /**
+       * Orders this device already asked codes for, per side and status: a
+       * code issued later (on accept) is asked again when the status moves.
+       */
       const codesAsked = new Set<string>();
 
       /**
@@ -2312,7 +2317,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             if (order.status !== "new" && order.status !== "preparing" && order.status !== "ready") {
               return false;
             }
-            if (codesAsked.has(`${side}:${order.id}`)) return false;
+            if (codesAsked.has(`${side}:${order.id}:${order.status}`)) return false;
             if (side === "merchant") {
               return order.isCourier !== true && !order.pickupPin && !order.pickupQrToken;
             }
@@ -2329,7 +2334,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           );
           // Server or network trouble: try again on a later round.
           if (response.status >= 500) continue;
-          codesAsked.add(`${side}:${order.id}`);
+          codesAsked.add(`${side}:${order.id}:${order.status}`);
           if (!response.ok) continue;
           const data = (await response.json().catch(() => null)) as Record<string, unknown> | null;
           const codes: CustodySecrets = {
@@ -2344,6 +2349,9 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
               : {}),
           };
           if (Object.keys(codes).length === 0) continue;
+          // A pickup code issued here meanwhile (accept) wins over this older answer.
+          const now = latest.current.orders.find((item) => item.id === order.id);
+          if (side === "merchant" && (now?.pickupPin || now?.pickupQrToken)) continue;
           const action: Action = { type: "setOrderCodes", orderId: order.id, codes };
           act(action);
           latest.current = reducer(latest.current, action);

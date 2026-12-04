@@ -743,9 +743,12 @@ export function RiderView() {
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
     };
   }, [appIsSource]);
-  const publishedFix = appIsSource
-    ? sharedRiderLocations.find((location) => location.riderId === selectedRiderId) ?? null
-    : null;
+  // Admin with a linked app in shift: the app's position under this rider id
+  // (the same key the app writes with) when recent; else this screen's GPS.
+  const sharedFix = sharedRiderLocations.find((location) => location.riderId === selectedRiderId) ?? null;
+  const sharedAgeMs = sharedFix ? locationAgeMs(sharedFix.updatedAt, clockNow + serverClockOffsetMs) : null;
+  const publishedFix =
+    appIsSource || (!previewMode && operatorRole === "admin" && sharedAgeMs !== null && sharedAgeMs <= WEAK_MAX_MS) ? sharedFix : null;
   // Ages: the app's position on the server clock; this screen's reading on the phone clock (both its own).
   const ownFix = publishedFix
     ? {
