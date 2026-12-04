@@ -230,8 +230,9 @@ const PILOT_STORES: Store[] = [
     eta: "15-25 min",
     icon: "icecream",
     categories: ["iceCream", "coffee", "drinks"],
-    address: "Playa Grande, Mar del Plata, Argentina",
-    coordinates: { latitude: -38.024, longitude: -57.533 },
+    // Street test: corner of Estrada and Joaquín V. González (OSM node 1185473143).
+    address: "Av. Estrada y Joaquín V. González (El Grosellar), Mar del Plata",
+    coordinates: { latitude: -37.9499443, longitude: -57.5579401 },
     kycVerified: true,
   },
 ];
