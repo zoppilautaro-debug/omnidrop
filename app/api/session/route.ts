@@ -75,12 +75,24 @@ async function verifyWithPi(accessToken: string): Promise<PiCheck> {
     return { ok: false, status: 503, reason: "pi_unreachable" };
   }
   if (response.status === 401 || response.status === 403) {
+    console.warn(`[session] Pi /v2/me rejected the token: HTTP ${response.status}`);
     return { ok: false, status: 401, reason: "invalid_token" };
   }
-  if (!response.ok) return { ok: false, status: 502, reason: "pi_error" };
+  if (!response.ok) {
+    console.warn(`[session] Pi /v2/me failed: HTTP ${response.status}`);
+    return { ok: false, status: 502, reason: "pi_error" };
+  }
   const me: unknown = await response.json().catch(() => null);
-  if (!isRecord(me) || typeof me.uid !== "string" || !me.uid || typeof me.username !== "string" || !me.username) {
+  if (!isRecord(me) || typeof me.uid !== "string" || !me.uid) {
+    // Only the status and the field names: never the token or the values.
+    console.warn(`[session] Pi /v2/me invalid answer: HTTP ${response.status}, fields [${isRecord(me) ? Object.keys(me).join(", ") : typeof me}]`);
     return { ok: false, status: 502, reason: "pi_invalid_response" };
+  }
+  // A verified uid without a username (Pi did not include it): the uid is the
+  // identity; the name is only for display and is updated on the next login.
+  if (typeof me.username !== "string" || !me.username) {
+    console.warn(`[session] Pi /v2/me answered without username: fields [${Object.keys(me).join(", ")}]`);
+    return { ok: true, uid: me.uid, username: `pioneer_${me.uid.slice(0, 8)}` };
   }
   return { ok: true, uid: me.uid, username: me.username };
 }

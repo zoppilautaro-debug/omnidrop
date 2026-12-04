@@ -35,9 +35,11 @@ register(`data:text/javascript,${encodeURIComponent(hook)}`, import.meta.url);
 
 // Pi API: /v2/me answers the user of the access token; payments are unknown.
 const piCalls = [];
+let piMe = null; // overrides the /v2/me answer for one case
 globalThis.fetch = async (url) => {
   const href = String(url);
   piCalls.push(href);
+  if (href.endsWith("/v2/me") && piMe) return new Response(JSON.stringify(piMe), { status: 200 });
   if (href.endsWith("/v2/me")) return new Response(JSON.stringify({ uid: "uid-1", username: "tester" }), { status: 200 });
   return new Response(JSON.stringify({ error: "payment_not_found" }), { status: 404 });
 };
@@ -92,6 +94,16 @@ ok("21st login from the same IP in a minute -> 429 rate_limited (wait 60 s), Pi 
 r = await call(session.POST, "/api/session", { body: { accessToken: "tok" }, ip: "190.2.2.2" });
 assert.equal(r.status, 200, JSON.stringify(r.body));
 ok("another IP -> logs in normally");
+
+// ----- new user, Pi answers without username -----
+piMe = { uid: "uid-new-12345678", credentials: {} };
+r = await call(session.POST, "/api/session", { body: { accessToken: "tok" }, ip: "190.5.5.5" });
+assert.deepEqual([r.status, r.body.user?.uid, r.body.user?.username, r.body.user?.role], [200, "uid-new-12345678", "pioneer_uid-new-", "customer"]);
+piMe = { username: "nouid" };
+r = await call(session.POST, "/api/session", { body: { accessToken: "tok" }, ip: "190.5.5.6" });
+assert.deepEqual([r.status, r.body.reason], [502, "pi_invalid_response"]);
+piMe = null;
+ok("new user without username from Pi -> registered as customer with a display name; no uid -> 502");
 
 // ----- sign out on every device -----
 const login = async (ip) => {
