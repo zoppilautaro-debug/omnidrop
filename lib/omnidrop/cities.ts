@@ -92,7 +92,8 @@ export const CITIES: CityConfig[] = [
     country: "Argentina",
     marketLabel: "Piloto Fundador",
     center: { latitude: -38.0055, longitude: -57.5426 },
-    maxRadiusKm: 6,
+    // The whole real city (Bloque GPS: also the limit to start a rider shift).
+    maxRadiusKm: 14,
     zones: [
       { name: "Centro", center: { latitude: -37.9998, longitude: -57.5455 } },
       { name: "Güemes", center: { latitude: -38.0152, longitude: -57.5418 } },

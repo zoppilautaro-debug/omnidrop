@@ -96,6 +96,7 @@ import {
   type RiderHubView,
 } from "@/components/omnidrop/rider-hub-sheets";
 import type { Coordinates } from "@/lib/omnidrop/data";
+import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
 import {
   WEAK_MAX_MS,
   freshnessLabel,
@@ -703,17 +704,22 @@ export function RiderView() {
   const needsCompanion = !previewMode && isTestnetEnv() && operatorRole === "rider";
   const [companion, setCompanion] = useState<CompanionStatus | null>(null);
   const [companionGate, setCompanionGate] = useState<"idle" | "checking" | "missing">("idle");
+  /** Start blocked: the rider is this many km outside the operating area (null = not blocked). */
+  const [outsideZoneKm, setOutsideZoneKm] = useState<number | null>(null);
   const [companionKind, setCompanionKind] = useState<ShiftStartSource>("high_demand");
   const [selectedRiderId, setSelectedRiderId] = useState(lockedRiderId ?? DEMO_RIDERS[0].id);
   useEffect(() => {
     if (lockedRiderId && selectedRiderId !== lockedRiderId) setSelectedRiderId(lockedRiderId);
   }, [lockedRiderId, selectedRiderId]);
-  // Bloque 1: a real rider's own position is the one its OmniDrop π Rider app
-  // published (the same one customers see), so this screen runs no GPS of its
-  // own. Admin, demo and preview keep the screen GPS while on shift. An error
-  // keeps the last real reading (it just gets old): never the city center.
+  // Bloque 1: on shift, a real rider's own position is the one its OmniDrop π
+  // Rider app published (the same one customers see), so this screen runs no
+  // GPS of its own then. Off shift (the app's GPS is off) and for admin, demo
+  // and preview, the screen GPS shows where the rider is: on screen only, never
+  // sent to the server, with no geographic limit. An error keeps the last real
+  // reading (it just gets old): never the city center.
+  const appIsSource = needsCompanion && isOnline;
   useEffect(() => {
-    if (needsCompanion || !isOnline || typeof navigator === "undefined" || !navigator.geolocation) {
+    if (appIsSource || typeof navigator === "undefined" || !navigator.geolocation) {
       setLocalFix(null);
       return;
     }
@@ -736,8 +742,8 @@ export function RiderView() {
     return () => {
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
     };
-  }, [isOnline, needsCompanion]);
-  const publishedFix = needsCompanion
+  }, [appIsSource]);
+  const publishedFix = appIsSource
     ? sharedRiderLocations.find((location) => location.riderId === selectedRiderId) ?? null
     : null;
   // Ages: the app's position on the server clock; this screen's reading on the phone clock (both its own).
@@ -748,7 +754,7 @@ export function RiderView() {
         accuracyM: publishedFix.accuracyM,
         ageMs: locationAgeMs(publishedFix.updatedAt, clockNow + serverClockOffsetMs),
       }
-    : !needsCompanion && localFix
+    : !appIsSource && localFix
       ? { ...localFix, ageMs: locationAgeMs(localFix.at, clockNow) }
       : null;
   const ownLatitude = ownFix?.latitude ?? null;
@@ -1569,6 +1575,17 @@ export function RiderView() {
         unlockAlertSound();
         beginShift(kind);
       };
+      setOutsideZoneKm(null);
+      // The city radius applies only here, to start a real rider's shift, and
+      // only with a valid position (recent, not imprecise); without one the
+      // start is not blocked (the app's GPS takes over once on shift).
+      if (needsCompanion && ownFix && ownFix.ageMs !== null && ownFix.ageMs <= WEAK_MAX_MS && !isLowAccuracy(ownFix.accuracyM)) {
+        const fromCenterKm = getDistanceMeters(ownFix, ACTIVE_CITY.center) / 1000;
+        if (fromCenterKm > ACTIVE_CITY.maxRadiusKm) {
+          setOutsideZoneKm(fromCenterKm - ACTIVE_CITY.maxRadiusKm);
+          return;
+        }
+      }
       if (!needsCompanion) return go();
       setCompanionGate("checking");
       if ((await fetchCompanionStatus())?.online) return go();
@@ -2535,74 +2552,73 @@ export function RiderView() {
                   </p>
                 )}
                 {companion?.linked ? (
-                  // Bloque 7E-1: the link is permanent. Normal use shows only its status;
-                  // without a recent signal, a simple "open the app" notice.
-                  companion.online ? (
-                    <p role="status" className="text-sm font-semibold">
-                      {tx("✅ App activa", "✅ App active")}
-                      {companion.lastSeenAt
-                        ? ` · ${tx("Última señal", "Last signal")}: ${new Date(companion.lastSeenAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`
-                        : ""}
-                    </p>
-                  ) : companion.appAlive ? (
-                    // Bloque 2a: the app answers but has sent no recent GPS (indoors, still, no signal).
-                    <p role="status" className="text-sm font-semibold">
-                      {tx("✅ App activa · GPS sin señal reciente", "✅ App active · no recent GPS signal")}
-                    </p>
-                  ) : (
-                    <>
+                  // Bloque 7E-1: the link is permanent; its status on top.
+                  <>
+                    {companion.online ? (
+                      <p role="status" className="text-sm font-semibold">
+                        {tx("✅ App activa", "✅ App active")}
+                        {companion.lastSeenAt
+                          ? ` · ${tx("Última señal", "Last signal")}: ${new Date(companion.lastSeenAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`
+                          : ""}
+                      </p>
+                    ) : companion.appAlive ? (
+                      // Bloque 2a: the app answers but has sent no recent GPS (indoors, still, no signal).
+                      <p role="status" className="text-sm font-semibold">
+                        {tx("✅ App activa · GPS sin señal reciente", "✅ App active · no recent GPS signal")}
+                      </p>
+                    ) : (
                       <p role="alert" className="rounded-lg border-2 border-amber-700 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-950">
                         {tx(
                           "📍 Abrí la app OmniDrop π Rider en tu celular para activar el GPS",
                           "📍 Open the OmniDrop π Rider app on your phone to turn on GPS",
                         )}
                       </p>
-                      {/* R1: reactivate first, with an inline confirmation; download far below it. */}
-                      {confirmReactivate ? (
-                        <div className="flex flex-col gap-2 rounded-lg border-2 border-pi-violet-700 p-3">
-                          <p className="text-sm font-semibold">
-                            {tx(
-                              "Te damos una credencial nueva para pegarla en la app reinstalada. La anterior deja de funcionar.",
-                              "You get a new credential to paste in the reinstalled app. The previous one stops working.",
-                            )}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setConfirmReactivate(false);
-                              void linkPhone();
-                            }}
-                            className="min-h-11 rounded-lg bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
-                          >
-                            {tx("Sí, generar nueva credencial", "Yes, generate a new credential")}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmReactivate(false)}
-                            className="min-h-11 rounded-lg border border-pi-violet-700 bg-white px-3 py-2 text-sm font-semibold text-pi-violet-900"
-                          >
-                            {tx("Cancelar", "Cancel")}
-                          </button>
-                        </div>
-                      ) : (
+                    )}
+                    {/* Always reachable, with or without a signal. R1: reactivate first (inline confirmation), download far below it. */}
+                    {confirmReactivate ? (
+                      <div className="flex flex-col gap-2 rounded-lg border-2 border-pi-violet-700 p-3">
+                        <p className="text-sm font-semibold">
+                          {tx(
+                            "Te damos una credencial nueva para pegarla en la app reinstalada. La anterior deja de funcionar.",
+                            "You get a new credential to paste in the reinstalled app. The previous one stops working.",
+                          )}
+                        </p>
                         <button
                           type="button"
-                          onClick={() => setConfirmReactivate(true)}
+                          onClick={() => {
+                            setConfirmReactivate(false);
+                            void linkPhone();
+                          }}
+                          className="min-h-11 rounded-lg bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
+                        >
+                          {tx("Sí, generar nueva credencial", "Yes, generate a new credential")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmReactivate(false)}
                           className="min-h-11 rounded-lg border border-pi-violet-700 bg-white px-3 py-2 text-sm font-semibold text-pi-violet-900"
                         >
-                          {tx("¿Borraste la app? Reactivar", "Deleted the app? Reactivate")}
+                          {tx("Cancelar", "Cancel")}
                         </button>
-                      )}
-                      <a
-                        href={COMPANION_APK_URL}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-4 flex min-h-11 items-center justify-center rounded-lg border border-dashed border-stone-400 px-3 py-2 text-center text-xs font-semibold text-stone-700"
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmReactivate(true)}
+                        className="min-h-11 rounded-lg border border-pi-violet-700 bg-white px-3 py-2 text-sm font-semibold text-pi-violet-900"
                       >
-                        ⬇️ {tx("Descargar / reinstalar la app (APK)", "Download / reinstall the app (APK)")}
-                      </a>
-                    </>
-                  )
+                        {tx("¿Borraste la app? Reactivar", "Deleted the app? Reactivate")}
+                      </button>
+                    )}
+                    <a
+                      href={COMPANION_APK_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-4 flex min-h-11 items-center justify-center rounded-lg border border-dashed border-stone-400 px-3 py-2 text-center text-xs font-semibold text-stone-700"
+                    >
+                      ⬇️ {tx("Descargar / actualizar app (v1.2.0)", "Download / update app (v1.2.0)")}
+                    </a>
+                  </>
                 ) : (
                   <>
                     <a
@@ -2970,6 +2986,14 @@ export function RiderView() {
                     {t("rider.schedule")}
                   </Button>
                 </div>
+                {outsideZoneKm !== null && (
+                  <p role="alert" className="rounded-xl border-2 border-amber-700 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-950">
+                    {tx(
+                      `Estás a ${outsideZoneKm.toFixed(1)} km fuera de la zona operativa de ${ACTIVE_CITY.name}. Acercate al área marcada para comenzar.`,
+                      `You are ${outsideZoneKm.toFixed(1)} km outside the ${ACTIVE_CITY.name} operating area. Get closer to the marked area to start.`,
+                    )}
+                  </p>
+                )}
                 {companionGate === "checking" && (
                   <p role="status" className="rounded-xl border border-pi-violet-900 bg-pi-violet-900 px-3 py-2 text-sm font-semibold text-white">
                     {tx("Buscando la app OmniDrop π Rider…", "Looking for the OmniDrop π Rider app…")}
