@@ -83,7 +83,7 @@ import {
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { PeriodAnalyticsPanel, buildPeriodAnalytics } from "@/components/omnidrop/control-tower-view";
 import { useOmnidrop } from "@/lib/omnidrop/store";
-import { useAlertSound, useNewItemAlert } from "@/lib/omnidrop/sound";
+import { armAlertSoundUnlock, useAlertSound, useNewItemAlert } from "@/lib/omnidrop/sound";
 
 type MerchantTab = "orders" | "menu" | "promos" | "dashboard" | "store";
 
@@ -653,6 +653,8 @@ export function MerchantView() {
     orders.filter((order) => order.status === "new").map((order) => order.id),
     alertSound.enabled,
   );
+  // Alerta: any touch or key unlocks the sound, so the horn is not mute after a reload.
+  useEffect(() => armAlertSoundUnlock(), []);
   // New orders waiting to be accepted, per store, for the selector badge and
   // the notice about other stores.
   const newOrderCountByStore = useMemo(() => {

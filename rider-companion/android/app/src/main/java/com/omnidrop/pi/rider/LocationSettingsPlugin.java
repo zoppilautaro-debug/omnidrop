@@ -142,7 +142,7 @@ public class LocationSettingsPlugin extends Plugin {
         call.resolve(result);
     }
 
-    /** APK v1.2.1: "Probar alarma (5 s)": the new-order sound with the phone's ALARM volume. */
+    /** APK v1.2.1: "Probar alarma" (v1.2.2: 12 s, the 7 s ramp + 5 s at full volume). */
     @PluginMethod
     public void testAlarm(PluginCall call) {
         JSObject result = new JSObject();

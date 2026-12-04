@@ -14,6 +14,7 @@ import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import androidx.core.app.NotificationCompat;
@@ -26,6 +27,10 @@ import java.util.Set;
  *
  * States: IDLE (nothing ringing), ALERTING (clip in a loop + vibration, at
  * most 30 s), SILENCED (the notification stays, quiet).
+ *
+ * APK v1.2.2: the clip starts at 20 % and rises to full volume in 7 s (a
+ * step every 250 ms), then stays at full volume. This is the player's own
+ * level, inside the phone's ALARM volume.
  *
  * R11 rule, as the web horn: only orders that appear AFTER the shift started
  * ring. The orders already waiting when the shift starts (or on the first
@@ -52,8 +57,12 @@ final class OrderAlertController {
     private static final int ALERT_ID = 7002;
     private static final int WAITING_ID = 7003;
     private static final long MAX_RING_MS = 30_000;
-    /** APK v1.2.1: "Probar alarma (5 s)". */
-    private static final long TEST_RING_MS = 5_000;
+    /** APK v1.2.2: "Probar alarma (12 s)": the 7 s ramp plus 5 s at full volume. */
+    private static final long TEST_RING_MS = 12_000;
+    /** APK v1.2.2: the sound starts soft and reaches full volume in 7 s, then stays there. */
+    private static final float RAMP_START_VOLUME = 0.20f;
+    private static final long RAMP_MS = 7_000;
+    private static final long RAMP_STEP_MS = 250;
     static final String ACTION_SILENCE = "com.omnidrop.pi.rider.SILENCE_ALARM";
     static final String EXTRA_SILENCE = "omnidrop_silence_alarm";
     private static final long[] VIBRATION = {0, 800, 300, 800, 300, 800};
@@ -69,6 +78,8 @@ final class OrderAlertController {
     private AudioFocusRequest focus;
     private final Runnable timeout = this::quiet;
     private final Runnable testEnd = this::endTest;
+    private final Runnable ramp = this::rampStep;
+    private long rampStartedAt = 0; // elapsedRealtime
 
     OrderAlertController(Context context, Handler handler) {
         this.context = context.getApplicationContext();
@@ -182,7 +193,8 @@ final class OrderAlertController {
             // notifications not allowed: the sound still plays
         }
         state = State.ALERTING;
-        startSound();
+        // APK v1.2.2: another new order while it rings keeps the sound (and its volume) going.
+        if (player == null) startSound();
         handler.removeCallbacks(timeout);
         handler.postDelayed(timeout, MAX_RING_MS);
     }
@@ -213,6 +225,7 @@ final class OrderAlertController {
     /** Stops sound and vibration; the notification stays (SILENCED). */
     private void quiet() {
         handler.removeCallbacks(timeout);
+        handler.removeCallbacks(ramp);
         if (player != null) {
             try {
                 player.stop();
@@ -259,7 +272,10 @@ final class OrderAlertController {
                     Uri.parse("android.resource://" + context.getPackageName() + "/" + R.raw.omnidrop_alarm));
             player.setLooping(true);
             player.prepare();
+            player.setVolume(RAMP_START_VOLUME, RAMP_START_VOLUME);
             player.start();
+            rampStartedAt = SystemClock.elapsedRealtime();
+            handler.postDelayed(ramp, RAMP_STEP_MS);
         } catch (Exception error) {
             if (player != null) player.release();
             player = null;
@@ -278,6 +294,19 @@ final class OrderAlertController {
 
     private void endTest() {
         if (state != State.ALERTING) quiet(); // a real order that started meanwhile keeps ringing
+    }
+
+    /** APK v1.2.2: 0.20 -> 1.0 over the first 7 s, a step every 250 ms; full volume after. */
+    private void rampStep() {
+        if (player == null) return;
+        float done = Math.min(1f, (SystemClock.elapsedRealtime() - rampStartedAt) / (float) RAMP_MS);
+        float volume = RAMP_START_VOLUME + (1f - RAMP_START_VOLUME) * done;
+        try {
+            player.setVolume(volume, volume);
+        } catch (Exception ignored) {
+            return; // the player was released meanwhile
+        }
+        if (done < 1f) handler.postDelayed(ramp, RAMP_STEP_MS);
     }
 
     /** "Silenciar" button and swipe away. */

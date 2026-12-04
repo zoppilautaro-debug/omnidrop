@@ -2727,7 +2727,7 @@ export function RiderView() {
                       rel="noreferrer"
                       className="mt-4 flex min-h-11 items-center justify-center rounded-lg border border-dashed border-stone-400 px-3 py-2 text-center text-xs font-semibold text-stone-700"
                     >
-                      ⬇️ {tx("Descargar / actualizar app (v1.2.1)", "Download / update app (v1.2.1)")}
+                      ⬇️ {tx("Descargar / actualizar app (v1.2.2)", "Download / update app (v1.2.2)")}
                     </a>
                   </>
                 ) : (
