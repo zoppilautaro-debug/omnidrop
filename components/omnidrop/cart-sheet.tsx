@@ -88,6 +88,11 @@ export function CartSheet({
   const [error, setError] = useState<string | null>(null);
   /** Waiting for the server quote (Bloque 4C). */
   const [submitting, setSubmitting] = useState(false);
+  const alertRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (open && error) alertRef.current?.scrollIntoView({ block: "nearest" });
+  }, [open, error]);
+
   /** Bloque 6B: a real Pi payment in progress (one at a time). */
   const payingRef = useRef(false);
   const [rateLock, setRateLock] = useState<RateLock | null>(null);
@@ -359,9 +364,9 @@ export function CartSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="mx-auto flex max-h-[85dvh] max-w-md flex-col gap-0 rounded-t-3xl p-0"
+        className="mx-auto flex max-h-[90dvh] max-w-md flex-col gap-0 rounded-t-3xl p-0"
       >
-        <SheetHeader className="border-b border-border p-4 text-left">
+        <SheetHeader className="shrink-0 border-b border-border px-4 py-3 text-left">
           <SheetTitle>{t("cart.title")}</SheetTitle>
           <SheetDescription>
             {storeIds.length > 1
@@ -370,28 +375,28 @@ export function CartSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <div
-          role="status"
-          aria-live="off"
-          className="mx-4 mt-3 rounded-xl border border-pi-violet-100 bg-pi-violet-50 px-3 py-2.5 text-xs leading-relaxed text-pi-violet-700 dark:border-[#154036]/50 dark:bg-[#154036]/20 dark:text-[#D5E8E1]"
-        >
-          {rateLock ? (
-            <p>
-              {rateLockMessage[0]}
-              <time
-                className="font-semibold tabular-nums"
-                dateTime={new Date(rateLock.expiresAt).toISOString()}
-              >
-                {formatCountdown(secondsRemaining)}
-              </time>
-              {rateLockMessage[1]}
-            </p>
-          ) : (
-            <p>{t("cart.rateLoading")}</p>
-          )}
-        </div>
-
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
+          <div
+            role="status"
+            aria-live="off"
+            className="mb-3 rounded-xl border border-pi-violet-100 bg-pi-violet-50 px-3 py-2 text-xs text-pi-violet-700 dark:border-[#154036]/50 dark:bg-[#154036]/20 dark:text-[#D5E8E1]"
+          >
+            {rateLock ? (
+              <p>
+                {rateLockMessage[0]}
+                <time
+                  className="font-semibold tabular-nums"
+                  dateTime={new Date(rateLock.expiresAt).toISOString()}
+                >
+                  {formatCountdown(secondsRemaining)}
+                </time>
+                {rateLockMessage[1]}
+              </p>
+            ) : (
+              <p>{t("cart.rateLoading")}</p>
+            )}
+          </div>
+
           {lines.length > 0 && (
             <div className="mb-3 flex flex-col gap-3">
               <label className="text-sm font-semibold">
@@ -468,7 +473,7 @@ export function CartSheet({
                   </div>
                 )}
               {selectedPromotion && !storeIds.includes(selectedPromotion.storeId) && (
-                <p role="alert" className="[overflow-wrap:anywhere] rounded-lg bg-warning px-3 py-2 text-xs text-warning-foreground">
+                <p ref={alertRef} role="alert" className="[overflow-wrap:anywhere] rounded-lg bg-warning px-3 py-2 text-xs text-warning-foreground">
                   {t("cart.promotionStoreRequired")}
                 </p>
               )}
@@ -537,14 +542,9 @@ export function CartSheet({
               })}
             </ul>
           )}
-        </div>
 
-        {lines.length > 0 && (
-          <div className="flex shrink-0 flex-col gap-3 border-t border-border px-4 pt-4">
-            {/* Bloque 6C-fix: the summary scrolls on its own; the action bar below has a
-                solid white background and bottom room (--omni-bottom-safe) for the phone's system bar
-                (Android/iOS), so Clear and Pay are never covered. */}
-            <div className="flex max-h-[38dvh] flex-col gap-3 overflow-y-auto overscroll-contain">
+          {lines.length > 0 && (
+            <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3">
               <dl className="flex flex-col gap-1 text-sm">
                 <div className="flex justify-between gap-3">
                   <dt className="min-w-0 text-muted-foreground">{t("cart.subtotal")}</dt>
@@ -612,12 +612,6 @@ export function CartSheet({
                       )}
                   </p>
                 )}
-                <div className="mt-1 flex items-center justify-between gap-3 rounded-xl border border-pi-gold-400/60 bg-pi-violet-50 px-3 py-2">
-                  <dt className="font-bold text-pi-violet-900">{t("cart.total")}</dt>
-                  <dd className="shrink-0 text-right">
-                    <Price amount={total} className="text-lg font-extrabold text-pi-violet-700" />
-                  </dd>
-                </div>
               </dl>
               <p className="text-right text-xs text-muted-foreground">
                 {t("orders.referenceValue")}: {formatPi(total * displayRate)}
@@ -640,7 +634,7 @@ export function CartSheet({
               </p>
 
               {(error || shortfall) && (
-                <p role="alert" className="[overflow-wrap:anywhere] rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground">
+                <p ref={alertRef} role="alert" className="[overflow-wrap:anywhere] rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground">
                   {error ?? t("customer.lowBalance")}
                 </p>
               )}
@@ -650,9 +644,21 @@ export function CartSheet({
                   {t("ui.cartSheet.someItemsAreSoldOutOrFrom")}
                 </p>
               )}
-
             </div>
-            <div className="-mx-4 flex gap-2 border-t border-stone-200 bg-white px-4 pt-3 pb-[calc(1rem+var(--omni-bottom-safe))]">
+          )}
+        </div>
+
+        {lines.length > 0 && (
+          <div className="shrink-0 border-t border-stone-200 bg-white px-4 pt-2 pb-[calc(0.5rem+var(--omni-bottom-safe))]">
+            <dl className="mb-2">
+              <div className="flex items-center justify-between gap-3">
+                <dt className="font-bold text-stone-900">{t("cart.total")}</dt>
+                <dd className="shrink-0 text-right">
+                  <Price amount={total} className="text-lg font-extrabold text-pi-violet-700" />
+                </dd>
+              </div>
+            </dl>
+            <div className="flex gap-2">
               <Button
                 variant="outline"
                 onClick={() => {
@@ -680,9 +686,7 @@ export function CartSheet({
                   {submitting && realPiPayments ? (
                     t("ui.cartSheet.processingPiPayment")
                   ) : (
-                    <>
-                      {t("cart.pay")} <Price amount={total} /> {realPiPayments ? "Pi Testnet" : t("ui.cartSheet.simulatedBalance2")}
-                    </>
+                    t("cart.pay")
                   )}
                 </Button>
               )}
