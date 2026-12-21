@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     "Condiciones de uso de OmniDrop π durante el piloto: roles, alcance y responsabilidades.",
 };
 
-const LAST_UPDATED = "29 de noviembre de 2026";
+const LAST_UPDATED = "diciembre de 2026";
 
 /** Public page: it renders without Pi login (see components/app-wrapper.tsx). */
 export default function TermsPage() {
@@ -24,22 +24,22 @@ export default function TermsPage() {
       <header>
         <h1 className="text-2xl font-bold text-[#154036]">Términos y Condiciones</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          OmniDrop π · Última actualización: {LAST_UPDATED}
+          OmniDrop π · Vigencia desde {LAST_UPDATED}
         </p>
         <p className="mt-2 text-sm font-semibold text-[#154036]">
           Independent application compatible with Pi Network
           <span className="block text-xs font-normal text-muted-foreground">
-            Aplicación independiente compatible con Pi Network; no es un producto oficial de Pi Network.
+            Aplicación independiente compatible con Pi Network. No es un producto oficial de Pi Network.
           </span>
         </p>
       </header>
 
       <section className="rounded-2xl border border-[#D69E4E]/60 bg-[#FBF5EA] p-4 text-sm text-[#154036]">
-        <p className="font-semibold">Servicio en etapa de prueba (piloto).</p>
+        <p className="font-semibold">OmniDrop π — Piloto Testnet</p>
         <p className="mt-1">
-          OmniDrop π se ofrece hoy como demostración y piloto. Los saldos,
-          pagos, comisiones y liquidaciones que aparecen en la app son
-          simulados y no representan dinero real.
+          El equipo desarrollador de OmniDrop π en Mar del Plata, Argentina, es responsable del piloto.
+          La demo usa saldo simulado. En Pi Testnet confirmás operaciones de prueba desde tu wallet.
+          Durante esta etapa no movemos Pi real.
         </p>
       </section>
 
@@ -61,13 +61,16 @@ export default function TermsPage() {
           Mar del Plata, Argentina.
         </p>
         <p>
-          <strong>Cumplimiento jurisdiccional.</strong> OmniDrop π opera
-          exclusivamente en jurisdicciones donde los pagos en Pi están
-          permitidos por la normativa local y por los Términos de Pi Network.
-          No opera en regiones sancionadas ni donde los pagos digitales en Pi
-          estén prohibidos o restringidos. Fuera del piloto de Mar del Plata,
-          las demás ciudades que muestra la app son mercados en evaluación y
-          solo se habilitarán después de una revisión legal en cada país.
+          El piloto se limita a Mar del Plata. Las demás ciudades están en evaluación.
+          OmniDrop π no opera en regiones sancionadas ni donde los pagos en Pi
+          estén prohibidos o restringidos. La operación está sujeta a la normativa local
+          y a los términos de Pi Network.
+        </p>
+        <p>
+          Para sincronizar
+          pedidos entre dispositivos usamos sesiones verificadas con Pi y Supabase como fuente
+          de referencia de los estados de pedido. En OmniDrop π Rider, compartir la ubicación en
+          segundo plano es opcional y se limita a los turnos activos.
         </p>
       </LegalSection>
 
@@ -109,13 +112,28 @@ export default function TermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection title="5. Pagos">
+      <LegalSection title="5. Pagos, cancelaciones y devoluciones">
         <p>
-          Hoy no se procesan pagos reales. Cuando se habiliten pagos con Pi, se
-          van a realizar mediante los mecanismos oficiales de Pi Network y vas a
-          confirmar cada pago desde Pi Browser. Las condiciones de cobro,
-          cancelación y reembolso se van a publicar antes de habilitarlos.
+          La demo utiliza saldo simulado. En Pi Testnet confirmás el pago de prueba en tu wallet
+          desde Pi Browser. Conservá el identificador de pago y la referencia de transacción (txid).
+          Si la verificación sigue pendiente, no vuelvas a pagar. Escribí a soporte con esas referencias.
         </p>
+        <ol className="list-decimal space-y-2 pl-5">
+          <li>
+            Antes del retiro, usá la opción de cancelación del pedido si está disponible.
+            Si no aparece o el pedido ya se retiró, contactá al equipo para revisar el caso.
+            Enviar una consulta no cancela por sí solo el pedido.
+          </li>
+          <li>
+            Si se cancela antes del retiro, la devolución de saldo simulado se registra
+            en la cuenta de prueba. Si el saldo no coincide, pedí una conciliación a soporte.
+          </li>
+          <li>
+            Si pagaste con Pi Testnet, la devolución queda pendiente de gestión manual por el equipo.
+            No se acredita al saldo simulado. Para consultar el estado, enviá las referencias
+            al correo de la sección 9.
+          </li>
+        </ol>
       </LegalSection>
 
       <LegalSection title="6. Uso correcto">
@@ -140,16 +158,17 @@ export default function TermsPage() {
 
       <LegalSection title="8. Cambios">
         <p>
-          Podemos actualizar estos términos. Vamos a cambiar la fecha de arriba
-          y, cuando el cambio sea importante, te lo vamos a avisar dentro de la
-          app.
+          La fecha del encabezado identifica la versión vigente de estos términos.
         </p>
       </LegalSection>
 
       <LegalSection title="9. Contacto">
         <p>
-          El canal oficial de contacto se va a publicar en esta página antes
-          del lanzamiento abierto del piloto.
+          Escribí al equipo desarrollador de OmniDrop π en Mar del Plata a{" "}
+          <a className="font-semibold underline underline-offset-4" href="mailto:soporte@omnidrop.app">
+            soporte@omnidrop.app
+          </a>. Indicá tu usuario y el motivo de la consulta. Si corresponde, incluí el número de pedido
+          y el identificador de operación. Nunca envíes claves, frases semilla ni códigos de retiro o entrega.
         </p>
       </LegalSection>
 

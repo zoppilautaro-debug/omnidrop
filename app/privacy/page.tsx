@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     "Qué datos procesa OmniDrop π, para qué los usa y qué nunca te pide.",
 };
 
-const LAST_UPDATED = "29 de noviembre de 2026";
+const LAST_UPDATED = "diciembre de 2026";
 
 /** Public page: it renders without Pi login (see components/app-wrapper.tsx). */
 export default function PrivacyPage() {
@@ -24,22 +24,22 @@ export default function PrivacyPage() {
       <header>
         <h1 className="text-2xl font-bold text-[#154036]">Política de Privacidad</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          OmniDrop π · Última actualización: {LAST_UPDATED}
+          OmniDrop π · Vigencia desde {LAST_UPDATED}
         </p>
         <p className="mt-2 text-sm font-semibold text-[#154036]">
           Independent application compatible with Pi Network
           <span className="block text-xs font-normal text-muted-foreground">
-            Aplicación independiente compatible con Pi Network; no es un producto oficial de Pi Network.
+            Aplicación independiente compatible con Pi Network. No es un producto oficial de Pi Network.
           </span>
         </p>
       </header>
 
       <section className="rounded-2xl border border-[#D69E4E]/60 bg-[#FBF5EA] p-4 text-sm text-[#154036]">
-        <p className="font-semibold">OmniDrop π está en etapa de prueba (piloto).</p>
+        <p className="font-semibold">OmniDrop π — Piloto Testnet</p>
         <p className="mt-1">
-          Hoy no se procesan pagos reales. Los saldos, cobros, comisiones y
-          liquidaciones que ves en la app son simulados y sirven solo para
-          probar el servicio.
+          El equipo desarrollador de OmniDrop π en Mar del Plata, Argentina, es responsable del piloto.
+          La demo usa saldo simulado. En Pi Testnet confirmás operaciones de prueba desde tu wallet.
+          Durante esta etapa no movemos Pi real.
         </p>
       </section>
 
@@ -51,11 +51,7 @@ export default function PrivacyPage() {
           (riders).
         </p>
         <p>
-          Las demás ciudades que muestra la app son mercados en evaluación:
-          solo se habilitarán en jurisdicciones donde los pagos en Pi estén
-          permitidos y después de una revisión legal en cada país (ver los
-          Términos y Condiciones). Cuando eso ocurra, el tratamiento de datos
-          respetará también la normativa de privacidad local.
+          Las demás ciudades de la app están en evaluación y quedan fuera del piloto.
         </p>
       </LegalSection>
 
@@ -80,10 +76,10 @@ export default function PrivacyPage() {
             reportados.
           </li>
           <li>
-            <strong>Ubicación del rider:</strong> si el rider da permiso en su
-            dispositivo, usamos su ubicación mientras tiene el turno iniciado,
-            para mostrar la ruta y registrar la llegada al comercio. Se deja de
-            usar al finalizar el turno.
+            <strong>Ubicación del rider.</strong> Con tu permiso usamos la ubicación durante
+            turnos activos para coordinar entregas y registrar llegadas. La app compañera
+            OmniDrop π Rider permite compartirla en segundo plano de forma opcional, solo
+            durante un turno activo. Podés revocar el permiso desde el dispositivo.
           </li>
           <li>
             <strong>Consultas de ayuda:</strong> el motivo y el detalle que
@@ -110,9 +106,14 @@ export default function PrivacyPage() {
             borrarla limpiando los datos del sitio.
           </li>
           <li>
-            <strong>En la infraestructura de Pi Network / App Studio:</strong>{" "}
-            cuando iniciás sesión con Pi, tus datos de la app pueden guardarse
-            asociados a tu cuenta en esa plataforma.
+            <strong>Sesión Pi.</strong> El servidor verifica tu identidad con Pi Network.
+            El navegador mantiene la sesión mediante una cookie y una copia del token de sesión
+            en la pestaña o en memoria.
+          </li>
+          <li>
+            <strong>Supabase.</strong> El servidor guarda la versión de referencia de los pedidos,
+            sus estados, códigos de custodia, registros contables y referencias de pago para
+            sincronizar los dispositivos autorizados. Borrar datos locales no elimina estos registros.
           </li>
           <li>
             <strong>Mapas:</strong> los mapas se cargan desde OpenStreetMap. Al
@@ -131,9 +132,12 @@ export default function PrivacyPage() {
           fraude: no las compartas.
         </p>
         <p>
-          Cuando se habiliten pagos con Pi, se van a hacer a través de los
-          mecanismos oficiales de Pi Network, y vas a confirmar cada pago desde
-          Pi Browser. Mientras tanto, todos los montos son de prueba.
+          En Pi Testnet registramos el identificador del pago, la referencia de transacción
+          (txid), el importe de prueba y los pedidos asociados. Sirven para verificar la operación,
+          investigar diferencias y gestionar devoluciones. Para cancelar antes del retiro,
+          usá la opción del pedido si está disponible o contactá a soporte. La devolución Testnet
+          requiere revisión manual. Consultá el procedimiento en los{" "}
+          <Link href="/terms" className="underline">Términos y Condiciones</Link>.
         </p>
         <p>
           Los puntos $OMNI son beneficios promocionales dentro de la app. No
@@ -143,7 +147,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="6. Con quién se comparten">
         <p>
-          Solo con quienes participan en tu pedido y en la medida necesaria: el
+          Además de los proveedores indicados, compartimos datos con quienes participan en el pedido en la medida necesaria. El
           comercio ve lo que pediste y la dirección de entrega; el rider ve las
           direcciones de retiro y entrega; el equipo de soporte ve el pedido
           cuando hay una consulta o un incidente.
@@ -156,16 +160,17 @@ export default function PrivacyPage() {
           a la normativa de protección de datos aplicable.
         </p>
         <p>
-          El canal oficial de contacto para estas solicitudes se va a publicar
-          en esta página antes del lanzamiento abierto del piloto.
+          Escribí al equipo desarrollador de OmniDrop π en Mar del Plata a{" "}
+          <a className="font-semibold underline underline-offset-4" href="mailto:soporte@omnidrop.app">
+            soporte@omnidrop.app
+          </a>. Indicá tu usuario y el motivo de la consulta. Si corresponde, incluí el número de pedido
+          y el identificador de operación. Nunca envíes claves, frases semilla ni códigos de retiro o entrega.
         </p>
       </LegalSection>
 
       <LegalSection title="8. Cambios a esta política">
         <p>
-          Si cambiamos esta política, vamos a actualizar la fecha de arriba y,
-          cuando el cambio sea importante, te lo vamos a avisar dentro de la
-          app.
+          La fecha del encabezado identifica la versión vigente de esta política.
         </p>
       </LegalSection>
 

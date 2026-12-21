@@ -8,7 +8,7 @@ import React, {
   useEffect,
   type ReactNode,
 } from "react";
-import { PI_NETWORK_CONFIG, usesOwnPiLogin } from "@/lib/system-config";
+import { PI_NETWORK_CONFIG, isMainnetBlocked, usesOwnPiLogin } from "@/lib/system-config";
 import { pi, type PiUser } from "@/lib/pi";
 import { clearSessionToken, saveSessionToken, sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { completeIncompletePayment } from "@/lib/omnidrop/pi-payment-client";
@@ -367,7 +367,9 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     else pendingIncomplete.current = payment;
   };
 
+  const previewStarted = useRef(false);
   const enterPreviewMode = () => {
+    previewStarted.current = true;
     // Browser demo mode: authenticate as a demo user without touching Pi SDK
     // (Pi.init, Pi.authenticate and Pi.createPayment are never called here).
     // Bloque 6A-fix3: the demo never sends a Pi session's Bearer copy.
@@ -401,6 +403,7 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     pendingIncomplete.current = null;
     setAuthMessage("Loading Pi SDK...");
     await withTimeout(loadPiSDK(), STEP_TIMEOUT_MS, "Pi SDK");
+    if (previewStarted.current) return;
     if (typeof window.Pi === "undefined") throw new Error("Pi SDK: not available");
     setAuthMessage("Initializing Pi Network...");
     await withTimeout(
@@ -411,6 +414,7 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
       "Pi.init",
     );
     setAuthMessage("Logging in...");
+    if (previewStarted.current) return;
     const auth = await withTimeout(
       Promise.resolve().then(() => window.Pi.authenticate(SESSION_AUTH_SCOPES, onIncompletePaymentFound)),
       PI_AUTHENTICATE_TIMEOUT_MS,
@@ -418,9 +422,12 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     );
     const accessToken = typeof auth?.accessToken === "string" ? auth.accessToken : "";
     if (!accessToken) throw new Error("Pi.authenticate: no access token");
+    if (previewStarted.current) return;
     setAuthMessage("Verifying session...");
     const piUser = await withTimeout(verifyServerSession(accessToken), STEP_TIMEOUT_MS, "/api/session");
+    if (previewStarted.current) return clearSessionToken();
     await withTimeout(confirmServerSession(), STEP_TIMEOUT_MS, "/api/session");
+    if (previewStarted.current) return;
     // Bloque 6B: the session works now: complete a payment Pi found incomplete.
     sessionReady.current = true;
     const incomplete = pendingIncomplete.current;
@@ -434,6 +441,11 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
   };
 
   const initialize = async () => {
+    if (isMainnetBlocked()) {
+      setHasError(true);
+      setAuthMessage("OmniDrop π — Piloto Testnet");
+      return;
+    }
     // Every attempt starts from a clean Pi session, so a retry re-authenticates instead of
     // reusing a user cached by an earlier, partially failed attempt.
     pi.auth.reset();
@@ -502,11 +514,7 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       console.error("SDKLite initialization failed:", err);
       setHasError(true);
-      setAuthMessage(
-        err instanceof Error
-          ? err.message
-          : "Authentication failed. Please try again.",
-      );
+      setAuthMessage("No pudimos conectar con Pi.");
     }
   };
 

@@ -222,8 +222,10 @@ export function CartSheet({
   function piPaymentMessage(result: Extract<PiCheckoutResult, { ok: false }>): string {
     const es = language === "es";
     const reason = result.reason;
-    if (reason === "verification_pending" && result.message) {
-      return es ? result.message : `Payment received. We are verifying your order (Operation: ${result.paymentId}). Do not pay again.`;
+    if (reason === "verification_pending" && result.paymentId) {
+      return es
+        ? `Pago recibido. Estamos verificando tu pedido. Conservá el identificador de operación: ${result.paymentId}. No vuelvas a pagar.`
+        : `Payment received. We’re verifying your order. Keep your operation ID: ${result.paymentId}. Do not pay again.`;
     }
     if (reason === "checkout_invalid") {
       return es ? t("cart.splitCheckoutFailed") : result.message ?? t("cart.splitCheckoutFailed");
@@ -243,17 +245,15 @@ export function CartSheet({
     }
     if (result.cancelled) {
       return es
-        ? `El servidor no aprobó el pago (${reason}): cambió el precio, la promoción o la disponibilidad. No se creó ningún pedido; volvé a intentar.`
-        : `The server did not approve the payment (${reason}): price, promotion or availability changed. No order was created; please try again.`;
+        ? "No se aprobó el pago. Revisá el precio y la disponibilidad antes de volver a intentar."
+        : "Payment was not approved. Check the price and availability before trying again.";
     }
     if (result.stage === "completion") {
       return es
-        ? `Tu pago quedó pendiente de confirmación (${reason}). Se confirma solo al volver a iniciar sesión: no pagues de nuevo.`
-        : `Your payment is pending confirmation (${reason}). It is confirmed when you sign in again: do not pay again.`;
+        ? "Pago pendiente de confirmación. Conservá el identificador de operación de tu wallet y consultá a soporte. No vuelvas a pagar."
+        : "Payment confirmation pending. Keep the operation ID from your wallet and contact support. Do not pay again.";
     }
-    return es
-      ? `No se pudo completar el pago (${reason}). No se creó ningún pedido ni se descontó saldo.`
-      : `The payment could not be completed (${reason}). No order was created and nothing was charged.`;
+    return es ? "No se pudo completar el pago. Revisá tu wallet." : "Payment could not be completed. Check your wallet.";
   }
 
   async function handleCheckout() {
@@ -490,7 +490,7 @@ export function CartSheet({
                   </div>
                 )}
               {selectedPromotion && !storeIds.includes(selectedPromotion.storeId) && (
-                <p role="alert" className="rounded-lg bg-warning px-3 py-2 text-xs text-warning-foreground">
+                <p role="alert" className="[overflow-wrap:anywhere] rounded-lg bg-warning px-3 py-2 text-xs text-warning-foreground">
                   {t("cart.promotionStoreRequired")}
                 </p>
               )}
@@ -631,8 +631,8 @@ export function CartSheet({
                 {realPiPayments && (omni.benefits.customer?.freeDeliveryCoupons ?? 0) > 0 && (
                   <p className="text-xs font-semibold text-stone-700">
                     {language === "es"
-                      ? "Los cupones $OMNI todavía no se usan con pagos reales: los conservás para más adelante."
-                      : "$OMNI coupons are not used with real payments yet: you keep them for later."}
+                      ? "Los cupones $OMNI no se aplican a pagos Testnet. Conservás tus cupones."
+                      : "You keep your $OMNI coupons. They do not apply to Testnet payments."}
                   </p>
                 )}
                 {!realPiPayments && (omni.benefits.customer?.freeDeliveryCoupons ?? 0) > 0 && (
@@ -659,18 +659,24 @@ export function CartSheet({
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Wallet className="size-4 shrink-0" aria-hidden="true" />
                   {language === "es"
-                    ? "Pagás con tu billetera Pi (Testnet) al confirmar. El saldo de prueba no se usa."
-                    : "You pay with your Pi wallet (Testnet) when you confirm. The test balance is not used."}
+                    ? "Pi Testnet · Wallet de prueba"
+                    : "Pi Testnet · Test wallet"}
                 </p>
               ) : (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Wallet className="size-4" aria-hidden="true" />
-                  {t("cart.balance")}: <Price amount={balance} />
+                  {language === "es" ? "Saldo simulado" : "Simulated balance"}: <Price amount={balance} />
                 </p>
               )}
 
+              <p className="text-xs text-muted-foreground">
+                {language === "es"
+                  ? "Puntos promocionales $OMNI · Se usan para beneficios, no para pagar el pedido."
+                  : "$OMNI promotional points · Redeem for perks, not for order payments."}
+              </p>
+
               {(error || shortfall) && (
-                <p role="alert" className="rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground">
+                <p role="alert" className="[overflow-wrap:anywhere] rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground">
                   {error ?? t("customer.lowBalance")}
                 </p>
               )}
@@ -707,13 +713,13 @@ export function CartSheet({
                   aria-busy={submitting}
                   // Bloque 6C-fix: white text on solid dark forest green, explicit colors
                   // (no theme tokens), also while processing or disabled.
-                  className="flex-[2] bg-[#143d2b] font-semibold text-white shadow-md hover:bg-[#1b5139] disabled:bg-[#1b5139] disabled:text-white/90 disabled:opacity-100 dark:bg-[#143d2b] dark:text-white dark:hover:bg-[#1b5139]"
+                  className="h-auto min-h-10 flex-[2] flex-wrap whitespace-normal bg-[#143d2b] font-semibold text-white shadow-md hover:bg-[#1b5139] disabled:bg-[#1b5139] disabled:text-white/90 disabled:opacity-100 dark:bg-[#143d2b] dark:text-white dark:hover:bg-[#1b5139]"
                 >
                   {submitting && realPiPayments ? (
                     language === "es" ? "Procesando pago con Pi…" : "Processing Pi payment…"
                   ) : (
                     <>
-                      {t("cart.pay")} <Price amount={total} /> {realPiPayments ? "Pi (Testnet)" : "Test-Pi"}
+                      {t("cart.pay")} <Price amount={total} /> {realPiPayments ? "Pi Testnet" : language === "es" ? "· Saldo simulado" : "· Simulated balance"}
                     </>
                   )}
                 </Button>

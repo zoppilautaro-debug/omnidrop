@@ -23,7 +23,7 @@ import { useCurrency, currencyCodes, type CurrencyCode } from "@/lib/currency-co
 import { useSubAccounts } from "@/contexts/subaccount-context";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 import { cn } from "@/lib/utils";
-import { OMNIDROP_ENV, omnidropEnvLabel } from "@/lib/system-config";
+import { OMNIDROP_ENV } from "@/lib/system-config";
 import { clearSessionToken, sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 
 const SYNC_LABEL: Record<string, { es: string; en: string }> = {
@@ -126,11 +126,8 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
       previewAccess.accessLevel === "support");
 
   const syncText = SYNC_LABEL[sync][language];
-  // Bloque 6A-fix: demo mode shows "Demo Local" even on a Testnet deploy
-  // (everything there is simulated); the blocked Mainnet warning always wins.
-  const envBadge = OMNIDROP_ENV !== "pi_mainnet" && previewMode ? "demo_local" : OMNIDROP_ENV;
-  const envLabel =
-    envBadge === "demo_local" ? "Demo Local" : omnidropEnvLabel(language === "es" ? "es" : "en");
+  const localDemo = OMNIDROP_ENV === "demo_local" || (previewMode && OMNIDROP_ENV === "pi_testnet");
+  const envLabel = localDemo ? "Demo Local" : language === "es" ? "Piloto Testnet" : "Testnet pilot";
 
   // Active city, read after mount so the server render (default city) matches.
   const [cityId, setCityId] = useState<CityId>(DEFAULT_CITY_ID);
@@ -345,11 +342,9 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
                 }
                 className={cn(
                   "whitespace-nowrap rounded-full border px-1.5 py-px text-[10px] font-bold leading-none",
-                  envBadge === "pi_mainnet"
-                    ? "border-destructive bg-destructive text-white"
-                    : envBadge === "pi_testnet"
-                      ? "border-white/40 bg-white/15 text-white"
-                      : "border-dashed border-pi-gold-400/70 text-pi-gold-400",
+                  localDemo
+                    ? "border-dashed border-pi-gold-400/70 text-pi-gold-400"
+                    : "border-white/40 bg-white/15 text-white",
                 )}
               >
                 {envLabel}
