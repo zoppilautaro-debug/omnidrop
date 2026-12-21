@@ -1813,6 +1813,8 @@ interface OmnidropContextValue {
   sync: SyncState;
   /** Shared orders through Supabase (Fase 5): "off" means local mode only. */
   cloudSync: CloudSyncState;
+  retryCloudSync: () => void;
+  recoverPickupCode: (orderId: string) => Promise<boolean>;
   cart: Record<string, number>;
   cartCount: number;
   orders: Order[];
@@ -2089,6 +2091,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
   const cloudAgreed = useRef(new Map<string, string>());
   /** Per order: server version (updated_at) of that agreed copy. */
   const cloudVersions = useRef(new Map<string, string>());
+  const [syncAttempt, setSyncAttempt] = useState(0);
+  const recoverCode = useRef<((id: string) => Promise<boolean>) | null>(null);
   const cloudKick = useRef<(() => void) | null>(null);
   const deviceRiderId = useRef<string | null>(null);
   /** Per order: custody flags from the server (Bloque 2). */
@@ -2171,7 +2175,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         ) {
           delete kept.pickupPin;
           delete kept.pickupQrToken;
-          // Ask the server for the current code again (the store side may read it).
+        }
+        if (!kept.pickupPin || !kept.pickupQrToken) {
           codesAsked.delete(`merchant:${row.id}:${parsed.status}`);
         }
         return { ...parsed, ...kept, mine: local?.mine ?? false };
@@ -2310,25 +2315,30 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
        * delivery PIN of its own orders (and the pickup code of its mandados).
        * Riders never ask. The server decides what each caller may read.
        */
-      async function fetchMissingCodes() {
+      let codeOffset = 0;
+      async function fetchMissingCodes(targetId?: string) {
         const side =
           roleRef.current === "merchant" ? "merchant" : roleRef.current === "customer" ? "customer" : null;
-        if (!side) return;
+        if (!side || (targetId && side !== "merchant")) return;
         const username = userRef.current?.username;
-        const wanted = latest.current.orders
+        const candidates = latest.current.orders
           .filter((order) => {
-            if (!cloudVersions.current.has(order.id)) return false;
+            if (targetId ? order.id !== targetId : !cloudVersions.current.has(order.id)) return false;
             if (order.status !== "new" && order.status !== "preparing" && order.status !== "ready") {
               return false;
             }
-            if (codesAsked.has(`${side}:${order.id}:${order.status}`)) return false;
             if (side === "merchant") {
-              return order.isCourier !== true && !order.pickupPin && !order.pickupQrToken;
+              if (!targetId && codesAsked.has(`${side}:${order.id}:${order.status}`)) return false;
+              return order.isCourier !== true && (!order.pickupPin || !order.pickupQrToken);
             }
             const own = order.mine || (piMode && Boolean(username) && order.customer === `@${username}`);
             return own && (!order.deliveryPin || (order.isCourier === true && !order.pickupPin));
-          })
-          .slice(0, CODES_PER_ROUND);
+          });
+        // Rotate so repeated denials cannot starve later orders.
+        if (!candidates.length) return;
+        const offset = targetId ? 0 : codeOffset % candidates.length;
+        const wanted = candidates.slice(offset).concat(candidates.slice(0, offset)).slice(0, CODES_PER_ROUND);
+        if (!targetId) codeOffset = offset + wanted.length;
         for (const order of wanted) {
           if (stopped) return;
           const response = await request(
@@ -2336,9 +2346,6 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             undefined,
             `${CLOUD_CODES_PATH}?orderId=${encodeURIComponent(order.id)}&role=${side}`,
           );
-          // Server or network trouble: try again on a later round.
-          if (response.status >= 500) continue;
-          codesAsked.add(`${side}:${order.id}:${order.status}`);
           if (!response.ok) continue;
           const data = (await response.json().catch(() => null)) as Record<string, unknown> | null;
           const codes: CustodySecrets = {
@@ -2355,12 +2362,24 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           if (Object.keys(codes).length === 0) continue;
           // A pickup code issued here meanwhile (accept) wins over this older answer.
           const now = latest.current.orders.find((item) => item.id === order.id);
-          if (side === "merchant" && (now?.pickupPin || now?.pickupQrToken)) continue;
+          if (stopped || !now || now.status !== order.status || roleRef.current !== side) continue;
+          if (side === "merchant") {
+            if (!codes.pickupPin || !codes.pickupQrToken || (now.pickupPin && now.pickupQrToken)) continue;
+            codesAsked.add(`${side}:${order.id}:${order.status}`);
+          }
           const action: Action = { type: "setOrderCodes", orderId: order.id, codes };
           act(action);
           latest.current = reducer(latest.current, action);
         }
       }
+
+      recoverCode.current = (id) =>
+        exclusive(async () => {
+          if (stopped) return false;
+          await fetchMissingCodes(id);
+          const order = latest.current.orders.find((item) => item.id === id);
+          return Boolean(order?.pickupPin && order.pickupQrToken);
+        }).catch(() => false);
 
       let ledgerCursor: string | null = null;
       let ledgerOff = false;
@@ -2426,6 +2445,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             );
             setCloudSync("rejected");
             stopped = true;
+            cloudKick.current = null;
+            recoverCode.current = null;
             cloudCustodyCall.current = null;
             cloudQuoteCall.current = null;
             return;
@@ -2473,6 +2494,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       return () => {
         stopped = true;
         cloudKick.current = null;
+        recoverCode.current = null;
         cloudCustodyCall.current = null;
         cloudQuoteCall.current = null;
         if (timer) clearTimeout(timer);
@@ -2486,6 +2508,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
     // (preview) has none, and the session opens in the background after the
     // Pi login, so it is probed a few times.
     if (previewModeRef.current) return;
+    setCloudSync("connecting");
     let stopSync: (() => void) | null = null;
     let cancelled = false;
     let probeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -2509,17 +2532,33 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         stopSync = startCloudSync(null);
         return;
       }
+      setCloudSync("offline");
       if (tries < PI_SESSION_PROBE_TRIES) probeTimer = setTimeout(() => void probe(), PI_SESSION_PROBE_MS);
+      else exhausted = true;
     };
+    let exhausted = false;
+    const resume = () => {
+      if (!exhausted || cancelled || stopSync) return;
+      exhausted = false;
+      tries = 0;
+      void probe();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") resume();
+    };
+    window.addEventListener("online", resume);
+    document.addEventListener("visibilitychange", onVisible);
     void probe();
     return () => {
+      window.removeEventListener("online", resume);
+      document.removeEventListener("visibilitychange", onVisible);
       cancelled = true;
       if (probeTimer) clearTimeout(probeTimer);
       stopSync?.();
     };
     // act only touches refs and stable setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready]);
+  }, [ready, syncAttempt]);
 
   // Push soon after any local order change.
   useEffect(() => {
@@ -3053,6 +3092,11 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       ready,
       sync,
       cloudSync,
+      retryCloudSync: () => {
+        if (cloudKick.current) cloudKick.current();
+        else setSyncAttempt((attempt) => attempt + 1);
+      },
+      recoverPickupCode: (id) => recoverCode.current?.(id) ?? Promise.resolve(false),
       cart: state.cart,
       cartCount,
       orders: state.orders,

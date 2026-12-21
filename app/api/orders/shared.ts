@@ -650,7 +650,7 @@ let sessionColumnMissingAt = 0;
 /** R10: the session was signed before "Cerrar sesión en todos los dispositivos". */
 export function sessionRevoked(claims: SessionClaims, user: PiUserRow): boolean {
   const after = user.session_valid_after ? Date.parse(user.session_valid_after) : NaN;
-  return Number.isFinite(after) && (claims.iat ?? 0) < after;
+  return Number.isFinite(after) && (claims.iat ?? 0) <= after;
 }
 
 // ---------------------------------------------------------------------------

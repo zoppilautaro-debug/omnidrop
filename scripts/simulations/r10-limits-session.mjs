@@ -111,6 +111,9 @@ const login = async (ip) => {
   assert.equal(res.status, 200, JSON.stringify(res.body));
   return res.body.sessionToken;
 };
+const systemNow = Date.now;
+const fixedNow = systemNow();
+Date.now = () => fixedNow;
 const phone = await login("190.3.3.3");
 const pc = await login("190.4.4.4");
 const oldStyle = shared.signSession({ uid: "uid-1", username: "tester", exp: Math.floor(Date.now() / 1000) + 3600 });
@@ -119,11 +122,11 @@ const me = (opts) => call(session.GET, "/api/session", { method: "GET", ...opts 
 for (const token of [phone, pc, oldStyle]) assert.equal((await me({ token })).status, 200);
 assert.equal((await me({ cookie: pc })).status, 200);
 ok("before: phone (Bearer), PC (cookie) and a session from before R10 all work");
-await new Promise((done) => setTimeout(done, 5));
+assert.equal(shared.verifySession(phone).iat, fixedNow);
 r = await call(session.DELETE, "/api/session", { method: "DELETE", token: phone });
 assert.deepEqual([r.status, r.body.allDevices], [200, true], JSON.stringify(r.body));
 assert.match(r.headers.get("set-cookie") ?? "", /omnidrop_session=;/);
-assert.ok(db.omnidrop_users.find((u) => u.pi_uid === "uid-1").session_valid_after);
+assert.equal(Date.parse(db.omnidrop_users.find((u) => u.pi_uid === "uid-1").session_valid_after), fixedNow);
 ok("'Cerrar sesión en todos los dispositivos' from the phone -> 200, cookie cleared, moment saved");
 for (const opts of [{ token: phone }, { token: pc }, { cookie: pc }, { token: oldStyle }]) {
   r = await me(opts);
@@ -135,7 +138,10 @@ ok("after: phone, PC (Bearer and cookie) and the old session -> 401 session_revo
 assert.equal((await me({ token: otherUser })).status, 200);
 ok("another user's session -> untouched");
 const fresh = await login("190.5.5.5");
+assert.ok(shared.verifySession(fresh).iat > fixedNow);
 assert.equal((await me({ token: fresh })).status, 200);
+Date.now = systemNow;
+ok("fixed clock: same-ms logout revokes old tokens and permits a strictly newer login");
 assert.equal((await quote(fresh)).status, 201);
 ok("signing in again with Pi afterwards -> new session works");
 r = await call(session.DELETE, "/api/session", { method: "DELETE" });
@@ -202,7 +208,7 @@ assert.equal((await quote(tokenOf("uid-4"))).status, 201);
 ok("R10 SQL not run -> sessions and quotes keep working as today");
 r = await call(session.DELETE, "/api/session", { method: "DELETE", token: t2b });
 assert.deepEqual([r.status, r.body.reason], [503, "session_sql_missing"]);
-ok("R10 SQL not run -> 'Cerrar sesión en todos los dispositivos' answers session_sql_missing (button shows 'Falta correr el SQL del R10')");
+ok("R10 SQL not run -> 'Cerrar sesión en todos los dispositivos' answers session_sql_missing");
 controls.missingColumns = new Set();
 const realNow = Date.now;
 Date.now = () => realNow() + 6 * 60_000;

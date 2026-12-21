@@ -113,7 +113,7 @@ async function registerLogin(
       .eq("pi_uid", uid)
       .select(USER_COLUMNS)
       .single();
-    return error ? existing.user : (data as PiUserRow);
+    return error ? existing.user : { ...existing.user, ...(data as PiUserRow) };
   }
   const { data, error } = await client
     .from(USERS_TABLE)
@@ -154,7 +154,9 @@ export async function POST(request: Request) {
   if (user.verification_status === "suspended") return reply(403, { ok: false, reason: "suspended" });
 
   const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
-  const token = signSession({ uid: user.pi_uid, username: user.username, exp, iat: Date.now() });
+  const after = user.session_valid_after ? Date.parse(user.session_valid_after) : NaN;
+  const iat = Number.isFinite(after) ? Math.max(Date.now(), after + 1) : Date.now();
+  const token = signSession({ uid: user.pi_uid, username: user.username, exp, iat });
   if (!token) return reply(503, { ok: false, reason: "session_secret_missing" });
 
   const response = reply(200, {
@@ -187,7 +189,7 @@ export async function DELETE(request: Request) {
   if (claims && client) {
     const { error } = await client
       .from(USERS_TABLE)
-      .update({ session_valid_after: new Date().toISOString() })
+      .update({ session_valid_after: new Date(Math.max(Date.now(), claims.iat ?? 0)).toISOString() })
       .eq("pi_uid", claims.uid);
     if (error) {
       const reason = isMissingColumn(error.code) ? "session_sql_missing" : "users_store_unavailable";

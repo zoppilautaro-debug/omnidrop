@@ -181,7 +181,9 @@ function MerchantOrderCard({
   const prepEstimate = getPrepEstimate(order);
   // What riders reported about this order: store closed or delayed (Help
   // Center ticket or store-problem incident) and a release before pickup.
-  const { supportTickets } = useOmnidrop();
+  const { supportTickets, recoverPickupCode } = useOmnidrop();
+  const [recovering, setRecovering] = useState(false);
+  const [recoveryFailed, setRecoveryFailed] = useState(false);
   const { incidents } = useRiderOperations();
   const storeReports = [
     ...incidents
@@ -340,6 +342,31 @@ function MerchantOrderCard({
               </p>
             )}
           </div>
+        </div>
+      )}
+
+      {(order.status === "preparing" || isReady) && !order.isCourier && (!pickupPin || !pickupQrToken) && (
+        <div>
+          <button
+            type="button"
+            className="min-h-10 rounded-md px-2 text-sm font-semibold underline disabled:opacity-60"
+            disabled={recovering}
+            onClick={async () => {
+              setRecovering(true);
+              setRecoveryFailed(false);
+              setRecoveryFailed(!(await recoverPickupCode(order.id)));
+              setRecovering(false);
+            }}
+          >
+            {recovering
+              ? language === "es" ? "Consultando..." : "Checking..."
+              : language === "es" ? "Recuperar código de retiro" : "Recover pickup code"}
+          </button>
+          {recoveryFailed && (
+            <p role="status" className="text-xs text-destructive">
+              {language === "es" ? "Código no disponible. Volvé a intentar." : "Code unavailable. Try again."}
+            </p>
+          )}
         </div>
       )}
 

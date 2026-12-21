@@ -57,7 +57,7 @@ const ROLE_TABS: Role[] = ["customer", "merchant", "rider", "admin"];
  */
 export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
   const { user, previewMode } = usePiAuth();
-  const { balance, sync, role, setRole, orders, resetPreviewDemo } = useOmnidrop();
+  const { balance, sync, cloudSync, retryCloudSync, role, setRole, orders, resetPreviewDemo } = useOmnidrop();
   const [pendingReset, setPendingReset] = useState<"empty" | "seed" | null>(null);
   const { adminPreviewMode, previewAccess, setPreviewAccess } = useSubAccounts();
   // Demo reset also clears Featured Placement requests; the 45 $OMNI per store
@@ -74,6 +74,16 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
   // R10: "Cerrar sesión en todos los dispositivos" (real Pi session only).
   const canSignOut = connected && !previewMode;
   const [accountOpen, setAccountOpen] = useState(false);
+  const [showRetry, setShowRetry] = useState(false);
+  const disconnected = cloudSync !== "online" && cloudSync !== "off";
+  useEffect(() => {
+    if (!disconnected) {
+      setShowRetry(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setShowRetry(true), 30_000);
+    return () => window.clearTimeout(timer);
+  }, [disconnected]);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
 
@@ -88,20 +98,20 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
         credentials: "include",
         cache: "no-store",
       });
+      const data = await response.json().catch(() => null);
       if (!response.ok) {
-        const data = (await response.json().catch(() => null)) as { reason?: string } | null;
-        setSignOutError(
-          data?.reason === "session_sql_missing"
-            ? language === "es"
-              ? "Falta correr el SQL del R10 en Supabase."
-              : "The R10 SQL has not been run in Supabase."
-            : language === "es"
-              ? "No se pudo cerrar la sesión. Probá de nuevo."
-              : "Could not sign out. Try again.",
-        );
+        setSignOutError(language === "es"
+          ? "No se pudo cerrar la sesión. Probá de nuevo."
+          : "Could not sign out. Try again.");
         return;
       }
       clearSessionToken();
+      if (data?.allDevices !== true) {
+        setSignOutError(language === "es"
+          ? "Se cerró la sesión en este dispositivo, pero no se pudo confirmar el cierre en los demás."
+          : "Signed out on this device. Sign-out on other devices could not be confirmed.");
+        return;
+      }
       window.location.reload();
     } catch {
       setSignOutError(language === "es" ? "Sin conexión con OmniDrop." : "No connection to OmniDrop.");
@@ -409,6 +419,15 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
           )}
           </span>
         </div>
+
+        {disconnected && showRetry && (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-amber-100 px-3 py-1 text-xs text-amber-950">
+            <span role="status">{language === "es" ? "Pedidos sin sincronizar" : "Orders out of sync"}</span>
+            <button type="button" onClick={retryCloudSync} className="min-h-9 font-semibold underline">
+              {language === "es" ? "Reintentar conexión" : "Retry connection"}
+            </button>
+          </div>
+        )}
 
         {/* Row 2: every control on one line. */}
         <div className="mt-1.5 flex flex-nowrap items-center justify-between gap-1.5 border-t border-white/15 pt-1.5 text-xs">
