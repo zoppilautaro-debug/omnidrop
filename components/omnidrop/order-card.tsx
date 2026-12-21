@@ -504,7 +504,7 @@ export function OrderCard({
                 </div>
               ) : (
                 <p role="status" className="text-center text-sm font-semibold text-pi-violet-700">
-                  {t("ui.orderCard.yourRiderIsArrivingAtYourAddress")}
+                  {t("ui.orderCard.yourRiderPickedUpTheOrder")}
                 </p>
               )}
               {order.deliveryPin && (

@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Wir werden Sie hier informieren, sobald das Problem behoben ist. Im Falle einer Stornierung erhalten Sie Ihr Guthaben zurückerstattet.",
       "operationalIncidentInProgress": "⚠️ Betriebsvorfall im Gange",
       "yourRiderReportedAProblemWithThe": "Ihr Kurier hat ein Problem mit der Lieferung gemeldet. Der Support ist bereits dabei und wird Sie hier aktualisieren.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Ihr Lieferkurier kommt an Ihrer Adresse an",
+      "yourRiderPickedUpTheOrder": "🚴 Ihr Lieferkurier hat die Bestellung abgeholt und ist unterwegs",
       "deliveryCode": "Liefercode",
       "tellItToTheRiderOnlyWhen": "Teilen Sie dies dem Kurier erst mit, wenn Sie Ihre Bestellung erhalten.",
       "riderLiveLocation": "Live-Standort des Lieferkuriers",

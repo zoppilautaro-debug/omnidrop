@@ -187,10 +187,12 @@ db.omnidrop_rider_locations.splice(0);
 for (const id of ["rider-demo-001", "rider-demo-002", "rider-demo-003"]) {
   db.omnidrop_rider_locations.push({ rider_id: id, order_id: null, latitude: -38, longitude: -57.5, accuracy_m: 5, updated_at: fresh });
 }
+// The customer sees its rider only once the order is picked up (PIN checked): the way to the store stays private.
+for (const id of ["OD-MINE", "OD-OTHER"]) { const o = db.omnidrop_orders.find((row) => row.id === id); o.picked_up = o.payload.pickedUp = true; }
 r = await call(location.GET, "/api/rider-location", { headers: bearer("uid-cust") });
 assert.equal(r.status, 200, JSON.stringify(r.body));
 assert.deepEqual(r.body.locations.map((l) => l.riderId), ["rider-demo-001"]);
-ok("(e) customer sees only rider-demo-001 (holder of its own ready claimed order)");
+ok("(e) customer sees only rider-demo-001 (holder of its own ready order, picked up)");
 r = await call(location.GET, "/api/rider-location", { headers: bearer("uid-cust2") });
 assert.deepEqual(r.body.locations.map((l) => l.riderId), ["rider-demo-002"]);
 db.omnidrop_orders.find((o) => o.id === "OD-OTHER").status = "delivered";

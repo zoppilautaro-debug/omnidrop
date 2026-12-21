@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Kami akan mengemas kini anda di sini sebaik sahaja ia diselesaikan. Jika ia perlu dibatalkan, baki anda akan dikembalikan.",
       "operationalIncidentInProgress": "⚠️ Insiden operasi sedang dijalankan",
       "yourRiderReportedAProblemWithThe": "Kurir penghantaran anda melaporkan masalah dengan penghantaran. Sokongan sudah ada dan akan mengemas kini anda di sini.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Kurier penghantaran anda sedang tiba di alamat anda",
+      "yourRiderPickedUpTheOrder": "🚴 Kurier penghantaran anda telah mengambil pesanan dan sedang dalam perjalanan",
       "deliveryCode": "Kod penghantaran",
       "tellItToTheRiderOnlyWhen": "Beritahu kepada kurier penghantaran hanya apabila anda menerima pesanan anda.",
       "riderLiveLocation": "kurier penghantaran lokasi langsung",

@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Värskendame teid siin, kui see on lahendatud. Kui see tuleb tühistada, tagastatakse teie saldo.",
       "operationalIncidentInProgress": "⚠️ Käimas on kasutusintsident",
       "yourRiderReportedAProblemWithThe": "Teie kohaletoimetamise kuller teatas tarneprobleemist. Tugi on juba saadaval ja värskendab teid siin.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Teie kohaletoimetamiskuller saabub teie aadressile",
+      "yourRiderPickedUpTheOrder": "🚴 Teie kohaletoimetamiskuller võttis tellimuse kätte ja on teel",
       "deliveryCode": "Tarnekood",
       "tellItToTheRiderOnlyWhen": "Rääkige sellest kohaletoimetaja kullerile alles siis, kui olete tellimuse kätte saanud.",
       "riderLiveLocation": "kohaletoimetamise kulleri reaalajas asukoht",

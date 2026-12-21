@@ -200,5 +200,18 @@ ok("location tagged with an own delivered order -> saved without the order");
 assert.equal(await tagged("founder", other, "rider-demo-002"), other);
 ok("admin writes a rider's position with that rider's order -> kept");
 
+// ----- the customer sees its rider only once the order is picked up -----
+db.omnidrop_users.push({ pi_uid: "uid-cust2", username: "buyer2", role: "customer", actor_id: null, verification_status: "pi_verified" });
+users.buyer2 = "uid-cust2";
+const trip = seed({ claimed: true, riderId: "rider-demo-001", claimedByRiderId: "rider-demo-001" });
+row(trip).customer_uid = "uid-cust2";
+const riders = async () => (await call(location.GET, "/api/rider-location", "buyer2")).body.locations;
+assert.deepEqual(await riders(), []);
+ok("customer's order claimed but not picked up yet -> no rider position (the way to the store stays private)");
+row(trip).picked_up = true;
+row(trip).payload.pickedUp = true;
+assert.deepEqual((await riders()).map((item) => [item.riderId, item.orderId]), [["rider-demo-001", null]]);
+ok("after the pickup with PIN -> the customer sees its rider's position, without the order id");
+
 console.log(results.join("\n"));
 console.log(`\n${results.length} checks passed`);

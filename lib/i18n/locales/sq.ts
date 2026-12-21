@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Ne do t'ju përditësojmë këtu sapo të zgjidhet. Nëse duhet të anulohet, bilanci juaj rimbursohet.",
       "operationalIncidentInProgress": "⚠️ Incidenti operacional në vazhdim",
       "yourRiderReportedAProblemWithThe": "Korrieri juaj i dërgesës raportoi një problem me dorëzimin. Mbështetja është tashmë në të dhe do t'ju përditësojë këtu.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Korrieri juaj i dërgesës po arrin në adresën tuaj",
+      "yourRiderPickedUpTheOrder": "🚴 Korrieri juaj i dërgesës e mori porosinë dhe është rrugës",
       "deliveryCode": "Kodi i dorëzimit",
       "tellItToTheRiderOnlyWhen": "Tregojini korrierit të dërgesës vetëm kur të merrni porosinë tuaj.",
       "riderLiveLocation": "vendndodhja e drejtpërdrejtë e korrierit të dorëzimit",

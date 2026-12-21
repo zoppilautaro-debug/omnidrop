@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "נעדכן אותך כאן ברגע שזה ייפתר. אם יש לבטל אותו, היתרה שלך תוחזר.",
       "operationalIncidentInProgress": "⚠️ תקרית מבצעית בעיצומה",
       "yourRiderReportedAProblemWithThe": "שליח המשלוח שלך דיווח על בעיה במשלוח. התמיכה כבר קיימת ותעדכן אותך כאן.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 שליח המשלוח שלך מגיע לכתובת שלך",
+      "yourRiderPickedUpTheOrder": "🚴 שליח המשלוח שלך אסף את ההזמנה והוא בדרך",
       "deliveryCode": "קוד משלוח",
       "tellItToTheRiderOnlyWhen": "ספר זאת לשליח המשלוח רק כאשר אתה מקבל את ההזמנה שלך.",
       "riderLiveLocation": "שליח משלוח מיקום חי",

@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Itt frissítjük, amint megoldódik. Ha törölni kell, egyenlegét visszatérítjük.",
       "operationalIncidentInProgress": "⚠️ Üzemeltetési incidens folyamatban",
       "yourRiderReportedAProblemWithThe": "A futár a kézbesítéssel kapcsolatos problémát jelentett. A támogatás már elérhető, és itt frissítjük.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Szállítási futárod megérkezik a címedre",
+      "yourRiderPickedUpTheOrder": "🚴 Szállítási futárod átvette a rendelést, és úton van",
       "deliveryCode": "Szállítási kód",
       "tellItToTheRiderOnlyWhen": "Csak a rendelés átvételekor mondja el a futárnak.",
       "riderLiveLocation": "kézbesítő futár élő helye",

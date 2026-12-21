@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "پس از حل شدن، شما را در اینجا به روز می کنیم. اگر باید لغو شود، موجودی شما بازپرداخت می شود.",
       "operationalIncidentInProgress": "⚠️ حادثه عملیاتی در حال انجام است",
       "yourRiderReportedAProblemWithThe": "پیک تحویل شما مشکلی در تحویل گزارش کرده است. پشتیبانی از قبل در آن وجود دارد و شما را در اینجا به روز می کند.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 پیک تحویل شما به آدرس شما می رسد",
+      "yourRiderPickedUpTheOrder": "🚴 پیک تحویل شما سفارش را تحویل گرفت و در راه است",
       "deliveryCode": "کد تحویل",
       "tellItToTheRiderOnlyWhen": "فقط زمانی که سفارش خود را دریافت کردید، آن را به پیک تحویل دهید.",
       "riderLiveLocation": "محل زندگی پیک تحویل",

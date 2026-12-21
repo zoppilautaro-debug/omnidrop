@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Tutakusasisha hapa pindi itakapotatuliwa. Ikibidi kughairiwa, salio lako litarejeshwa.",
       "operationalIncidentInProgress": "⚠️ Tukio la uendeshaji linaendelea",
       "yourRiderReportedAProblemWithThe": "Msafirishaji wako aliripoti tatizo la uwasilishaji. Usaidizi tayari upo na utakusasisha hapa.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Msafirishaji wako anawasili kwenye anwani yako",
+      "yourRiderPickedUpTheOrder": "🚴 Msafirishaji wako amechukua oda na yuko njiani",
       "deliveryCode": "Msimbo wa uwasilishaji",
       "tellItToTheRiderOnlyWhen": "Mwambie msafirishaji wakati tu unapokea agizo lako.",
       "riderLiveLocation": "eneo la moja kwa moja la msafirishaji",

@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "അത് പരിഹരിച്ചുകഴിഞ്ഞാൽ ഞങ്ങൾ നിങ്ങളെ ഇവിടെ അപ്‌ഡേറ്റ് ചെയ്യും. അത് റദ്ദാക്കേണ്ടി വന്നാൽ, നിങ്ങളുടെ ബാലൻസ് റീഫണ്ട് ചെയ്യും.",
       "operationalIncidentInProgress": "⚠️ പ്രവർത്തന സംഭവം പുരോഗമിക്കുന്നു",
       "yourRiderReportedAProblemWithThe": "നിങ്ങളുടെ ഡെലിവറി കൊറിയർ ഡെലിവറിയിൽ ഒരു പ്രശ്നം റിപ്പോർട്ട് ചെയ്തു. പിന്തുണ ഇതിനകം ഇതിൽ ഉണ്ട്, നിങ്ങളെ ഇവിടെ അപ്‌ഡേറ്റ് ചെയ്യും.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 നിങ്ങളുടെ ഡെലിവറി കൊറിയർ നിങ്ങളുടെ വിലാസത്തിൽ എത്തുന്നു",
+      "yourRiderPickedUpTheOrder": "🚴 നിങ്ങളുടെ ഡെലിവറി കൊറിയർ ഓർഡർ ശേഖരിച്ച് വഴിയിലാണ്",
       "deliveryCode": "ഡെലിവറി കോഡ്",
       "tellItToTheRiderOnlyWhen": "നിങ്ങളുടെ ഓർഡർ ലഭിക്കുമ്പോൾ മാത്രം അത് ഡെലിവറി കൊറിയറിനോട് പറയുക.",
       "riderLiveLocation": "ഡെലിവറി കൊറിയർ ലൈവ് ലൊക്കേഷൻ",

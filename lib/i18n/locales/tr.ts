@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Sorun çözüldüğünde sizi buradan bilgilendireceğiz. İptal edilmesi gerekiyorsa bakiyeniz iade edilir.",
       "operationalIncidentInProgress": "⚠️ Operasyonel olay devam ediyor",
       "yourRiderReportedAProblemWithThe": "Teslimat kuryeniz teslimatla ilgili bir sorun bildirdi. Destek zaten mevcut ve sizi burada bilgilendirecek.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Teslimat kuryeniz adresinize geliyor",
+      "yourRiderPickedUpTheOrder": "🚴 Teslimat kuryeniz siparişi teslim aldı ve yolda",
       "deliveryCode": "Teslimat kodu",
       "tellItToTheRiderOnlyWhen": "Bunu yalnızca siparişiniz size ulaştığında teslimat kuryesine bildirin.",
       "riderLiveLocation": "teslimat kuryesinin canlı konumu",

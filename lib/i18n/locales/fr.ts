@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Nous vous tiendrons au courant ici une fois le problème résolu. S'il doit être annulé, votre solde est remboursé.",
       "operationalIncidentInProgress": "⚠️ Incident opérationnel en cours",
       "yourRiderReportedAProblemWithThe": "Votre coursier a signalé un problème avec la livraison. Le support est déjà là et vous mettra à jour ici.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Votre coursier arrive à votre adresse",
+      "yourRiderPickedUpTheOrder": "🚴 Votre coursier a récupéré la commande et est en route",
       "deliveryCode": "Code de livraison",
       "tellItToTheRiderOnlyWhen": "Dites-le au transporteur uniquement lorsque vous recevez votre commande.",
       "riderLiveLocation": "livraison par coursier en direct",

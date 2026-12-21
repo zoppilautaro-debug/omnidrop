@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Ons sal jou hier opdateer sodra dit opgelos is. As dit gekanselleer moet word, word jou balans terugbetaal.",
       "operationalIncidentInProgress": "⚠️ Operasionele voorval aan die gang",
       "yourRiderReportedAProblemWithThe": "Jou afleweringskoerier het 'n probleem met die aflewering aangemeld. Ondersteuning is reeds daarop en sal jou hier opdateer.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Jou afleweringskoerier kom by jou adres aan",
+      "yourRiderPickedUpTheOrder": "🚴 Jou afleweringskoerier het die bestelling afgehaal en is op pad",
       "deliveryCode": "Afleweringskode",
       "tellItToTheRiderOnlyWhen": "Vertel dit eers aan die afleweringskoerier wanneer jy jou bestelling ontvang.",
       "riderLiveLocation": "afleweringskoerier lewendige ligging",

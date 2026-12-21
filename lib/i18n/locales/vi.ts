@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Chúng tôi sẽ cập nhật cho bạn tại đây sau khi vấn đề được giải quyết. Nếu nó phải bị hủy, số dư của bạn sẽ được hoàn trả.",
       "operationalIncidentInProgress": "⚠️ Sự cố vận hành đang diễn ra",
       "yourRiderReportedAProblemWithThe": "Người chuyển phát nhanh giao hàng của bạn đã báo cáo sự cố với việc giao hàng. Hỗ trợ đã có sẵn và sẽ cập nhật cho bạn tại đây.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Chuyển phát nhanh giao hàng của bạn đang đến địa chỉ của bạn",
+      "yourRiderPickedUpTheOrder": "🚴 Người giao hàng của bạn đã lấy đơn hàng và đang trên đường đến",
       "deliveryCode": "Mã giao hàng",
       "tellItToTheRiderOnlyWhen": "Chỉ nói điều đó với người chuyển phát nhanh khi bạn nhận được đơn đặt hàng.",
       "riderLiveLocation": "chuyển phát nhanh địa điểm trực tiếp",

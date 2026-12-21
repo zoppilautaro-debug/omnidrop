@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "解決しましたら、ここで更新させていただきます。キャンセルする必要がある場合、残高は返金されます。",
       "operationalIncidentInProgress": "⚠️ 運用上のインシデントが進行中です",
       "yourRiderReportedAProblemWithThe": "配送業者が配送に問題があると報告しました。サポートはすでに開始されており、ここで最新情報をお知らせします。",
-      "yourRiderIsArrivingAtYourAddress": "🚴 配送業者があなたの住所に到着しています",
+      "yourRiderPickedUpTheOrder": "🚴 配送業者が注文を受け取り、向かっています",
       "deliveryCode": "配送コード",
       "tellItToTheRiderOnlyWhen": "ご注文商品お受け取りの際にのみ配達員にその旨をお伝えください。",
       "riderLiveLocation": "配達宅配便の居住地",

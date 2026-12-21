@@ -26,7 +26,8 @@ import {
  * Bloque 7A: POST also takes a rider device token (x-omnidrop-device-token,
  * only for its own rider id; updated_by "device:<uid>"), an admin session
  * may write for any rider, and a customer session reads only the riders
- * holding its own ready orders.
+ * holding its own ready orders, once picked up: the way to the store stays
+ * private.
  *
  * Bloque 2a (one source of truth, no SQL change):
  * - while the rider's real account has a linked phone with a recent heartbeat
@@ -140,13 +141,14 @@ async function openOrderOf(client: AdminClient, riderId: string): Promise<string
   return (data[0] as { id: string }).id;
 }
 
-/** Bloque 7A: riders holding the customer's own ready orders. */
+/** Bloque 7A: riders holding the customer's own ready orders, only once picked up (PIN checked). */
 async function customerRiders(client: AdminClient, uid: string) {
   const { data, error, status } = await client
     .from("omnidrop_orders")
     .select("claimed_by_rider_id")
     .eq("customer_uid", uid)
     .eq("status", "ready")
+    .eq("picked_up", true)
     .not("claimed_by_rider_id", "is", null)
     .limit(20);
   if (error) return { response: supabaseFailure(status, error.code) };

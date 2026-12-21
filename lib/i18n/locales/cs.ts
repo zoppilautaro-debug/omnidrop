@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Jakmile to bude vyřešeno, budeme vás zde aktualizovat. Pokud musí být zrušen, váš zůstatek bude vrácen.",
       "operationalIncidentInProgress": "⚠️Probíhá provozní incident",
       "yourRiderReportedAProblemWithThe": "Váš doručovací kurýr nahlásil problém s doručením. Podpora již funguje a zde vás bude aktualizovat.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Váš doručovací kurýr dorazí na vaši adresu",
+      "yourRiderPickedUpTheOrder": "🚴 Váš doručovací kurýr vyzvedl objednávku a je na cestě",
       "deliveryCode": "Kód doručení",
       "tellItToTheRiderOnlyWhen": "Sdělte to doručovacímu kurýrovi až po obdržení objednávky.",
       "riderLiveLocation": "živé místo doručení kurýrem",

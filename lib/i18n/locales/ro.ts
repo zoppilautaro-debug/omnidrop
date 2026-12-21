@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Vă vom actualiza aici odată ce este rezolvat. Dacă trebuie anulat, soldul dvs. este rambursat.",
       "operationalIncidentInProgress": "⚠️ Incident operațional în curs",
       "yourRiderReportedAProblemWithThe": "Curierul dvs. de livrare a raportat o problemă cu livrarea. Asistența este deja disponibilă și vă va actualiza aici.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Curierul tău de livrare sosește la adresa ta",
+      "yourRiderPickedUpTheOrder": "🚴 Curierul tău de livrare a ridicat comanda și este pe drum",
       "deliveryCode": "Cod de livrare",
       "tellItToTheRiderOnlyWhen": "Spune-i curierului de livrare numai atunci când primești comanda.",
       "riderLiveLocation": "livrare curier live locatie",

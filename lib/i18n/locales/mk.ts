@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Ќе ве ажурираме овде штом ќе се реши. Ако треба да се откаже, вашето салдо се враќа.",
       "operationalIncidentInProgress": "⚠️ Оперативен инцидент е во тек",
       "yourRiderReportedAProblemWithThe": "Вашиот курир за испорака пријави проблем со испораката. Поддршката е веќе на неа и ќе ве ажурира овде.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Вашиот курир за достава пристигнува на вашата адреса",
+      "yourRiderPickedUpTheOrder": "🚴 Вашиот курир за достава ја презеде нарачката и е на пат",
       "deliveryCode": "Шифра за испорака",
       "tellItToTheRiderOnlyWhen": "Кажете му на курир за испорака само кога ќе ја примите вашата нарачка.",
       "riderLiveLocation": "испорака курир локација во живо",

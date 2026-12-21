@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Dema ku ew çareser bibe em ê we li vir nûve bikin. Ger pêdivî be ku were betal kirin, balansa we tê vegerandin.",
       "operationalIncidentInProgress": "⚠️ Bûyera operasyonê didome",
       "yourRiderReportedAProblemWithThe": "Kuryeya radestkirina we di radestkirinê de pirsgirêkek ragihand. Piştgirî jixwe li ser wê ye û dê we li vir nûve bike.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Kuryeya we ya radestkirinê digihîje navnîşana we",
+      "yourRiderPickedUpTheOrder": "🚴 Kuryeya we ya radestkirinê siparîş hilda û di rê de ye",
       "deliveryCode": "Koda radestkirinê",
       "tellItToTheRiderOnlyWhen": "Tenê gava ku hûn fermana xwe distînin wê ji kuryeya radestkirinê re bêjin.",
       "riderLiveLocation": "delivery kurye location live",

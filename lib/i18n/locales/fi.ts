@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Päivitämme sinut tänne, kun se on ratkaistu. Jos se on peruutettava, saldosi palautetaan.",
       "operationalIncidentInProgress": "⚠️ Käyttöhäiriö käynnissä",
       "yourRiderReportedAProblemWithThe": "Toimituskuriiri ilmoitti ongelmasta toimituksessa. Tuki on jo käytössä ja päivittää sinut tänne.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Toimituskuriirisi saapuu osoitteeseesi",
+      "yourRiderPickedUpTheOrder": "🚴 Toimituskuriirisi nouti tilauksen ja on matkalla",
       "deliveryCode": "Toimituskoodi",
       "tellItToTheRiderOnlyWhen": "Kerro se toimituskuriirille vasta kun saat tilauksesi.",
       "riderLiveLocation": "toimituskuriiri live-sijainti",

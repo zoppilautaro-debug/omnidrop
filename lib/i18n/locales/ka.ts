@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "ჩვენ აქ შეგატყობინებთ, როგორც კი მოგვარდება. თუ ის უნდა გაუქმდეს, თქვენი ბალანსი დაბრუნდება.",
       "operationalIncidentInProgress": "⚠️ ოპერატიული ინციდენტი მიმდინარეობს",
       "yourRiderReportedAProblemWithThe": "თქვენმა მიტანის კურიერმა გამოაცხადა პრობლემა მიწოდებასთან დაკავშირებით. მხარდაჭერა უკვე მასზეა და აქ გაცნობებთ.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 თქვენი მიტანის კურიერი მოდის თქვენს მისამართზე",
+      "yourRiderPickedUpTheOrder": "🚴 თქვენმა მიტანის კურიერმა შეკვეთა აიღო და გზაშია",
       "deliveryCode": "მიწოდების კოდი",
       "tellItToTheRiderOnlyWhen": "უთხარით მიტანის კურიერს მხოლოდ შეკვეთის მიღებისას.",
       "riderLiveLocation": "მიწოდების კურიერის ცოცხალი ადგილმდებარეობა",

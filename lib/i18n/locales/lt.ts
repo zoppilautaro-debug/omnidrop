@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Mes jus čia atnaujinsime, kai tik tai bus išspręsta. Jei jis turi būti atšauktas, jūsų likutis grąžinamas.",
       "operationalIncidentInProgress": "⚠️ Vyksta operatyvinis incidentas",
       "yourRiderReportedAProblemWithThe": "Jūsų pristatymo kurjeris pranešė apie pristatymo problemą. Palaikymas jau teikiamas ir jus atnaujins čia.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Jūsų pristatymo kurjeris atvyksta jūsų adresu",
+      "yourRiderPickedUpTheOrder": "🚴 Jūsų pristatymo kurjeris paėmė užsakymą ir yra pakeliui",
       "deliveryCode": "Pristatymo kodas",
       "tellItToTheRiderOnlyWhen": "Pasakykite tai pristatymo kurjeriui tik tada, kai gausite užsakymą.",
       "riderLiveLocation": "pristatymo kurjerio gyva vieta",

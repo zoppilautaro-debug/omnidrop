@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Θα σας ενημερώσουμε εδώ μόλις λυθεί. Εάν πρέπει να ακυρωθεί, το υπόλοιπό σας επιστρέφεται.",
       "operationalIncidentInProgress": "⚠️ Επιχειρησιακό συμβάν σε εξέλιξη",
       "yourRiderReportedAProblemWithThe": "Ο ταχυμεταφορέας παράδοσης ανέφερε πρόβλημα με την παράδοση. Η υποστήριξη είναι ήδη σε αυτήν και θα σας ενημερώσει εδώ.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 Ο ταχυμεταφορέας παράδοσης φτάνει στη διεύθυνσή σας",
+      "yourRiderPickedUpTheOrder": "🚴 Ο ταχυμεταφορέας παράδοσης παρέλαβε την παραγγελία και είναι καθ' οδόν",
       "deliveryCode": "Κωδικός παράδοσης",
       "tellItToTheRiderOnlyWhen": "Πείτε το στον ταχυμεταφορέα παράδοσης μόνο όταν παραλάβετε την παραγγελία σας.",
       "riderLiveLocation": "παράδοση ταχυμεταφορών ζωντανή τοποθεσία",

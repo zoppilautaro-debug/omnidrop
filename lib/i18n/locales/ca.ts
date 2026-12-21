@@ -1335,7 +1335,7 @@ const messages: TranslationMap = {
       "weWillUpdateYouHereOnceIt": "Us actualitzarem aquí un cop estigui solucionat. Si s'ha de cancel·lar, es reemborsa el saldo.",
       "operationalIncidentInProgress": "⚠️ Incident operatiu en curs",
       "yourRiderReportedAProblemWithThe": "El vostre missatger de lliurament va informar d'un problema amb el lliurament. El suport ja està disponible i us actualitzarà aquí.",
-      "yourRiderIsArrivingAtYourAddress": "🚴 El teu missatger de lliurament arriba a la teva adreça",
+      "yourRiderPickedUpTheOrder": "🚴 El teu missatger de lliurament ha recollit la comanda i està de camí",
       "deliveryCode": "Codi de lliurament",
       "tellItToTheRiderOnlyWhen": "Digueu-ho al missatger de lliurament només quan rebeu la vostra comanda.",
       "riderLiveLocation": "servei de missatgeria de lliurament en directe",
