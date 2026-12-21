@@ -1,3 +1,4 @@
+import { changeHours, type HoursAction, type Operations } from "@/lib/omnidrop/store-availability";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { isRecord, isStaff, readBody, reply, resolveActor, type Actor, type JsonRecord } from "@/app/api/orders/shared";
 import { DEMO_PROMOTIONS, PRODUCTS, getStore } from "@/lib/omnidrop/data";
@@ -53,6 +54,7 @@ const MERCHANT_SECTIONS: Record<string, "array" | "object" | "number"> = {
   storeDetails: "object",
   storePauses: "object",
   storeClosures: "object",
+  hoursAction: "object",
   placementRequests: "array",
   adPricing: "object",
   adPricingVersion: "number",
@@ -66,6 +68,7 @@ const MERCHANT_ROLE_SECTIONS = new Set([
   "storeDetails",
   "storePauses",
   "storeClosures",
+  "hoursAction",
   "placementRequests",
 ]);
 
@@ -225,6 +228,11 @@ function forReader(actor: Actor, key: SharedKey, value: JsonRecord): JsonRecord 
     }
     return result;
   }
+  if (result.storeOpeningMetrics) {
+    const id = actor.role === "merchant" && actor.actorId;
+    const metrics = dict(result.storeOpeningMetrics);
+    result.storeOpeningMetrics = id && metrics[id] ? { [id]: metrics[id] } : {};
+  }
   if (isStaff(actor)) return result;
   const mine = (item: JsonRecord) => Boolean(actor.actorId) && item.storeId === actor.actorId;
   if (Array.isArray(value.promotions)) {
@@ -297,7 +305,18 @@ export async function PATCH(request: Request) {
     const row = current.data as SharedRow | null;
     // R5: a merchant changes only its own store.
     const merchant = actor.kind === "pi" && actor.role === "merchant";
-    const written = merchant ? ownStoreSections(actor.actorId as string, row?.value ?? {}, sections) : sections;
+    let written: JsonRecord;
+    if ("hoursAction" in sections) {
+      const action = dict(sections.hoursAction);
+      const id = action.storeId;
+      if (Object.keys(sections).length !== 1 || typeof id !== "string" || !getStore(id)) {
+        return reply(422, { ok: false, reason: "invalid_store" });
+      }
+      if (merchant && actor.actorId !== id) return reply(403, { ok: false, reason: "role_forbidden" });
+      const changed = changeHours((row?.value ?? {}) as Operations, id, action as HoursAction, Date.now());
+      if (!changed) return reply(422, { ok: false, reason: "invalid_hours" });
+      written = changed;
+    } else written = merchant ? ownStoreSections(actor.actorId as string, row?.value ?? {}, sections) : sections;
     const value = { ...(row?.value ?? {}), ...written };
     if (JSON.stringify(value).length > MAX_VALUE_CHARS) return reply(413, { ok: false, reason: "state_too_large" });
     const now = new Date().toISOString();

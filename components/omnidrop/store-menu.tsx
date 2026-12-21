@@ -8,6 +8,7 @@ import { useOmnidrop } from "@/lib/omnidrop/store";
 import { Price } from "@/components/omnidrop/price";
 import { StoreIcon } from "@/components/omnidrop/store-icon";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
+import { StoreStatus } from "./store-hours";
 import { useTranslation } from "@/lib/i18n";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 import {
@@ -130,20 +131,9 @@ export function StoreMenu({
           </span>
         </div>
 
-      {temporarilyPaused ? (
-        <p
-          role="status"
-          className="rounded-xl border border-pi-gold-400 bg-pi-gold-100 px-4 py-3 text-sm font-semibold text-pi-gold-700"
-        >
-          {t("ui.storeMenu.temporarilyPausedNotTakingOrders")}
-        </p>
-      ) : (
-        !merchantActive && (
-          <p role="status" className="rounded-xl bg-secondary px-4 py-3 text-sm">
-            {t("customer.browse.paused")}
-          </p>
-        )
-      )}
+      <div role="status" className="rounded-xl bg-secondary px-4 py-2">
+        <StoreStatus storeId={store.id} />
+      </div>
 
       <ul className="flex flex-col gap-3">
         {products.map((product) => {

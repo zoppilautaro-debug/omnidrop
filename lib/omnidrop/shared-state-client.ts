@@ -1,5 +1,6 @@
 "use client";
 
+import type { HoursAction } from "@/lib/omnidrop/store-availability";
 import { useEffect, useRef } from "react";
 import { SYNC_TOKEN_HEADER, readCloudSyncToken } from "@/contexts/rider-operations-context";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
@@ -42,6 +43,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function readEntry(value: unknown): RemoteEntry | null {
   if (!isRecord(value) || !isRecord(value.value) || typeof value.updatedAt !== "string") return null;
   return { value: value.value, updatedAt: value.updatedAt };
+}
+
+// Opening actions are atomic on the server. Never push stale snapshots or client scores.
+const hoursFields = new Set(["storePauses", "storeClosures", "storeSchedules", "storeOpeningStates", "storeOpeningMetrics"]);
+
+export async function sendHoursAction(storeId: string, action: HoursAction, preview: boolean) {
+  const token = readCloudSyncToken();
+  if (preview && !token) return null;
+  const response = await fetch(PATH, {
+    method: "PATCH", credentials: "include",
+    headers: { "content-type": "application/json", ...(token ? { [SYNC_TOKEN_HEADER]: token } : sessionAuthHeaders()) },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    body: JSON.stringify({ key: "merchant_operations", sections: { hoursAction: { ...action, storeId } } }),
+  });
+  if (!response.ok) throw new Error("hours_update_failed");
+  const entry = readEntry((await response.json()).merchant_operations);
+  if (!entry) throw new Error("hours_update_failed");
+  return Object.fromEntries(Object.entries(entry.value).filter(([name]) => hoursFields.has(name)));
 }
 
 export function useSharedStateSync(
@@ -123,7 +142,7 @@ export function useSharedStateSync(
               const remoteJson = JSON.stringify(remote.value[name]);
               agreed.set(name, remoteJson);
               if (remoteJson !== json) updates[name] = remote.value[name];
-            } else {
+            } else if (!hoursFields.has(name)) {
               pending[name] = local[name];
             }
           }
@@ -134,7 +153,7 @@ export function useSharedStateSync(
             const remoteHas = remote !== null && name in remote.value;
             const remoteJson = remoteHas ? JSON.stringify(remote?.value[name]) : undefined;
             const changedThere = remoteHas && remoteJson !== base;
-            if (changedHere) pending[name] = local[name];
+            if (changedHere && !hoursFields.has(name)) pending[name] = local[name];
             else if (changedThere && remoteJson !== undefined) {
               updates[name] = remote?.value[name];
               agreed.set(name, remoteJson);

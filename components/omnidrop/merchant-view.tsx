@@ -61,6 +61,7 @@ import {
   type PlacementDays,
 } from "@/contexts/merchant-operations-context";
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { StoreHoursPanel } from "./store-hours";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useRiderOperations } from "@/contexts/rider-operations-context";
 import { useSubAccounts } from "@/contexts/subaccount-context";
@@ -547,12 +548,6 @@ export function MerchantView() {
     updateStoreDetails,
     getStoreDetails,
     isProductInStock,
-    getStorePause,
-    pauseStore,
-    resumeStore,
-    isStoreClosed,
-    closeStore,
-    openStore,
     placementRequests,
     requestPlacement,
     getPlacementFeaturedUntil,
@@ -1169,107 +1164,7 @@ export function MerchantView() {
             </Button>
           </div>
         )}
-        {(() => {
-          // Store status chosen by the merchant: Open, Paused by demand
-          // (15/30 min or manual) or Closed. Paused and Closed stop new orders
-          // in Customer and at checkout; accepted orders continue. The Admin
-          // suspension (closedNotice above) is separate and only Admin lifts it.
-          const pause = getStorePause(storeId);
-          const closed = isStoreClosed(storeId);
-          const status: "open" | "paused" | "closed" = closed ? "closed" : pause ? "paused" : "open";
-          const es = language === "es";
-          const statusLabels = {
-            open: t("ui.merchantView.open"),
-            paused: t("ui.merchantView.highDemand"),
-            closed: t("ui.merchantView.closed"),
-          };
-          const tone =
-            status === "open"
-              ? "border-border bg-card"
-              : status === "paused"
-                ? "border-pi-gold-400 bg-pi-gold-100"
-                : "border-pi-violet-700/30 bg-pi-violet-100";
-          return (
-            <section
-              aria-labelledby="merchant-store-status"
-              className={`flex flex-col gap-3 rounded-2xl border px-4 py-3 shadow-sm ${tone}`}
-            >
-              <div>
-                <h3 id="merchant-store-status" className="font-semibold text-pi-violet-900">
-                  {t("ui.merchantView.storeStatus")}
-                </h3>
-                <p role="status" className="text-xs text-muted-foreground">
-                  {status === "open"
-                    ? t("ui.merchantView.youAreTakingNewOrders")
-                    : status === "closed"
-                      ? t("ui.merchantView.closedYouAreNotAvailableAndGet")
-                      : pause?.until === null
-                        ? t("ui.merchantView.pausedNoNewOrdersUntilYouResume")
-                        : es
-                          ? `Pausado: sin pedidos nuevos hasta las ${new Date(pause?.until ?? 0).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}.`
-                          : `Paused: no new orders until ${new Date(pause?.until ?? 0).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}.`}
-                  {status !== "open" &&
-                    (t("ui.merchantView.ordersAlreadyAcceptedContinue"))}
-                </p>
-              </div>
-              <div role="group" aria-label={t("ui.merchantView.storeStatus")} className="grid grid-cols-3 gap-1 rounded-xl bg-white/70 p-1">
-                {(["open", "paused", "closed"] as const).map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    aria-pressed={status === option}
-                    disabled={!operationsReady}
-                    onClick={() => {
-                      if (option === "open") openStore(storeId);
-                      // Paused starts as manual; 15/30 min shortcuts below.
-                      if (option === "paused" && status !== "paused") {
-                        openStore(storeId);
-                        pauseStore(storeId, null);
-                      }
-                      if (option === "closed") closeStore(storeId);
-                    }}
-                    className={`min-h-10 whitespace-nowrap rounded-lg px-1 text-xs font-semibold leading-tight transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-violet-700 ${
-                      status === option
-                        ? "bg-pi-violet-700 text-white shadow-sm"
-                        : "text-pi-violet-700 hover:bg-pi-violet-50"
-                    }`}
-                  >
-                    {statusLabels[option]}
-                  </button>
-                ))}
-              </div>
-              {status === "paused" && (
-                <div className="grid grid-cols-3 gap-2">
-                  {([15, 30, null] as const).map((minutes) => (
-                    <Button
-                      key={String(minutes)}
-                      type="button"
-                      size="sm"
-                      variant={pause?.until === null && minutes === null ? "default" : "outline"}
-                      disabled={!operationsReady}
-                      onClick={() => pauseStore(storeId, minutes)}
-                      className="rounded-xl"
-                    >
-                      {minutes === null ? (es ? "Manual" : "Manual") : `${minutes} min`}
-                    </Button>
-                  ))}
-                </div>
-              )}
-              {status !== "open" && (
-                <Button
-                  type="button"
-                  disabled={!operationsReady}
-                  onClick={() => (status === "paused" ? resumeStore(storeId) : openStore(storeId))}
-                  className="w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
-                >
-                  {status === "paused"
-                    ? t("ui.merchantView.resumeTakingOrders")
-                    : t("ui.merchantView.openTheStore")}
-                </Button>
-              )}
-            </section>
-          );
-        })()}
+        <StoreHoursPanel key={storeId} storeId={storeId} owner={merchantView === "owner"} preview={previewMode} />
         {merchantView === "owner" && merchantHelpOpen && (
           <section
             aria-labelledby="merchant-help-title"

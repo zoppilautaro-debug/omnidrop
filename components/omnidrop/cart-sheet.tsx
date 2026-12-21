@@ -22,6 +22,7 @@ import { useOmnidrop, type PiCheckoutResult } from "@/lib/omnidrop/store";
 import { Price } from "@/components/omnidrop/price";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { calculateRiderFee } from "@/lib/omnidrop/financials";
+import { StoreStatus } from "./store-hours";
 import { useTranslation } from "@/lib/i18n";
 import {
   useMerchantOperations,
@@ -82,7 +83,7 @@ export function CartSheet({
     omni,
     topUp,
   } = useOmnidrop();
-  const { config, ready: configReady } = usePlatformConfig();
+  const { config, ready: configReady, isActorActive } = usePlatformConfig();
   const { products, getStoreDetails, isProductInStock, isStorePaused } = useMerchantOperations();
   const { t, language } = useTranslation();
   const [error, setError] = useState<string | null>(null);
@@ -141,8 +142,9 @@ export function CartSheet({
   });
 
   // Sold-out products or a store paused by saturation block paying.
+  const unavailable = (id: string) => !isActorActive(id) || isStorePaused(id);
   const blockedLines = lines.filter(
-    ({ product }) => !isProductInStock(product.id) || isStorePaused(product.storeId),
+    ({ product }) => !isProductInStock(product.id) || unavailable(product.storeId),
   );
   const storeIds = Array.from(new Set(lines.map((l) => l.product.storeId)));
   const subtotal = lines.reduce((sum, l) => sum + l.product.price * l.qty, 0);
@@ -210,6 +212,8 @@ export function CartSheet({
         return t("ui.cartSheet.theSelectedPromotionIsNoLongerActive");
       case "product_unavailable":
         return t("ui.cartSheet.aProductInYourCartIsNo");
+      case "availability_unavailable":
+        return es ? "No pudimos verificar la disponibilidad del comercio. Intentá nuevamente." : "We couldn't check store availability. Please try again.";
       case "store_paused":
         return t("ui.cartSheet.aStoreInYourCartIsPaused");
       default:
@@ -397,6 +401,19 @@ export function CartSheet({
             )}
           </div>
 
+          {storeIds.filter(unavailable).map(id => (
+            <div key={id} className="mb-3 space-y-2 rounded-xl border p-3 text-sm">
+              <strong>{getStoreDetails(id)?.name}</strong>
+              <StoreStatus storeId={id} />
+              <Button type="button" variant="outline" className="h-auto min-h-11 w-full whitespace-normal" onClick={() => {
+                for (const { product } of lines) if (product.storeId === id) setQty(product.id, 0);
+                if (selectedPromotion?.storeId === id) onRemovePromotion();
+                setError(null);
+              }}>
+                {language === "es" ? "Quitar productos de este comercio" : "Remove items from this store"}
+              </Button>
+            </div>
+          ))}
           {lines.length > 0 && (
             <div className="mb-3 flex flex-col gap-3">
               <label className="text-sm font-semibold">
@@ -500,11 +517,7 @@ export function CartSheet({
                           {t("ui.cartSheet.soldOut")}
                         </p>
                       )}
-                      {isStorePaused(product.storeId) && (
-                        <p className="text-xs font-semibold text-pi-gold-700">
-                          {t("ui.cartSheet.storeTemporarilyPausedNotTakingOrders")}
-                        </p>
-                      )}
+                      {unavailable(product.storeId) && <StoreStatus storeId={product.storeId} />}
                     </div>
                     <div className="flex items-center gap-1">
                       <Button
@@ -522,7 +535,7 @@ export function CartSheet({
                         size="icon"
                         className="size-9 rounded-full"
                         onClick={() => setQty(product.id, qty + 1)}
-                        disabled={!isProductInStock(product.id)}
+                        disabled={!isProductInStock(product.id) || unavailable(product.storeId)}
                         aria-label={t("customer.browse.addOne").replace("{name}", productName)}
                       >
                         <Plus className="size-4" aria-hidden="true" />

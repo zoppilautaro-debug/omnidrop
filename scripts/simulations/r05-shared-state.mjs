@@ -27,7 +27,7 @@ export async function resolve(specifier, context, next) {
 }`;
 register(`data:text/javascript,${encodeURIComponent(hook)}`, import.meta.url);
 
-const { db } = await import(FAKE);
+const { db, controls } = await import(FAKE);
 const shared = await import(`${ROOT}app/api/orders/shared.ts`);
 const state = await import(`${ROOT}app/api/shared-state/route.ts`);
 const orders = await import(`${ROOT}app/api/orders/route.ts`);
@@ -263,6 +263,63 @@ assert.equal(res.status, 201, JSON.stringify(res.body));
 const saved = db.omnidrop_orders.find((row) => row.id === mandado.id).payload;
 assert.deepEqual([saved.total, saved.freeDelivery], [0.4, undefined]);
 ok("real-payment mandado with the $OMNI coupon -> server charges π 0.4 and drops the coupon mark");
+
+// HOR-1: Monday in Buenos Aires. A Sunday shift continues across the weekly boundary.
+const { changeHours, availabilityFor, validSchedule, eligibleWindows } = await import(`${ROOT}lib/omnidrop/store-availability.ts`);
+const monday = Date.parse("2026-12-21T08:00:00-03:00");
+const weekly = [[{ start: "08:00", end: "14:00" }], [], [], [], [], [], [{ start: "23:00", end: "02:00" }]];
+const schedule = { enabled: true, weekly };
+const id = "greenleaf";
+const at = (data, time) => availabilityFor(data, id, time);
+let hours = changeHours({}, id, { type: "open" }, monday);
+assert.equal(at(hours, monday).canAcceptOrders, true);
+assert.equal(availabilityFor(hours, id, monday, false).status, "suspended");
+assert.equal(validSchedule({ enabled: true, weekly: [[{start:"01:00",end:"04:00"}], ...weekly.slice(1)] }), false);
+hours = changeHours(hours, id, { type: "schedule", schedule }, monday - 86400000);
+assert.equal(at(hours, monday - 60000).status, "opening_soon");
+assert.equal(at(hours, monday).status, "awaiting_confirmation");
+assert.equal(at(hours, monday - 7 * 3600000).status, "awaiting_confirmation");
+assert.equal(at(hours, monday - 6 * 3600000).status, "closed");
+hours = changeHours(hours, id, { type: "open" }, monday);
+hours = changeHours(hours, id, { type: "open" }, monday + 1000);
+assert.equal(hours.storeOpeningMetrics[id].onTime, 1);
+const eligible = time => eligibleWindows(hours.storeSchedules[id], hours.storeOpeningMetrics[id], time);
+assert.equal(eligible(monday), 2); // Sunday missed, Monday confirmed.
+assert.equal(eligible(monday + 7 * 86400000 + 6 * 60000), 4);
+assert.equal(at(hours, monday).nextClosingAt, monday + 6 * 3600000);
+assert.equal(at(hours, monday + 6 * 3600000).canAcceptOrders, false);
+assert.equal(at(hours, monday + 7 * 86400000).status, "awaiting_confirmation");
+const paused = changeHours(hours, id, { type: "pause", minutes: 15 }, monday);
+assert.equal(at(paused, monday).canAcceptOrders, false);
+assert.equal(at(paused, monday + 900000).canAcceptOrders, true);
+const extra = changeHours(hours, id, { type: "open" }, monday + 7 * 3600000);
+assert.equal(at(extra, monday + 7 * 3600000).canAcceptOrders, true);
+assert.equal(at(extra, monday + 8 * 3600000).canAcceptOrders, false);
+ok("HOR-1 weekly boundaries, overnight overlap, confirmation, pause, exception and score");
+
+const hoursWrite = (action, storeId = id) => write("shop", "merchant_operations", { hoursAction: { storeId, ...action } });
+assert.equal((await hoursWrite({ type: "open" }, "cornerrx")).status, 403);
+assert.equal((await hoursWrite({ type: "schedule", schedule: { enabled: true, weekly: [] } })).status, 422);
+assert.equal((await write("shop", "merchant_operations", { storeOpeningMetrics: {} })).status, 422);
+assert.equal((await hoursWrite({ type: "schedule", schedule })).status, 200);
+assert.equal((await hoursWrite({ type: "close" })).status, 200);
+assert.ok(stored("merchant_operations").storeSchedules.greenleaf.enabled);
+assert.ok(stored("merchant_operations").storeOpeningStates.greenleaf.closedUntil);
+assert.deepEqual((await read("buyer")).body.state.merchant_operations.value.storeOpeningMetrics, {});
+ok("HOR-1 per-store writes and private metrics");
+
+const quotesApi = await import(`${ROOT}app/api/quotes/route.ts`);
+const cartQuote = () => call(quotesApi.POST, "/api/quotes", "buyer", { items: [{productId: "gl-3", qty: 1}] }, "POST");
+const beforeQuotes = db.omnidrop_quotes.length;
+controls.fail.push({ table: "omnidrop_shared_state", op: "select" });
+const unavailable = await cartQuote();
+assert.deepEqual([unavailable.status, unavailable.body.reason], [503,"availability_unavailable"]);
+const closedQuote = await cartQuote();
+assert.deepEqual([closedQuote.status, closedQuote.body.reason], [422,"store_paused"]);
+assert.equal(db.omnidrop_quotes.length, beforeQuotes);
+assert.equal((await hoursWrite({ type: "open" })).status, 200);
+assert.equal((await cartQuote()).status, 201);
+ok("HOR-1 quote fails closed on read error and closure, recovers on opening");
 
 console.log(results.join("\n"));
 console.log(`\n${results.length} checks passed`);

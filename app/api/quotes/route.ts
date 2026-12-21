@@ -1,3 +1,4 @@
+import { readStoreOperations, unavailableStoreResponse } from "@/lib/omnidrop/store-availability-server";
 import { randomUUID } from "node:crypto";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
@@ -12,7 +13,7 @@ import {
   type PricingConfig,
   type PricingContext,
 } from "@/lib/omnidrop/pricing";
-import type { MerchantPromotion, PlacementRequest, StorePause } from "@/contexts/merchant-operations-context";
+import type { MerchantPromotion, PlacementRequest } from "@/contexts/merchant-operations-context";
 import {
   finite,
   isRecord,
@@ -52,18 +53,10 @@ const QUOTES_TABLE = "omnidrop_quotes";
 const MAX_ITEMS = 60;
 
 /** Pricing context from the shared state; base catalog and defaults when missing. */
-async function loadPricingContext(client: AdminClient, now: number): Promise<PricingContext> {
-  const { data } = await client
-    .from("omnidrop_shared_state")
-    .select("key,value")
-    .in("key", ["platform_config", "merchant_operations"]);
-  const rows = new Map(
-    ((data as { key: string; value: unknown }[] | null) ?? []).map((row) => [row.key, row.value]),
-  );
-  const platform = isRecord(rows.get("platform_config")) ? (rows.get("platform_config") as JsonRecord) : {};
-  const operations = isRecord(rows.get("merchant_operations"))
-    ? (rows.get("merchant_operations") as JsonRecord)
-    : {};
+async function loadPricingContext(client: AdminClient, now: number): Promise<PricingContext | null> {
+  const shared = await readStoreOperations(client);
+  if (!shared) return null;
+  const { platform, operations, actorStatuses, hours } = shared;
 
   const config: PricingConfig = { ...DEFAULT_PRICING_CONFIG };
   for (const field of Object.keys(DEFAULT_PRICING_CONFIG) as (keyof PricingConfig)[]) {
@@ -84,7 +77,6 @@ async function loadPricingContext(client: AdminClient, now: number): Promise<Pri
   );
   const records = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value.filter(isRecord) as T[]) : []);
   const dictionary = <T,>(value: unknown): Record<string, T> => (isRecord(value) ? (value as Record<string, T>) : {});
-  const statuses = dictionary<unknown>(platform.actorStatuses);
 
   return {
     config,
@@ -95,11 +87,8 @@ async function loadPricingContext(client: AdminClient, now: number): Promise<Pri
     stockStatus: dictionary<boolean>(operations.stockStatus),
     promotions: withDemoPromotionList(records<MerchantPromotion>(operations.promotions)),
     placementRequests: records<PlacementRequest>(operations.placementRequests),
-    storePauses: dictionary<StorePause>(operations.storePauses),
-    storeClosures: dictionary<number>(operations.storeClosures),
-    actorStatuses: Object.fromEntries(
-      Object.entries(statuses).filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean"),
-    ),
+    ...hours,
+    actorStatuses,
     storeCoordinates: (storeId) => getStore(storeId)?.coordinates,
     now,
   };
@@ -125,8 +114,9 @@ export async function POST(request: Request) {
   if (cityId !== ACTIVE_CITY.id) return reply(422, { ok: false, reason: "city_unavailable" });
   const mode = body?.mode === "courier" ? "courier" : "delivery";
   const now = Date.now();
-  const context = await loadPricingContext(client, now);
-
+  const context = await loadPricingContext(client, now).catch(() => null);
+  if (!context) return reply(503, unavailableStoreResponse);
+  let expiresAt = now + RATE_LOCK_MS;
   let payload: JsonRecord;
   let totalPi: number;
   if (mode === "courier") {
@@ -147,12 +137,12 @@ export async function POST(request: Request) {
     const address = text(body?.address)?.slice(0, 300) ?? ACTIVE_CITY.demoAddresses[0];
     const quote = quoteCart(items, address, text(body?.promotionId), context);
     if (!quote.ok) return reply(422, { ok: false, reason: quote.reason, detail: quote.detail ?? null });
+    if (quote.closingAt !== null) expiresAt = Math.min(expiresAt, quote.closingAt);
     totalPi = quote.totalPi;
     payload = { mode, address, items, ...quote };
   }
 
   const id = `Q-${randomUUID()}`;
-  const expiresAt = now + RATE_LOCK_MS;
   const { error } = await client.from(QUOTES_TABLE).insert({
     id,
     customer_uid: actor.kind === "pi" ? actor.uid : null,

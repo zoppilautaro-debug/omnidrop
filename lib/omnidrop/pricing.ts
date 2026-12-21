@@ -1,3 +1,4 @@
+import { resolveStoreAvailability, type Schedule, type Opening } from "@/lib/omnidrop/store-availability";
 /**
  * Pure pricing rules (Bloque 4C): one source for the server quote
  * (/api/quotes and /api/orders), the shared defaults of the platform config
@@ -87,18 +88,6 @@ export function isPromotionActive(
   );
 }
 
-/** A store pause counts until resumed or until its end time. */
-export function isStorePausedAt(
-  storeId: string,
-  storePauses: Record<string, StorePause>,
-  storeClosures: Record<string, number>,
-  now: number,
-): boolean {
-  if (storeClosures[storeId] !== undefined) return true;
-  const pause = storePauses[storeId];
-  return pause !== undefined && (pause.until === null || pause.until > now);
-}
-
 /** Everything a quote depends on (server: base catalog + shared state). */
 export interface PricingContext {
   config: PricingConfig;
@@ -109,6 +98,8 @@ export interface PricingContext {
   placementRequests: readonly PlacementRequest[];
   storePauses: Record<string, StorePause>;
   storeClosures: Record<string, number>;
+  storeSchedules?: Record<string, Schedule>;
+  storeOpeningStates?: Record<string, Opening>;
   /** Admin suspensions (platform config actorStatuses); missing = active. */
   actorStatuses: Record<string, boolean>;
   storeCoordinates: (storeId: string) => Coordinates | undefined;
@@ -141,6 +132,7 @@ export type CartQuote =
   | {
       ok: true;
       stores: StoreQuote[];
+      closingAt: number | null;
       promotionId: string | null;
       productSubtotalPi: number;
       promoDiscountPi: number;
@@ -179,9 +171,17 @@ export function quoteCart(
     byStore.set(product.storeId, lines);
   }
   if (byStore.size === 0) return { ok: false, reason: "empty_cart" };
+  let closingAt: number | null = null;
   for (const storeId of byStore.keys()) {
-    if (context.actorStatuses[storeId] === false) return { ok: false, reason: "store_paused", detail: storeId };
-    if (isStorePausedAt(storeId, context.storePauses, context.storeClosures, context.now)) {
+    const availability = resolveStoreAvailability({
+      storeId, now: context.now, actorActive: context.actorStatuses[storeId] !== false,
+      closure: context.storeClosures[storeId], pause: context.storePauses[storeId],
+      schedule: context.storeSchedules?.[storeId], openingState: context.storeOpeningStates?.[storeId],
+    });
+    if (availability.nextClosingAt !== null) {
+      closingAt = Math.min(closingAt ?? Infinity, availability.nextClosingAt);
+    }
+    if (!availability.canAcceptOrders) {
       return { ok: false, reason: "store_paused", detail: storeId };
     }
   }
@@ -234,6 +234,7 @@ export function quoteCart(
   return {
     ok: true,
     stores,
+    closingAt,
     promotionId: promotion?.id ?? null,
     productSubtotalPi: roundPi(stores.reduce((sum, store) => sum + store.subtotalPi, 0)),
     promoDiscountPi: roundPi(stores.reduce((sum, store) => sum + store.promoDiscountPi, 0)),

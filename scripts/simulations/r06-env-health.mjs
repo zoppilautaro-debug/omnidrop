@@ -107,6 +107,12 @@ if (ENV === "demo_local") {
   res = await call(orders.POST, "/api/orders", "buyer", { order: order() }, "POST");
   assert.equal(res.status, 201, JSON.stringify(res.body));
   ok("Pi session in the local demo: store order without payment -> 201 (unchanged)");
+  const close = await call(sharedState.PATCH, "/api/shared-state", "demo-key", {
+    key: "merchant_operations", sections: { hoursAction: { storeId: "greenleaf", type: "close" } },
+  }, "PATCH");
+  assert.equal(close.status, 200);
+  expect(await call(orders.POST, "/api/orders", "buyer", { order: order() }, "POST"), 422, "store_paused");
+  ok("HOR-1 direct creation rejects closed stores in demo mode");
 }
 
 if (ENV === "pi_testnet" || ENV === "pi_mainnet") {

@@ -1,3 +1,5 @@
+import { availabilityFor } from "@/lib/omnidrop/store-availability";
+import { readStoreOperations, unavailableStoreResponse } from "@/lib/omnidrop/store-availability-server";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { recordLedgerEntry, refundLedgerEntry } from "@/lib/omnidrop/ledger-server";
 import { isDemoLocalEnv, isMainnetBlocked } from "@/lib/system-config";
@@ -418,6 +420,16 @@ export async function POST(request: Request) {
     if ("reason" in check) return reply(check.status, { ok: false, reason: check.reason });
     quoted = check;
     order = check.order;
+  }
+
+  // Direct creation only. Never discard an already paid order in /pi/complete.
+  if (order.isCourier !== true) {
+    const shared = await readStoreOperations(client);
+    if (!shared) return reply(503, unavailableStoreResponse);
+    const id = String(order.storeId);
+    if (!availabilityFor(shared.hours, id, Date.now(), shared.actorStatuses[id] !== false).canAcceptOrders) {
+      return reply(422, { ok: false, reason: "store_paused", detail: id });
+    }
   }
 
   const inserted = await insertNewOrder(client, actor, order, secrets, quoted);

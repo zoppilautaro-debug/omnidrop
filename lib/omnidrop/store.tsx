@@ -404,6 +404,7 @@ async function readQuoteResponse(response: Response): Promise<QuoteRequestResult
       totalPi: quote.totalPi,
     };
   }
+  if (data?.reason === "availability_unavailable") return { status: "rejected", reason: data.reason };
   if (response.status === 422 && data?.reason && QUOTE_REJECT_REASONS.has(data.reason)) {
     return { status: "rejected", reason: data.reason };
   }
@@ -3109,7 +3110,13 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         benefits: state.omniBenefits,
       },
       getOmniBalance: (roleKey) => state.omniBalances[roleKey] ?? 0,
-      setQty: (productId, qty) => act({ type: "setQty", productId, qty }),
+      setQty: (productId, qty) => {
+        if (qty > (latest.current.cart[productId] ?? 0)) {
+          const product = getProduct(productId, merchantOperations.products);
+          if (!product || !isActorActive(product.storeId) || merchantOperations.isStorePaused(product.storeId)) return;
+        }
+        act({ type: "setQty", productId, qty });
+      },
       clearCart: () => act({ type: "clearCart" }),
       topUp: () => act({ type: "topUp" }),
       checkout: (piRateLocked, options = {}) => {

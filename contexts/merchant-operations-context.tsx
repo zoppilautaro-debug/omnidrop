@@ -18,7 +18,8 @@ import {
   type Store,
 } from "@/lib/omnidrop/data";
 import { PLACEMENT_OFFER_PROMOTION_PREFIX } from "@/lib/omnidrop/pricing";
-import { useSharedStateSync, type SharedSections } from "@/lib/omnidrop/shared-state-client";
+import { availabilityFor, changeHours, validSchedule, type Hours, type Availability, type HoursAction } from "@/lib/omnidrop/store-availability";
+import { sendHoursAction, useSharedStateSync, type SharedSections } from "@/lib/omnidrop/shared-state-client";
 
 const STORAGE_KEY = "merchant_operations";
 const STORE_FIELDS = ["name", "tagline", "eta", "address"] as const;
@@ -229,7 +230,7 @@ function validProductImage(value: unknown): value is string {
   );
 }
 
-interface MerchantOperationsState {
+interface MerchantOperationsState extends Hours {
   customProducts: Product[];
   /** Products taken off the menu (kept so past orders still show their names). */
   removedProductIds: string[];
@@ -282,14 +283,10 @@ interface MerchantOperationsContextValue {
   getStorePause: (storeId: string) => StorePause | null;
   /** True when the store takes no new orders: paused or closed. */
   isStorePaused: (storeId: string) => boolean;
-  /** Pauses new orders for 15 or 30 minutes, or until resumed (null). */
-  pauseStore: (storeId: string, minutes: StorePauseMinutes) => void;
-  resumeStore: (storeId: string) => void;
-  /** Closed by the merchant (not an Admin suspension). */
   isStoreClosed: (storeId: string) => boolean;
-  closeStore: (storeId: string) => void;
-  /** Opens the store: clears both the closure and any pause. */
-  openStore: (storeId: string) => void;
+  hours: Hours;
+  availability: (storeId: string, active?: boolean) => Availability;
+  updateHours: (id: string, action: HoursAction, preview: boolean) => Promise<void>;
   placementRequests: PlacementRequest[];
   /** Books a placement from the catalog; throws if the week is full. */
   requestPlacement: (
@@ -339,6 +336,7 @@ const EMPTY_STATE: MerchantOperationsState = {
   stockStatus: {},
   promotions: [],
   storeDetails: {},
+  storeSchedules: {}, storeOpeningStates: {}, storeOpeningMetrics: {},
   storePauses: {},
   storeClosures: {},
   placementRequests: [],
@@ -602,6 +600,10 @@ function parseState(serialized: string): MerchantOperationsState {
     storeDetails,
     storePauses,
     storeClosures,
+    storeSchedules: isRecord(parsed.storeSchedules)
+      ? Object.fromEntries(Object.entries(parsed.storeSchedules).filter(([,s]) => validSchedule(s))) as Hours["storeSchedules"] : {},
+    storeOpeningStates: isRecord(parsed.storeOpeningStates) ? parsed.storeOpeningStates as Hours["storeOpeningStates"] : {},
+    storeOpeningMetrics: isRecord(parsed.storeOpeningMetrics) ? parsed.storeOpeningMetrics as Hours["storeOpeningMetrics"] : {},
     placementRequests,
     adPricing,
     adPricingVersion: AD_PRICING_VERSION,
@@ -891,36 +893,46 @@ export function MerchantOperationsProvider({
     [state.storePauses],
   );
 
-  const isStoreClosed = useCallback(
-    (storeId: string) => state.storeClosures[storeId] !== undefined,
-    [state.storeClosures],
+  // Schedule boundaries occur on minute ticks. Exceptional openings may
+  // expire between ticks. Recompute immediately after a background tab wakes.
+  const [clock, setClock] = useState(0);
+  useEffect(() => {
+    if (!Object.values(state.storeSchedules).some(schedule => schedule.enabled)) return;
+    let timer: number;
+    function scheduleTick() {
+      const now = Date.now();
+      let delay = 60_000 - (now % 60_000);
+      for (const opening of Object.values(state.storeOpeningStates)) {
+        if (opening.openUntil && opening.openUntil > now) delay = Math.min(delay, opening.openUntil - now);
+      }
+      timer = window.setTimeout(refresh, delay + 25);
+    }
+    function refresh() {
+      window.clearTimeout(timer);
+      setClock(Date.now());
+      scheduleTick();
+    }
+    scheduleTick();
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [state.storeSchedules, state.storeOpeningStates]);
+  const availability = useCallback(
+    (id: string, active = true) => availabilityFor(state, id, Date.now(), active),
+    [state, clock],
   );
-
-  // Closed counts as paused, so the existing checks (Customer cards, store
-  // menu and checkout in lib/omnidrop/store.tsx) also block a closed store.
-  const isStorePaused = useCallback(
-    (storeId: string) => isStoreClosed(storeId) || getStorePause(storeId) !== null,
-    [getStorePause, isStoreClosed],
-  );
-
-  const closeStore = useCallback((storeId: string) => {
-    if (!getStore(storeId)) throw new Error("The selected store does not exist.");
-    setState((current) => ({
-      ...current,
-      storeClosures: { ...current.storeClosures, [storeId]: Date.now() },
-    }));
-  }, []);
-
-  const openStore = useCallback((storeId: string) => {
-    setState((current) => {
-      if (!current.storeClosures[storeId] && !current.storePauses[storeId]) return current;
-      const storeClosures = { ...current.storeClosures };
-      const storePauses = { ...current.storePauses };
-      delete storeClosures[storeId];
-      delete storePauses[storeId];
-      return { ...current, storeClosures, storePauses };
-    });
-  }, []);
+  const isStoreClosed = useCallback((id: string) => {
+    const status = availability(id).status;
+    return status === "closed" || status === "opening_soon" || status === "awaiting_confirmation";
+  }, [availability]);
+  const isStorePaused = useCallback((id: string) => !availability(id).canAcceptOrders, [availability]);
+  const updateHours = useCallback(async (id: string, action: HoursAction, preview: boolean) => {
+    const remote = await sendHoursAction(id, action, preview);
+    if (remote) applyRemoteOperations(remote);
+    else setState(current => ({ ...current, ...changeHours(current, id, action, Date.now()) }));
+  }, [applyRemoteOperations]);
 
   const getPlacementWeekUsage = useCallback(
     (slot: AdSlotId, weekStart: number) => {
@@ -1195,30 +1207,6 @@ export function MerchantOperationsProvider({
     [state.placementRequests],
   );
 
-  const pauseStore = useCallback((storeId: string, minutes: StorePauseMinutes) => {
-    if (!getStore(storeId)) throw new Error("The selected store does not exist.");
-    if (minutes !== 15 && minutes !== 30 && minutes !== null) {
-      throw new Error("Pause length is invalid.");
-    }
-    const now = Date.now();
-    setState((current) => ({
-      ...current,
-      storePauses: {
-        ...current.storePauses,
-        [storeId]: { since: now, until: minutes === null ? null : now + minutes * 60_000 },
-      },
-    }));
-  }, []);
-
-  const resumeStore = useCallback((storeId: string) => {
-    setState((current) => {
-      if (!current.storePauses[storeId]) return current;
-      const storePauses = { ...current.storePauses };
-      delete storePauses[storeId];
-      return { ...current, storePauses };
-    });
-  }, []);
-
   // A timed pause ends by itself: drop it when its time is up.
   useEffect(() => {
     const now = Date.now();
@@ -1263,13 +1251,12 @@ export function MerchantOperationsProvider({
       setPromotionApproval,
       updateStoreDetails,
       getApprovedPromotions,
+      hours: state,
+      availability,
+      updateHours,
       getStorePause,
       isStorePaused,
-      pauseStore,
-      resumeStore,
       isStoreClosed,
-      closeStore,
-      openStore,
       placementRequests: state.placementRequests,
       requestPlacement,
       setPlacementApproval,
@@ -1285,20 +1272,19 @@ export function MerchantOperationsProvider({
       getLivePlacements,
       getLivePlacementStoreIds,
       resetMerchantDemoState,
+      state,
+      availability,
+      updateHours,
       state.adPricing,
       updateAdPricing,
       getPlacementWeekUsage,
       isStoreClosed,
-      closeStore,
-      openStore,
       state.placementRequests,
       requestPlacement,
       setPlacementApproval,
       getPlacementFeaturedUntil,
       getStorePause,
       isStorePaused,
-      pauseStore,
-      resumeStore,
       addProduct,
       addPromotion,
       getStoreDetails,

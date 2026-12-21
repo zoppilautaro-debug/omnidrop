@@ -68,6 +68,7 @@ import {
   type MerchantPromotion,
   type PlacementOffer,
 } from "@/contexts/merchant-operations-context";
+import { StoreStatus } from "./store-hours";
 import { useTranslation } from "@/lib/i18n";
 import {
   getDeliveryEstimate,
@@ -368,7 +369,6 @@ export function CustomerView() {
     getStoreDetails,
     getApprovedPromotions,
     isStorePaused,
-    isStoreClosed,
     getLivePlacementStoreIds,
     getLivePlacements,
     getProductImage,
@@ -690,6 +690,7 @@ export function CustomerView() {
   }
 
   function addOrderAgain(order: Order) {
+    if (!isActorActive(order.storeId) || isStorePaused(order.storeId)) return;
     for (const line of decodeItems(order.items, products)) {
       setQty(line.productId, (cart[line.productId] ?? 0) + line.qty);
     }
@@ -1199,15 +1200,7 @@ export function CustomerView() {
                       {t("customer.browse.items").replace("{count}", String(itemCount))}
                     </span>
                   </span>
-                  {isStoreClosed(store.id) ? (
-                    <span className="mt-2 w-fit rounded-full bg-pi-violet-100 px-2 py-0.5 text-[11px] font-bold text-pi-violet-700">
-                      {t("ui.customerView.closedNotTakingOrders")}
-                    </span>
-                  ) : isStorePaused(store.id) && (
-                    <span className="mt-2 w-fit rounded-full bg-pi-gold-100 px-2 py-0.5 text-[11px] font-bold text-pi-gold-700">
-                      {t("ui.customerView.pausedByDemandNotTakingOrders")}
-                    </span>
-                  )}
+                  <StoreStatus storeId={store.id} />
                 </span>
                 <ChevronRight className="mt-3 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
               </button>
@@ -1691,6 +1684,7 @@ export function CustomerView() {
                     <Button
                       type="button"
                       variant="outline"
+                      disabled={!isActorActive(order.storeId) || isStorePaused(order.storeId)}
                       onClick={() => addOrderAgain(order)}
                       className="w-full border-pi-violet-700 text-pi-violet-700 hover:bg-pi-violet-100"
                     >
