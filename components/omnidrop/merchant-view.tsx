@@ -172,7 +172,7 @@ function MerchantOrderCard({
   onCancel: (reason: string) => string | null;
   counterMode: boolean;
   language: "es" | "en";
-  t: (key: string) => string;
+  t: ReturnType<typeof useTranslation>["t"];
 }) {
   const [cancelReason, setCancelReason] = useState("");
   const [cancelError, setCancelError] = useState<string | null>(null);
@@ -271,30 +271,22 @@ function MerchantOrderCard({
         >
           {storeReports.length > 0 && (
             <p className="font-semibold">
-              {language === "es"
-                ? `⚠️ Un rider reportó comercio cerrado o demora (${formatReportTime(storeReports[0])}).`
-                : `⚠️ A rider reported the store closed or delayed (${formatReportTime(storeReports[0])}).`}
+              {t("ui.merchantView.aRiderReportedTheStoreClosedOr", { value1: formatReportTime(storeReports[0]) })}
             </p>
           )}
           {releasedByRider && (
             <p>
-              {language === "es"
-                ? "El rider liberó el pedido: vuelve a estar disponible para otro rider."
-                : "The rider released the order: it is available to another rider again."}
+              {t("ui.merchantView.theRiderReleasedTheOrderItIs")}
             </p>
           )}
           {order.delayed === true ? (
             <p>
-              {language === "es"
-                ? "Quedó marcado como demorado: este pedido no suma el premio de puntualidad ($OMNI)."
-                : "Marked as delayed: this order does not earn the on-time reward ($OMNI)."}
+              {t("ui.merchantView.markedAsDelayedThisOrderDoesNot")}
             </p>
           ) : (
             storeReports.length > 0 && (
               <p>
-                {language === "es"
-                  ? "Todavía no quedó marcado como demorado. Si el rider espera 4 min y lo libera, se marca."
-                  : "Not marked as delayed yet. If the rider waits 4 min and releases it, it will be."}
+                {t("ui.merchantView.notMarkedAsDelayedYetIfThe")}
               </p>
             )
           )}
@@ -320,7 +312,7 @@ function MerchantOrderCard({
             </div>
           ) : (
             <div className="flex size-[128px] items-center justify-center rounded-lg border border-dashed border-border p-2 text-center text-xs text-muted-foreground">
-              {language === "es" ? "Sin código QR" : "No QR code"}
+              {t("ui.merchantView.noQRCode")}
             </div>
           )}
           <div>
@@ -336,9 +328,7 @@ function MerchantOrderCard({
               </>
             ) : (
               <p role="alert" className="mt-1 text-sm font-semibold text-destructive">
-                {language === "es"
-                  ? "Este pedido no tiene PIN de retiro y no puede retirarse."
-                  : "This order has no pickup PIN and cannot be picked up."}
+                {t("ui.merchantView.thisOrderHasNoPickupPINAnd")}
               </p>
             )}
           </div>
@@ -359,12 +349,12 @@ function MerchantOrderCard({
             }}
           >
             {recovering
-              ? language === "es" ? "Consultando..." : "Checking..."
-              : language === "es" ? "Recuperar código de retiro" : "Recover pickup code"}
+              ? t("ui.merchantView.checking")
+              : t("ui.merchantView.recoverPickupCode")}
           </button>
           {recoveryFailed && (
             <p role="status" className="text-xs text-destructive">
-              {language === "es" ? "Código no disponible. Volvé a intentar." : "Code unavailable. Try again."}
+              {t("ui.merchantView.codeUnavailableTryAgain")}
             </p>
           )}
         </div>
@@ -379,12 +369,12 @@ function MerchantOrderCard({
       {order.status === "new" && (
         <div className="flex flex-col gap-2">
           <p className="text-xs font-semibold text-muted-foreground">
-            {language === "es" ? "Tiempo estimado de preparación" : "Estimated preparation time"}
+            {t("ui.merchantView.estimatedPreparationTime")}
           </p>
           <div
             className="grid grid-cols-3 gap-1 rounded-2xl bg-secondary p-1"
             role="radiogroup"
-            aria-label={language === "es" ? "Tiempo de preparación" : "Preparation time"}
+            aria-label={t("ui.merchantView.preparationTime")}
           >
             {PREP_TIME_OPTIONS.map((minutes) => (
               <button
@@ -421,15 +411,11 @@ function MerchantOrderCard({
             >
               <p className="flex items-center gap-1.5 font-semibold">
                 <AlarmClock className="size-4" aria-hidden="true" />
-                {language === "es"
-                  ? `Listo aprox. ${formatClock(prepEstimate.readyAt)} · ${prepEstimate.totalMinutes} min`
-                  : `Ready approx. ${formatClock(prepEstimate.readyAt)} · ${prepEstimate.totalMinutes} min`}
+                {t("ui.merchantView.readyApproxValue1Value2Min", { value1: formatClock(prepEstimate.readyAt), value2: prepEstimate.totalMinutes })}
               </p>
               {prepEstimate.delayMinutes > 0 && (
                 <p className="text-xs">
-                  {language === "es"
-                    ? `Incluye demora en cocina de +${prepEstimate.delayMinutes} min.`
-                    : `Includes a +${prepEstimate.delayMinutes} min kitchen delay.`}
+                  {t("ui.merchantView.includesAValue1MinKitchenDelay", { value1: prepEstimate.delayMinutes })}
                 </p>
               )}
             </div>
@@ -442,16 +428,12 @@ function MerchantOrderCard({
             className="w-full border-pi-gold-400 text-pi-gold-700 hover:bg-pi-gold-100"
           >
             <Clock3 className="size-4" aria-hidden="true" />
-            {language === "es"
-              ? `+${PREP_DELAY_STEP_MINUTES} min Demora`
-              : `+${PREP_DELAY_STEP_MINUTES} min Delay`}
+            {t("ui.merchantView.value1MinDelay", { value1: PREP_DELAY_STEP_MINUTES })}
           </Button>
           {(delayError || delayAtLimit) && (
             <p role={delayError ? "alert" : "status"} className="text-xs text-muted-foreground">
               {delayError ??
-                (language === "es"
-                  ? `Llegaste al máximo de ${MAX_PREP_DELAY_MINUTES} min de demora.`
-                  : `Maximum delay of ${MAX_PREP_DELAY_MINUTES} min reached.`)}
+                (t("ui.merchantView.maximumDelayOfValue1MinReached", { value1: MAX_PREP_DELAY_MINUTES }))}
             </p>
           )}
           <Button type="button" onClick={onMarkReady} className="w-full">
@@ -463,7 +445,7 @@ function MerchantOrderCard({
       {(order.status === "new" || order.status === "preparing") && (
         <div className="flex flex-col gap-2">
           <label className="sr-only" htmlFor={`cancel-reason-${order.id}`}>
-            {language === "es" ? "Motivo de cancelación" : "Cancellation reason"}
+            {t("ui.merchantView.cancellationReason")}
           </label>
           <select
             id={`cancel-reason-${order.id}`}
@@ -475,16 +457,16 @@ function MerchantOrderCard({
             className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
           >
             <option value="">
-              {language === "es" ? "Seleccioná el motivo" : "Select a reason"}
+              {t("ui.merchantView.selectAReason")}
             </option>
-            <option value={language === "es" ? "Sin stock" : "Out of stock"}>
-              {language === "es" ? "Sin stock" : "Out of stock"}
+            <option value={t("ui.merchantView.outOfStock")}>
+              {t("ui.merchantView.outOfStock")}
             </option>
-            <option value={language === "es" ? "Local cerrado" : "Store closed"}>
-              {language === "es" ? "Local cerrado" : "Store closed"}
+            <option value={t("ui.merchantView.storeClosed")}>
+              {t("ui.merchantView.storeClosed")}
             </option>
-            <option value={language === "es" ? "Demora excesiva" : "Excessive delay"}>
-              {language === "es" ? "Demora excesiva" : "Excessive delay"}
+            <option value={t("ui.merchantView.excessiveDelay")}>
+              {t("ui.merchantView.excessiveDelay")}
             </option>
           </select>
           <Button
@@ -498,7 +480,7 @@ function MerchantOrderCard({
             className="w-full"
           >
             <PackageX className="size-4" aria-hidden="true" />
-            {language === "es" ? "Cancelar pedido" : "Cancel order"}
+            {t("ui.merchantView.cancelOrder")}
           </Button>
           {cancelError && (
             <p
@@ -845,7 +827,7 @@ export function MerchantView() {
     setProductImageError(null);
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      setProductImageError(language === "es" ? "Elegí un archivo de imagen." : "Choose an image file.");
+      setProductImageError(t("ui.merchantView.chooseAnImageFile"));
       return;
     }
     const reader = new FileReader();
@@ -862,7 +844,7 @@ export function MerchantView() {
         setProductImage(canvas.toDataURL("image/jpeg", 0.82));
       };
       image.onerror = () =>
-        setProductImageError(language === "es" ? "No se pudo leer la imagen." : "The image could not be read.");
+        setProductImageError(t("ui.merchantView.theImageCouldNotBeRead"));
       image.src = String(reader.result);
     };
     reader.readAsDataURL(file);
@@ -933,12 +915,8 @@ export function MerchantView() {
   ) {
     const label =
       rewardType === "commission_discount"
-        ? language === "es"
-          ? "Bonificación de comisión"
-          : "Commission bonus"
-        : language === "es"
-          ? "Destacar local en portada"
-          : "Feature store on home";
+        ? t("ui.merchantView.commissionBonus")
+        : t("ui.merchantView.featureStoreOnHome");
     const result = redeemOmniTokens({
       roleKey: merchantRoleKey,
       amount,
@@ -947,9 +925,7 @@ export function MerchantView() {
     });
     setOmniRewardMessage(
       result.ok
-        ? language === "es"
-          ? "Canje aplicado."
-          : "Reward redeemed."
+        ? t("ui.merchantView.rewardRedeemed")
         : language === "es"
           ? "No se pudo canjear."
           : result.message ?? "Could not redeem reward.",
@@ -1056,9 +1032,7 @@ export function MerchantView() {
         >
           <p className="flex items-center gap-2 font-semibold text-pi-violet-700">
             <Bell className="size-4 shrink-0 animate-pulse" aria-hidden="true" />
-            {language === "es"
-              ? "Hay pedidos nuevos en otro local"
-              : "New orders in another store"}
+            {t("ui.merchantView.newOrdersInAnotherStore")}
           </p>
           <div className="flex flex-wrap gap-2">
             {otherStoresWithNewOrders.map((store) => (
@@ -1073,7 +1047,7 @@ export function MerchantView() {
                 }}
                 className="gap-1.5 rounded-xl"
               >
-                {language === "es" ? `Ver ${store.name}` : `Open ${store.name}`}
+                {t("ui.merchantView.openValue1", { value1: store.name })}
                 <span className="rounded-full bg-pi-violet-700 px-1.5 text-[11px] font-bold text-white">
                   {newOrderCountByStore[store.id]}
                 </span>
@@ -1115,22 +1089,20 @@ export function MerchantView() {
           <button
             type="button"
             aria-pressed={alertSound.enabled}
-            aria-label={language === "es" ? "Sonido de alertas" : "Alert sound"}
-            title={language === "es" ? "Sonido de alertas" : "Alert sound"}
+            aria-label={t("ui.merchantView.alertSound")}
+            title={t("ui.merchantView.alertSound")}
             onClick={() => alertSound.setEnabled(!alertSound.enabled)}
             className={`shrink-0 rounded-xl border px-2.5 py-2 text-xs font-semibold ${alertSound.enabled ? "border-pi-violet-700 bg-pi-violet-700 text-white" : "border-border bg-background text-foreground"}`}
           >
             {alertSound.enabled
-              ? language === "es" ? "🔔 Activo" : "🔔 On"
-              : language === "es" ? "🔕 Silenciado" : "🔕 Off"}
+              ? t("ui.merchantView.on")
+              : t("ui.merchantView.off")}
           </button>
           {(newOrderCountByStore[storeId] ?? 0) > 0 && (
             <span
               className="flex size-6 shrink-0 items-center justify-center rounded-full bg-pi-violet-700 text-xs font-bold text-white"
               aria-label={
-                language === "es"
-                  ? `${newOrderCountByStore[storeId]} pedidos nuevos en este local`
-                  : `${newOrderCountByStore[storeId]} new orders in this store`
+                t("ui.merchantView.value1NewOrdersInThisStore", { value1: newOrderCountByStore[storeId] })
               }
             >
               {newOrderCountByStore[storeId]}
@@ -1139,7 +1111,7 @@ export function MerchantView() {
           {activeStore.kycVerified && (
             <span className="flex shrink-0 items-center gap-1 rounded-full border border-pi-gold-400/60 bg-pi-gold-400/20 px-2.5 py-1 text-[10px] font-semibold text-pi-violet-900">
               <BadgeCheck className="size-3.5 text-pi-violet-700" aria-hidden="true" />
-              {language === "es" ? "Verificado KYC" : "KYC Verified"}
+              {t("ui.merchantView.kycVerified")}
             </span>
           )}
           {merchantView === "owner" && (
@@ -1207,9 +1179,9 @@ export function MerchantView() {
           const status: "open" | "paused" | "closed" = closed ? "closed" : pause ? "paused" : "open";
           const es = language === "es";
           const statusLabels = {
-            open: es ? "Abierto" : "Open",
-            paused: es ? "Alta demanda" : "High demand",
-            closed: es ? "Cerrado" : "Closed",
+            open: t("ui.merchantView.open"),
+            paused: t("ui.merchantView.highDemand"),
+            closed: t("ui.merchantView.closed"),
           };
           const tone =
             status === "open"
@@ -1224,29 +1196,23 @@ export function MerchantView() {
             >
               <div>
                 <h3 id="merchant-store-status" className="font-semibold text-pi-violet-900">
-                  {es ? "Estado del local" : "Store status"}
+                  {t("ui.merchantView.storeStatus")}
                 </h3>
                 <p role="status" className="text-xs text-muted-foreground">
                   {status === "open"
-                    ? es
-                      ? "Recibís pedidos nuevos."
-                      : "You are taking new orders."
+                    ? t("ui.merchantView.youAreTakingNewOrders")
                     : status === "closed"
-                      ? es
-                        ? "Cerrado: no aparecés disponible ni recibís pedidos nuevos hasta que abras."
-                        : "Closed: you are not available and get no new orders until you open."
+                      ? t("ui.merchantView.closedYouAreNotAvailableAndGet")
                       : pause?.until === null
-                        ? es
-                          ? "Pausado: sin pedidos nuevos hasta que reanudes."
-                          : "Paused: no new orders until you resume."
+                        ? t("ui.merchantView.pausedNoNewOrdersUntilYouResume")
                         : es
                           ? `Pausado: sin pedidos nuevos hasta las ${new Date(pause?.until ?? 0).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}.`
                           : `Paused: no new orders until ${new Date(pause?.until ?? 0).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}.`}
                   {status !== "open" &&
-                    (es ? " Los pedidos ya aceptados siguen su curso." : " Orders already accepted continue.")}
+                    (t("ui.merchantView.ordersAlreadyAcceptedContinue"))}
                 </p>
               </div>
-              <div role="group" aria-label={es ? "Estado del local" : "Store status"} className="grid grid-cols-3 gap-1 rounded-xl bg-white/70 p-1">
+              <div role="group" aria-label={t("ui.merchantView.storeStatus")} className="grid grid-cols-3 gap-1 rounded-xl bg-white/70 p-1">
                 {(["open", "paused", "closed"] as const).map((option) => (
                   <button
                     key={option}
@@ -1297,8 +1263,8 @@ export function MerchantView() {
                   className="w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
                 >
                   {status === "paused"
-                    ? es ? "Reanudar recepción de pedidos" : "Resume taking orders"
-                    : es ? "Abrir el local" : "Open the store"}
+                    ? t("ui.merchantView.resumeTakingOrders")
+                    : t("ui.merchantView.openTheStore")}
                 </Button>
               )}
             </section>
@@ -1311,25 +1277,25 @@ export function MerchantView() {
           >
             <div className="flex items-start justify-between gap-2">
               <h3 id="merchant-help-title" className="text-sm font-bold text-pi-violet-700">
-                {language === "es" ? "Ayuda para tu local" : "Help for your store"}
+                {t("ui.merchantView.helpForYourStore")}
               </h3>
               <button
                 type="button"
                 onClick={() => setMerchantHelpOpen(false)}
                 className="text-xs font-semibold text-muted-foreground underline underline-offset-2"
               >
-                {language === "es" ? "Cerrar" : "Close"}
+                {t("ui.merchantView.close")}
               </button>
             </div>
             {inStoreOrders.length > 0 && (
               <label className="flex flex-col gap-1 text-xs font-semibold">
-                {language === "es" ? "Pedido relacionado (opcional)" : "Related order (optional)"}
+                {t("ui.merchantView.relatedOrderOptional")}
                 <select
                   value={merchantHelpOrderId}
                   onChange={(event) => setMerchantHelpOrderId(event.target.value)}
                   className="rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal"
                 >
-                  <option value="">{language === "es" ? "Sin pedido" : "No order"}</option>
+                  <option value="">{t("ui.merchantView.noOrder")}</option>
                   {inStoreOrders.slice(0, 15).map((order) => (
                     <option key={order.id} value={order.id}>
                       {order.id} · {t(`status.${order.status}`)}
@@ -1339,7 +1305,7 @@ export function MerchantView() {
               </label>
             )}
             <label className="flex flex-col gap-1 text-xs font-semibold">
-              {language === "es" ? "Contanos más (opcional)" : "Tell us more (optional)"}
+              {t("ui.merchantView.tellUsMoreOptional")}
               <textarea
                 value={merchantHelpDetails}
                 maxLength={300}
@@ -1374,15 +1340,13 @@ export function MerchantView() {
                 }`}
               >
                 {helpResult === "sent"
-                  ? language === "es"
-                    ? "Reclamo enviado a Soporte. Seguilo en \"Mis reclamos\"."
-                    : "Request sent to Support. Follow it in \"My requests\"."
+                  ? t("ui.merchantView.requestSentToSupportFollowItIn")
                   : t("merchant.helpFailed")}
               </p>
             )}
             <div className="flex flex-col gap-2 border-t border-border pt-3">
               <h4 className="text-sm font-semibold">
-                {language === "es" ? "Mis reclamos" : "My requests"} ({merchantTickets.length})
+                {t("ui.merchantView.myRequests")} ({merchantTickets.length})
               </h4>
               <SupportTicketList tickets={merchantTickets} />
             </div>
@@ -1397,21 +1361,21 @@ export function MerchantView() {
               [
                 {
                   id: "new" as const,
-                  label: language === "es" ? "Nuevos" : "New",
+                  label: t("ui.merchantView.new"),
                   ordersList: newOrders,
                   emptyKey: "merchant.sections.emptyNew",
                   Icon: Bell,
                 },
                 {
                   id: "preparing" as const,
-                  label: language === "es" ? "En preparación" : "Preparing",
+                  label: t("ui.merchantView.preparing"),
                   ordersList: preparingOrders,
                   emptyKey: "merchant.sections.emptyPreparing",
                   Icon: Clock3,
                 },
                 {
                   id: "ready" as const,
-                  label: language === "es" ? "Listos para retirar" : "Ready for pickup",
+                  label: t("ui.merchantView.readyForPickup"),
                   ordersList: readyOrders,
                   emptyKey: "merchant.sections.emptyReady",
                   Icon: PackageCheck,
@@ -1552,13 +1516,13 @@ export function MerchantView() {
                       type="button"
                       role="switch"
                       aria-checked={!inStock}
-                      aria-label={`${language === "es" ? "Agotado" : "Sold out"}: ${name}`}
+                      aria-label={`${t("ui.merchantView.soldOut")}: ${name}`}
                       disabled={!operationsReady}
                       onClick={() => setProductInStock(product.id, !inStock)}
                       className="flex shrink-0 items-center gap-2 rounded-full px-1 py-1 text-xs font-semibold disabled:opacity-60"
                     >
                       <span className={inStock ? "text-muted-foreground" : "text-destructive"}>
-                        {language === "es" ? "Agotado" : "Sold out"}
+                        {t("ui.merchantView.soldOut")}
                       </span>
                       <span
                         aria-hidden="true"
@@ -1586,7 +1550,7 @@ export function MerchantView() {
                             setLastRemovedId(product.id);
                           }}
                         >
-                          {language === "es" ? "Sí, quitar" : "Yes, remove"}
+                          {t("ui.merchantView.yesRemove")}
                         </Button>
                         <Button
                           type="button"
@@ -1605,11 +1569,11 @@ export function MerchantView() {
                         variant="ghost"
                         disabled={!operationsReady}
                         onClick={() => setPendingRemoveId(product.id)}
-                        aria-label={`${language === "es" ? "Quitar del menú" : "Remove from menu"}: ${name}`}
+                        aria-label={`${t("ui.merchantView.removeFromMenu")}: ${name}`}
                         className="h-8 shrink-0 px-2 text-destructive hover:bg-destructive/10"
                       >
                         <Trash2 className="size-4" aria-hidden="true" />
-                        <span className="text-xs">{language === "es" ? "Quitar" : "Remove"}</span>
+                        <span className="text-xs">{t("ui.merchantView.remove")}</span>
                       </Button>
                     )}
                   </li>
@@ -1619,7 +1583,7 @@ export function MerchantView() {
           )}
           {lastRemovedId && (
             <p role="status" className="flex items-center justify-between gap-2 rounded-xl bg-pi-violet-100 px-3 py-2 text-xs text-pi-violet-900">
-              {language === "es" ? "Producto quitado del menú." : "Product removed from the menu."}
+              {t("ui.merchantView.productRemovedFromTheMenu")}
               <button
                 type="button"
                 onClick={() => {
@@ -1628,7 +1592,7 @@ export function MerchantView() {
                 }}
                 className="font-bold underline underline-offset-2"
               >
-                {language === "es" ? "Deshacer" : "Undo"}
+                {t("ui.merchantView.undo")}
               </button>
             </p>
           )}
@@ -1670,11 +1634,9 @@ export function MerchantView() {
             </div>
             <div className="flex flex-col gap-2">
               <p className="text-sm font-medium">
-                {language === "es" ? "Foto del producto" : "Product photo"}{" "}
+                {t("ui.merchantView.productPhoto")}{" "}
                 <span className="text-xs font-normal text-muted-foreground">
-                  {language === "es"
-                    ? "(Recomendado: fotografía en alta resolución, nítida y con presentación profesional del producto)"
-                    : "(Recommended: high-resolution, sharp photo with a professional presentation of the product)"}
+                  {t("ui.merchantView.recommendedHighResolutionSharpPhotoWithA")}
                 </span>
               </p>
               <div className="flex items-start gap-3">
@@ -1683,21 +1645,21 @@ export function MerchantView() {
                     // eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen photo
                     <img src={productImage} alt="" className="size-full object-cover" />
                   ) : (
-                    <span className="px-2 text-center">{language === "es" ? "Vista previa" : "Preview"}</span>
+                    <span className="px-2 text-center">{t("ui.merchantView.preview")}</span>
                   )}
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <input
                     type="file"
                     accept="image/*"
-                    aria-label={language === "es" ? "Subir foto del producto" : "Upload product photo"}
+                    aria-label={t("ui.merchantView.uploadProductPhoto")}
                     onChange={(event) => loadProductImage(event.target.files?.[0])}
                     className="w-full text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-pi-violet-700 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
                   />
                   <input
                     type="url"
                     inputMode="url"
-                    placeholder={language === "es" ? "o pegá un enlace https de la foto" : "or paste an https photo link"}
+                    placeholder={t("ui.merchantView.orPasteAnHttpsPhotoLink")}
                     value={productImage.startsWith("data:") ? "" : productImage}
                     onChange={(event) => {
                       setProductImageError(null);
@@ -1711,7 +1673,7 @@ export function MerchantView() {
                       onClick={() => setProductImage("")}
                       className="w-fit text-xs font-medium text-destructive"
                     >
-                      {language === "es" ? "Quitar foto" : "Remove photo"}
+                      {t("ui.merchantView.removePhoto")}
                     </button>
                   )}
                 </div>
@@ -1820,7 +1782,7 @@ export function MerchantView() {
             <div className="grid grid-cols-3 gap-2 divide-x divide-border text-center">
               <div className="px-1">
                 <p className="text-[11px] font-medium text-muted-foreground">
-                  {language === "es" ? "Ventas Hoy" : "Today Sales"}
+                  {t("ui.merchantView.todaySales")}
                 </p>
                 <p className="mt-1 text-base font-extrabold tabular-nums text-pi-violet-700">
                   <Price amount={todayGross} className="text-base font-extrabold text-pi-violet-700" />
@@ -1828,7 +1790,7 @@ export function MerchantView() {
               </div>
               <div className="px-1">
                 <p className="text-[11px] font-medium text-muted-foreground">
-                  {language === "es" ? "Pedidos Activos" : "Active Orders"}
+                  {t("ui.merchantView.activeOrders")}
                 </p>
                 <p className="mt-1 text-base font-extrabold tabular-nums text-foreground">
                   {activeOrdersCount}
@@ -1836,7 +1798,7 @@ export function MerchantView() {
               </div>
               <div className="px-1">
                 <p className="text-[11px] font-medium text-muted-foreground">
-                  {language === "es" ? "Saldo $OMNI" : "$OMNI Balance"}
+                  {t("ui.merchantView.omniBalance")}
                 </p>
                 <p className="mt-1 whitespace-nowrap text-base font-extrabold tabular-nums text-pi-violet-900">
                   <span className="rounded-full bg-pi-gold-400/30 px-2 py-0.5">
@@ -1866,12 +1828,10 @@ export function MerchantView() {
                   </span>
                   <span>
                     <span className="block font-bold">
-                      {language === "es" ? "Analíticas y Gráficos" : "Analytics & Charts"}
+                      {t("ui.merchantView.analyticsCharts")}
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      {language === "es"
-                        ? "Evolución en π, tráfico por hora y conversión"
-                        : "Sales trend in π, hourly traffic & conversion"}
+                      {t("ui.merchantView.salesTrendInHourlyTrafficConversion")}
                     </span>
                   </span>
                 </span>
@@ -1885,7 +1845,7 @@ export function MerchantView() {
               {openOwnerSection === "analytics" && (
                 <div className="border-t border-border p-3">
                   <PeriodAnalyticsPanel
-                    title={language === "es" ? "Rendimiento del local" : "Store performance"}
+                    title={t("ui.merchantView.storePerformance")}
                     storeIds={[storeId]}
                     orders={orders}
                     getFinancials={merchantFinancials}
@@ -1917,10 +1877,10 @@ export function MerchantView() {
                     </span>
                     <span>
                       <span className="block font-bold">
-                        {language === "es" ? "Billetera $OMNI y Canjes" : "$OMNI Wallet & Redemptions"}
+                        {t("ui.merchantView.omniWalletRedemptions")}
                       </span>
                       <span className="block text-xs text-muted-foreground">
-                        {merchantOmniBalance} $OMNI {language === "es" ? "disponibles" : "available"}
+                        {merchantOmniBalance} $OMNI {t("ui.merchantView.available")}
                       </span>
                     </span>
                   </span>
@@ -1935,7 +1895,7 @@ export function MerchantView() {
                   <div className="flex flex-col gap-3 border-t border-pi-gold-400/40 p-4">
                     <div className="flex items-center justify-between rounded-xl bg-pi-gold-100 px-3.5 py-2.5">
                       <span className="text-xs font-semibold text-pi-violet-900">
-                        {language === "es" ? "Saldo del local" : "Store balance"}
+                        {t("ui.merchantView.storeBalance")}
                       </span>
                       <span className="whitespace-nowrap text-lg font-black tabular-nums text-pi-violet-700">
                         {merchantOmniBalance} $OMNI
@@ -1943,9 +1903,7 @@ export function MerchantView() {
                     </div>
                     {storeFeaturedUntil && storeFeaturedUntil > Date.now() && (
                       <p className="rounded-xl border border-pi-gold-400/60 bg-pi-gold-400/20 px-3 py-2 text-xs font-medium text-pi-violet-900">
-                        {language === "es"
-                          ? `Local destacado hasta ${new Date(storeFeaturedUntil).toISOString().slice(0, 10)}`
-                          : `Store featured until ${new Date(storeFeaturedUntil).toISOString().slice(0, 10)}`}
+                        {t("ui.merchantView.storeFeaturedUntilValue1", { value1: new Date(storeFeaturedUntil).toISOString().slice(0, 10) })}
                       </p>
                     )}
                     <div className="flex flex-col gap-2.5">
@@ -1956,9 +1914,7 @@ export function MerchantView() {
                         onClick={() => redeemMerchantReward(20, "commission_discount")}
                         className="h-auto min-h-11 w-full justify-start whitespace-normal rounded-xl border-pi-violet-700/30 px-3.5 py-2.5 text-left text-sm font-semibold"
                       >
-                        {language === "es"
-                          ? "20 $OMNI - Bonificación de comisión"
-                          : "20 $OMNI - Commission bonus"}
+                        {t("ui.merchantView.20OMNICommissionBonus")}
                       </Button>
                       <Button
                         type="button"
@@ -1967,15 +1923,11 @@ export function MerchantView() {
                         onClick={() => redeemMerchantReward(15, "store_feature")}
                         className="h-auto min-h-11 w-full justify-start whitespace-normal rounded-xl border-pi-gold-400 px-3.5 py-2.5 text-left text-sm font-semibold"
                       >
-                        {language === "es"
-                          ? "15 $OMNI - Destacar local en portada"
-                          : "15 $OMNI - Feature store on home"}
+                        {t("ui.merchantView.15OMNIFeatureStoreOnHome")}
                       </Button>
                     </div>
                     <p className="text-[11px] text-muted-foreground">
-                      {language === "es"
-                        ? "La bonificación reduce 1 punto porcentual en la próxima comisión; destacar dura 7 días."
-                        : "The bonus reduces the next commission by 1 percentage point; featuring lasts 7 days."}
+                      {t("ui.merchantView.theBonusReducesTheNextCommissionBy")}
                     </p>
                     {omniRewardMessage && (
                       <p role="status" className="text-xs font-medium text-pi-violet-700">
@@ -2018,16 +1970,14 @@ export function MerchantView() {
                       </span>
                       <span className="min-w-0">
                         <span id="merchant-placement-title" className="block font-bold">
-                          {es ? "Posicionamiento Destacado (Publicidad Pi)" : "Featured Placement (Pi advertising)"}
+                          {t("ui.merchantView.featuredPlacementPiAdvertising")}
                         </span>
                         <span className="block truncate text-xs text-muted-foreground">
                           {pendingRequest
-                            ? es ? "Solicitud pendiente de aprobación" : "Request pending approval"
+                            ? t("ui.merchantView.requestPendingApproval")
                             : featuredUntil !== null
-                              ? es ? `Activo hasta el ${formatDay(featuredUntil)}` : `Live until ${formatDay(featuredUntil)}`
-                              : es
-                                ? `Sin campaña activa · desde ${adPricing.promos.pricePi7d} π / 7 días`
-                                : `No active campaign · from ${adPricing.promos.pricePi7d} π / 7 days`}
+                              ? t("ui.merchantView.liveUntilValue1", { value1: formatDay(featuredUntil) })
+                              : t("ui.merchantView.noActiveCampaignFromValue17Days", { value1: adPricing.promos.pricePi7d })}
                         </span>
                       </span>
                     </span>
@@ -2041,13 +1991,11 @@ export function MerchantView() {
                   {openOwnerSection === "placement" && (
                   <div className="flex flex-col gap-3 border-t border-pi-gold-400/40 p-4">
                   <p className="text-xs text-muted-foreground">
-                    {es
-                      ? "Opcional: tras la aprobación de Admin, tu local aparece en el espacio elegido de Cliente con su oferta."
-                      : "Optional: once Admin approves it, your store shows in the chosen Customer spot with its offer."}
+                    {t("ui.merchantView.optionalOnceAdminApprovesItYourStore")}
                   </p>
                   {featuredUntil !== null && (
                     <p role="status" className="rounded-xl bg-pi-violet-100 px-3 py-2 text-xs font-semibold text-pi-violet-700">
-                      {es ? `Destacado activo hasta el ${formatDay(featuredUntil)}.` : `Featured until ${formatDay(featuredUntil)}.`}
+                      {t("ui.merchantView.featuredUntilValue1", { value1: formatDay(featuredUntil) })}
                     </p>
                   )}
                   {pendingRequest ? (
@@ -2060,10 +2008,10 @@ export function MerchantView() {
                     <>
                       {lastReviewed?.approval === "rejected" && (
                         <p className="text-xs text-destructive">
-                          {es ? "Tu última solicitud fue rechazada. Podés enviar otra." : "Your last request was rejected. You can send another."}
+                          {t("ui.merchantView.yourLastRequestWasRejectedYouCan")}
                           {lastReviewed.rejectionNote && (
                             <span className="block font-semibold">
-                              {es ? "Motivo: " : "Reason: "}
+                              {t("ui.merchantView.reason")}
                               {lastReviewed.rejectionNote}
                             </span>
                           )}
@@ -2125,7 +2073,7 @@ export function MerchantView() {
                           <>
                             <fieldset className="flex flex-col gap-2">
                               <legend className="pb-1 text-xs font-semibold text-muted-foreground">
-                                {es ? "1. Ubicación" : "1. Placement"}
+                                {t("ui.merchantView.1Placement")}
                               </legend>
                               {AD_SLOTS.map((slot) => {
                                 const pricing = adPricing[slot];
@@ -2149,15 +2097,13 @@ export function MerchantView() {
                                       <span className="block font-bold text-pi-violet-700">
                                         {pricing.pricePi7d} π · {pricing.priceOmni7d} $OMNI
                                       </span>
-                                      <span className="block text-muted-foreground">{es ? "por 7 días" : "per 7 days"}</span>
+                                      <span className="block text-muted-foreground">{t("ui.merchantView.per7Days")}</span>
                                       <span
                                         className={`block font-medium ${usage.booked >= usage.cap ? "text-destructive" : "text-muted-foreground"}`}
                                       >
                                         {usage.booked >= usage.cap
-                                          ? es ? "Semana completa" : "Week full"
-                                          : es
-                                            ? `${usage.cap - usage.booked} de ${usage.cap} cupos libres`
-                                            : `${usage.cap - usage.booked} of ${usage.cap} spots free`}
+                                          ? t("ui.merchantView.weekFull")
+                                          : t("ui.merchantView.value1OfValue2SpotsFree", { value1: usage.cap - usage.booked, value2: usage.cap })}
                                       </span>
                                     </span>
                                   </button>
@@ -2167,7 +2113,7 @@ export function MerchantView() {
 
                             <fieldset className="flex flex-col gap-1">
                               <legend className="pb-1 text-xs font-semibold text-muted-foreground">
-                                {es ? "2. Semana de inicio (agenda)" : "2. Start week (schedule)"}
+                                {t("ui.merchantView.2StartWeekSchedule")}
                               </legend>
                               <div className="grid grid-cols-3 gap-2">
                                 {weeks.map((week, index) => {
@@ -2190,10 +2136,8 @@ export function MerchantView() {
                                       <span className="block">{formatDay(week)}</span>
                                       <span className="block font-medium">
                                         {full
-                                          ? es ? "Completa" : "Full"
-                                          : es
-                                            ? `${usage.cap - usage.booked} libres`
-                                            : `${usage.cap - usage.booked} free`}
+                                          ? t("ui.merchantView.full")
+                                          : t("ui.merchantView.value1Free", { value1: usage.cap - usage.booked })}
                                       </span>
                                     </button>
                                   );
@@ -2201,7 +2145,7 @@ export function MerchantView() {
                               </div>
                             </fieldset>
 
-                            <div role="group" aria-label={es ? "3. Duración" : "3. Length"} className="grid grid-cols-3 gap-2">
+                            <div role="group" aria-label={t("ui.merchantView.3Length")} className="grid grid-cols-3 gap-2">
                               {PLACEMENT_DAYS.map((days) => (
                                 <Button
                                   key={days}
@@ -2212,11 +2156,11 @@ export function MerchantView() {
                                   onClick={() => setPlacementDays(days)}
                                   className="rounded-xl"
                                 >
-                                  {es ? `${days} días` : `${days} days`}
+                                  {t("ui.merchantView.value1Days", { value1: days })}
                                 </Button>
                               ))}
                             </div>
-                            <div role="group" aria-label={es ? "4. Medio de pago" : "4. Payment"} className="grid grid-cols-2 gap-2">
+                            <div role="group" aria-label={t("ui.merchantView.4Payment")} className="grid grid-cols-2 gap-2">
                               {(["pi", "omni"] as const).map((method) => (
                                 <Button
                                   key={method}
@@ -2272,7 +2216,7 @@ export function MerchantView() {
                                       <select
                                         value={linkedPromotionId}
                                         onChange={(event) => setLinkedPromotionId(event.target.value)}
-                                        aria-label={es ? "Promoción vinculada" : "Linked promotion"}
+                                        aria-label={t("ui.merchantView.linkedPromotion")}
                                         className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
                                       >
                                         <option value="">{t("merchant.placement.choosePromo")}</option>
@@ -2331,8 +2275,8 @@ export function MerchantView() {
                                                 className="h-auto rounded-lg px-2 py-1.5 text-xs"
                                               >
                                                 {scope === "store"
-                                                  ? es ? "Todo el local" : "Whole store"
-                                                  : es ? "Un producto" : "One product"}
+                                                  ? t("ui.merchantView.wholeStore")
+                                                  : t("ui.merchantView.oneProduct")}
                                               </Button>
                                             ))}
                                           </div>
@@ -2340,10 +2284,10 @@ export function MerchantView() {
                                             <select
                                               value={offerProductId}
                                               onChange={(event) => setOfferProductId(event.target.value)}
-                                              aria-label={es ? "Producto en oferta" : "Product on offer"}
+                                              aria-label={t("ui.merchantView.productOnOffer")}
                                               className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
                                             >
-                                              <option value="">{es ? "Elegí un producto" : "Choose a product"}</option>
+                                              <option value="">{t("ui.merchantView.chooseAProduct")}</option>
                                               {menuProducts.map((product) => (
                                                 <option key={product.id} value={product.id}>
                                                   {product.name} · π {product.price.toFixed(2)}
@@ -2355,7 +2299,7 @@ export function MerchantView() {
                                       )}
                                       <label className="text-xs font-medium">
                                         {t("merchant.placement.offerTextLabel")}{" "}
-                                        <span className="font-normal text-muted-foreground">({es ? "opcional" : "optional"})</span>
+                                        <span className="font-normal text-muted-foreground">({t("ui.merchantView.optional")})</span>
                                         <input
                                           value={offerText}
                                           onChange={(event) => setOfferText(event.target.value)}
@@ -2373,7 +2317,7 @@ export function MerchantView() {
                             <div className="flex flex-col gap-0.5 rounded-xl bg-pi-violet-900 px-3 py-2 text-sm text-white">
                               <p className="flex items-center justify-between gap-2">
                                 <span className="text-xs text-white/80">
-                                  {adPricing[placementSlot].label} · {placementDays} {es ? "días" : "days"}
+                                  {adPricing[placementSlot].label} · {placementDays} {t("ui.merchantView.days")}
                                 </span>
                                 <span className="shrink-0 font-bold text-pi-gold-400">
                                   {adDiscount > 0 && (
@@ -2386,20 +2330,16 @@ export function MerchantView() {
                               </p>
                               {adDiscount > 0 && (
                                 <p className="text-[11px] font-semibold text-pi-gold-400">
-                                  {es
-                                    ? `-${Math.round(adDiscount * 100)}% por ofrecer ${chosenPercent}% OFF`
-                                    : `-${Math.round(adDiscount * 100)}% for offering ${chosenPercent}% OFF`}
+                                  {t("ui.merchantView.value1ForOfferingValue2OFF", { value1: Math.round(adDiscount * 100), value2: chosenPercent })}
                                 </p>
                               )}
                               <p className="text-[11px] text-white/70">
-                                {es ? "Equivale a " : "Equals "}
+                                {t("ui.merchantView.equals")}
                                 {formatAmount(otherTotal, otherCurrency)}
                               </p>
                             </div>
                             <p className="text-[11px] text-muted-foreground">
-                              {es
-                                ? "Bonificación por oferta: 20% OFF → -10% · 25% OFF → -20% · 30% OFF → -30% en el precio de la publicidad."
-                                : "Offer bonus: 20% OFF → -10% · 25% OFF → -20% · 30% OFF → -30% on the ad price."}
+                              {t("ui.merchantView.offerBonus20OFF1025OFF")}
                             </p>
                             {placementPayment === "omni" && total > merchantOmniBalance && (
                               <p className="text-xs text-pi-gold-700">
@@ -2446,9 +2386,7 @@ export function MerchantView() {
                             )}
                             {selectionFull && (
                               <p className="text-xs text-destructive">
-                                {es
-                                  ? "Alguna semana de ese período está completa para esta ubicación. Elegí otra semana o duración."
-                                  : "A week in that period is full for this placement. Pick another week or length."}
+                                {t("ui.merchantView.aWeekInThatPeriodIsFull")}
                               </p>
                             )}
 
@@ -2514,7 +2452,7 @@ export function MerchantView() {
                               }}
                               className="w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
                             >
-                              {es ? "Solicitar Posicionamiento Destacado" : "Request Featured Placement"}
+                              {t("ui.merchantView.requestFeaturedPlacement")}
                             </Button>
                           </>
                         );
@@ -2527,18 +2465,14 @@ export function MerchantView() {
                     </p>
                   )}
                   <p className="text-xs text-muted-foreground">
-                    {es
-                      ? "Demo: todavía no se cobra. La solicitud registra ubicación, semana, duración, medio de pago y total; la agenda incluye reservas simuladas de otros locales."
-                      : "Demo: nothing is charged yet. The request records placement, week, length, payment and total; the schedule includes simulated bookings of other stores."}
+                    {t("ui.merchantView.demoNothingIsChargedYetTheRequest")}
                   </p>
                   <button
                     type="button"
                     onClick={() => setMerchantHelpOpen(true)}
                     className="w-fit text-left text-xs font-medium text-pi-violet-700 underline-offset-2 hover:underline"
                   >
-                    {es
-                      ? "¿Tenés una consulta operativa sobre tu campaña? Escribir a Soporte"
-                      : "Operational question about your campaign? Write to Support"}
+                    {t("ui.merchantView.operationalQuestionAboutYourCampaignWriteTo")}
                   </button>
                   </div>
                   )}
@@ -2564,14 +2498,10 @@ export function MerchantView() {
                   </span>
                   <span>
                     <span className="block font-bold">
-                      {language === "es"
-                        ? "Detalle Financiero y Liquidaciones"
-                        : "Financial Details & Settlements"}
+                      {t("ui.merchantView.financialDetailsSettlements")}
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      {language === "es"
-                        ? "Neto acumulado, estado operativo y nivel de socio"
-                        : "Accumulated net, operational status & partner level"}
+                      {t("ui.merchantView.accumulatedNetOperationalStatusPartnerLevel")}
                     </span>
                   </span>
                 </span>

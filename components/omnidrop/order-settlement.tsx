@@ -42,24 +42,24 @@ export function OrderSettlement({
           </div>
           <div className="flex items-center justify-between gap-3">
             <dt>
-              {es ? "Comisión OmniDrop" : "OmniDrop commission"} ({financials.commissionPercent}%)
+              {t("ui.orderSettlement.omnidropCommission")} ({financials.commissionPercent}%)
             </dt>
             <dd><Price amount={financials.commissionGrossPi} /></dd>
           </div>
           {subsidized && (
             <>
               <div className="flex items-center justify-between gap-3">
-                <dt>{es ? "Subsidio plataforma (envío gratis)" : "Platform subsidy (free delivery)"}</dt>
+                <dt>{t("ui.orderSettlement.platformSubsidyFreeDelivery")}</dt>
                 <dd>-<Price amount={financials.deliverySubsidyPi} /></dd>
               </div>
               <div className="flex items-center justify-between gap-3 font-semibold">
-                <dt>{es ? "Neto OmniDrop" : "OmniDrop net"}</dt>
+                <dt>{t("ui.orderSettlement.omnidropNet")}</dt>
                 <dd><Price amount={financials.platformNetPi} /></dd>
               </div>
             </>
           )}
           <div className="flex items-center justify-between gap-3 border-t border-border pt-1 text-xs text-muted-foreground">
-            <dt>{es ? "Cobro bruto al cliente" : "Gross charge to the customer"}</dt>
+            <dt>{t("ui.orderSettlement.grossChargeToTheCustomer")}</dt>
             <dd><Price amount={financials.customerChargePi} /></dd>
           </div>
         </>
@@ -68,15 +68,13 @@ export function OrderSettlement({
         <>
           <div className="flex items-center justify-between gap-3">
             <dt className="text-muted-foreground">
-              {es ? "Comisión OmniDrop" : "OmniDrop commission"} ({financials.commissionPercent}%)
+              {t("ui.orderSettlement.omnidropCommission")} ({financials.commissionPercent}%)
             </dt>
             <dd><Price amount={financials.commissionGrossPi} /></dd>
           </div>
           {subsidized && (
             <p className="text-xs text-muted-foreground">
-              {es
-                ? "Envío gratis: la tarifa del rider la cubre la plataforma; no se descuenta al comercio."
-                : "Free delivery: the platform covers the rider fee; nothing is deducted from the store."}
+              {t("ui.orderSettlement.freeDeliveryThePlatformCoversTheRider")}
             </p>
           )}
           <div className="flex items-center justify-between gap-3 font-semibold">

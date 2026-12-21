@@ -135,9 +135,7 @@ export function StoreMenu({
           role="status"
           className="rounded-xl border border-pi-gold-400 bg-pi-gold-100 px-4 py-3 text-sm font-semibold text-pi-gold-700"
         >
-          {language === "es"
-            ? "⏸ Pausado temporalmente (no recibe pedidos)"
-            : "⏸ Temporarily paused (not taking orders)"}
+          {t("ui.storeMenu.temporarilyPausedNotTakingOrders")}
         </p>
       ) : (
         !merchantActive && (
@@ -181,7 +179,7 @@ export function StoreMenu({
                 <Price amount={product.price} className="mt-1 block text-base text-pi-violet-700" />
                 {!inStock && (
                   <span className="mt-1 inline-block rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-bold text-destructive">
-                    {language === "es" ? "Agotado" : "Sold out"}
+                    {t("ui.storeMenu.soldOut")}
                   </span>
                 )}
               </div>

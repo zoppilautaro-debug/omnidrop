@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n";
+
 import { useEffect, useState } from "react";
 import {
   CalendarDays,
@@ -89,6 +91,7 @@ export function RiderStatusSheet({
   onEndShift: () => void;
   onOpenSchedule: () => void;
 }) {
+  const { t } = useTranslation();
   const {
     isOnline,
     connectedSince,
@@ -124,13 +127,13 @@ export function RiderStatusSheet({
     ...(metric?.accountReviews ?? []).map((review) => ({
       id: review.id,
       at: review.createdAt,
-      title: tx("Pausa automática por rechazos", "Automatic pause for rejections"),
+      title: t("ui.riderStatusSheet.automaticPauseForRejections"),
       detail: review.note,
     })),
     ...releases.map((item) => ({
       id: `release-${item.orderId}-${item.releasedAt}`,
       at: item.releasedAt,
-      title: tx(`Pedido ${item.orderId} liberado`, `Order ${item.orderId} released`),
+      title: t("ui.riderStatusSheet.orderValue1Released", { value1: item.orderId }),
       detail: item.reason,
     })),
   ].sort((a, b) => b.at - a.at);
@@ -161,20 +164,20 @@ export function RiderStatusSheet({
   const band = booking ? SHIFT_BANDS.find((item) => item.id === booking.band) : undefined;
   const autoPaused = isPaused && pauseReason === AUTO_PAUSE_REASON;
   const statusLabel = isPaused
-    ? tx("En pausa", "Paused")
+    ? t("ui.riderStatusSheet.paused")
     : isOnline
-      ? tx("Repartiendo", "Delivering")
-      : tx("Sin turno", "Off shift");
+      ? t("ui.riderStatusSheet.delivering")
+      : t("ui.riderStatusSheet.offShift");
 
   const historyItems = [
     ...(metric?.events ?? []).map((event) => ({
       id: event.id,
       at: event.createdAt,
       text: {
-        accepted: tx(`Aceptó ${event.orderId}`, `Accepted ${event.orderId}`),
-        rejected: tx(`Rechazó ${event.orderId}`, `Rejected ${event.orderId}`),
-        penalty: tx(`Penalidad en ${event.orderId}`, `Penalty on ${event.orderId}`),
-        ticket: tx(`Ticket de ayuda en ${event.orderId}`, `Help ticket on ${event.orderId}`),
+        accepted: t("ui.riderStatusSheet.acceptedValue1", { value1: event.orderId }),
+        rejected: t("ui.riderStatusSheet.rejectedValue1", { value1: event.orderId }),
+        penalty: t("ui.riderStatusSheet.penaltyOnValue1", { value1: event.orderId }),
+        ticket: t("ui.riderStatusSheet.helpTicketOnValue1", { value1: event.orderId }),
       }[event.kind],
     })),
     ...(metric?.accountReviews ?? []).map((review) => ({
@@ -207,18 +210,18 @@ export function RiderStatusSheet({
           </div>
           <dl className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl bg-secondary/60 p-2">
-              <dt className="text-xs text-muted-foreground">{tx("Ingreso", "Joined")}</dt>
+              <dt className="text-xs text-muted-foreground">{t("ui.riderStatusSheet.joined")}</dt>
               <dd className="text-xs font-semibold">
                 {joinedAt !== null ? formatDate(joinedAt) : tx("Demo", "Demo")}
               </dd>
             </div>
             <div className="rounded-xl bg-secondary/60 p-2">
-              <dt className="text-xs text-muted-foreground">{tx("Grupo", "Group")}</dt>
+              <dt className="text-xs text-muted-foreground">{t("ui.riderStatusSheet.group")}</dt>
               <dd>
                 <button
                   type="button"
                   onClick={() => onViewChange("group")}
-                  aria-label={tx(`Grupo ${summary.group}: ver detalle`, `Group ${summary.group}: see details`)}
+                  aria-label={t("ui.riderStatusSheet.groupValue1SeeDetails", { value1: summary.group })}
                   className="inline-flex items-center gap-0.5 rounded text-xs font-bold text-pi-violet-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   {summary.group}
@@ -227,7 +230,7 @@ export function RiderStatusSheet({
               </dd>
             </div>
             <div className="rounded-xl bg-secondary/60 p-2">
-              <dt className="text-xs text-muted-foreground">{tx("Aceptación", "Acceptance")}</dt>
+              <dt className="text-xs text-muted-foreground">{t("ui.riderStatusSheet.acceptance")}</dt>
               <dd className="text-xs font-semibold">
                 {summary.acceptanceRate === null ? "—" : `${summary.acceptanceRate}%`}
               </dd>
@@ -239,10 +242,7 @@ export function RiderStatusSheet({
           <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border p-5 text-center">
             <CalendarDays className="size-8 text-pi-violet-700" aria-hidden="true" />
             <p className="text-sm text-muted-foreground">
-              {tx(
-                "Verás información de tu turno y opciones de pausa cuando te encuentres repartiendo.",
-                "You will see your shift details and pause options while you are delivering.",
-              )}
+              {t("ui.riderStatusSheet.youWillSeeYourShiftDetailsAnd")}
             </p>
             <Button
               type="button"
@@ -250,28 +250,28 @@ export function RiderStatusSheet({
               className="w-full rounded-xl bg-pi-violet-700 text-white hover:bg-pi-violet-700"
             >
               <CalendarDays className="size-4" aria-hidden="true" />
-              {tx("Agendar horarios", "Book shifts")}
+              {t("ui.riderStatusSheet.bookShifts")}
             </Button>
           </section>
         ) : (
           <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
-            <h3 className="text-sm font-bold">{tx("Turno activo", "Active shift")}</h3>
+            <h3 className="text-sm font-bold">{t("ui.riderStatusSheet.activeShift")}</h3>
             <dl className="flex flex-col gap-1.5 text-sm">
               <div className="flex items-center justify-between gap-3">
                 <dt className="flex items-center gap-1.5 text-muted-foreground">
                   <MapPin className="size-3.5" aria-hidden="true" />
-                  {tx("Zona", "Zone")}
+                  {t("ui.riderStatusSheet.zone")}
                 </dt>
                 <dd className="font-medium">
                   {booking
                     ? getRiderZoneName(booking.zone)
-                    : tx("Reparto libre (alta demanda)", "Free delivery (high demand)")}
+                    : t("ui.riderStatusSheet.freeDeliveryHighDemand")}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <dt className="flex items-center gap-1.5 text-muted-foreground">
                   <CalendarDays className="size-3.5" aria-hidden="true" />
-                  {tx("Horario", "Hours")}
+                  {t("ui.riderStatusSheet.hours")}
                 </dt>
                 <dd className="font-medium tabular-nums">
                   {band ? formatShiftRange(band.startTime, band.durationHours) : "—"}
@@ -280,7 +280,7 @@ export function RiderStatusSheet({
               <div className="flex items-center justify-between gap-3">
                 <dt className="flex items-center gap-1.5 text-muted-foreground">
                   <Clock3 className="size-3.5" aria-hidden="true" />
-                  {tx("Conectado", "Connected")}
+                  {t("ui.riderStatusSheet.connected")}
                 </dt>
                 <dd className="font-medium tabular-nums">
                   {connectedSince !== null ? formatDuration(now - connectedSince) : "—"}
@@ -298,18 +298,15 @@ export function RiderStatusSheet({
                 }`}
               >
                 {autoPaused
-                  ? tx(
-                      `Pausa automática por 3 rechazos seguidos · ${pauseCountdown}. Quedó registrado en tu cuenta.`,
-                      `Automatic pause after 3 rejections in a row · ${pauseCountdown}. It was recorded on your account.`,
-                    )
-                  : tx(`En pausa · ${pauseCountdown}`, `Paused · ${pauseCountdown}`)}
+                  ? t("ui.riderStatusSheet.automaticPauseAfter3RejectionsInA", { value1: pauseCountdown })
+                  : t("ui.riderStatusSheet.pausedValue1", { value1: pauseCountdown })}
               </p>
             )}
 
             {isPaused ? (
               <Button type="button" variant="outline" onClick={onResume} className="rounded-xl">
                 <Play className="size-4" aria-hidden="true" />
-                {tx("Reanudar", "Resume")} ({pauseCountdown})
+                {t("ui.riderStatusSheet.resume")} ({pauseCountdown})
               </Button>
             ) : (
               <div className="grid grid-cols-3 gap-2">
@@ -334,14 +331,11 @@ export function RiderStatusSheet({
               className="rounded-xl border-destructive/40 text-destructive hover:bg-destructive/10"
             >
               <X className="size-4" aria-hidden="true" />
-              {tx("Finalizar turno", "End shift")}
+              {t("ui.riderStatusSheet.endShift")}
             </Button>
             {hasActiveOrders && (
               <p className="text-xs text-muted-foreground">
-                {tx(
-                  "Con un pedido activo no se puede finalizar el turno.",
-                  "You cannot end your shift with an active order.",
-                )}
+                {t("ui.riderStatusSheet.youCannotEndYourShiftWithAn")}
               </p>
             )}
           </section>
@@ -354,32 +348,23 @@ export function RiderStatusSheet({
     const opening = RIDER_GROUP_BOOKING_OPENINGS[summary.group];
     const scores = [
       {
-        title: tx("Horas especiales", "Special hours"),
+        title: t("ui.riderStatusSheet.specialHours"),
         value: `${summary.specialHours} h`,
-        detail: tx(
-          "Noches (20 a 24 h) y fines de semana: hay más demanda y mejor tarifa o bono. Suman hasta +10 puntos.",
-          "Nights (8 pm to midnight) and weekends: higher demand and better fee or bonus. Up to +10 points.",
-        ),
+        detail: t("ui.riderStatusSheet.nights8PmToMidnightAndWeekends"),
       },
       {
-        title: tx("Horas reales vs. planeadas", "Actual vs. planned hours"),
+        title: t("ui.riderStatusSheet.actualVsPlannedHours"),
         value:
           summary.compliancePercent === null ? "—" : `${summary.compliancePercent}%`,
         detail:
           summary.compliancePercent === null
-            ? tx("Todavía no terminó ningún turno agendado.", "No booked shift has ended yet.")
-            : tx(
-                `${summary.workedHours} de ${summary.plannedHours} h agendadas. Pesa 40%.`,
-                `${summary.workedHours} of ${summary.plannedHours} booked hours. Weighs 40%.`,
-              ),
+            ? t("ui.riderStatusSheet.noBookedShiftHasEndedYet")
+            : t("ui.riderStatusSheet.value1OfValue2BookedHoursWeighs40", { value1: summary.workedHours, value2: summary.plannedHours }),
       },
       {
-        title: tx("Aceptación de pedidos", "Order acceptance"),
+        title: t("ui.riderStatusSheet.orderAcceptance"),
         value: summary.acceptanceRate === null ? "—" : `${summary.acceptanceRate}%`,
-        detail: tx(
-          `${summary.decisions} pedidos aceptados o rechazados. Pesa 60%.`,
-          `${summary.decisions} orders accepted or rejected. Weighs 60%.`,
-        ),
+        detail: t("ui.riderStatusSheet.value1OrdersAcceptedOrRejectedWeighs60", { value1: summary.decisions }),
       },
     ];
 
@@ -388,8 +373,8 @@ export function RiderStatusSheet({
         <div role="tablist" className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
           {(
             [
-              ["current", tx("Grupo actual", "Current group")],
-              ["history", tx("Historial", "History")],
+              ["current", t("ui.riderStatusSheet.currentGroup")],
+              ["history", t("ui.riderStatusSheet.history")],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -411,10 +396,10 @@ export function RiderStatusSheet({
           <>
             <section className="flex flex-col gap-2 rounded-2xl bg-pi-violet-700 p-4 text-white">
               <p className="text-xs font-semibold uppercase tracking-wide text-white/70">
-                {tx("Tu grupo esta semana", "Your group this week")}
+                {t("ui.riderStatusSheet.yourGroupThisWeek")}
               </p>
               <p className="text-4xl font-black">
-                {tx("Grupo", "Group")} {summary.group}
+                {t("ui.riderStatusSheet.group")} {summary.group}
                 {summary.simulated && (
                   <span className="ml-2 align-middle text-xs font-semibold">(Demo)</span>
                 )}
@@ -426,31 +411,28 @@ export function RiderStatusSheet({
                 )}
               </p>
               <p className="text-xs text-white/70">
-                {tx("Próxima apertura:", "Next opening:")} {formatDateTime(summary.nextBookingOpensAt)}
+                {t("ui.riderStatusSheet.nextOpening")} {formatDateTime(summary.nextBookingOpensAt)}
                 {" · "}
                 {summary.score === null
-                  ? tx("Sin historial (arrancás en Grupo 4)", "No history (you start in Group 4)")
-                  : tx(`Puntaje ${summary.score}/100`, `Score ${summary.score}/100`)}
+                  ? t("ui.riderStatusSheet.noHistoryYouStartInGroup4")
+                  : t("ui.riderStatusSheet.scoreValue1100", { value1: summary.score })}
               </p>
             </section>
 
             <details className="rounded-2xl border border-border bg-card">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-4 text-sm font-semibold text-pi-violet-700">
-                {tx("¿Cómo funciona el sistema de grupos?", "How does the group system work?")}
+                {t("ui.riderStatusSheet.howDoesTheGroupSystemWork")}
                 <ChevronDown className="size-4" aria-hidden="true" />
               </summary>
               <div className="flex flex-col gap-2 border-t border-border p-4 text-xs text-muted-foreground">
                 <p>
-                  {tx(
-                    "Cada semana tu grupo (1 es el mejor) se calcula con tu aceptación, tus horas reales contra las agendadas y tus horas especiales. Cada pausa automática resta puntos. Los grupos mejores reservan antes los turnos de la semana siguiente.",
-                    "Each week your group (1 is best) is calculated from acceptance, actual vs. booked hours and special hours. Each automatic pause takes points off. Better groups book next week's shifts first.",
-                  )}
+                  {t("ui.riderStatusSheet.eachWeekYourGroup1IsBest")}
                 </p>
                 <table className="w-full text-left text-foreground">
                   <thead>
                     <tr className="text-muted-foreground">
-                      <th className="py-1 font-semibold">{tx("Grupo", "Group")}</th>
-                      <th className="py-1 font-semibold">{tx("Reserva desde", "Booking opens")}</th>
+                      <th className="py-1 font-semibold">{t("ui.riderStatusSheet.group")}</th>
+                      <th className="py-1 font-semibold">{t("ui.riderStatusSheet.bookingOpens")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -464,8 +446,8 @@ export function RiderStatusSheet({
                             className={`border-t border-border ${mine ? "font-bold text-pi-violet-700" : ""}`}
                           >
                             <td className="py-1">
-                              {tx("Grupo", "Group")} {group}
-                              {mine && ` · ${tx("vos", "you")}`}
+                              {t("ui.riderStatusSheet.group")} {group}
+                              {mine && ` · ${t("ui.riderStatusSheet.you")}`}
                             </td>
                             <td className="py-1">
                               {weekdays[item.dayOfWeek]} {item.time}
@@ -481,7 +463,7 @@ export function RiderStatusSheet({
 
             <section className="flex flex-col gap-2">
               <h3 className="text-sm font-bold">
-                {tx("Puntajes de la semana (últimos 7 días)", "This week's scores (last 7 days)")}
+                {t("ui.riderStatusSheet.thisWeekSScoresLast7Days")}
               </h3>
               {scores.map((score) => (
                 <article key={score.title} className="rounded-2xl border border-border bg-card p-3">
@@ -493,10 +475,7 @@ export function RiderStatusSheet({
                 </article>
               ))}
               <p className="text-xs text-muted-foreground">
-                {tx(
-                  "Cálculo local de la demo. El turno de la demo es compartido por los riders de prueba.",
-                  "Local demo calculation. The demo shift is shared by the test riders.",
-                )}
+                {t("ui.riderStatusSheet.localDemoCalculationTheDemoShiftIs")}
               </p>
             </section>
           </>
@@ -504,7 +483,7 @@ export function RiderStatusSheet({
           <section className="flex flex-col gap-2">
             {historyItems.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                {tx("Todavía no hay actividad registrada.", "No recorded activity yet.")}
+                {t("ui.riderStatusSheet.noRecordedActivityYet")}
               </p>
             ) : (
               <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-card">
@@ -529,14 +508,14 @@ export function RiderStatusSheet({
               ) : (
                 <ShieldAlert className="size-4 text-destructive" aria-hidden="true" />
               )}
-              {tx("Revisiones de cuenta", "Account reviews")} ({accountReviews.length})
+              {t("ui.riderStatusSheet.accountReviews")} ({accountReviews.length})
             </span>
             <ChevronDown className="size-4" aria-hidden="true" />
           </summary>
           <div className="border-t border-border p-4">
             {accountReviews.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                {tx("Sin revisiones recientes.", "No recent reviews.")}
+                {t("ui.riderStatusSheet.noRecentReviews")}
               </p>
             ) : (
               <ul className="flex flex-col gap-2 text-sm">
@@ -560,7 +539,7 @@ export function RiderStatusSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        closeLabel={tx("Cerrar", "Close")}
+        closeLabel={t("ui.riderStatusSheet.close")}
         className="mx-auto h-[90dvh] w-full max-w-md gap-0 overflow-y-auto rounded-t-3xl p-0"
       >
         <SheetHeader className="border-b border-border p-4 pr-14 text-left">
@@ -571,18 +550,18 @@ export function RiderStatusSheet({
               onClick={() => onViewChange("status")}
               className="w-fit justify-start px-0 text-pi-violet-700"
             >
-              ← {tx("Estado", "Status")}
+              ← {t("ui.riderStatusSheet.status")}
             </Button>
           )}
           <SheetTitle>
             {view === "status"
-              ? tx("Estado y perfil operativo", "Status and operations profile")
-              : tx("Grupo y puntuación semanal", "Weekly group and score")}
+              ? t("ui.riderStatusSheet.statusAndOperationsProfile")
+              : t("ui.riderStatusSheet.weeklyGroupAndScore")}
           </SheetTitle>
           <SheetDescription>
             {view === "status"
-              ? tx("Tu turno, pausas y desempeño.", "Your shift, pauses and performance.")
-              : tx("Cómo se calcula tu grupo y cuándo reservás.", "How your group is calculated and when you book.")}
+              ? t("ui.riderStatusSheet.yourShiftPausesAndPerformance")
+              : t("ui.riderStatusSheet.howYourGroupIsCalculatedAndWhen")}
           </SheetDescription>
         </SheetHeader>
         {view === "status" ? renderStatus() : renderGroup()}

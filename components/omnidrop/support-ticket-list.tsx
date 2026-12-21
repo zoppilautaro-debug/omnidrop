@@ -20,9 +20,9 @@ export function SupportTicketList({
   const es = language === "es";
   const sorted = [...tickets].sort((a, b) => b.createdAt - a.createdAt);
   const statusLabel = {
-    open: es ? "Abierto" : "Open",
-    in_review: es ? "En revisión" : "In review",
-    resolved: es ? "Resuelto" : "Resolved",
+    open: t("ui.supportTicketList.open"),
+    in_review: t("ui.supportTicketList.inReview"),
+    resolved: t("ui.supportTicketList.resolved"),
   } as const;
   const statusStyle = {
     open: "bg-pi-gold-100 text-pi-gold-700",
@@ -38,7 +38,7 @@ export function SupportTicketList({
   if (sorted.length === 0) {
     return (
       <p className="rounded-2xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-        {emptyText ?? (es ? "Todavía no enviaste reclamos." : "You have not sent any requests yet.")}
+        {emptyText ?? (t("ui.supportTicketList.youHaveNotSentAnyRequestsYet"))}
       </p>
     );
   }
@@ -69,7 +69,7 @@ export function SupportTicketList({
             </div>
             {ticket.priority === "urgent" && (
               <span className="w-fit rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-bold text-destructive">
-                {es ? "Urgente" : "Urgent"}
+                {t("ui.supportTicketList.urgent")}
               </span>
             )}
             {replies.map((reply) => (
@@ -82,12 +82,12 @@ export function SupportTicketList({
             ))}
             {status !== "resolved" && replies.length === 0 && (
               <p className="text-xs text-muted-foreground">
-                {es ? "Esperando respuesta de Soporte." : "Waiting for Support."}
+                {t("ui.supportTicketList.waitingForSupport")}
               </p>
             )}
             {status === "resolved" && ticket.resolvedAt !== undefined && (
               <p className="text-xs text-muted-foreground">
-                {es ? "Resuelto el" : "Resolved on"} {formatDateTime(ticket.resolvedAt)}
+                {t("ui.supportTicketList.resolvedOn")} {formatDateTime(ticket.resolvedAt)}
               </p>
             )}
           </li>

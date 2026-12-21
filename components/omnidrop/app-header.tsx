@@ -6,7 +6,6 @@ import {
   ACTIVE_CITY,
   CITIES,
   DEFAULT_CITY_ID,
-  REGULATORY_LABELS,
   getCity,
   isCityId,
   saveActiveCityId,
@@ -18,19 +17,14 @@ const DELIVERY_ADDRESS_STORAGE_KEY = "omnidrop_delivery_address";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { useOmnidrop, type Role } from "@/lib/omnidrop/store";
 import { formatPi } from "@/lib/omnidrop/data";
-import { LANGUAGE_OPTIONS, useTranslation } from "@/lib/i18n";
+import { LanguageSelector } from "./language-selector";
+import { useTranslation } from "@/lib/i18n";
 import { useCurrency, currencyCodes, type CurrencyCode } from "@/lib/currency-context";
 import { useSubAccounts } from "@/contexts/subaccount-context";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 import { cn } from "@/lib/utils";
 import { OMNIDROP_ENV } from "@/lib/system-config";
 import { clearSessionToken, sessionAuthHeaders } from "@/lib/omnidrop/session-client";
-
-const SYNC_LABEL: Record<string, { es: string; en: string }> = {
-  saved: { es: "Guardado en tu cuenta Pi", en: "Saved to your Pi account" },
-  saving: { es: "Guardando…", en: "Saving…" },
-  offline: { es: "Sin guardar aún - reintentando", en: "Not saved yet - retrying" },
-};
 
 /** Connector words written in lowercase in short city names ("Mar del Plata" → "MdP"). */
 const CITY_CONNECTORS = new Set(["de", "del", "la", "las", "los", "el"]);
@@ -66,10 +60,9 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
   // Without Pi preview mode there is no Admin tab and no demo menu.
   const visibleRoleTabs = previewMode ? ROLE_TABS : ROLE_TABS.filter((item) => item !== "admin");
   const showDemoStrip = roleTabs || previewMode;
-  const { language, locale, setLanguage, t } = useTranslation();
+  const { t } = useTranslation();
   const { currency, rate, setCurrency, setRate } = useCurrency();
   const [logoFailed, setLogoFailed] = useState(false);
-  const currentLanguage = LANGUAGE_OPTIONS.find((option) => option.id === locale);
   const connected = user !== null;
   // R10: "Cerrar sesión en todos los dispositivos" (real Pi session only).
   const canSignOut = connected && !previewMode;
@@ -100,21 +93,17 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) {
-        setSignOutError(language === "es"
-          ? "No se pudo cerrar la sesión. Probá de nuevo."
-          : "Could not sign out. Try again.");
+        setSignOutError(t("ui.appHeader.couldNotSignOutTryAgain"));
         return;
       }
       clearSessionToken();
       if (data?.allDevices !== true) {
-        setSignOutError(language === "es"
-          ? "Se cerró la sesión en este dispositivo, pero no se pudo confirmar el cierre en los demás."
-          : "Signed out on this device. Sign-out on other devices could not be confirmed.");
+        setSignOutError(t("ui.appHeader.signedOutOnThisDeviceSignOut"));
         return;
       }
       window.location.reload();
     } catch {
-      setSignOutError(language === "es" ? "Sin conexión con OmniDrop." : "No connection to OmniDrop.");
+      setSignOutError(t("ui.appHeader.noConnectionToOmniDrop"));
     } finally {
       setSigningOut(false);
     }
@@ -125,9 +114,9 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
     (previewAccess?.module === "admin" &&
       previewAccess.accessLevel === "support");
 
-  const syncText = SYNC_LABEL[sync][language];
+  const syncText = t(sync === "saved" ? "common.save" : "common." + sync);
   const localDemo = OMNIDROP_ENV === "demo_local" || (previewMode && OMNIDROP_ENV === "pi_testnet");
-  const envLabel = localDemo ? "Demo Local" : language === "es" ? "Piloto Testnet" : "Testnet pilot";
+  const envLabel = localDemo ? "Demo Local" : t("ui.appHeader.testnetPilot");
 
   // Active city, read after mount so the server render (default city) matches.
   const [cityId, setCityId] = useState<CityId>(DEFAULT_CITY_ID);
@@ -185,7 +174,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
                             }}
                             aria-current={active ? "page" : undefined}
                             className={cn(
-                              "h-7 w-full truncate rounded-md px-1 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-pi-gold-400",
+                              "min-h-[44px] w-full break-words rounded-md px-1 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-pi-gold-400",
                               active
                                 ? "bg-pi-gold-400/15 text-pi-gold-400 ring-1 ring-pi-gold-400/50"
                                 : "text-white/75 hover:bg-white/10 hover:text-white",
@@ -213,7 +202,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
                       setDemoOpen((open) => !open);
                       setPendingReset(null);
                     }}
-                    className="inline-flex h-7 items-center gap-0.5 rounded-md border border-dashed border-pi-gold-400 px-1.5 text-xs font-semibold text-pi-gold-400 hover:bg-white/10"
+                    className="inline-flex min-h-[44px] items-center gap-0.5 rounded-md border border-dashed border-pi-gold-400 px-1.5 text-xs font-semibold text-pi-gold-400 hover:bg-white/10"
                   >
                     Demo
                     <ChevronDown
@@ -225,38 +214,34 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
                   {demoOpen && (
                     <div
                       id="omnidrop-demo-menu"
-                      className="absolute right-0 top-full z-50 mt-1 flex w-60 flex-col gap-1.5 rounded-xl border border-pi-gold-400/40 bg-card p-2.5 text-xs text-foreground shadow-lg"
+                      className="absolute end-0 top-full z-50 mt-1 flex w-60 flex-col gap-1.5 rounded-xl border border-pi-gold-400/40 bg-card p-2.5 text-xs text-foreground shadow-lg"
                     >
                       <p className="text-[11px] font-semibold text-muted-foreground">
-                        Demo · {orders.length} {language === "es" ? "pedidos" : "orders"}
+                        Demo · {orders.length} {t("ui.appHeader.orders")}
                       </p>
                       {pendingReset === null ? (
                         <>
                           <button
                             type="button"
                             onClick={() => setPendingReset("seed")}
-                            className="rounded-md border border-border bg-background px-2 py-1.5 text-left font-semibold hover:bg-pi-violet-50"
+                            className="rounded-md border border-border bg-background px-2 py-1.5 text-start font-semibold hover:bg-pi-violet-50"
                           >
-                            {language === "es" ? "Cargar pedidos de ejemplo" : "Load sample orders"}
+                            {t("ui.appHeader.loadSampleOrders")}
                           </button>
                           <button
                             type="button"
                             onClick={() => setPendingReset("empty")}
-                            className="rounded-md border border-border bg-background px-2 py-1.5 text-left font-semibold hover:bg-pi-violet-50"
+                            className="rounded-md border border-border bg-background px-2 py-1.5 text-start font-semibold hover:bg-pi-violet-50"
                           >
-                            {language === "es" ? "Reiniciar demo (0 pedidos)" : "Reset demo (0 orders)"}
+                            {t("ui.appHeader.resetDemo0Orders")}
                           </button>
                         </>
                       ) : (
                         <>
                           <span role="alert" className="font-semibold text-pi-gold-700">
                             {pendingReset === "empty"
-                              ? language === "es"
-                                ? "¿Borrar todos los pedidos, carrito, saldo y $OMNI de la demo?"
-                                : "Delete all demo orders, cart, balance and $OMNI?"
-                              : language === "es"
-                                ? "¿Cargar los 8 pedidos de ejemplo? Se borran los datos actuales."
-                                : "Load the 8 sample orders? Current data is deleted."}
+                              ? t("ui.appHeader.deleteAllDemoOrdersCartBalanceAnd")
+                              : t("ui.appHeader.loadThe8SampleOrdersCurrentData")}
                           </span>
                           <span className="flex gap-1.5">
                             <button
@@ -269,14 +254,14 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
                               }}
                               className="flex-1 rounded-md bg-destructive px-2 py-1.5 font-semibold text-white"
                             >
-                              {language === "es" ? "Sí, confirmar" : "Yes, confirm"}
+                              {t("ui.appHeader.yesConfirm")}
                             </button>
                             <button
                               type="button"
                               onClick={() => setPendingReset(null)}
                               className="flex-1 rounded-md border border-border bg-background px-2 py-1.5 font-semibold"
                             >
-                              {language === "es" ? "Cancelar" : "Cancel"}
+                              {t("ui.appHeader.cancel")}
                             </button>
                           </span>
                         </>
@@ -319,7 +304,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
               {sync !== "saved" && (
                 <span
                   aria-hidden="true"
-                  className="absolute right-0.5 top-0.5 size-2 rounded-full bg-pi-gold-400 ring-1 ring-pi-violet-900"
+                  className="absolute end-0.5 top-0.5 size-2 rounded-full bg-pi-gold-400 ring-1 ring-pi-violet-900"
                 />
               )}
             </span>
@@ -336,12 +321,10 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
               {/* Bloque 6A: execution environment, always visible (tests and jury video). */}
               <span
                 title={
-                  language === "es"
-                    ? `Entorno de ejecución: ${envLabel}`
-                    : `Execution environment: ${envLabel}`
+                  t("ui.appHeader.executionEnvironmentValue1", { value1: envLabel })
                 }
                 className={cn(
-                  "whitespace-nowrap rounded-full border px-1.5 py-px text-[10px] font-bold leading-none",
+                  "max-w-32 truncate rounded-full border px-1.5 py-px text-[10px] font-bold leading-none",
                   localDemo
                     ? "border-dashed border-pi-gold-400/70 text-pi-gold-400"
                     : "border-white/40 bg-white/15 text-white",
@@ -379,7 +362,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
             {connected && (
               <span className="max-w-24 truncate font-semibold">@{user?.username}</span>
             )}
-            <span className="whitespace-nowrap font-semibold tabular-nums text-white/90">
+            <span dir="ltr" className="whitespace-nowrap font-semibold tabular-nums text-white/90">
               {connected && <span aria-hidden="true">· </span>}
               {t("common.testPi")}
               {!hideFinancialData && <> {formatPi(balance)}</>}
@@ -388,22 +371,20 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
           {accountOpen && canSignOut && (
             <div
               id="omnidrop-account-menu"
-              className="absolute right-0 top-full z-50 mt-1 flex w-60 flex-col gap-1.5 rounded-xl border border-pi-gold-400/40 bg-card p-2.5 text-xs text-foreground shadow-lg"
+              className="absolute end-0 top-full z-50 mt-1 flex w-60 flex-col gap-1.5 rounded-xl border border-pi-gold-400/40 bg-card p-2.5 text-xs text-foreground shadow-lg"
             >
               <p className="text-[11px] text-muted-foreground">
-                {language === "es"
-                  ? "Cierra tu sesión en todos los celulares y computadoras. Este equipo vuelve a entrar con Pi."
-                  : "Signs you out on every phone and computer. This device signs in again with Pi."}
+                {t("ui.appHeader.signsYouOutOnEveryPhoneAnd")}
               </p>
               <button
                 type="button"
                 disabled={signingOut}
                 onClick={() => void signOutEverywhere()}
-                className="rounded-md border border-destructive bg-background px-2 py-1.5 text-left font-semibold text-destructive hover:bg-red-50 disabled:opacity-60"
+                className="rounded-md border border-destructive bg-background px-2 py-1.5 text-start font-semibold text-destructive hover:bg-red-50 disabled:opacity-60"
               >
                 {signingOut
-                  ? language === "es" ? "Cerrando…" : "Signing out…"
-                  : language === "es" ? "Cerrar sesión en todos los dispositivos" : "Sign out on all devices"}
+                  ? t("ui.appHeader.signingOut")
+                  : t("ui.appHeader.signOutOnAllDevices")}
               </button>
               {signOutError && (
                 <p role="alert" className="font-semibold text-red-700">
@@ -417,37 +398,16 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
 
         {disconnected && showRetry && (
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-amber-100 px-3 py-1 text-xs text-amber-950">
-            <span role="status">{language === "es" ? "Pedidos sin sincronizar" : "Orders out of sync"}</span>
+            <span role="status">{t("ui.appHeader.ordersOutOfSync")}</span>
             <button type="button" onClick={retryCloudSync} className="min-h-9 font-semibold underline">
-              {language === "es" ? "Reintentar conexión" : "Retry connection"}
+              {t("ui.appHeader.retryConnection")}
             </button>
           </div>
         )}
 
         {/* Row 2: every control on one line. */}
         <div className="mt-1.5 flex flex-nowrap items-center justify-between gap-1.5 border-t border-white/15 pt-1.5 text-xs">
-          {/* Language: round badge with the short code; the native select sits on top, invisible. */}
-          <span className="relative inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-pi-gold-400/60 bg-white/10 text-[11px] font-bold">
-            <span aria-hidden="true">{currentLanguage?.short ?? "EN"}</span>
-            <select
-              id="omnidrop-language"
-              aria-label={t("header.language")}
-              title={currentLanguage?.native}
-              value={locale}
-              onChange={(event) => {
-                const next = LANGUAGE_OPTIONS.find((option) => option.id === event.target.value);
-                if (next) setLanguage(next.id);
-              }}
-              // Native option list: dark text on white (it inherited white text from the header).
-              className="absolute inset-0 cursor-pointer rounded-full bg-white text-pi-violet-900 opacity-0 [&_option]:bg-white [&_option]:text-pi-violet-900"
-            >
-              {LANGUAGE_OPTIONS.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.short} · {option.native}
-                </option>
-              ))}
-            </select>
-          </span>
+          <LanguageSelector compact />
 
           {!hideFinancialData && (
             <span className="inline-flex min-w-0 items-center gap-1">
@@ -469,6 +429,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
               </span>
               <input
                 type="number"
+                dir="ltr"
                 min="0"
                 step="any"
                 inputMode="decimal"
@@ -479,7 +440,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
                 }}
                 title={`1π = ${rate} ${currency}`}
                 className={cn(controlClass, "w-12 px-1 text-center font-mono [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none")}
-                aria-label={language === "es" ? `Tasa: 1π en ${currency}` : `Rate: 1π in ${currency}`}
+                aria-label={t("ui.appHeader.rate1InValue1", { value1: currency })}
               />
             </span>
           )}
@@ -487,7 +448,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
           {/* City: short name, gold dot = active pilot (hollow = under review). */}
           <span
             className={cn(controlClass, "relative inline-flex min-w-0 shrink items-center gap-1 px-1.5")}
-            title={`${city.name} · ${city.country} · ${REGULATORY_LABELS[city.regulatoryStatus][language]} · ${city.marketLabel}`}
+            title={`${city.name} · ${city.country} · ${t("market." + city.regulatoryStatus)} · ${city.marketLabel}`}
           >
             <MapPin className="size-3.5 shrink-0 text-pi-gold-400" aria-hidden="true" />
             <span aria-hidden="true" className="max-w-16 truncate font-semibold">
@@ -503,12 +464,12 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
               )}
             />
             <span className="sr-only">
-              {city.name} · {REGULATORY_LABELS[city.regulatoryStatus][language]}
+              {city.name} · {t("market." + city.regulatoryStatus)}
             </span>
             {previewMode && (
               <select
                 id="omnidrop-city"
-                aria-label={language === "es" ? "Ciudad" : "City"}
+                aria-label={t("ui.appHeader.city")}
                 value={pendingCity ?? cityId}
                 onChange={(event) => {
                   const next = event.target.value;
@@ -529,23 +490,21 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
         {pendingCity && (
           <div role="alert" className="mt-1.5 flex w-full flex-wrap items-center gap-1.5 text-xs">
             <span className="font-semibold text-pi-gold-400">
-              {language === "es"
-                ? `¿Cambiar a ${getCity(pendingCity).name}? Se reinician los pedidos demo y la página se recarga.`
-                : `Switch to ${getCity(pendingCity).name}? Demo orders are reset and the page reloads.`}
+              {t("ui.appHeader.switchToValue1DemoOrdersAreReset", { value1: getCity(pendingCity).name })}
             </span>
             <button
               type="button"
               onClick={() => switchCity(pendingCity)}
               className="rounded-md border border-pi-gold-400 bg-pi-violet-700 px-2 py-0.5 font-semibold text-white"
             >
-              {language === "es" ? "Sí, cambiar" : "Yes, switch"}
+              {t("ui.appHeader.yesSwitch")}
             </button>
             <button
               type="button"
               onClick={() => setPendingCity(null)}
               className="rounded-md border border-border bg-background px-2 py-0.5 font-semibold text-foreground"
             >
-              {language === "es" ? "Cancelar" : "Cancel"}
+              {t("ui.appHeader.cancel")}
             </button>
           </div>
         )}

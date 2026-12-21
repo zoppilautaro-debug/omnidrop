@@ -1,0 +1,67 @@
+export const LANGUAGE_OPTIONS = [
+  { id: "en", short: "EN", native: "English", english: "English", dir: "ltr" },
+  { id: "es", short: "ES", native: "Español", english: "Spanish", dir: "ltr" },
+  { id: "zh", short: "ZH", native: "简体中文", english: "Simplified Chinese", dir: "ltr" },
+  { id: "hi", short: "HI", native: "हिन्दी", english: "Hindi", dir: "ltr" },
+  { id: "ko", short: "KO", native: "한국어", english: "Korean", dir: "ltr" },
+  { id: "pt", short: "PT", native: "Português", english: "Portuguese", dir: "ltr" },
+  { id: "fr", short: "FR", native: "Français", english: "French", dir: "ltr" },
+  { id: "de", short: "DE", native: "Deutsch", english: "German", dir: "ltr" },
+  { id: "it", short: "IT", native: "Italiano", english: "Italian", dir: "ltr" },
+  { id: "nl", short: "NL", native: "Nederlands", english: "Dutch", dir: "ltr" },
+  { id: "ca", short: "CA", native: "Català", english: "Catalan", dir: "ltr" },
+  { id: "id", short: "ID", native: "Bahasa Indonesia", english: "Indonesian", dir: "ltr" },
+  { id: "ms", short: "MS", native: "Bahasa Malaysia", english: "Malay", dir: "ltr" },
+  { id: "fil", short: "FIL", native: "Filipino", english: "Filipino", dir: "ltr" },
+  { id: "vi", short: "VI", native: "Tiếng Việt", english: "Vietnamese", dir: "ltr" },
+  { id: "th", short: "TH", native: "ไทย", english: "Thai", dir: "ltr" },
+  { id: "sw", short: "SW", native: "Kiswahili", english: "Swahili", dir: "ltr" },
+  { id: "ja", short: "JA", native: "日本語", english: "Japanese", dir: "ltr" },
+  { id: "zh-TW", short: "ZH-TW", native: "繁體中文", english: "Traditional Chinese", dir: "ltr" },
+  { id: "bn", short: "BN", native: "বাংলা", english: "Bengali", dir: "ltr" },
+  { id: "ne", short: "NE", native: "नेपाली", english: "Nepali", dir: "ltr" },
+  { id: "ml", short: "ML", native: "മലയാളം", english: "Malayalam", dir: "ltr" },
+  { id: "ur", short: "UR", native: "اردو", english: "Urdu", dir: "rtl" },
+  { id: "ar", short: "AR", native: "العربية", english: "Arabic", dir: "rtl" },
+  { id: "he", short: "HE", native: "עברית", english: "Hebrew", dir: "rtl" },
+  { id: "fa", short: "FA", native: "فارسی", english: "Persian", dir: "rtl" },
+  { id: "ku", short: "KU", native: "Kurdî", english: "Kurdish", dir: "ltr" },
+  { id: "tr", short: "TR", native: "Türkçe", english: "Turkish", dir: "ltr" },
+  { id: "af", short: "AF", native: "Afrikaans", english: "Afrikaans", dir: "ltr" },
+  { id: "ru", short: "RU", native: "Русский", english: "Russian", dir: "ltr" },
+  { id: "uk", short: "UK", native: "Українська", english: "Ukrainian", dir: "ltr" },
+  { id: "bg", short: "BG", native: "Български", english: "Bulgarian", dir: "ltr" },
+  { id: "mk", short: "MK", native: "Македонски", english: "Macedonian", dir: "ltr" },
+  { id: "sr", short: "SR", native: "Српски", english: "Serbian", dir: "ltr" },
+  { id: "hr", short: "HR", native: "Hrvatski", english: "Croatian", dir: "ltr" },
+  { id: "sl", short: "SL", native: "Slovenščina", english: "Slovenian", dir: "ltr" },
+  { id: "pl", short: "PL", native: "Polski", english: "Polish", dir: "ltr" },
+  { id: "cs", short: "CS", native: "Čeština", english: "Czech", dir: "ltr" },
+  { id: "sk", short: "SK", native: "Slovenčina", english: "Slovak", dir: "ltr" },
+  { id: "hu", short: "HU", native: "Magyar", english: "Hungarian", dir: "ltr" },
+  { id: "ro", short: "RO", native: "Română", english: "Romanian", dir: "ltr" },
+  { id: "sq", short: "SQ", native: "Shqip", english: "Albanian", dir: "ltr" },
+  { id: "el", short: "EL", native: "Ελληνικά", english: "Greek", dir: "ltr" },
+  { id: "ka", short: "KA", native: "ქართული", english: "Georgian", dir: "ltr" },
+  { id: "da", short: "DA", native: "Dansk", english: "Danish", dir: "ltr" },
+  { id: "fi", short: "FI", native: "Suomi", english: "Finnish", dir: "ltr" },
+  { id: "sv", short: "SV", native: "Svenska", english: "Swedish", dir: "ltr" },
+  { id: "no", short: "NO", native: "Norsk", english: "Norwegian", dir: "ltr" },
+  { id: "et", short: "ET", native: "Eesti keel", english: "Estonian", dir: "ltr" },
+  { id: "lv", short: "LV", native: "Latviešu valoda", english: "Latvian", dir: "ltr" },
+  { id: "lt", short: "LT", native: "Lietuvių", english: "Lithuanian", dir: "ltr" },
+] as const;
+
+export type Language = (typeof LANGUAGE_OPTIONS)[number]["id"];
+export type TextLanguage = "es" | "en";
+export const LANGUAGE_STORAGE_KEY = "omnidrop_language";
+
+export function isLanguage(value: unknown): value is Language {
+  return LANGUAGE_OPTIONS.some((option) => option.id === value);
+}
+
+export function attributes(locale: Language) {
+  const dir = LANGUAGE_OPTIONS.find((option) => option.id === locale)?.dir ?? "ltr";
+  const lang = locale === "zh" ? "zh-Hans" : locale === "zh-TW" ? "zh-Hant-TW" : locale;
+  return { lang, dir };
+}

@@ -478,9 +478,7 @@ function RiderTaskCard({
         <div className="min-w-0">
           <h4 className="truncate text-sm font-bold">
             {order.isCourier
-              ? language === "es"
-                ? "Mandado Express"
-                : "Express Errand"
+              ? t("ui.riderView.expressErrand")
               : store?.name ?? t("orders.storeFallback")}
           </h4>
           <p className="text-xs text-muted-foreground">
@@ -488,7 +486,7 @@ function RiderTaskCard({
           </p>
           {order.isCourier && (
             <span className="mt-1 inline-flex rounded-full bg-pi-gold-400/25 px-2 py-0.5 text-xs font-bold text-amber-900">
-              {language === "es" ? "MANDADO EXPRESS" : "EXPRESS ERRAND"}
+              {t("ui.riderView.expressERRAND")}
             </span>
           )}
         </div>
@@ -657,9 +655,7 @@ export function RiderView() {
   } = useRiderOperations();
   const { language, t } = useTranslation();
   const pickedUpReleaseNotice =
-    language === "es"
-      ? "El pedido ya fue retirado del comercio y no se puede liberar. Reportá un incidente o pedí un relevo."
-      : "This order was already picked up from the store and cannot be released. Report an incident or request a handover.";
+    t("ui.riderView.thisOrderWasAlreadyPickedUpFrom");
 
   const [selectedRouteOrderId, setSelectedRouteOrderId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -972,12 +968,8 @@ export function RiderView() {
     !isOnline || shiftPhase === "open" || (shiftPhase === "ended" && myDeliveries.length === 0)
       ? null
       : shiftPhase === "last_call"
-        ? language === "es"
-          ? `Tu turno termina en ${lastCallMinutes} min: ya no podés tomar pedidos nuevos.`
-          : `Your shift ends in ${lastCallMinutes} min: you can no longer take new orders.`
-        : language === "es"
-          ? "Finalizando al entregar: tu turno se cierra cuando completes este pedido."
-          : "Finishing on delivery: your shift closes when you complete this order.";
+        ? t("ui.riderView.yourShiftEndsInValue1MinYou", { value1: lastCallMinutes })
+        : t("ui.riderView.finishingOnDeliveryYourShiftClosesWhen");
   // Current shift or the next one that has not ended (several per day allowed).
   const nextShift = shiftStatus.window;
   const connectedMs =
@@ -1003,7 +995,7 @@ export function RiderView() {
     const endReal = activeShiftEndsAt - (shiftNow - clockNow);
     endShift(finishingOnDelivery.current ? undefined : endReal);
     finishingOnDelivery.current = false;
-    setActionNotice(language === "es" ? "Tu turno ha finalizado." : "Your shift has ended.");
+    setActionNotice(t("ui.riderView.yourShiftHasEnded"));
   }, [activeShiftEndsAt, clockNow, deliveriesLeft, endShift, isOnline, language, shiftNow, shiftPhase]);
 
   const messages = useMemo(() => {
@@ -1163,9 +1155,7 @@ export function RiderView() {
     ) {
       const left = Math.max(1, Math.ceil((startWindow.endsAt - startStatus.shiftNow) / 60_000));
       setActionNotice(
-        language === "es"
-          ? `Tu turno termina en ${left} min: ya no podés tomar pedidos nuevos.`
-          : `Your shift ends in ${left} min: you can no longer take new orders.`,
+        t("ui.riderView.yourShiftEndsInValue1MinYou", { value1: left }),
       );
       return;
     }
@@ -1193,9 +1183,7 @@ export function RiderView() {
     setStatusMenuOpen(false);
     if (myDeliveries.length > 0) {
       setActionNotice(
-        language === "es"
-          ? "Tenés un pedido activo. Completalo o resolvelo en Ayuda antes de finalizar el turno."
-          : "You have an active order. Complete it or resolve it through Help before ending your shift.",
+        t("ui.riderView.youHaveAnActiveOrderCompleteIt"),
       );
       return;
     }
@@ -1221,11 +1209,11 @@ export function RiderView() {
         className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-pi-violet-700/40 bg-pi-violet-700/5 px-3 py-2.5 text-sm font-semibold text-pi-violet-700 hover:bg-pi-violet-700/10"
       >
         <MapPinned className="size-4" aria-hidden="true" />
-        {language === "es" ? "Abrir ruta GPS" : "Open GPS route"}
+        {t("ui.riderView.openGPSRoute")}
         {" · "}
         {order.pickedUp
-          ? language === "es" ? "al cliente" : "to customer"
-          : language === "es" ? "al comercio" : "to store"}
+          ? t("ui.riderView.toCustomer")
+          : t("ui.riderView.toStore")}
         {" ("}
         {navigationPreference === "google" ? "Google Maps" : "OpenStreetMap"}
         {")"}
@@ -1265,9 +1253,7 @@ export function RiderView() {
     setClockNow(Date.now());
     if (!pauseShift(minutes)) {
       setActionNotice(
-        language === "es"
-          ? "No se pudo pausar: el turno no está iniciado."
-          : "Could not pause: your shift has not started.",
+        t("ui.riderView.couldNotPauseYourShiftHasNot"),
       );
       return;
     }
@@ -1285,9 +1271,7 @@ export function RiderView() {
     setClockNow(Date.now());
     if (!simulateShiftStart()) {
       setActionNotice(
-        language === "es"
-          ? "Agendá un turno primero para poder simularlo."
-          : "Schedule a shift first to simulate it.",
+        t("ui.riderView.scheduleAShiftFirstToSimulateIt"),
       );
       return;
     }
@@ -1298,9 +1282,7 @@ export function RiderView() {
     setClockNow(Date.now());
     if (!simulateShiftEnd()) {
       setActionNotice(
-        language === "es"
-          ? "Comenzá un turno agendado para simular su fin."
-          : "Start a booked shift to simulate its end.",
+        t("ui.riderView.startABookedShiftToSimulateIts"),
       );
       return;
     }
@@ -1313,9 +1295,7 @@ export function RiderView() {
     const assignedRiderId = order.riderId;
     if (!assignedRiderId) {
       setActionNotice(
-        language === "es"
-          ? "El pedido no tiene un repartidor asignado y no se puede entregar."
-          : "This order has no assigned rider and cannot be delivered.",
+        t("ui.riderView.thisOrderHasNoAssignedRiderAnd"),
       );
       return;
     }
@@ -1361,17 +1341,13 @@ export function RiderView() {
     }
     if (!isActorActive(selectedRiderId)) {
       setActionNotice(
-        language === "es"
-          ? "Este Rider está pausado y no puede aceptar pedidos."
-          : "This rider is paused and cannot accept orders.",
+        t("ui.riderView.thisRiderIsPausedAndCannotAccept"),
       );
       return;
     }
     if (!claimOrder(order.id, selectedRiderId)) {
       setActionNotice(
-        language === "es"
-          ? "El pedido ya no está disponible."
-          : "This order is no longer available.",
+        t("ui.riderView.thisOrderIsNoLongerAvailable"),
       );
       return;
     }
@@ -1387,21 +1363,15 @@ export function RiderView() {
       selectedRiderId,
       "rejected",
       order.id,
-      language === "es" ? "Pedido rechazado" : "Order rejected",
+      t("ui.riderView.orderRejected"),
     );
     setClockNow(Date.now());
     setActionNotice(
       result.autoPaused
-        ? language === "es"
-          ? `⏸️ Te pusimos en pausa ${AUTO_PAUSE_MINUTES} min porque rechazaste demasiados pedidos seguidos. Quedó registrado en tu cuenta.`
-          : `⏸️ We paused you for ${AUTO_PAUSE_MINUTES} min because you rejected too many orders in a row. It was recorded on your account.`
+        ? t("ui.riderView.wePausedYouForValue1MinBecause", { value1: AUTO_PAUSE_MINUTES })
         : isDelivering && streak < AUTO_PAUSE_REJECTION_LIMIT
-          ? language === "es"
-            ? `⚠️ Si seguís rechazando pedidos se reflejará en tus métricas y tras ${AUTO_PAUSE_REJECTION_LIMIT} rechazos seguidos se activará una pausa automática (llevás ${streak}/${AUTO_PAUSE_REJECTION_LIMIT}).`
-            : `⚠️ If you keep rejecting orders it will show in your metrics, and after ${AUTO_PAUSE_REJECTION_LIMIT} rejections in a row an automatic pause starts (${streak}/${AUTO_PAUSE_REJECTION_LIMIT}).`
-          : language === "es"
-          ? `Rechazaste ${order.id}: ya no aparece en tu lista y sigue disponible para otro rider.`
-          : `You rejected ${order.id}: it leaves your list and stays available to other riders.`,
+          ? t("ui.riderView.ifYouKeepRejectingOrdersItWill", { value1: AUTO_PAUSE_REJECTION_LIMIT, value2: streak, value3: AUTO_PAUSE_REJECTION_LIMIT })
+          : t("ui.riderView.youRejectedValue1ItLeavesYourList", { value1: order.id }),
     );
   }
 
@@ -1410,9 +1380,7 @@ export function RiderView() {
     const enteredPin = pickupPinInputs[order.id] ?? "";
     if (!(await confirmPickup(order.id, { pin: enteredPin }))) {
       setActionNotice(
-        language === "es"
-          ? "No se pudo confirmar el retiro: el PIN no coincide o el pedido no está disponible para retiro."
-          : "Pickup could not be confirmed: the PIN does not match or the order is not available for pickup.",
+        t("ui.riderView.pickupCouldNotBeConfirmedThePIN"),
       );
       return;
     }
@@ -1449,9 +1417,7 @@ export function RiderView() {
       return {
         ok: false,
         message:
-          language === "es"
-            ? "Seleccioná un motivo de ayuda válido."
-            : "Select a valid support issue.",
+          t("ui.riderView.selectAValidSupportIssue"),
       };
     }
     const orderId = selectedRouteOrder?.id;
@@ -1478,9 +1444,7 @@ export function RiderView() {
     }
     setIncidentReported(true);
     setActionNotice(
-      language === "es"
-        ? `Ticket categorizado ${result.ticketId} enviado a Admin.`
-        : `Categorized ticket ${result.ticketId} sent to Admin.`,
+      t("ui.riderView.categorizedTicketValue1SentToAdmin", { value1: result.ticketId }),
     );
     return result;
   }
@@ -1492,14 +1456,10 @@ export function RiderView() {
    */
   function releaseFromHelpCenter(): string {
     if (!selectedRouteOrder || !canReassignForStoreDelay) {
-      return language === "es"
-        ? "Confirmá la llegada al local y completá 4 minutos de espera."
-        : "Confirm arrival at the store and complete the 4-minute wait.";
+      return t("ui.riderView.confirmArrivalAtTheStoreAndComplete");
     }
     const note =
-      language === "es"
-        ? "Demora del comercio: pedido no listo tras 4 minutos."
-        : "Store delay: order not ready after 4 minutes.";
+      t("ui.riderView.storeDelayOrderNotReadyAfter4");
     const released = releaseOrder(selectedRouteOrder.id, selectedRiderId, note, true);
     if (!released.ok) {
       return language === "es"
@@ -1508,9 +1468,7 @@ export function RiderView() {
     }
     recordRiderMetric(selectedRiderId, "ticket", selectedRouteOrder.id, note);
     const text =
-      language === "es"
-        ? "Pedido liberado sin penalidad. La demora quedó registrada para el comercio."
-        : "Order released without penalty. The store delay was recorded.";
+      t("ui.riderView.orderReleasedWithoutPenaltyTheStoreDelay");
     setActionNotice(text);
     return text;
   }
@@ -1523,21 +1481,15 @@ export function RiderView() {
     }
     if (reason === "store_delay" && !canReassignForStoreDelay) {
       setActionNotice(
-        language === "es"
-          ? "Confirmá la llegada al local y completá 4 minutos de espera."
-          : "Confirm arrival at the store and complete the 4-minute wait.",
+        t("ui.riderView.confirmArrivalAtTheStoreAndComplete"),
       );
       return;
     }
     const ownProblem = reason === "own_problem";
     const note =
       reason === "store_delay"
-        ? language === "es"
-          ? "Demora del comercio: pedido no listo tras 4 minutos."
-          : "Store delay: order not ready after 4 minutes."
-        : language === "es"
-          ? "Reasignado por problema propio del Rider."
-          : "Reassigned due to rider vehicle/personal issue.";
+        ? t("ui.riderView.storeDelayOrderNotReadyAfter4")
+        : t("ui.riderView.reassignedDueToRiderVehiclePersonalIssue");
     const released = releaseOrder(
       selectedRouteOrder.id,
       selectedRiderId,
@@ -1559,12 +1511,8 @@ export function RiderView() {
       const ticket = createRiderSupportTicket("store_not_ready");
       setActionNotice(
         ticket.ok
-          ? language === "es"
-          ? "Pedido liberado sin penalidad. La demora quedó registrada para el comercio."
-          : "Order released without penalty. The store delay was recorded."
-          : language === "es"
-            ? "Pedido liberado sin penalidad, pero no se pudo guardar el ticket de soporte."
-            : "Order released without penalty, but the support ticket could not be saved.",
+          ? t("ui.riderView.orderReleasedWithoutPenaltyTheStoreDelay")
+          : t("ui.riderView.orderReleasedWithoutPenaltyButTheSupport"),
       );
     } else {
       reportIncident("safety", selectedRouteOrder.id);
@@ -1581,12 +1529,8 @@ export function RiderView() {
       );
       setActionNotice(
         ticket.ok
-          ? language === "es"
-          ? `Pedido reasignado: -${RIDER_ISSUE_POINT_PENALTY} puntos y -${penalty.amountDeducted ?? 0} $OMNI.`
-          : `Order reassigned: -${RIDER_ISSUE_POINT_PENALTY} points and -${penalty.amountDeducted ?? 0} $OMNI.`
-          : language === "es"
-            ? "Pedido reasignado y penalidad aplicada, pero no se pudo guardar el ticket."
-            : "Order reassigned and penalty applied, but the ticket could not be saved.",
+          ? t("ui.riderView.orderReassignedValue1PointsAndValue2OMNI", { value1: RIDER_ISSUE_POINT_PENALTY, value2: penalty.amountDeducted ?? 0 })
+          : t("ui.riderView.orderReassignedAndPenaltyAppliedButThe"),
       );
     }
     setHelpOpen(false);
@@ -1601,15 +1545,11 @@ export function RiderView() {
       amount: 25,
       rewardType: "priority_pass",
       label:
-        language === "es"
-          ? "Pase de Prioridad en Pedidos"
-          : "Order Priority Pass",
+        t("ui.riderView.orderPriorityPass"),
     });
     setOmniRedeemMessage(
       result.ok
-        ? language === "es"
-          ? "Pase de prioridad activado."
-          : "Priority pass activated."
+        ? t("ui.riderView.priorityPassActivated")
         : language === "es"
           ? "No se pudo canjear el pase."
           : result.message ?? "Could not redeem the pass.",
@@ -1630,19 +1570,13 @@ export function RiderView() {
   );
   const shiftHighlight =
     shiftStatus.reason === "in_shift"
-      ? language === "es"
-        ? `Tu turno ya comenzó · Zona ${shiftZoneName}.`
-        : `Your shift has started · ${shiftZoneName}.`
+      ? t("ui.riderView.yourShiftHasStartedValue1", { value1: shiftZoneName })
       : shiftStatus.reason === "starts_soon"
-        ? language === "es"
-          ? `Empieza en ${minutesToShift} min · Zona ${shiftZoneName}.`
-          : `Starts in ${minutesToShift} min · ${shiftZoneName}.`
+        ? t("ui.riderView.startsInValue1MinValue2", { value1: minutesToShift, value2: shiftZoneName })
         : null;
   // Hint for the top Start button, which is only for high-demand free delivery.
   const shiftStartHint = shiftStatus.canStartHighDemand
-    ? language === "es"
-      ? "🔥 Alta demanda activa: Comenzar inicia reparto libre, sin turno."
-      : "🔥 High demand is on: Start begins free delivery, no shift needed."
+    ? t("ui.riderView.highDemandIsOnStartBeginsFree")
     : language === "es"
       ? shiftWindow
         ? "Comenzar es solo con alta demanda. Tu turno se inicia desde su tarjeta."
@@ -1731,7 +1665,7 @@ export function RiderView() {
       }
     } catch {
       // The previous box (if any) stays: nothing was replaced on the server.
-      setDeviceLinkError(tx("Sin conexión", "No connection"));
+      setDeviceLinkError(t("ui.riderView.noConnection"));
     }
   };
   /** Bloque 7D credential box (copy + 6-letter code); F6.1 also shows it in the onboarding modal. */
@@ -1773,26 +1707,23 @@ export function RiderView() {
                       }}
                       className="rounded-lg border border-pi-violet-700 bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
                     >
-                      {tx("Copiar", "Copy")}
+                      {t("ui.riderView.copy")}
                     </button>
                     {deviceCopy && (
                       <p role="status" className={`text-xs font-semibold ${deviceCopy === "copied" ? "text-green-800" : "text-red-700"}`}>
                         {deviceCopy === "copied"
-                          ? tx("✅ Copiado", "✅ Copied")
-                          : tx("No se pudo copiar: mantené apretado el texto para copiarlo.", "Could not copy: long-press the text to copy it.")}
+                          ? t("ui.riderView.copied")
+                          : t("ui.riderView.couldNotCopyLongPressTheText")}
                       </p>
                     )}
                     <p className="text-sm font-semibold">
-                      {tx("Código", "Code")}: <span className="font-mono">{deviceLink.token.slice(-6)}</span>{" "}
+                      {t("ui.riderView.code")}: <span className="font-mono">{deviceLink.token.slice(-6)}</span>{" "}
                       <span className="text-xs font-normal">
-                        {tx("(la app tiene que mostrar el mismo)", "(the app must show the same)")}
+                        {t("ui.riderView.theAppMustShowTheSame")}
                       </span>
                     </p>
                     <p className="text-xs">
-                      {tx(
-                        "Pegalo en la app OmniDrop π Rider de este celular; no lo compartas.",
-                        "Paste it in the OmniDrop π Rider app on this phone; do not share it.",
-                      )}
+                      {t("ui.riderView.pasteItInTheOmniDropRiderApp")}
                     </p>
                     {/* F6.1: inside the onboarding the credential stays until the app signals. */}
                     {!inModal && (
@@ -1804,7 +1735,7 @@ export function RiderView() {
                       }}
                       className="min-h-11 rounded-lg border border-border px-3 py-2 text-sm font-semibold"
                     >
-                      {tx("Cerrar", "Close")}
+                      {t("ui.riderView.close")}
                     </button>
                     )}
                   </div>
@@ -1859,10 +1790,10 @@ export function RiderView() {
   };
   const demandLabel = (demand: "high" | "medium" | "low") =>
     demand === "high"
-      ? tx("Alta demanda", "High demand")
+      ? t("ui.riderView.highDemand")
       : demand === "low"
-        ? tx("Demanda baja", "Low demand")
-        : tx("Demanda media", "Medium demand");
+        ? t("ui.riderView.lowDemand")
+        : t("ui.riderView.mediumDemand");
 
   const formatContactTime = (at: number) =>
     new Date(at).toLocaleTimeString(language === "es" ? "es-AR" : "en-US", {
@@ -1889,11 +1820,8 @@ export function RiderView() {
       orderId: order.id,
       text:
         channel === "message"
-          ? tx(`Mensaje enviado y registrado a las ${time}.`, `Message sent and recorded at ${time}.`)
-          : tx(
-              `Intento de llamada registrado a las ${time}.`,
-              `Call attempt recorded at ${time}.`,
-            ),
+          ? t("ui.riderView.messageSentAndRecordedAtValue1", { value1: time })
+          : t("ui.riderView.callAttemptRecordedAtValue1", { value1: time }),
     });
     return true;
   }
@@ -1928,7 +1856,7 @@ export function RiderView() {
     return (
       <div className="mt-3 flex flex-col gap-2 rounded-xl border border-pi-violet-100 bg-pi-violet-50/70 p-3 dark:border-pi-violet-900 dark:bg-pi-violet-900/40">
         <p className="text-xs font-semibold text-pi-violet-900 dark:text-pi-violet-100">
-          {tx("Contactar al cliente", "Contact the customer")}
+          {t("ui.riderView.contactTheCustomer")}
         </p>
         <OrderChatThread
           order={order}
@@ -1936,17 +1864,14 @@ export function RiderView() {
           onSent={() =>
             setContactNotice({
               orderId: order.id,
-              text: tx(
-                `Mensaje enviado y registrado a las ${formatContactTime(Date.now())}.`,
-                `Message sent and recorded at ${formatContactTime(Date.now())}.`,
-              ),
+              text: t("ui.riderView.messageSentAndRecordedAtValue1", { value1: formatContactTime(Date.now()) }),
             })
           }
           beforeInput={
             <div
               className="flex flex-wrap gap-1.5"
               role="group"
-              aria-label={tx("Mensajes rápidos", "Quick messages")}
+              aria-label={t("ui.riderView.quickMessages")}
             >
               {RIDER_QUICK_MESSAGES.map((message) => (
                 <button
@@ -1970,8 +1895,8 @@ export function RiderView() {
         >
           <Phone className="size-4" aria-hidden="true" />
           {order.customerPhone || !previewMode
-            ? tx("Llamar al cliente", "Call customer")
-            : tx("Llamar (Demo)", "Call (Demo)")}
+            ? t("ui.riderView.callCustomer")
+            : t("ui.riderView.callDemo")}
         </Button>
         {whatsAppUrl && (
           <a
@@ -1981,15 +1906,12 @@ export function RiderView() {
             onClick={() => recordContact(order, "message", "Aviso por WhatsApp")}
             className="flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
           >
-            💬 {tx("Avisar por WhatsApp", "Notify on WhatsApp")}
+            💬 {t("ui.riderView.notifyOnWhatsApp")}
           </a>
         )}
         {!canCall && (
           <p className="text-xs text-muted-foreground">
-            {tx(
-              "Este pedido no tiene teléfono cargado. Usá el chat.",
-              "This order has no phone number. Use the chat.",
-            )}
+            {t("ui.riderView.thisOrderHasNoPhoneNumberUse")}
           </p>
         )}
         {contactNotice?.orderId === order.id && (
@@ -2004,7 +1926,7 @@ export function RiderView() {
                 <span className="font-semibold tabular-nums">{formatContactTime(attempt.at)}</span>
                 {" · "}
                 {attempt.note ??
-                  (attempt.channel === "call" ? tx("Llamada", "Call") : tx("Mensaje", "Message"))}
+                  (attempt.channel === "call" ? t("ui.riderView.call") : t("ui.riderView.message"))}
               </li>
             ))}
           </ol>
@@ -2027,14 +1949,14 @@ export function RiderView() {
       <div
         className={`grid gap-1 ${withAll ? "grid-cols-8" : "grid-cols-7"}`}
         role="group"
-        aria-label={tx("Día", "Day")}
+        aria-label={t("ui.riderView.day")}
       >
         {options.map((day) => (
           <button
             key={String(day)}
             type="button"
             aria-pressed={value === day}
-            aria-label={day === "all" ? tx("Todos los días", "Every day") : dayName(day as number)}
+            aria-label={day === "all" ? t("ui.riderView.everyDay") : dayName(day as number)}
             onClick={() => onChange(day)}
             className={`rounded-xl py-2 font-bold ${
               day === "all" ? "text-xs" : "text-xs uppercase"
@@ -2044,7 +1966,7 @@ export function RiderView() {
                 : "bg-white text-pi-violet-900 ring-1 ring-pi-violet-100 dark:bg-pi-violet-900 dark:text-pi-violet-100 dark:ring-pi-violet-900"
             }`}
           >
-            {day === "all" ? tx("Todos", "All") : dayShort(day as number)}
+            {day === "all" ? t("ui.riderView.all") : dayShort(day as number)}
           </button>
         ))}
       </div>
@@ -2057,7 +1979,7 @@ export function RiderView() {
     onChange: (zone: RiderZoneId | "all") => void,
   ) {
     return (
-      <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label={tx("Zona", "Zone")}>
+      <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label={t("ui.riderView.zone")}>
         {(["all", ...RIDER_ZONES.map((zone) => zone.id)] as const).map((zone) => (
           <button
             key={zone}
@@ -2070,7 +1992,7 @@ export function RiderView() {
                 : "border border-pi-violet-100 bg-white text-pi-violet-900 dark:border-pi-violet-900 dark:bg-pi-violet-900 dark:text-pi-violet-100"
             }`}
           >
-            {zone === "all" ? tx("Todas", "All") : getRiderZoneName(zone)}
+            {zone === "all" ? t("ui.riderView.all2") : getRiderZoneName(zone)}
           </button>
         ))}
       </div>
@@ -2088,7 +2010,7 @@ export function RiderView() {
     return (
       <details className="rounded-xl border border-dashed border-pi-violet-700/30 bg-white/60 text-xs text-pi-violet-900 dark:border-pi-violet-700 dark:bg-pi-violet-900/40 dark:text-pi-violet-100">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 font-semibold">
-          {tx("Herramientas de demo", "Demo tools")}
+          {t("ui.riderView.demoTools")}
           <ChevronDown className="size-3.5" aria-hidden="true" />
         </summary>
         <div className="flex flex-col gap-2 border-t border-dashed border-pi-violet-700/30 px-3 py-2 dark:border-pi-violet-700">
@@ -2098,7 +2020,7 @@ export function RiderView() {
               onClick={runShiftSimulation}
               className="text-left font-semibold text-pi-violet-700 underline underline-offset-2 dark:text-pi-violet-100"
             >
-              {tx("Simular inicio de turno (Demo)", "Simulate shift start (Demo)")}
+              {t("ui.riderView.simulateShiftStartDemo")}
             </button>
           )}
           {isOnline && activeShiftEndsAt !== null && (
@@ -2107,7 +2029,7 @@ export function RiderView() {
               onClick={runShiftEndSimulation}
               className="text-left font-semibold text-pi-violet-700 underline underline-offset-2 dark:text-pi-violet-100"
             >
-              {tx("Simular fin de turno (Demo)", "Simulate shift end (Demo)")}
+              {t("ui.riderView.simulateShiftEndDemo")}
             </button>
           )}
           <button
@@ -2120,10 +2042,10 @@ export function RiderView() {
             }}
             className="text-left font-semibold text-pi-violet-700 underline underline-offset-2 dark:text-pi-violet-100"
           >
-            {tx("🌧️ Simular lluvia / alta demanda", "🌧️ Simulate rain / high demand")}
+            {t("ui.riderView.simulateRainHighDemand")}
           </button>
           <label className="flex items-center justify-between gap-3">
-            <span>{tx("🔥 Alta demanda (Demo)", "🔥 High demand (Demo)")}</span>
+            <span>{t("ui.riderView.highDemandDemo")}</span>
             <input
               type="checkbox"
               checked={highDemand}
@@ -2133,10 +2055,7 @@ export function RiderView() {
           </label>
           {swapOffers.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              {tx(
-                "Ofrecé un turno en swap para simular que otro rider lo toma.",
-                "Offer a shift for swap to simulate another rider taking it.",
-              )}
+              {t("ui.riderView.offerAShiftForSwapToSimulate")}
             </p>
           ) : (
             swapOffers.map((booking) => {
@@ -2149,20 +2068,14 @@ export function RiderView() {
                   onClick={() => {
                     const result = simulateSwapTaken(booking.id);
                     const message = result.ok
-                      ? tx(
-                          "Otro rider tomó tu turno. Quedaste liberado sin penalidad.",
-                          "Another rider took your shift. You are released without penalty.",
-                        )
-                      : result.message ?? tx("No se pudo simular el swap.", "Could not simulate the swap.");
+                      ? t("ui.riderView.anotherRiderTookYourShiftYouAre")
+                      : result.message ?? t("ui.riderView.couldNotSimulateTheSwap");
                     setActionNotice(message);
                     setScheduleNotice(message);
                   }}
                   className="text-left font-semibold text-pi-violet-700 underline underline-offset-2 dark:text-pi-violet-100"
                 >
-                  {tx(
-                    "Simular que otro rider toma el swap (Demo)",
-                    "Simulate another rider taking the swap (Demo)",
-                  )}
+                  {t("ui.riderView.simulateAnotherRiderTakingTheSwapDemo")}
                   {" · "}
                   {dayName(booking.dayOfWeek)}{" "}
                   {formatShiftRange(band.startTime, band.durationHours)}
@@ -2202,16 +2115,16 @@ export function RiderView() {
     );
     const history = scheduleTab === "history" ? getWeeklyHistory(clockNow) : null;
     const tabs = [
-      { id: "available" as const, label: tx("Horarios disponibles", "Available") },
-      { id: "mine" as const, label: tx("Mis horarios", "My shifts") },
-      { id: "history" as const, label: tx("Historial", "History") },
+      { id: "available" as const, label: t("ui.riderView.available") },
+      { id: "mine" as const, label: t("ui.riderView.myShifts") },
+      { id: "history" as const, label: t("ui.riderView.history") },
     ];
 
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-3">
         <div
           role="tablist"
-          aria-label={tx("Horarios", "Shifts")}
+          aria-label={t("ui.riderView.shifts")}
           className="grid grid-cols-3 gap-1 rounded-full bg-pi-violet-100 p-1 dark:bg-pi-violet-900"
         >
           {tabs.map((tab) => (
@@ -2247,14 +2160,11 @@ export function RiderView() {
               {renderDayFilter(scheduleDay, setScheduleDay, false)}
               {renderZoneFilter(scheduleZone, setScheduleZone)}
               <p className="text-xs text-muted-foreground">
-                {tx(
-                  `${dayName(scheduleDay)} · Cupos de demostración según la demanda esperada (el Propietario puede ajustarlos).`,
-                  `${dayName(scheduleDay)} · Demo slots based on expected demand (the Owner can adjust them).`,
-                )}
+                {t("ui.riderView.value1DemoSlotsBasedOnExpectedDemand", { value1: dayName(scheduleDay) })}
               </p>
               {daySlots.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-pi-violet-100 p-4 text-center text-sm text-muted-foreground">
-                  {tx("No hay horarios ofertados para este filtro.", "No shifts offered for this filter.")}
+                  {t("ui.riderView.noShiftsOfferedForThisFilter")}
                 </p>
               ) : (
                 <ul className="flex flex-col gap-2">
@@ -2284,7 +2194,7 @@ export function RiderView() {
                             </span>
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {bandName(slot.band)} · {tx("Zona", "Zone")} {getRiderZoneName(slot.zone)}
+                            {bandName(slot.band)} · {t("ui.riderView.zone")} {getRiderZoneName(slot.zone)}
                           </p>
                           <p className="mt-1 text-xs">
                             <span
@@ -2293,7 +2203,7 @@ export function RiderView() {
                               }`}
                             >
                               {full
-                                ? tx("Sin cupos", "Full")
+                                ? t("ui.riderView.full")
                                 : tx(
                                     `${slot.availableSlots} ${slot.availableSlots === 1 ? "cupo" : "cupos"}`,
                                     `${slot.availableSlots} ${slot.availableSlots === 1 ? "slot" : "slots"}`,
@@ -2310,10 +2220,10 @@ export function RiderView() {
                           className="shrink-0 rounded-xl bg-pi-violet-700 text-white hover:bg-pi-violet-700 disabled:bg-pi-violet-100 disabled:text-pi-violet-600 disabled:opacity-100 dark:disabled:bg-pi-violet-900 dark:disabled:text-pi-violet-600"
                         >
                           {mine
-                            ? tx("Agendado", "Booked")
+                            ? t("ui.riderView.booked")
                             : bandTaken
-                              ? tx("Franja ocupada", "Band taken")
-                              : tx("Agendar", "Book")}
+                              ? t("ui.riderView.bandTaken")
+                              : t("ui.riderView.book")}
                         </Button>
                       </li>
                     );
@@ -2329,23 +2239,20 @@ export function RiderView() {
             {renderZoneFilter(mineZone, setMineZone)}
             {bookings.length > 0 && myBookings.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-pi-violet-100 p-4 text-center text-sm text-muted-foreground dark:border-pi-violet-900">
-                {tx(
-                  "No tenés horarios agendados para este filtro.",
-                  "You have no shifts booked for this filter.",
-                )}
+                {t("ui.riderView.youHaveNoShiftsBookedForThis")}
               </p>
             ) : myBookings.length === 0 ? (
               <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-pi-violet-100 px-4 py-8 text-center dark:border-pi-violet-900">
                 <CalendarDays className="size-10 text-pi-violet-600" aria-hidden="true" />
                 <p className="text-sm font-semibold">
-                  {tx("Sin horarios de conexión agendados", "No connection shifts booked")}
+                  {t("ui.riderView.noConnectionShiftsBooked")}
                 </p>
                 <Button
                   type="button"
                   onClick={() => setScheduleTab("available")}
                   className="rounded-xl bg-pi-violet-700 text-white hover:bg-pi-violet-700"
                 >
-                  {tx("Agendar un horario ahora", "Book a shift now")}
+                  {t("ui.riderView.bookAShiftNow")}
                 </Button>
               </div>
             ) : (
@@ -2366,7 +2273,7 @@ export function RiderView() {
                             </span>
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {bandName(booking.band)} · {band.durationHours} h · {tx("Zona", "Zone")}{" "}
+                            {bandName(booking.band)} · {band.durationHours} h · {t("ui.riderView.zone")}{" "}
                             {getRiderZoneName(booking.zone)}
                           </p>
                         </div>
@@ -2378,17 +2285,14 @@ export function RiderView() {
                           }`}
                         >
                           {booking.offeredForSwap
-                            ? tx("En intercambio (Swap)", "In swap")
-                            : tx("Confirmado", "Confirmed")}
+                            ? t("ui.riderView.inSwap")
+                            : t("ui.riderView.confirmed")}
                         </span>
                       </div>
                       {booking.offeredForSwap ? (
                         <>
                           <p className="text-xs text-muted-foreground">
-                            {tx(
-                              "Sigue siendo tu turno hasta que otro rider lo tome.",
-                              "It stays your shift until another rider takes it.",
-                            )}
+                            {t("ui.riderView.itStaysYourShiftUntilAnotherRider")}
                           </p>
                           <Button
                             type="button"
@@ -2397,7 +2301,7 @@ export function RiderView() {
                             onClick={() => handleSwap(booking.id, "cancel")}
                             className="rounded-xl border-pi-violet-700/30 text-pi-violet-700 hover:bg-pi-violet-100"
                           >
-                            {tx("Cancelar swap (lo hago igual)", "Cancel swap (I'll do it)")}
+                            {t("ui.riderView.cancelSwapILlDoIt")}
                           </Button>
                         </>
                       ) : (
@@ -2408,7 +2312,7 @@ export function RiderView() {
                           onClick={() => handleSwap(booking.id, "offer")}
                           className="rounded-xl border-pi-violet-700/30 text-pi-violet-700 hover:bg-pi-violet-100"
                         >
-                          {tx("Swapear turno", "Swap shift")}
+                          {t("ui.riderView.swapShift")}
                         </Button>
                       )}
                     </li>
@@ -2425,15 +2329,15 @@ export function RiderView() {
               <div className="grid grid-cols-3 gap-2">
                 {[
                   {
-                    label: tx("Horarios de conexión", "Connection shifts"),
+                    label: t("ui.riderView.connectionShifts"),
                     value: String(history.scheduledCount),
                   },
                   {
-                    label: tx("Duración cumplida", "Time completed"),
+                    label: t("ui.riderView.timeCompleted"),
                     value: formatDurationShort(history.completedMs),
                   },
                   {
-                    label: tx("No prestación de servicio", "No-shows"),
+                    label: t("ui.riderView.noShows"),
                     value: String(history.noShowCount),
                   },
                 ].map((item) => (
@@ -2451,7 +2355,7 @@ export function RiderView() {
                 ))}
               </div>
               <p className="text-xs text-muted-foreground">
-                {tx("Semana del", "Week of")}{" "}
+                {t("ui.riderView.weekOf")}{" "}
                 {new Date(history.weekStart).toLocaleDateString(
                   language === "es" ? "es-AR" : "en-US",
                   { day: "numeric", month: "short" },
@@ -2471,21 +2375,18 @@ export function RiderView() {
                     </span>
                     <span className="flex items-center gap-3 tabular-nums text-muted-foreground">
                       <span>
-                        {day.scheduledCount} {tx("hor.", "shifts")}
+                        {day.scheduledCount} {t("ui.riderView.shifts2")}
                       </span>
                       <span>{formatDurationShort(day.completedMs)}</span>
                       <span className={day.noShowCount > 0 ? "font-bold text-destructive" : ""}>
-                        {day.noShowCount} {tx("NP", "NS")}
+                        {day.noShowCount} {t("ui.riderView.ns")}
                       </span>
                     </span>
                   </li>
                 ))}
               </ul>
               <p className="text-xs text-muted-foreground">
-                {tx(
-                  "NP = no prestación de servicio: un horario agendado que terminó sin conexión. Los turnos cedidos por swap no cuentan.",
-                  "NS = no-show: a booked shift that ended without a connection. Shifts swapped away do not count.",
-                )}
+                {t("ui.riderView.nsNoShowABookedShiftThat")}
               </p>
             </div>
           )}
@@ -2499,7 +2400,7 @@ export function RiderView() {
       <section className="flex flex-col gap-3 rounded-2xl border border-pi-gold-400/60 bg-card p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="font-bold">$OMNI · {language === "es" ? "Billetera Rider" : "Rider wallet"}</h3>
+            <h3 className="font-bold">$OMNI · {t("ui.riderView.riderWallet")}</h3>
             <p className="mt-1 whitespace-nowrap text-xl font-black tabular-nums sm:text-2xl">
               {riderOmniBalance} $OMNI
             </p>
@@ -2507,7 +2408,7 @@ export function RiderView() {
           {selectedRider.kycVerified && (
             <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">
               <BadgeCheck className="size-3.5" aria-hidden="true" />
-              {language === "es" ? "Rider Verificado KYC" : "KYC-Verified Rider"}
+              {t("ui.riderView.kycVerifiedRider")}
             </span>
           )}
         </div>
@@ -2518,9 +2419,7 @@ export function RiderView() {
           onClick={redeemRiderPriorityPass}
         >
           <Zap className="size-4" aria-hidden="true" />
-          {language === "es"
-            ? "25 $OMNI · Pase de Prioridad en Pedidos"
-            : "25 $OMNI · Order Priority Pass"}
+          {t("ui.riderView.25OMNIOrderPriorityPass")}
         </Button>
         {omniRedeemMessage && (
           <p role="status" className="text-xs text-muted-foreground">
@@ -2533,9 +2432,7 @@ export function RiderView() {
             Pi DEX / AMM
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {language === "es"
-              ? "Proyección informativa: Q1 2027. No representa una integración ni una cotización activa."
-              : "Informational outlook: Q1 2027. This is not an active integration or quote."}
+            {t("ui.riderView.informationalOutlookQ12027ThisIsNot")}
           </p>
         </article>
       </section>
@@ -2577,9 +2474,7 @@ export function RiderView() {
         return (
           <div className="flex flex-col gap-3">
             <p className="rounded-2xl border border-pi-violet-700/30 bg-pi-violet-700/5 p-3 text-xs text-pi-violet-700">
-              {language === "es"
-                ? "Sin efectivo en la calle: todo es 100% digital en Pi. Saldo calculado localmente (demo)."
-                : "No cash on the street: everything is 100% digital in Pi. Balance calculated locally (demo)."}
+              {t("ui.riderView.noCashOnTheStreetEverythingIs")}
             </p>
             {renderOmniWallet()}
             <article className="rounded-2xl bg-pi-violet-700 p-4 text-white">
@@ -2663,17 +2558,17 @@ export function RiderView() {
               className={`rounded-lg border px-3 py-2 text-sm font-semibold ${alertSound.enabled ? "border-pi-violet-700 bg-pi-violet-700 text-white" : "border-border bg-background text-foreground"}`}
             >
               {alertSound.enabled
-                ? tx("🔔 Sonido de alertas: Activo", "🔔 Alert sound: On")
-                : tx("🔕 Sonido de alertas: Silenciado", "🔕 Alert sound: Off")}
+                ? t("ui.riderView.alertSoundOn")
+                : t("ui.riderView.alertSoundOff")}
             </button>
             {!previewMode && isTestnetEnv() && (
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-bold">
-                  {tx("📱 OmniDrop π Rider (app Android)", "📱 OmniDrop π Rider (Android app)")}
+                  {t("ui.riderView.omnidropRiderAndroidApp")}
                 </p>
                 {companion?.schemaUpdateRequired && (
                   <p role="alert" className="text-xs font-semibold text-red-700">
-                    {tx("Falta actualizar la base de OmniDrop. Avisale al administrador.", "OmniDrop database update missing. Tell the administrator.")}
+                    {t("ui.riderView.omnidropDatabaseUpdateMissingTellTheAdministrator")}
                   </p>
                 )}
                 {companion?.linked ? (
@@ -2681,32 +2576,26 @@ export function RiderView() {
                   <>
                     {companion.online ? (
                       <p role="status" className="text-sm font-semibold">
-                        {tx("✅ App activa", "✅ App active")}
+                        {t("ui.riderView.appActive")}
                         {companion.lastSeenAt
-                          ? ` · ${tx("Última señal", "Last signal")}: ${new Date(companion.lastSeenAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`
+                          ? ` · ${t("ui.riderView.lastSignal")}: ${new Date(companion.lastSeenAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`
                           : ""}
                       </p>
                     ) : companion.appAlive ? (
                       // Bloque 2a: the app answers but has sent no recent GPS (indoors, still, no signal).
                       <p role="status" className="text-sm font-semibold">
-                        {tx("✅ App activa · GPS sin señal reciente", "✅ App active · no recent GPS signal")}
+                        {t("ui.riderView.appActiveNoRecentGPSSignal")}
                       </p>
                     ) : (
                       <p role="alert" className="rounded-lg border-2 border-amber-700 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-950">
-                        {tx(
-                          "📍 Abrí la app OmniDrop π Rider en tu celular para activar el GPS",
-                          "📍 Open the OmniDrop π Rider app on your phone to turn on GPS",
-                        )}
+                        {t("ui.riderView.openTheOmniDropRiderAppOnYour")}
                       </p>
                     )}
                     {/* Always reachable, with or without a signal. R1: reactivate first (inline confirmation), download far below it. */}
                     {confirmReactivate ? (
                       <div className="flex flex-col gap-2 rounded-lg border-2 border-pi-violet-700 p-3">
                         <p className="text-sm font-semibold">
-                          {tx(
-                            "Te damos una credencial nueva para pegarla en la app reinstalada. La anterior deja de funcionar.",
-                            "You get a new credential to paste in the reinstalled app. The previous one stops working.",
-                          )}
+                          {t("ui.riderView.youGetANewCredentialToPaste")}
                         </p>
                         <button
                           type="button"
@@ -2716,14 +2605,14 @@ export function RiderView() {
                           }}
                           className="min-h-11 rounded-lg bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
                         >
-                          {tx("Sí, generar nueva credencial", "Yes, generate a new credential")}
+                          {t("ui.riderView.yesGenerateANewCredential")}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmReactivate(false)}
                           className="min-h-11 rounded-lg border border-pi-violet-700 bg-white px-3 py-2 text-sm font-semibold text-pi-violet-900"
                         >
-                          {tx("Cancelar", "Cancel")}
+                          {t("ui.riderView.cancel")}
                         </button>
                       </div>
                     ) : (
@@ -2732,7 +2621,7 @@ export function RiderView() {
                         onClick={() => setConfirmReactivate(true)}
                         className="min-h-11 rounded-lg border border-pi-violet-700 bg-white px-3 py-2 text-sm font-semibold text-pi-violet-900"
                       >
-                        {tx("¿Borraste la app? Reactivar", "Deleted the app? Reactivate")}
+                        {t("ui.riderView.deletedTheAppReactivate")}
                       </button>
                     )}
                     <a
@@ -2741,7 +2630,7 @@ export function RiderView() {
                       rel="noreferrer"
                       className="mt-4 flex min-h-11 items-center justify-center rounded-lg border border-dashed border-stone-400 px-3 py-2 text-center text-xs font-semibold text-stone-700"
                     >
-                      ⬇️ {tx("Descargar / actualizar app (v1.2.2)", "Download / update app (v1.2.2)")}
+                      ⬇️ {t("ui.riderView.downloadUpdateAppV122")}
                     </a>
                   </>
                 ) : (
@@ -2752,20 +2641,17 @@ export function RiderView() {
                       rel="noreferrer"
                       className="rounded-lg border border-pi-violet-700 bg-white px-3 py-2 text-center text-sm font-semibold text-pi-violet-900"
                     >
-                      {tx("1. Descargá la app", "1. Download the app")}
+                      {t("ui.riderView.1DownloadTheApp")}
                     </a>
                     <p className="text-xs">
-                      {tx(
-                        "Se configura una sola vez: pegá la credencial en la app y queda vinculada.",
-                        "One-time setup: paste the credential in the app and it stays linked.",
-                      )}
+                      {t("ui.riderView.oneTimeSetupPasteTheCredentialIn")}
                     </p>
                     <button
                       type="button"
                       onClick={() => void linkPhone()}
                       className="rounded-lg border border-pi-violet-700 bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
                     >
-                      {tx("2. Vincular este celular", "2. Link this phone")}
+                      {t("ui.riderView.2LinkThisPhone")}
                     </button>
                   </>
                 )}
@@ -2858,12 +2744,10 @@ export function RiderView() {
             >
               <span>
                 <span className="block text-sm font-bold text-pi-violet-700">
-                  {language === "es" ? "Grupo y puntuación semanal" : "Weekly group and score"}
+                  {t("ui.riderView.weeklyGroupAndScore")}
                 </span>
                 <span className="block text-xs text-muted-foreground">
-                  {language === "es"
-                    ? `Grupo ${getRiderGroupSummary(selectedRiderId, clockNow).group} · cuándo reservás y revisiones de cuenta`
-                    : `Group ${getRiderGroupSummary(selectedRiderId, clockNow).group} · when you book and account reviews`}
+                  {t("ui.riderView.groupValue1WhenYouBookAndAccount", { value1: getRiderGroupSummary(selectedRiderId, clockNow).group })}
                 </span>
               </span>
               <ChevronRight className="size-4 text-pi-violet-700" aria-hidden="true" />
@@ -2889,7 +2773,7 @@ export function RiderView() {
                 {t("rider.punctualityPoints")}
               </p>
               <div className="mt-4 flex items-center justify-between text-xs">
-                <span>{language === "es" ? "Aceptación" : "Acceptance rate"}</span>
+                <span>{t("ui.riderView.acceptanceRate")}</span>
                 <span className="font-semibold">{acceptancePercent}%</span>
               </div>
               <div className="mt-4 flex items-center justify-between text-xs">
@@ -2991,19 +2875,16 @@ export function RiderView() {
               <>
                 📍{" "}
                 {ownFix.ageMs === null
-                  ? tx("Ubicación sin hora", "Location without time")
+                  ? t("ui.riderView.locationWithoutTime")
                   : freshnessLabel(ownFix.ageMs, language)}
                 {isLowAccuracy(ownFix.accuracyM) && (
                   <span className="mt-0.5 block font-normal">{lowAccuracyNotice(language)}</span>
                 )}
               </>
             ) : needsCompanion ? (
-              tx(
-                "📍 Esperando la ubicación de la app OmniDrop π Rider",
-                "📍 Waiting for the OmniDrop π Rider app location",
-              )
+              t("ui.riderView.waitingForTheOmniDropRiderAppLocation")
             ) : (
-              tx("📍 Buscando GPS…", "📍 Looking for GPS…")
+              t("ui.riderView.lookingForGPS")
             )}
           </p>
         )}
@@ -3038,12 +2919,10 @@ export function RiderView() {
             }`}
           >
             {isPaused
-              ? `⏸️ ${language === "es" ? "En pausa" : "Paused"} · ${pauseCountdown}`
+              ? `⏸️ ${t("ui.riderView.paused")} · ${pauseCountdown}`
               : isOnline
                 ? t("rider.statusOn")
-                : language === "es"
-                  ? "⚪ Sin turno"
-                  : "⚪ Off shift"}
+                : t("ui.riderView.offShift")}
             <ChevronRight className="size-3.5" aria-hidden="true" />
           </button>
 
@@ -3077,10 +2956,7 @@ export function RiderView() {
             )}
             {soundLocked && (
               <p role="status" className="rounded-xl border border-pi-violet-700/30 bg-pi-violet-100 p-3 text-xs font-semibold text-pi-violet-900">
-                {tx(
-                  "🔇 Tocá la pantalla una vez para activar el sonido de pedidos nuevos.",
-                  "🔇 Tap the screen once to turn on the new-order sound.",
-                )}
+                {t("ui.riderView.tapTheScreenOnceToTurnOn")}
               </p>
             )}
             {shiftEndNotice && shiftEndNotice !== actionNotice && (
@@ -3090,15 +2966,9 @@ export function RiderView() {
             )}
             {rainSurge && (
               <p role="status" className="rounded-xl border border-sky-700 bg-sky-900 px-3 py-2 text-sm font-semibold text-white">
-                {tx(
-                  "🌧️ Alta demanda / Lluvia en Zona Centro · +25% extra por entrega",
-                  "🌧️ High demand / Rain in Centro zone · +25% extra per delivery",
-                )}
+                {t("ui.riderView.highDemandRainInCentroZone25")}
                 <span className="mt-0.5 block text-[11px] font-normal text-white/85">
-                  {tx(
-                    "Demo: aviso informativo, no cambia el pago.",
-                    "Demo: informational notice, payout unchanged.",
-                  )}
+                  {t("ui.riderView.demoInformationalNoticePayoutUnchanged")}
                 </span>
               </p>
             )}
@@ -3126,29 +2996,20 @@ export function RiderView() {
                 </div>
                 {outsideZoneKm !== null && (
                   <p role="alert" className="rounded-xl border-2 border-amber-700 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-950">
-                    {tx(
-                      `Estás a ${outsideZoneKm.toFixed(1)} km fuera de la zona operativa de ${ACTIVE_CITY.name}. Acercate al área marcada para comenzar.`,
-                      `You are ${outsideZoneKm.toFixed(1)} km outside the ${ACTIVE_CITY.name} operating area. Get closer to the marked area to start.`,
-                    )}
+                    {t("ui.riderView.youAreValue1KmOutsideTheValue2", { value1: outsideZoneKm.toFixed(1), value2: ACTIVE_CITY.name })}
                   </p>
                 )}
                 {companionGate === "checking" && (
                   <p role="status" className="rounded-xl border border-pi-violet-900 bg-pi-violet-900 px-3 py-2 text-sm font-semibold text-white">
-                    {tx("Buscando la app OmniDrop π Rider…", "Looking for the OmniDrop π Rider app…")}
+                    {t("ui.riderView.lookingForTheOmniDropRiderApp")}
                   </p>
                 )}
                 {companionGate === "missing" && (
                   <div role="alert" className="flex flex-col gap-2 rounded-xl border-2 border-red-900 bg-red-900 p-3 text-white">
                     <p className="text-sm font-bold">
                       {companion?.linked
-                        ? tx(
-                            "📍 Abrí la app OmniDrop π Rider en tu celular para activar el GPS y tocá Reintentar.",
-                            "📍 Open the OmniDrop π Rider app on your phone to turn on GPS, then tap Retry.",
-                          )
-                        : tx(
-                            "No detectamos la app compañera OmniDrop π Rider en este celular. Descargala y vinculala para continuar.",
-                            "We did not detect the OmniDrop π Rider companion app on this phone. Download and link it to continue.",
-                          )}
+                        ? t("ui.riderView.openTheOmniDropRiderAppOnYour2")
+                        : t("ui.riderView.weDidNotDetectTheOmniDropRider")}
                     </p>
                     <a
                       href={COMPANION_APK_URL}
@@ -3156,7 +3017,7 @@ export function RiderView() {
                       rel="noreferrer"
                       className="rounded-lg bg-white px-3 py-2 text-center text-sm font-bold text-red-900"
                     >
-                      {tx("Descargar la app", "Download the app")}
+                      {t("ui.riderView.downloadTheApp")}
                     </a>
                     <button
                       type="button"
@@ -3164,7 +3025,7 @@ export function RiderView() {
                       disabled={isStarting}
                       className="rounded-lg border border-white px-3 py-2 text-sm font-bold text-white disabled:opacity-50"
                     >
-                      {tx("Reintentar", "Retry")}
+                      {t("ui.riderView.retry")}
                     </button>
                   </div>
                 )}
@@ -3177,7 +3038,7 @@ export function RiderView() {
                 {/* Bloque 6D: full shift card only within 30 min of the shift; 1h notice before that. */}
                 {shiftWindow && minutesToShift > 30 && minutesToShift <= 60 && (
                   <p className="rounded-xl border border-pi-gold-400/60 bg-pi-gold-100 px-3 py-2 text-xs font-semibold text-pi-violet-900">
-                    {tx("⏰ Falta 1 hora para tu turno", "⏰ 1 hour to your shift")}
+                    {t("ui.riderView.1HourToYourShift")}
                   </p>
                 )}
                 {shiftWindow && minutesToShift <= 30 && (
@@ -3190,9 +3051,7 @@ export function RiderView() {
                   >
                     {shiftReady ? (
                       <p role="status" className="text-sm font-bold text-pi-violet-700 dark:text-pi-violet-100">
-                        {language === "es"
-                          ? "✅ Estás listo para empezar el turno que agendaste"
-                          : "✅ You're ready to start the shift you booked"}
+                        {t("ui.riderView.youReReadyToStartTheShift")}
                       </p>
                     ) : (
                       <p className="text-xs font-semibold uppercase tracking-wide text-pi-violet-700/80 dark:text-pi-violet-100">
@@ -3202,7 +3061,7 @@ export function RiderView() {
                     <p className="mt-1 text-sm font-bold">{shiftWindowLabel}</p>
                     <p className="flex items-center gap-1 text-sm text-muted-foreground">
                       <MapPin className="size-3.5" aria-hidden="true" />
-                      {language === "es" ? "Zona" : "Zone"} {shiftZoneName}
+                      {t("ui.riderView.zone")} {shiftZoneName}
                     </p>
                     {shiftHighlight && (
                       <p className="mt-2 text-xs font-semibold text-pi-violet-700 dark:text-pi-violet-100">
@@ -3216,13 +3075,11 @@ export function RiderView() {
                       className="mt-3 h-11 w-full rounded-xl bg-pi-violet-700 font-semibold text-white shadow-sm hover:bg-pi-violet-700 disabled:bg-pi-violet-100 disabled:text-pi-violet-700 disabled:opacity-100 dark:disabled:bg-pi-violet-900 dark:disabled:text-pi-violet-100"
                     >
                       <Zap className="size-4" aria-hidden="true" />
-                      {language === "es" ? "Comenzar este turno" : "Start this shift"}
+                      {t("ui.riderView.startThisShift")}
                     </Button>
                     {!shiftReady && (
                       <p className="mt-1 text-center text-xs text-pi-violet-900/70 dark:text-pi-violet-100/70">
-                        {language === "es"
-                          ? "Se habilita 30 min antes del horario."
-                          : "Opens 30 min before the start time."}
+                        {t("ui.riderView.opens30MinBeforeTheStartTime")}
                       </p>
                     )}
                   </article>
@@ -3239,9 +3096,7 @@ export function RiderView() {
                     {language === "es" ? pauseReason : "Automatic pause after 3 rejections in a row"}
                   </span>
                 )}
-                {language === "es"
-                  ? `En pausa ${pauseCountdown}. No recibís pedidos nuevos; tus pedidos activos siguen abajo. Volvés solo a Repartiendo al terminar.`
-                  : `Paused ${pauseCountdown}. You get no new orders; your active orders stay below. You go back to Delivering automatically.`}
+                {t("ui.riderView.pausedValue1YouGetNoNewOrders", { value1: pauseCountdown })}
               </p>
             )}
 
@@ -3266,9 +3121,7 @@ export function RiderView() {
                         {myDeliveries.map((order) => (
                           <option key={order.id} value={order.id}>
                             {order.id} · {order.isCourier
-                              ? language === "es"
-                                ? "Mandado Express"
-                                : "Express Errand"
+                              ? t("ui.riderView.expressErrand")
                               : getStore(order.storeId)?.name}
                           </option>
                         ))}
@@ -3312,7 +3165,7 @@ export function RiderView() {
                       {!order.pickedUp ? (
                         <div className="mt-3 flex flex-col gap-2 rounded-xl bg-secondary/60 p-3">
                           <label className="flex flex-col gap-1 text-xs font-semibold">
-                            {language === "es" ? "PIN de retiro (4 dígitos)" : "Pickup PIN (4 digits)"}
+                            {t("ui.riderView.pickupPIN4Digits")}
                             <input
                               inputMode="numeric"
                               autoComplete="off"
@@ -3343,9 +3196,7 @@ export function RiderView() {
                                 }))
                               }
                             >
-                              {language === "es"
-                                ? "Autocompletar PIN (Demo)"
-                                : "Autofill PIN (Demo)"}
+                              {t("ui.riderView.autofillPINDemo")}
                             </Button>
                           )}
                         </div>
@@ -3355,9 +3206,7 @@ export function RiderView() {
                         {(order.deliveryPin || deliveryPinRequired(order.id)) && (
                         <div className="mt-3 flex flex-col gap-2 rounded-xl bg-secondary/60 p-3">
                           <label className="flex flex-col gap-1 text-xs font-semibold">
-                            {language === "es"
-                              ? "PIN de entrega del cliente (4 dígitos)"
-                              : "Customer delivery PIN (4 digits)"}
+                            {t("ui.riderView.customerDeliveryPIN4Digits")}
                             <input
                               inputMode="numeric"
                               autoComplete="off"
@@ -3377,9 +3226,7 @@ export function RiderView() {
                             />
                           </label>
                           <p className="text-xs text-muted-foreground">
-                            {language === "es"
-                              ? "Pedile el código al cliente al entregar el pedido."
-                              : "Ask the customer for the code when handing over the order."}
+                            {t("ui.riderView.askTheCustomerForTheCodeWhen")}
                           </p>
                           {previewMode && order.deliveryPin && (
                             <Button
@@ -3393,9 +3240,7 @@ export function RiderView() {
                                 }))
                               }
                             >
-                              {language === "es"
-                                ? "Autocompletar PIN (Demo)"
-                                : "Autofill PIN (Demo)"}
+                              {t("ui.riderView.autofillPINDemo")}
                             </Button>
                           )}
                         </div>
@@ -3416,7 +3261,7 @@ export function RiderView() {
                   id="rider-preparing"
                   className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
                 >
-                  {language === "es" ? "En preparación" : "Being prepared"} ({preparingOrders.length})
+                  {t("ui.riderView.beingPrepared")} ({preparingOrders.length})
                 </h2>
                 <ul className="flex flex-col gap-2">
                   {preparingOrders.map((order) => (
@@ -3430,15 +3275,13 @@ export function RiderView() {
                       </p>
                       {order.prepTimeMinutes === undefined ? (
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {language === "es" ? "Sin tiempo estimado." : "No estimate yet."}
+                          {t("ui.riderView.noEstimateYet")}
                         </p>
                       ) : (
                         <PrepEstimateNotice order={order} compact />
                       )}
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {language === "es"
-                          ? "Se puede tomar cuando el comercio lo marque listo."
-                          : "You can take it once the store marks it ready."}
+                        {t("ui.riderView.youCanTakeItOnceTheStore")}
                       </p>
                     </li>
                   ))}
@@ -3478,7 +3321,7 @@ export function RiderView() {
                       action={
                         shiftPhase === "open"
                           ? {
-                              label: language === "es" ? "Aceptar" : "Accept",
+                              label: t("ui.riderView.accept"),
                               Icon: Bike,
                               onClick: () => acceptAvailableOrder(order),
                               disabled: !isActorActive(selectedRiderId),
@@ -3488,7 +3331,7 @@ export function RiderView() {
                       secondaryAction={
                         shiftPhase === "open"
                           ? {
-                              label: language === "es" ? "Rechazar" : "Reject",
+                              label: t("ui.riderView.reject"),
                               Icon: X,
                               onClick: () => rejectAvailableOrder(order),
                               disabled: !isActorActive(selectedRiderId),
@@ -3550,7 +3393,7 @@ export function RiderView() {
                 style={{ backgroundColor: "#154036" }}
               >
                 <SheetTitle className="text-2xl font-bold text-white">
-                  {language === "es" ? "¡Hola, Pioneer!" : "Hi, Pioneer!"} 👋
+                  {t("ui.riderView.hiPioneer")} 👋
                 </SheetTitle>
                 <SheetDescription className="text-white/80">
                   @{user?.username ?? "demo"} · {selectedRider?.name ?? t("rider.demoName")}
@@ -3683,12 +3526,10 @@ export function RiderView() {
         >
           <SheetHeader className="p-0 pr-8 text-left">
             <SheetTitle className="text-pi-violet-900 dark:text-pi-violet-100">
-              {language === "es" ? "Horarios de conexión" : "Connection shifts"}
+              {t("ui.riderView.connectionShifts")}
             </SheetTitle>
             <SheetDescription>
-              {language === "es"
-                ? "Agendá franjas por día y zona. Cada horario se repite todas las semanas."
-                : "Book bands by day and zone. Each shift repeats every week."}
+              {t("ui.riderView.bookBandsByDayAndZoneEach")}
             </SheetDescription>
           </SheetHeader>
           {renderScheduleBody()}
@@ -3765,9 +3606,7 @@ export function RiderView() {
           <div className="flex flex-col gap-2">
             {selectedRouteOrder && myDeliveries.length > 1 ? (
               <label className="flex flex-col gap-1 text-sm font-semibold">
-                {language === "es"
-                  ? "Pedido sobre el que actúa esta ayuda:"
-                  : "Order this help applies to:"}
+                {t("ui.riderView.orderThisHelpAppliesTo")}
                 <select
                   value={selectedRouteOrder.id}
                   onChange={(event) => {
@@ -3780,12 +3619,8 @@ export function RiderView() {
                     <option key={order.id} value={order.id}>
                       {order.id} ·{" "}
                       {order.pickedUp
-                        ? language === "es"
-                          ? "retirado"
-                          : "picked up"
-                        : language === "es"
-                          ? "por retirar"
-                          : "to pick up"}
+                        ? t("ui.riderView.pickedUp")
+                        : t("ui.riderView.toPickUp")}
                     </option>
                   ))}
                 </select>
@@ -3867,16 +3702,10 @@ export function RiderView() {
                     <p className="text-sm">
                       {storeWait.arrivedAt !== null &&
                       storeWait.orderId === selectedRouteOrder.id
-                        ? language === "es"
-                          ? "Llegada registrada. Espera mínima: 4 minutos."
-                          : "Arrival recorded. Minimum wait: 4 minutes."
+                        ? t("ui.riderView.arrivalRecordedMinimumWait4Minutes")
                         : riderHasLiveGps
-                          ? language === "es"
-                            ? "Acercate a menos de 150 m del local para registrar la llegada."
-                            : "Get within 150 m of the store to record arrival."
-                          : language === "es"
-                            ? "Activá GPS y llegá al local."
-                            : "Enable GPS and arrive at the store."}
+                          ? t("ui.riderView.getWithin150MOfTheStore")
+                          : t("ui.riderView.enableGPSAndArriveAtTheStore")}
                     </p>
                     {previewMode &&
                       !riderHasLiveGps &&
@@ -3886,9 +3715,7 @@ export function RiderView() {
                           variant="outline"
                           onClick={confirmArrivalAtStore}
                         >
-                          {language === "es"
-                            ? "Confirmar llegada al local (Demo)"
-                            : "Confirm arrival at store (Demo)"}
+                          {t("ui.riderView.confirmArrivalAtStoreDemo")}
                         </Button>
                       )}
                     {storeWait.arrivedAt !== null &&
@@ -3904,9 +3731,7 @@ export function RiderView() {
                               variant="outline"
                               onClick={simulateFourMinuteWait}
                             >
-                              {language === "es"
-                                ? "Simular 4 min de espera (Demo)"
-                                : "Simulate 4-minute wait (Demo)"}
+                              {t("ui.riderView.simulate4MinuteWaitDemo")}
                             </Button>
                           )}
                         </>
@@ -3935,9 +3760,7 @@ export function RiderView() {
                           </p>
                         ) : (
                           <p className="text-sm text-muted-foreground">
-                            {language === "es"
-                              ? `Se liberará el pedido y se descontarán hasta ${RIDER_ISSUE_OMNI_PENALTY} $OMNI y ${RIDER_ISSUE_POINT_PENALTY} puntos.`
-                              : `The order will be released and up to ${RIDER_ISSUE_OMNI_PENALTY} $OMNI and ${RIDER_ISSUE_POINT_PENALTY} points will be deducted.`}
+                            {t("ui.riderView.theOrderWillBeReleasedAndUp", { value1: RIDER_ISSUE_OMNI_PENALTY, value2: RIDER_ISSUE_POINT_PENALTY })}
                           </p>
                         )}
                         <Button
@@ -3991,18 +3814,12 @@ export function RiderView() {
                                 role="alert"
                                 className="rounded-xl border border-pi-gold-400 bg-pi-gold-100 p-3 text-xs font-semibold text-pi-gold-700"
                               >
-                                {tx(
-                                  "⚠️ Sin intentos de contacto registrados. Antes de reportar cliente ausente, enviá un mensaje o llamá desde la tarjeta de entrega.",
-                                  "⚠️ No contact attempts recorded. Before reporting an absent customer, send a message or call from the delivery card.",
-                                )}
+                                {t("ui.riderView.noContactAttemptsRecordedBeforeReportingAn")}
                               </p>
                             )
                           ) : (
                             <p className="text-xs text-muted-foreground">
-                              {tx(
-                                "El requisito de contacto previo aplica después de retirar el pedido.",
-                                "The prior-contact requirement applies after pickup.",
-                              )}
+                              {t("ui.riderView.thePriorContactRequirementAppliesAfterPickup")}
                             </p>
                           )
                         )}
@@ -4038,12 +3855,9 @@ export function RiderView() {
           className="max-h-[90vh] overflow-y-auto"
         >
           <DialogHeader>
-            <DialogTitle>{tx("📍 Activá tu GPS de trabajo", "📍 Set up your work GPS")}</DialogTitle>
+            <DialogTitle>{t("ui.riderView.setUpYourWorkGPS")}</DialogTitle>
             <DialogDescription>
-              {tx(
-                "Para tomar pedidos necesitás la app OmniDrop π Rider en este celular. Se configura una sola vez.",
-                "To take orders you need the OmniDrop π Rider app on this phone. It is set up only once.",
-              )}
+              {t("ui.riderView.toTakeOrdersYouNeedTheOmniDrop")}
             </DialogDescription>
           </DialogHeader>
           <ol className="grid grid-cols-2 gap-2 text-center text-xs font-semibold">
@@ -4051,13 +3865,13 @@ export function RiderView() {
               aria-current={onboardingStep === "install" ? "step" : undefined}
               className={`rounded-lg px-2 py-1 ${onboardingStep === "install" ? "bg-pi-violet-700 text-white" : "bg-pi-violet-100 text-pi-violet-900"}`}
             >
-              {tx("1. Instalar", "1. Install")}
+              {t("ui.riderView.1Install")}
             </li>
             <li
               aria-current={onboardingStep === "link" || onboardingStep === "waiting" ? "step" : undefined}
               className={`rounded-lg px-2 py-1 ${onboardingStep === "link" || onboardingStep === "waiting" ? "bg-pi-violet-700 text-white" : "bg-pi-violet-100 text-pi-violet-900"}`}
             >
-              {tx("2. Vincular", "2. Link")}
+              {t("ui.riderView.2Link")}
             </li>
           </ol>
           {onboardingStep === "install" && (
@@ -4065,10 +3879,7 @@ export function RiderView() {
               {downloadStep === "confirm" ? (
                 <div className="flex flex-col gap-2 rounded-lg border-2 border-pi-violet-700 p-3">
                   <p className="text-sm font-semibold">
-                    {tx(
-                      "¿Descargar OmniDrop π Rider ahora? Tocá una sola vez y esperá unos segundos.",
-                      "Download OmniDrop π Rider now? Tap once and wait a few seconds.",
-                    )}
+                    {t("ui.riderView.downloadOmniDropRiderNowTapOnceAnd")}
                   </p>
                   <a
                     href={COMPANION_APK_URL}
@@ -4077,30 +3888,27 @@ export function RiderView() {
                     onClick={() => setDownloadStep("started")}
                     className="flex min-h-11 items-center justify-center rounded-lg bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
                   >
-                    {tx("Sí, descargar", "Yes, download")}
+                    {t("ui.riderView.yesDownload")}
                   </a>
                   <button
                     type="button"
                     onClick={() => setDownloadStep("idle")}
                     className="min-h-11 rounded-lg border border-pi-violet-700 bg-white px-3 py-2 text-sm font-semibold text-pi-violet-900"
                   >
-                    {tx("Cancelar", "Cancel")}
+                    {t("ui.riderView.cancel")}
                   </button>
                 </div>
               ) : downloadStep === "started" ? (
                 <div className="flex flex-col gap-1">
                   <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm font-semibold text-green-900">
-                    {tx(
-                      "⬇️ Descarga iniciada. Abrí «omnidrop-pi-rider.apk» desde Descargas para instalarla.",
-                      "⬇️ Download started. Open «omnidrop-pi-rider.apk» from Downloads to install it.",
-                    )}
+                    {t("ui.riderView.downloadStartedOpenOmnidropPiRiderApk")}
                   </p>
                   <button
                     type="button"
                     onClick={() => setDownloadStep("confirm")}
                     className="min-h-11 text-xs font-semibold text-pi-violet-900 underline"
                   >
-                    {tx("¿No se descargó? Volver a intentar", "Did not download? Try again")}
+                    {t("ui.riderView.didNotDownloadTryAgain")}
                   </button>
                 </div>
               ) : (
@@ -4109,27 +3917,18 @@ export function RiderView() {
                   onClick={() => setDownloadStep("confirm")}
                   className="min-h-11 rounded-lg bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
                 >
-                  ⬇️ {tx("Descargar OmniDrop π Rider (APK)", "Download OmniDrop π Rider (APK)")}
+                  ⬇️ {t("ui.riderView.downloadOmniDropRiderAPK")}
                 </button>
               )}
               <ul className="list-disc space-y-1 pl-5 text-xs">
                 <li>
-                  {tx(
-                    "Abrí el archivo e instalalo (si Android lo pide, permití instalar apps de esta fuente).",
-                    "Open the file and install it (if Android asks, allow installing apps from this source).",
-                  )}
+                  {t("ui.riderView.openTheFileAndInstallItIf")}
                 </li>
                 <li>
-                  {tx(
-                    "Abrí OmniDrop π Rider y aceptá los 4 permisos: ubicación encendida, ubicación «Permitir todo el tiempo», batería sin restricciones y notificaciones.",
-                    "Open OmniDrop π Rider and accept the 4 permissions: location on, location \"Allow all the time\", unrestricted battery and notifications.",
-                  )}
+                  {t("ui.riderView.openOmniDropRiderAndAcceptThe4")}
                 </li>
                 <li>
-                  {tx(
-                    "Xiaomi / HyperOS: activá también «Inicio automático» para OmniDrop π Rider.",
-                    "Xiaomi / HyperOS: also turn on \"Autostart\" for OmniDrop π Rider.",
-                  )}
+                  {t("ui.riderView.xiaomiHyperOSAlsoTurnOnAutostartFor")}
                 </li>
               </ul>
               <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
@@ -4142,24 +3941,21 @@ export function RiderView() {
                   }}
                   className="size-5 shrink-0 accent-pi-violet-700"
                 />
-                {tx("Ya descargué e instalé la app en este celular", "I downloaded and installed the app on this phone")}
+                {t("ui.riderView.iDownloadedAndInstalledTheAppOn")}
               </label>
             </div>
           )}
           {onboardingStep === "link" && (
             <div className="flex flex-col gap-2">
               <p className="text-sm">
-                {tx(
-                  "Generá tu credencial, copiala y pegala en la app OmniDrop π Rider. Se hace una sola vez.",
-                  "Generate your credential, copy it and paste it in the OmniDrop π Rider app. Done only once.",
-                )}
+                {t("ui.riderView.generateYourCredentialCopyItAndPaste")}
               </p>
               <button
                 type="button"
                 onClick={() => void linkPhone()}
                 className="min-h-11 rounded-lg bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
               >
-                {tx("Generar mi credencial", "Generate my credential")}
+                {t("ui.riderView.generateMyCredential")}
               </button>
               <button
                 type="button"
@@ -4169,7 +3965,7 @@ export function RiderView() {
                 }}
                 className="min-h-11 text-xs font-semibold text-pi-violet-900 underline"
               >
-                {tx("← Volver al paso 1", "← Back to step 1")}
+                {t("ui.riderView.backToStep1")}
               </button>
             </div>
           )}
@@ -4177,10 +3973,7 @@ export function RiderView() {
             <div className="flex flex-col gap-2">
               {credentialBox(true)}
               <p role="status" className="rounded-lg bg-pi-violet-100 px-3 py-2 text-sm font-semibold text-pi-violet-900">
-                {tx(
-                  "⏳ Esperando que la app confirme… Pegá la credencial en la app y tocá Vincular.",
-                  "⏳ Waiting for the app to confirm… Paste the credential in the app and tap Link.",
-                )}
+                {t("ui.riderView.waitingForTheAppToConfirmPaste")}
               </p>
             </div>
           )}
@@ -4191,7 +3984,7 @@ export function RiderView() {
           )}
           {onboardingStep === "done" ? (
             <p role="status" className="rounded-lg bg-green-50 px-3 py-3 text-center text-base font-bold text-green-900">
-              {tx("✅ ¡Listo! Tu celular quedó vinculado.", "✅ Done! Your phone is linked.")}
+              {t("ui.riderView.doneYourPhoneIsLinked")}
             </p>
           ) : (
             <button
@@ -4202,7 +3995,7 @@ export function RiderView() {
               }}
               className="min-h-11 text-xs text-muted-foreground underline"
             >
-              {tx("Ahora no", "Not now")}
+              {t("ui.riderView.notNow")}
             </button>
           )}
         </DialogContent>

@@ -151,6 +151,7 @@ function formatBandRange(startTime: string, durationHours: number) {
  * at once to "Horarios disponibles" in Rider (same browser; demo data).
  */
 function ShiftCapacityPanel() {
+  const { t } = useTranslation();
   const {
     shiftSlotGrid,
     capacityOverrides,
@@ -199,18 +200,16 @@ function ShiftCapacityPanel() {
       <div>
         <h3 id="admin-shift-capacity" className="flex items-center gap-2 font-bold">
           <CalendarDays className="size-4 text-primary" aria-hidden="true" />
-          Gestión de Turnos y Cupos
+          {t("ui.controlTowerView.shiftAndQuotaManagement")}
         </h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          Ajustá cuántos riders se ofrecen por día, franja y zona según la demanda o un evento.
-          El cambio se ve al instante en &quot;Horarios disponibles&quot; del Rider. Nunca baja de
-          los cupos ya reservados. Demo local: queda guardado en este navegador.
+          {t("ui.controlTowerView.adjustHowManyRidersAreOfferedPer")}
         </p>
       </div>
 
       <div className="flex flex-col gap-2 rounded-xl bg-pi-violet-50 p-3 dark:bg-pi-violet-900/50">
         <p className="text-xs font-semibold text-pi-violet-900 dark:text-pi-violet-100">
-          Refuerzo rápido de demanda
+          {t("ui.controlTowerView.rapidDemandReinforcement")}
         </p>
         <div className="grid grid-cols-2 gap-2">
           <Button
@@ -225,7 +224,7 @@ function ShiftCapacityPanel() {
             }
           >
             <Plus className="size-4" aria-hidden="true" />
-            {WEEKEND_NIGHT_BOOST} cupos noches de fin de semana
+            {WEEKEND_NIGHT_BOOST}{" "}{t("ui.controlTowerView.weekendNightQuotas")}
           </Button>
           <Button
             type="button"
@@ -240,7 +239,7 @@ function ShiftCapacityPanel() {
             }
           >
             <Minus className="size-4" aria-hidden="true" />
-            {WEEKEND_NIGHT_BOOST} cupos noches de fin de semana
+            {WEEKEND_NIGHT_BOOST}{" "}{t("ui.controlTowerView.weekendNightQuotas")}
           </Button>
         </div>
         <Button
@@ -255,12 +254,12 @@ function ShiftCapacityPanel() {
           }}
         >
           <RotateCcw className="size-4" aria-hidden="true" />
-          Volver a cupos base
+          {t("ui.controlTowerView.returnToBaseQuotas")}
           {adjustedCount > 0 && ` (${adjustedCount} ajustados)`}
         </Button>
       </div>
 
-      <div className="grid grid-cols-7 gap-1" role="group" aria-label="Día">
+      <div className="grid grid-cols-7 gap-1" role="group" aria-label={t("ui.controlTowerView.day")}>
         {SHIFT_WEEK_DAYS.map(({ dayOfWeek, short, name }) => (
           <button
             key={dayOfWeek}
@@ -278,7 +277,7 @@ function ShiftCapacityPanel() {
           </button>
         ))}
       </div>
-      <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Zona">
+      <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label={t("ui.controlTowerView.area")}>
         {(["all", ...RIDER_ZONES.map((item) => item.id)] as const).map((item) => (
           <button
             key={item}
@@ -355,18 +354,18 @@ function ShiftCapacityPanel() {
                 </p>
                 <p className="mt-1 text-xs tabular-nums">
                   {slot.totalSlots === 0 ? (
-                    <span className="font-semibold text-muted-foreground">Cerrado (0 cupos)</span>
+                    <span className="font-semibold text-muted-foreground">{t("ui.controlTowerView.closed0Places")}</span>
                   ) : (
                     <>
-                      <span className="font-semibold">{slot.reservedSlots}</span> reservados ·{" "}
+                      <span className="font-semibold">{slot.reservedSlots}</span>{" "}{t("ui.controlTowerView.reserved")}{" "}
                       <span className="font-semibold text-pi-violet-700 dark:text-pi-violet-100">
                         {slot.availableSlots}
                       </span>{" "}
-                      libres
+                      {t("ui.controlTowerView.free")}
                     </>
                   )}
                   {adjusted && (
-                    <span className="text-muted-foreground"> · base {slot.baseSlots}</span>
+                    <span className="text-muted-foreground">{" "}{t("ui.controlTowerView.base")}{" "}{slot.baseSlots}</span>
                   )}
                 </p>
               </div>
@@ -535,6 +534,7 @@ function CancelRefundButton({
   reason: string;
   onDone?: (message: string) => void;
 }) {
+  const { t } = useTranslation();
   const { cancelOrder } = useOmnidrop();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -542,7 +542,7 @@ function CancelRefundButton({
   if (role === "support") {
     return (
       <p className="text-[11px] text-muted-foreground">
-        Cancelar y reembolsar lo hacen el Moderador Principal o el Propietario.
+        {t("ui.controlTowerView.cancellationAndRefundsAreDoneByThe")}
       </p>
     );
   }
@@ -568,10 +568,10 @@ function CancelRefundButton({
       {confirming ? (
         <div className="grid grid-cols-2 gap-1.5">
           <Button type="button" size="sm" variant="destructive" onClick={run}>
-            Confirmar reembolso
+            {t("ui.controlTowerView.confirmRefund")}
           </Button>
           <Button type="button" size="sm" variant="outline" onClick={() => setConfirming(false)}>
-            Volver
+            {t("ui.controlTowerView.back")}
           </Button>
         </div>
       ) : (
@@ -583,7 +583,7 @@ function CancelRefundButton({
           className="border-destructive/40 text-destructive hover:bg-destructive/10"
         >
           <RotateCcw className="size-4" aria-hidden="true" />
-          Cancelar y reembolsar {order.id}
+          {t("ui.controlTowerView.cancelAndRefund")}{" "}{order.id}
         </Button>
       )}
       {error && (
@@ -597,6 +597,7 @@ function CancelRefundButton({
 
 /** Ready orders that no rider has taken for more than 10 minutes. */
 function StaleReadyOrders({ orders, role }: { orders: Order[]; role: AdminPreviewMode }) {
+  const { t } = useTranslation();
   const [now, setNow] = useState(() => Date.now());
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
@@ -619,7 +620,7 @@ function StaleReadyOrders({ orders, role }: { orders: Order[]; role: AdminPrevie
       className="flex flex-col gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 p-4"
     >
       <h3 id="admin-stale-ready" className="text-sm font-bold text-destructive">
-        Listos sin rider hace más de 10 min ({stale.length})
+        {t("ui.controlTowerView.readyWithoutRiderMoreThan10Min")}{stale.length})
       </h3>
       {notice && (
         <p role="status" className="rounded-lg bg-card p-2 text-xs text-primary">
@@ -633,7 +634,7 @@ function StaleReadyOrders({ orders, role }: { orders: Order[]; role: AdminPrevie
               {order.id} · {getStore(order.storeId)?.name ?? order.storeId}
             </p>
             <p className="text-xs text-muted-foreground">
-              Listo hace {Math.floor((now - getReadySince(order)) / 60_000)} min
+              {t("ui.controlTowerView.readyAgo")}{" "}{Math.floor((now - getReadySince(order)) / 60_000)} min
               {(order.previousRiderAssignments?.length ?? 0) > 0
                 ? ` · liberado ${order.previousRiderAssignments?.length} vez/veces`
                 : ""}
@@ -659,6 +660,7 @@ function OperationalFunnel({
   /** Delivered / cancelled in the last 24 h (simulated base + live), same as "Hoy". */
   last24h: { delivered: number; cancelled: number };
 }) {
+  const { t } = useTranslation();
   const now = Date.now();
   const demo = useDemoMode();
   // Demo: a few simulated orders moving right now, plus the live ones.
@@ -689,11 +691,10 @@ function OperationalFunnel({
       <div>
         <h3 id="admin-funnel" className="flex items-center gap-2 text-base font-bold">
           <Activity className="size-4 text-primary" aria-hidden="true" />
-          Embudo Operativo en Vivo
+          {t("ui.controlTowerView.liveOperationalFunnel")}
         </h3>
         <p className="text-xs text-muted-foreground">
-          Pedidos en cada etapa ahora. &quot;En camino&quot; incluye al rider que va a retirar. &quot;Hoy&quot; = últimas
-          24 h.{" "}
+          {t("ui.controlTowerView.ordersAtEveryStageNowOnThe")}{" "}
           {demo
             ? "Base simulada · Demo: incluye operación simulada del turno más los pedidos reales."
             : "Solo pedidos reales."}
@@ -738,6 +739,7 @@ function AudienceInsights({
   omni: ReturnType<typeof useOmnidrop>["omni"];
   getFinancials: (order: Order) => OrderFinancials;
 }) {
+  const { t } = useTranslation();
   const now = Date.now();
   const placed = orders.filter((order) => order.status !== "cancelled");
   const delivered = orders.filter((order) => order.status === "delivered");
@@ -800,11 +802,10 @@ function AudienceInsights({
       <div>
         <h3 id="admin-audience" className="flex items-center gap-2 text-base font-bold">
           <Users className="size-4 text-primary" aria-hidden="true" />
-          Audiencia y Demanda (Privacidad protegida)
+          {t("ui.controlTowerView.hearingAndLawsuitPrivacyProtected")}
         </h3>
         <p className="text-xs text-muted-foreground">
-          Solo totales y porcentajes: no se muestran nombres, domicilios ni pedidos individuales.
-          La zona se estima por cercanía a cada barrio piloto.
+          {t("ui.controlTowerView.totalsAndPercentagesOnlyNoNamesAddresses")}
         </p>
       </div>
 
@@ -824,9 +825,9 @@ function AudienceInsights({
       </div>
 
       <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
-        <p className="text-sm font-bold">Pedidos por zona · {ACTIVE_CITY.name}</p>
+        <p className="text-sm font-bold">{t("ui.controlTowerView.ordersByArea")}{" "}{ACTIVE_CITY.name}</p>
         {placed.length === 0 ? (
-          <p className="text-xs text-muted-foreground">Todavía no hay pedidos.</p>
+          <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.thereAreNoOrdersYet")}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {zoneRows.map((row) => (
@@ -837,9 +838,9 @@ function AudienceInsights({
       </div>
 
       <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
-        <p className="text-sm font-bold">Franjas horarias pico</p>
+        <p className="text-sm font-bold">{t("ui.controlTowerView.peakTimeSlots")}</p>
         {placed.length === 0 ? (
-          <p className="text-xs text-muted-foreground">Todavía no hay pedidos.</p>
+          <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.thereAreNoOrdersYet")}</p>
         ) : (
           <>
             <ul className="flex flex-col gap-2">
@@ -849,7 +850,7 @@ function AudienceInsights({
             </ul>
             {peak && (
               <p className="text-xs font-semibold text-pi-violet-700 dark:text-pi-violet-100">
-                Pico: {peak.label}
+                {t("ui.controlTowerView.peak")}{" "}{peak.label}
               </p>
             )}
           </>
@@ -869,7 +870,7 @@ function AudienceInsights({
         />
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Cancelados excluidos de estas cifras. Datos de la demo en este navegador.
+        {t("ui.controlTowerView.canceledExcludedFromTheseFiguresDemoData")}
       </p>
     </section>
   );
@@ -918,8 +919,9 @@ function MerchantDetail({
   hideStats?: boolean;
   language: string;
 }) {
+  const { t } = useTranslation();
   const store = getStoreDetails(storeId);
-  if (!store) return <p className="text-sm text-muted-foreground">Comercio no encontrado.</p>;
+  if (!store) return <p className="text-sm text-muted-foreground">{t("ui.controlTowerView.tradeNotFound")}</p>;
   const storeOrders = orders.filter((order) => order.storeId === storeId);
   const delivered = storeOrders.filter((order) => order.status === "delivered");
   const cancelled = storeOrders.filter((order) => order.status === "cancelled");
@@ -949,7 +951,7 @@ function MerchantDetail({
 
   return (
     <div className="flex flex-col gap-3">
-      <DetailBlock title="Local">
+      <DetailBlock title={t("ui.controlTowerView.local")}>
         <dl className="divide-y divide-border">
           <DetailRow label="Dirección del local" value={store.address} />
           <DetailRow
@@ -987,7 +989,7 @@ function MerchantDetail({
 
       <DetailBlock title={`Promociones vigentes (${activePromotions.length})`}>
         {activePromotions.length === 0 ? (
-          <p className="text-xs text-muted-foreground">Sin promociones aprobadas.</p>
+          <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.noApprovedPromotions")}</p>
         ) : (
           <ul className="flex flex-col gap-1 text-sm">
             {activePromotions.map((promotion) => (
@@ -1005,14 +1007,14 @@ function MerchantDetail({
         )}
         {pendingPromotions.length > 0 && (
           <p className="text-xs text-muted-foreground">
-            {pendingPromotions.length} pendiente(s) de revisión.
+            {pendingPromotions.length}{" "}{t("ui.controlTowerView.pendingReviewS")}
           </p>
         )}
       </DetailBlock>
 
       <DetailBlock title={`${isSupport ? "Reclamos abiertos" : "Reclamos y tickets"} (${tickets.length})`}>
         {tickets.length === 0 ? (
-          <p className="text-xs text-muted-foreground">Sin reclamos vinculados.</p>
+          <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.noLinkedClaims")}</p>
         ) : (
           <ul className="flex flex-col gap-2 text-sm">
             {tickets.map((ticket) => (
@@ -1310,6 +1312,7 @@ export function PeriodAnalyticsPanel({
   language: string;
   defaultPeriod?: AnalyticsPeriod;
 }) {
+  const { t } = useTranslation();
   const [period, setPeriod] = useState<AnalyticsPeriod>(defaultPeriod);
   const demo = useDemoMode();
   const es = language === "es";
@@ -1324,7 +1327,7 @@ export function PeriodAnalyticsPanel({
     includeBase: demo,
   });
   const secondLine = audience === "admin" ? "comision" : "neto";
-  const secondLabel = audience === "admin" ? (es ? "Comisión OmniDrop" : "OmniDrop commission") : es ? "Ingreso neto" : "Net income";
+  const secondLabel = audience === "admin" ? (t("ui.controlTowerView.omnidropCommission")) : t("ui.controlTowerView.netIncome");
   const secondTotal = audience === "admin" ? totals.commission : totals.gmv - totals.commission;
 
   return (
@@ -1340,7 +1343,7 @@ export function PeriodAnalyticsPanel({
         </p>
         <div
           role="group"
-          aria-label={es ? "Período de analíticas" : "Analytics period"}
+          aria-label={t("ui.controlTowerView.analyticsPeriod")}
           className="grid grid-cols-6 gap-0.5 rounded-xl border border-border bg-pi-violet-50 p-0.5"
         >
           {ANALYTICS_PERIODS.map((item) => (
@@ -1360,14 +1363,14 @@ export function PeriodAnalyticsPanel({
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        {showMoney && <StatTile label={es ? "Ventas brutas" : "Gross sales"} value={`π ${formatPi(totals.gmv)}`} />}
-        <StatTile label={es ? "Pedidos entregados" : "Delivered orders"} value={totals.delivered.toLocaleString(locale)} />
-        <StatTile label={es ? "Cancelados" : "Cancelled"} value={totals.cancelled.toLocaleString(locale)} />
+        {showMoney && <StatTile label={t("ui.controlTowerView.grossSales")} value={`π ${formatPi(totals.gmv)}`} />}
+        <StatTile label={t("ui.controlTowerView.deliveredOrders")} value={totals.delivered.toLocaleString(locale)} />
+        <StatTile label={t("ui.controlTowerView.cancelled")} value={totals.cancelled.toLocaleString(locale)} />
         {showMoney && <StatTile label={secondLabel} value={`π ${formatPi(secondTotal)}`} />}
       </div>
 
       <div>
-        <p className="pb-1 text-xs font-semibold text-muted-foreground">{es ? "Actividad" : "Activity"}</p>
+        <p className="pb-1 text-xs font-semibold text-muted-foreground">{t("ui.controlTowerView.activity")}</p>
         <div className="h-44 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={rows} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
@@ -1376,8 +1379,8 @@ export function PeriodAnalyticsPanel({
               <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
               <Tooltip />
               <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Bar dataKey="entregados" name={es ? "Entregados" : "Delivered"} fill="#154036" radius={[3, 3, 0, 0]} />
-              <Bar dataKey="cancelados" name={es ? "Cancelados" : "Cancelled"} fill="#D69E4E" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="entregados" name={t("ui.controlTowerView.delivered")} fill="#154036" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="cancelados" name={t("ui.controlTowerView.cancelled")} fill="#D69E4E" radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -1385,7 +1388,7 @@ export function PeriodAnalyticsPanel({
 
       <div>
         <p className="pb-1 text-xs font-semibold text-muted-foreground">
-          {showMoney ? (es ? "Evolución (π)" : "Trend (π)") : es ? "Evolución de entregas" : "Deliveries trend"}
+          {showMoney ? (t("ui.controlTowerView.trend")) : t("ui.controlTowerView.deliveriesTrend")}
         </p>
         <div className="h-44 w-full">
           <ResponsiveContainer width="100%" height="100%">
@@ -1401,11 +1404,11 @@ export function PeriodAnalyticsPanel({
               <Legend wrapperStyle={{ fontSize: 11 }} />
               {showMoney ? (
                 <>
-                  <Line yAxisId="main" type="monotone" dataKey="ventas" name={es ? "Ventas" : "Sales"} stroke="#1E5649" strokeWidth={2.5} dot={false} />
+                  <Line yAxisId="main" type="monotone" dataKey="ventas" name={t("ui.controlTowerView.sales")} stroke="#1E5649" strokeWidth={2.5} dot={false} />
                   <Line yAxisId="second" type="monotone" dataKey={secondLine} name={secondLabel} stroke="#8F5B1A" strokeWidth={2.5} dot={false} />
                 </>
               ) : (
-                <Line yAxisId="main" type="monotone" dataKey="entregados" name={es ? "Entregados" : "Delivered"} stroke="#1E5649" strokeWidth={2.5} dot={false} />
+                <Line yAxisId="main" type="monotone" dataKey="entregados" name={t("ui.controlTowerView.delivered")} stroke="#1E5649" strokeWidth={2.5} dot={false} />
               )}
             </LineChart>
           </ResponsiveContainer>
@@ -1530,6 +1533,7 @@ function InternalChannel({
   language: string;
   readOnly?: boolean;
 }) {
+  const { t } = useTranslation();
   const messages = useInternalMessages()[channel];
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -1552,10 +1556,10 @@ function InternalChannel({
         {info.title}
       </h3>
       {readOnly && (
-        <p className="text-xs text-muted-foreground">Supervisión: solo lectura (Soporte reporta al Moderador Principal).</p>
+        <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.monitoringReadOnlySupportReportsToThe")}</p>
       )}
       {messages.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Todavía no hay mensajes en este canal.</p>
+        <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.thereAreNoMessagesOnThisChannel")}</p>
       ) : (
         <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto text-sm">
           {messages.map((message) => {
@@ -1577,7 +1581,7 @@ function InternalChannel({
       {!readOnly && (
         <form onSubmit={send} className="flex flex-col gap-2">
           <label className="sr-only" htmlFor={`internal-${channel}`}>
-            Mensaje en {info.title}
+            {t("ui.controlTowerView.messageIn")}{" "}{info.title}
           </label>
           <textarea
             id={`internal-${channel}`}
@@ -1585,11 +1589,11 @@ function InternalChannel({
             onChange={(event) => setDraft(event.target.value)}
             maxLength={INTERNAL_MESSAGE_MAX_LENGTH}
             rows={2}
-            placeholder="Escribí un mensaje interno"
+            placeholder={t("ui.controlTowerView.writeAnInternalMessage")}
             className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
           />
           <Button type="submit" size="sm" disabled={!draft.trim()}>
-            Enviar como {ADMIN_ROLE_LABELS[role]}
+            {t("ui.controlTowerView.sendAs")}{" "}{ADMIN_ROLE_LABELS[role]}
           </Button>
           {error && (
             <p role="alert" className="text-xs text-destructive">
@@ -1608,10 +1612,11 @@ function InternalChannel({
  * channel as supervision.
  */
 function InternalMessagesPanel({ role, language }: { role: AdminPreviewMode; language: string }) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-3">
       <p className="text-xs text-muted-foreground">
-        Cadena interna: Soporte → Moderador Principal → Propietario. Demo: los mensajes quedan en este navegador.
+        {t("ui.controlTowerView.internalChainSupportMainModeratorOwnerDemo")}
       </p>
       {role === "support" && <InternalChannel channel="support-moderator" role={role} language={language} />}
       {role === "moderator" && (
@@ -1744,6 +1749,7 @@ function ActorChatScreen({
   active: boolean;
   onBack: () => void;
 }) {
+  const { t } = useTranslation();
   const { replySupportTicket } = useOmnidrop();
   const demo = useDemoMode();
   const [directMessages, setDirectMessages] = useState<Record<string, ActorDirectMessage[]>>({});
@@ -1853,7 +1859,7 @@ function ActorChatScreen({
       <header className="flex items-start gap-3 rounded-2xl border border-border bg-card p-3">
         <Button type="button" variant="outline" size="sm" onClick={onBack} className="shrink-0">
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Volver
+          {t("ui.controlTowerView.back")}
         </Button>
         <div className="min-w-0 flex-1">
           <h2 className="break-words text-lg font-bold leading-tight">{target.name}</h2>
@@ -1895,7 +1901,7 @@ function ActorChatScreen({
               </div>
               {index === lastDemoIndex && (
                 <p className="py-1 text-center text-[11px] text-muted-foreground">
-                  — Hasta acá: historial de demostración (simulado) —
+                  {t("ui.controlTowerView.upToHereDemoHistorySimulated")}
                 </p>
               )}
             </React.Fragment>
@@ -1905,7 +1911,7 @@ function ActorChatScreen({
 
       <form onSubmit={send} className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
         <label className="sr-only" htmlFor="actor-chat-input">
-          Mensaje para {target.name}
+          {t("ui.controlTowerView.messageTo")}{" "}{target.name}
         </label>
         <div className="flex items-end gap-2">
           <textarea
@@ -1918,7 +1924,7 @@ function ActorChatScreen({
             className="min-w-0 flex-1 resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm"
           />
           <Button type="submit" disabled={!draft.trim()} className="shrink-0">
-            Enviar
+            {t("ui.controlTowerView.send")}
           </Button>
         </div>
         <p className="text-[11px] text-muted-foreground">
@@ -1928,7 +1934,7 @@ function ActorChatScreen({
         </p>
         {role === "support" && (
           <Button type="button" variant="outline" size="sm" onClick={escalate}>
-            Escalar al Moderador Principal
+            {t("ui.controlTowerView.escalateToLeadModerator")}
           </Button>
         )}
         {status && (
@@ -1973,6 +1979,7 @@ function ApprovalStatusActions({
   onReactivate: () => void;
   onOffboard: (offboarded: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const [confirmOffboard, setConfirmOffboard] = useState(false);
   const badge = {
     pending: { text: "Pendiente de aprobación", className: "border-pi-gold-400/60 bg-pi-gold-100 text-pi-gold-700" },
@@ -1992,7 +1999,7 @@ function ApprovalStatusActions({
       </p>
       {!canDecide ? (
         <p className="text-xs text-muted-foreground">
-          Aprobar, pausar o dar de baja lo hacen el Propietario o el Moderador Principal.
+          {t("ui.controlTowerView.approvePauseOrUnsubscribeIsDoneBy")}
         </p>
       ) : stage === "pending" ? (
         <div className="grid grid-cols-2 gap-2">
@@ -2005,23 +2012,23 @@ function ApprovalStatusActions({
             className="h-auto border-destructive px-4 py-2.5 text-destructive hover:bg-destructive/10"
             onClick={onReject}
           >
-            Rechazar
+            {t("ui.controlTowerView.reject")}
           </Button>
         </div>
       ) : stage === "approved" ? (
         <Button type="button" size="sm" variant="outline" className="w-fit" onClick={onPause}>
           <Pause className="size-4" aria-hidden="true" />
-          Pausar
+          {t("ui.controlTowerView.pause")}
         </Button>
       ) : stage === "offboarded" ? (
         <Button type="button" size="sm" variant="outline" className="w-fit" onClick={() => onOffboard(false)}>
-          Reincorporar
+          {t("ui.controlTowerView.reinstate")}
         </Button>
       ) : (
         <div className="flex flex-wrap gap-2">
           <Button type="button" size="sm" onClick={onReactivate}>
             <Play className="size-4" aria-hidden="true" />
-            Reactivar
+            {t("ui.controlTowerView.reactivate")}
           </Button>
           {confirmOffboard ? (
             <Button
@@ -2033,7 +2040,7 @@ function ApprovalStatusActions({
                 onOffboard(true);
               }}
             >
-              Confirmar baja
+              {t("ui.controlTowerView.confirmCancellation")}
             </Button>
           ) : (
             <Button
@@ -2043,7 +2050,7 @@ function ApprovalStatusActions({
               className="border-destructive text-destructive hover:bg-destructive/10"
               onClick={() => setConfirmOffboard(true)}
             >
-              Dar de baja
+              {t("ui.controlTowerView.unsubscribe")}
             </Button>
           )}
         </div>
@@ -2133,6 +2140,7 @@ function MerchantFullPage({
   offboarded: boolean;
   onOffboard: (offboarded: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const [compliance, setCompliance] = useState<Record<string, MerchantComplianceRecord>>({});
   const [complianceMessage, setComplianceMessage] = useState<string | null>(null);
   useEffect(() => {
@@ -2150,9 +2158,9 @@ function MerchantFullPage({
       <div className="flex flex-col gap-3">
         <Button type="button" variant="outline" className="w-fit" onClick={onBack}>
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Volver a Comercios
+          {t("ui.controlTowerView.returnToShops")}
         </Button>
-        <p className="text-sm text-muted-foreground">Comercio no encontrado.</p>
+        <p className="text-sm text-muted-foreground">{t("ui.controlTowerView.tradeNotFound")}</p>
       </div>
     );
   }
@@ -2188,11 +2196,11 @@ function MerchantFullPage({
     <div className="flex flex-col gap-4">
       <Button type="button" variant="outline" className="w-fit" onClick={onBack}>
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Volver a Comercios
+        {t("ui.controlTowerView.returnToShops")}
       </Button>
 
       <header className="flex flex-col gap-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-primary">Ficha del comercio</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-primary">{t("ui.controlTowerView.tradeCard")}</p>
         <h2 className="break-words text-2xl font-bold">{store.name}</h2>
         <p className="text-sm text-muted-foreground">{store.address}</p>
         <p className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -2213,7 +2221,7 @@ function MerchantFullPage({
               {COMPLIANCE_LABELS[decision.status]} · {decision.by} · {formatDateTime(decision.at, language)}
             </span>
           )}
-          {!showMoney && <span className="text-muted-foreground">Vista sin cifras de dinero</span>}
+          {!showMoney && <span className="text-muted-foreground">{t("ui.controlTowerView.viewWithoutMoneyFigures")}</span>}
         </p>
         <Button
           type="button"
@@ -2221,13 +2229,13 @@ function MerchantFullPage({
           className="mt-2 w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
         >
           <MessageSquare className="size-4" aria-hidden="true" />
-          Abrir chat con el comercio
+          {t("ui.controlTowerView.openChatWithTheMerchant")}
         </Button>
       </header>
 
       {role !== "support" && (
       <PeriodAnalyticsPanel
-        title="Analítica del comercio"
+        title={t("ui.controlTowerView.tradeAnalytics")}
         storeIds={[storeId]}
         orders={orders}
         getFinancials={getFinancials}
@@ -2239,15 +2247,14 @@ function MerchantFullPage({
       )}
 
       <section aria-labelledby="merchant-compliance" className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
-        <h3 id="merchant-compliance" className="text-base font-bold">Habilitación legal, higiene y KYC</h3>
+        <h3 id="merchant-compliance" className="text-base font-bold">{t("ui.controlTowerView.legalAuthorizationHygieneAndKYC")}</h3>
         <dl className="divide-y divide-border">
           {documents.map((item) => (
             <DetailRow key={item.label} label={item.label} value={item.value} />
           ))}
         </dl>
         <p className="rounded-lg bg-pi-gold-100 px-2 py-1.5 text-[11px] font-medium text-pi-violet-900">
-          Demo: la carga de documentos del comercio todavía no existe; la decisión queda registrada en este
-          navegador y activa o pausa el comercio.
+          {t("ui.controlTowerView.demoUploadingTradeDocumentsDoesNotExist")}
         </p>
         <ApprovalStatusActions
           stage={
@@ -2285,7 +2292,7 @@ function MerchantFullPage({
 
 
       <section aria-labelledby="merchant-operations" className="flex flex-col gap-2">
-        <h3 id="merchant-operations" className="text-base font-bold">Detalle operativo</h3>
+        <h3 id="merchant-operations" className="text-base font-bold">{t("ui.controlTowerView.operationalDetail")}</h3>
         <MerchantDetail
           storeId={storeId}
           orders={orders}
@@ -2539,6 +2546,7 @@ function RiderFullPage({
   offboarded: boolean;
   onOffboard: (offboarded: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const { reviewApplication } = useOnboardingApplications();
   const riderStage: ApprovalStage = offboarded
     ? "offboarded"
@@ -2710,11 +2718,11 @@ function RiderFullPage({
     <div className="flex flex-col gap-4">
       <Button type="button" variant="outline" className="w-fit" onClick={onBack}>
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Volver a Riders
+        {t("ui.controlTowerView.returnToRiders")}
       </Button>
 
       <header className="flex flex-col gap-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-primary">Ficha del repartidor</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-primary">{t("ui.controlTowerView.deliveryManSFile")}</p>
         <h2 className="break-words text-2xl font-bold">{name}</h2>
         <p className="flex flex-wrap items-center gap-1.5 text-xs">
           <span
@@ -2728,21 +2736,21 @@ function RiderFullPage({
             {profileBadge}
           </span>
           <span className="rounded-full bg-secondary px-2 py-0.5 font-medium">
-            Grupo {groupSummary.group}
+            {t("ui.controlTowerView.group")}{" "}{groupSummary.group}
             {groupSummary.simulated ? " (forzado en demo)" : ""}
           </span>
-          {!showMoney && <span className="text-muted-foreground">Vista sin cifras de dinero</span>}
+          {!showMoney && <span className="text-muted-foreground">{t("ui.controlTowerView.viewWithoutMoneyFigures")}</span>}
         </p>
         <Button type="button" onClick={onOpenChat} className="mt-2 w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600">
           <MessageSquare className="size-4" aria-hidden="true" />
-          Abrir chat con el rider
+          {t("ui.controlTowerView.openChatWithTheRider")}
         </Button>
       </header>
 
       {role !== "support" && (
       <>
       <section aria-labelledby="rider-kpis" className="flex flex-col gap-2">
-        <h3 id="rider-kpis" className="text-base font-bold">Actividad: semana y año</h3>
+        <h3 id="rider-kpis" className="text-base font-bold">{t("ui.controlTowerView.activityWeekAndYear")}</h3>
         <div className="grid grid-cols-2 gap-2">
           <StatTile label="Entregas hoy" value={String(todayDelivered.length + (base?.today.deliveries ?? 0))} />
           <StatTile label="Entregas esta semana" value={String(weekDelivered.length + (base?.week.deliveries ?? 0))} />
@@ -2773,10 +2781,9 @@ function RiderFullPage({
       </section>
 
       <section aria-labelledby="rider-pattern" className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
-        <h3 id="rider-pattern" className="text-base font-bold">Patrón de conexión semanal</h3>
+        <h3 id="rider-pattern" className="text-base font-bold">{t("ui.controlTowerView.weeklyConnectionPattern")}</h3>
         <p className="text-xs text-muted-foreground">
-          Horas promedio por día (Lun a Dom) en {weeksObserved} semana{weeksObserved === 1 ? "" : "s"} con historial, y
-          entregas por día.{topBand ? ` Franja más frecuente: ${topBand}.` : ""}
+          {t("ui.controlTowerView.averageHoursPerDayMonToSun")}{" "}{weeksObserved}{" "}{t("ui.controlTowerView.week")}{weeksObserved === 1 ? "" : "s"}{t("ui.controlTowerView.withHistoryAndDeliveriesPerDay")}{topBand ? ` Franja más frecuente: ${topBand}.` : ""}
         </p>
         <div className="h-48 w-full">
           <ResponsiveContainer width="100%" height="100%">
@@ -2795,7 +2802,7 @@ function RiderFullPage({
           {TIME_BANDS.map((band, index) => (
             <div key={band.label} className="flex justify-between gap-2">
               <dt className="text-muted-foreground">{band.label}</dt>
-              <dd className="font-semibold tabular-nums">{avgBandHours[index].toFixed(1)} h/sem</dd>
+              <dd className="font-semibold tabular-nums">{avgBandHours[index].toFixed(1)}{" "}{t("ui.controlTowerView.hWeek")}</dd>
             </div>
           ))}
         </dl>
@@ -2808,7 +2815,7 @@ function RiderFullPage({
       </section>
 
       <section aria-labelledby="rider-milestones" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3">
-        <h3 id="rider-milestones" className="text-base font-bold">Hitos y premios por mérito</h3>
+        <h3 id="rider-milestones" className="text-base font-bold">{t("ui.controlTowerView.milestonesAndMeritAwards")}</h3>
         <ul className="flex flex-col gap-3">
           {milestones.map((milestone) => {
             const percent = Math.min(100, Math.round((milestone.current / milestone.target) * 100));
@@ -2836,10 +2843,10 @@ function RiderFullPage({
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-muted-foreground">Premio: {milestone.prize}</span>
+                  <span className="text-muted-foreground">{t("ui.controlTowerView.award")}{" "}{milestone.prize}</span>
                   {granted ? (
                     <span className="shrink-0 font-semibold text-primary">
-                      Otorgado · {formatDateTime(granted.at, language)}
+                      {t("ui.controlTowerView.awarded")}{" "}{formatDateTime(granted.at, language)}
                     </span>
                   ) : isOwner ? (
                     <Button
@@ -2850,7 +2857,7 @@ function RiderFullPage({
                       onClick={() => grantAward(milestone)}
                       className="h-7 shrink-0 px-2 text-xs"
                     >
-                      Otorgar premio
+                      {t("ui.controlTowerView.awardPrize")}
                     </Button>
                   ) : (
                     <span className="shrink-0 text-muted-foreground">
@@ -2863,8 +2870,7 @@ function RiderFullPage({
           })}
         </ul>
         <p className="rounded-lg bg-pi-gold-100 px-2 py-1.5 text-[11px] font-medium text-pi-violet-900">
-          Demo: el premio queda registrado en este navegador. Acreditar $OMNI o Pi y aplicar la prioridad de
-          despacho todavía requiere el backend; no se mueve saldo real.
+          {t("ui.controlTowerView.demoThePrizeIsRegisteredInThis")}
         </p>
         {awardMessage && (
           <p role="status" className="text-xs font-semibold text-primary">
@@ -2874,7 +2880,7 @@ function RiderFullPage({
         {riderAwards.length > 0 && (
           <div>
             <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Historial de premios
+              {t("ui.controlTowerView.awardsHistory")}
             </p>
             <ul className="flex flex-col gap-1 text-xs">
               {riderAwards.map((award) => (
@@ -2891,7 +2897,7 @@ function RiderFullPage({
       )}
 
       <section aria-labelledby="rider-approval" className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
-        <h3 id="rider-approval" className="text-base font-bold">Alta y habilitación</h3>
+        <h3 id="rider-approval" className="text-base font-bold">{t("ui.controlTowerView.registrationAndAuthorization")}</h3>
         <ApprovalStatusActions
           stage={riderStage}
           approveLabel="Aprobar alta"
@@ -2915,7 +2921,7 @@ function RiderFullPage({
       </section>
 
       <section aria-labelledby="rider-documents" className="flex flex-col gap-2">
-        <h3 id="rider-documents" className="text-base font-bold">Documentación y seguridad</h3>
+        <h3 id="rider-documents" className="text-base font-bold">{t("ui.controlTowerView.documentationAndSecurity")}</h3>
         {application && <RiderOnboardingFile application={application} language={language} />}
         <RiderDocumentReview
           riderId={riderId}
@@ -2928,7 +2934,7 @@ function RiderFullPage({
 
 
       <section aria-labelledby="rider-operations" className="flex flex-col gap-2">
-        <h3 id="rider-operations" className="text-base font-bold">Detalle operativo</h3>
+        <h3 id="rider-operations" className="text-base font-bold">{t("ui.controlTowerView.operationalDetail")}</h3>
         <RiderDetail
           riderId={riderId}
           orders={orders}
@@ -2976,6 +2982,7 @@ function RiderDetail({
   /** Support role: no group score or performance numbers. */
   hideStats?: boolean;
 }) {
+  const { t } = useTranslation();
   const {
     riderProfiles,
     incidents,
@@ -2993,7 +3000,7 @@ function RiderDetail({
   const rider =
     DEMO_RIDERS.find((item) => item.id === riderId) ??
     (registeredName ? { id: riderId, name: registeredName, kycVerified: false } : undefined);
-  if (!rider) return <p className="text-sm text-muted-foreground">Repartidor no encontrado.</p>;
+  if (!rider) return <p className="text-sm text-muted-foreground">{t("ui.controlTowerView.deliveryManNotFound")}</p>;
   const profile = riderProfiles[riderId];
   const mine = orders.filter((order) => getOrderRiderId(order) === riderId);
   const delivered = mine.filter((order) => order.status === "delivered");
@@ -3048,7 +3055,7 @@ function RiderDetail({
 
   return (
     <div className="flex flex-col gap-3">
-      <DetailBlock title="Perfil">
+      <DetailBlock title={t("ui.controlTowerView.profile")}>
         <dl className="divide-y divide-border">
           <DetailRow label="ID" value={<span className="font-mono text-xs">{rider.id}</span>} />
           <DetailRow
@@ -3075,7 +3082,7 @@ function RiderDetail({
         </dl>
       </DetailBlock>
 
-      <DetailBlock title="Turno y zona (demo compartida)">
+      <DetailBlock title={t("ui.controlTowerView.shiftAndZoneSharedDemo")}>
         <dl className="divide-y divide-border">
           <DetailRow
             label="Estado"
@@ -3088,19 +3095,19 @@ function RiderDetail({
           <DetailRow label="Horarios agendados" value={String(bookings.length)} />
         </dl>
         <p className="text-[11px] text-muted-foreground">
-          La demo guarda un solo turno en este navegador, compartido por los riders de prueba.
+          {t("ui.controlTowerView.theDemoSavesASingleTurnIn")}
         </p>
         {paused && pauseReason && (
-          <p className="text-[11px] font-semibold text-pi-gold-700">Motivo de la pausa: {pauseReason}</p>
+          <p className="text-[11px] font-semibold text-pi-gold-700">{t("ui.controlTowerView.reasonForPause")}{" "}{pauseReason}</p>
         )}
       </DetailBlock>
 
       {!hideStats && (
-      <DetailBlock title="Grupo semanal y cumplimiento">
+      <DetailBlock title={t("ui.controlTowerView.weeklyGroupAndCompliance")}>
         <div className="flex items-center justify-between gap-3 py-1">
-          <span className="text-sm text-muted-foreground">Grupo actual</span>
+          <span className="text-sm text-muted-foreground">{t("ui.controlTowerView.currentGroup")}</span>
           <span className="rounded-full bg-pi-violet-700 px-3 py-1 text-sm font-bold text-white">
-            Grupo {groupSummary.group}
+            {t("ui.controlTowerView.group")}{" "}{groupSummary.group}
             {groupSummary.simulated && " (Demo)"}
           </span>
         </div>
@@ -3140,17 +3147,15 @@ function RiderDetail({
         </dl>
         {groupSummary.simulated && (
           <p className="text-[11px] text-muted-foreground">
-            Grupo calculado: {groupSummary.computedGroup}. El grupo mostrado es una simulación de demo.
+            {t("ui.controlTowerView.calculatedGroup")}{" "}{groupSummary.computedGroup}{t("ui.controlTowerView.theGroupShownIsADemoSimulation")}
           </p>
         )}
         <p className="text-[11px] text-muted-foreground">
-          Cálculo local: aceptación 60% + cumplimiento 40%, hasta +10 por horas especiales y −5 por
-          pausa automática en 7 días. Grupo 1 reserva primero (miércoles 09:00) y Grupo 6 último
-          (sábado 10:00); por ahora es informativo, no bloquea reservas. Turnos: demo compartida.
+          {t("ui.controlTowerView.localCalculationAcceptance60Compliance40Up")}
         </p>
         {demoMode && (
           <label className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-dashed border-border px-3 py-2 text-xs">
-            <span>Simular grupo (Demo)</span>
+            <span>{t("ui.controlTowerView.simulateGroupDemo")}</span>
             <select
               value={riderMetrics[riderId]?.groupOverride ?? ""}
               onChange={(event) =>
@@ -3163,10 +3168,10 @@ function RiderDetail({
               }
               className="rounded-lg border border-border bg-background px-2 py-1"
             >
-              <option value="">Calculado</option>
+              <option value="">{t("ui.controlTowerView.calculated")}</option>
               {[1, 2, 3, 4, 5, 6].map((group) => (
                 <option key={group} value={group}>
-                  Grupo {group}
+                  {t("ui.controlTowerView.group")}{" "}{group}
                 </option>
               ))}
             </select>
@@ -3177,7 +3182,7 @@ function RiderDetail({
 
       <DetailBlock title={`Revisiones de cuenta (${accountReviews.length})`}>
         {accountReviews.length === 0 ? (
-          <p className="text-xs text-muted-foreground">Sin alertas ni revisiones.</p>
+          <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.noAlertsOrReviews")}</p>
         ) : (
           <ul className="flex flex-col gap-2 text-sm">
             {accountReviews.map((review) => (
@@ -3217,12 +3222,12 @@ function RiderDetail({
 
       <DetailBlock title={`Pedidos liberados (${releases.length})`}>
         {releases.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No liberó pedidos.</p>
+          <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.didNotReleaseOrders")}</p>
         ) : (
           <ul className="flex flex-col gap-2 text-sm">
             {releases.map((item) => (
               <li key={`${item.orderId}-${item.releasedAt}`} className="flex flex-col">
-                <span className="font-medium">Pedido {item.orderId}</span>
+                <span className="font-medium">{t("ui.controlTowerView.order")}{" "}{item.orderId}</span>
                 <span className="text-xs text-muted-foreground">
                   {formatDateTime(item.releasedAt, language)} · {item.reason}
                 </span>
@@ -3234,7 +3239,7 @@ function RiderDetail({
 
       <DetailBlock title={`Incidentes reportados (${riderIncidents.length})`}>
         {riderIncidents.length === 0 ? (
-          <p className="text-xs text-muted-foreground">Sin incidentes en sus pedidos.</p>
+          <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.withoutIncidentsInYourOrders")}</p>
         ) : (
           <ul className="flex flex-col gap-2 text-sm">
             {riderIncidents.map((incident) => (
@@ -3248,7 +3253,7 @@ function RiderDetail({
                   }[incident.type]}
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  Pedido {incident.orderId} · {formatDateTime(incident.createdAt, language)}
+                  {t("ui.controlTowerView.order")}{" "}{incident.orderId} · {formatDateTime(incident.createdAt, language)}
                 </span>
               </li>
             ))}
@@ -3256,7 +3261,7 @@ function RiderDetail({
         )}
         {unattributed > 0 && (
           <p className="text-[11px] text-muted-foreground">
-            {unattributed} incidente(s) sin pedido no se pueden atribuir a un rider.
+            {unattributed}{" "}{t("ui.controlTowerView.unorderedIncidentSCannotBeAttributedTo")}
           </p>
         )}
       </DetailBlock>
@@ -3332,7 +3337,7 @@ function PromotionReview({
               </div>
               {promotion.approval === "pending" && !canReview && (
                 <p className="text-xs text-muted-foreground">
-                  La aprobación la hace el Moderador Principal o el Propietario.
+                  {t("ui.controlTowerView.approvalIsMadeByTheMainModerator")}
                 </p>
               )}
               {promotion.approval === "pending" && canReview && (
@@ -3396,6 +3401,7 @@ function TreasuryCard({
   ready: boolean;
   updateConfig: (patch: Partial<PlatformConfig>) => void;
 }) {
+  const { t } = useTranslation();
   const budget = treasuryBudget(config);
   const perOrder = totals.delivered > 0 ? totals.commission / totals.delivered : 0;
   const isStandard =
@@ -3436,17 +3442,15 @@ function TreasuryCard({
     >
       <div>
         <h3 id="admin-treasury" className="flex flex-wrap items-center gap-2 text-base font-bold text-pi-violet-700">
-          Tesorería OmniDrop · Asignación Presupuestaria
+          {t("ui.controlTowerView.treasuryOmniDropBudgetAllocation")}
           {simulated && (
             <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 text-[10px] font-semibold text-pi-gold-700">
-              Base simulada · Demo
+              {t("ui.controlTowerView.simulatedBaseDemo")}
             </span>
           )}
         </h3>
         <p className="text-xs text-muted-foreground">
-          El 100% de la comisión ingresa a la tesorería de OmniDrop. Esta asignación es un
-          presupuesto interno orientativo configurable por el Propietario; soporte y moderación se
-          contratan por acuerdo fijo o por ticket, sin participación porcentual automática.
+          {t("ui.controlTowerView.100OfTheCommissionEntersTheTreasury")}
         </p>
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -3503,8 +3507,7 @@ function TreasuryCard({
       </ul>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[11px] text-muted-foreground">
-          Presupuesto orientativo y cálculo local de la demo: no es una liquidación ni un fondo real
-          en Mainnet.
+          {t("ui.controlTowerView.indicativeBudgetAndLocalCalculationOfThe")}
         </p>
         <Button
           type="button"
@@ -3513,7 +3516,7 @@ function TreasuryCard({
           disabled={!ready || isStandard}
           onClick={() => updateConfig({ ...DEFAULT_TREASURY_BUDGET })}
         >
-          Restablecer 40/30/30
+          {t("ui.controlTowerView.reset403030")}
         </Button>
       </div>
     </section>
@@ -3594,7 +3597,7 @@ function SupportTicketAudit({
   } as const;
   const statusLabels = {
     open: t("admin.ticketOpen"),
-    in_review: language === "es" ? "En revisión" : "In review",
+    in_review: t("ui.controlTowerView.inReview"),
     resolved: t("admin.ticketResolved"),
   } as const;
   const formatTime = (at: number) =>
@@ -3607,14 +3610,14 @@ function SupportTicketAudit({
           {t("admin.supportTicketsTitle")}
         </h3>
         <p className="text-xs text-muted-foreground">
-          {t("admin.supportTicketsDescription")} Atendés como {ADMIN_ROLE_LABELS[role]}.
+          {t("admin.supportTicketsDescription")}{" "}{t("ui.controlTowerView.youAttendAs")}{" "}{ADMIN_ROLE_LABELS[role]}.
           {role === "support" &&
             " Urgentes y apelaciones: podés responder, las cierra el Moderador Principal."}
         </p>
       </div>
       <div
         role="group"
-        aria-label="Filtrar tickets"
+        aria-label={t("ui.controlTowerView.filterTickets")}
         className="grid grid-cols-3 gap-1 rounded-xl bg-secondary p-1 text-xs"
       >
         {(
@@ -3686,7 +3689,7 @@ function SupportTicketAudit({
                       )}
                       {ticket.appeal && (
                         <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 text-[10px] font-bold text-pi-gold-700">
-                          APELACIÓN
+                          {t("ui.controlTowerView.appeal")}
                         </span>
                       )}
                     </div>
@@ -3726,7 +3729,7 @@ function SupportTicketAudit({
                 ) : (
                   <div className="flex flex-col gap-2">
                     <label className="sr-only" htmlFor={`reply-${ticket.id}`}>
-                      Respuesta para quien abrió el ticket
+                      {t("ui.controlTowerView.responseToThePersonWhoOpenedThe")}
                     </label>
                     <textarea
                       id={`reply-${ticket.id}`}
@@ -3735,7 +3738,7 @@ function SupportTicketAudit({
                       onChange={(event) =>
                         setDrafts((current) => ({ ...current, [ticket.id]: event.target.value }))
                       }
-                      placeholder="Escribí una respuesta (la ve quien abrió el ticket, en Mis reclamos o Mis Tickets)…"
+                      placeholder={t("ui.controlTowerView.writeAResponseSeenByWhoeverOpened")}
                       rows={2}
                       className="rounded-lg border border-input bg-background px-2 py-1.5 text-sm"
                     />
@@ -3747,7 +3750,7 @@ function SupportTicketAudit({
                         disabled={!ready || status !== "open"}
                         onClick={() => report(reviewSupportTicket(ticket.id))}
                       >
-                        En revisión
+                        {t("ui.controlTowerView.underReview")}
                       </Button>
                       <Button
                         type="button"
@@ -3761,7 +3764,7 @@ function SupportTicketAudit({
                         }}
                       >
                         <MessageSquare className="size-4" aria-hidden="true" />
-                        Responder
+                        {t("ui.controlTowerView.reply")}
                       </Button>
                       <Button
                         type="button"
@@ -3776,7 +3779,7 @@ function SupportTicketAudit({
                         onClick={() => report(resolveSupportTicket(ticket.id))}
                       >
                         <Check className="size-4" aria-hidden="true" />
-                        Resuelto
+                        {t("ui.controlTowerView.solved")}
                       </Button>
                     </div>
                     {(() => {
@@ -3840,6 +3843,7 @@ function ShiftIntegrityAudit({
   last24h: { delivered: number; cancelled: number };
   language: string;
 }) {
+  const { t } = useTranslation();
   const { placementRequests, getStoreDetails } = useMerchantOperations();
   const now = Date.now();
   const since = now - 24 * 60 * 60 * 1000;
@@ -3906,9 +3910,9 @@ function ShiftIntegrityAudit({
         <div>
           <h3 id="admin-shift-integrity" className="flex items-center gap-2 text-base font-bold">
             <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
-            Integridad operativa del turno
+            {t("ui.controlTowerView.shiftOperationalIntegrity")}
           </h3>
-          <p className="text-xs text-muted-foreground">Últimas 24 h · custodia, estados y aprobaciones.</p>
+          <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.last24HoursCustodyStatusesAndApprovals")}</p>
         </div>
         <span
           className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
@@ -3927,7 +3931,7 @@ function ShiftIntegrityAudit({
         <StatTile label="Cancelaciones" value={String(last24h.cancelled)} />
       </div>
       <div>
-        <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Registro cronológico</p>
+        <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("ui.controlTowerView.chronologicalRecord")}</p>
         <ol className="flex flex-col divide-y divide-border rounded-xl border border-border">
           {log.map((entry) => (
             <li key={entry.id} className="flex items-start justify-between gap-2 px-3 py-2 text-sm">
@@ -3940,7 +3944,7 @@ function ShiftIntegrityAudit({
                   hour: "2-digit",
                   minute: "2-digit",
                 })}
-                {entry.simulated && <span className="block">simulado</span>}
+                {entry.simulated && <span className="block">{t("ui.controlTowerView.simulated")}</span>}
               </span>
             </li>
           ))}
@@ -4125,7 +4129,7 @@ function OrderEventAudit({
                           {order.id}
                           {simulatedIds.has(order.id) && (
                             <span className="ml-1.5 rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                              simulado
+                              {t("ui.controlTowerView.simulated")}
                             </span>
                           )}
                         </span>
@@ -4300,7 +4304,7 @@ function SupportPreview({
       <div className="flex flex-col gap-2">
       {role !== "support" && (
         <CollapsibleSection
-          title="Posicionamiento Destacado (Publicidad Pi)"
+          title={t("ui.controlTowerView.featuredPositioningAdvertisingPi")}
           badge={pendingPlacementCount > 0 ? `Pendientes: ${pendingPlacementCount}` : undefined}
           badgeTone="alert"
           defaultOpen={pendingPlacementCount > 0}
@@ -4309,7 +4313,7 @@ function SupportPreview({
         </CollapsibleSection>
       )}
       <CollapsibleSection
-        title="Promociones"
+        title={t("ui.controlTowerView.promotions")}
         badge={promotions.filter((promotion) => promotion.approval === "pending").length > 0 ? `Pendientes: ${promotions.filter((promotion) => promotion.approval === "pending").length}` : promotions.length}
         badgeTone={promotions.filter((promotion) => promotion.approval === "pending").length > 0 ? "alert" : "neutral"}
         defaultOpen={role !== "support" && promotions.filter((promotion) => promotion.approval === "pending").length > 0}
@@ -4324,7 +4328,7 @@ function SupportPreview({
       />
       </CollapsibleSection>
       <CollapsibleSection
-        title="Tickets de soporte"
+        title={t("ui.controlTowerView.supportTickets")}
         badge={supportTickets.filter((ticket) => ticket.resolvedAt === undefined).length > 0 ? `Abiertos: ${supportTickets.filter((ticket) => ticket.resolvedAt === undefined).length}` : supportTickets.length}
         badgeTone={supportTickets.filter((ticket) => ticket.resolvedAt === undefined).length > 0 ? "alert" : "neutral"}
         defaultOpen={role === "support" && supportTickets.filter((ticket) => ticket.resolvedAt === undefined).length > 0}
@@ -4339,7 +4343,7 @@ function SupportPreview({
         role={role}
       />
       </CollapsibleSection>
-      <CollapsibleSection title="Historial cronológico de pedidos" badge={demoBadgeCount(orders.length)}>
+      <CollapsibleSection title={t("ui.controlTowerView.chronologicalOrderHistory")} badge={demoBadgeCount(orders.length)}>
       <OrderEventAudit
         orders={orders}
         getStoreDetails={getStoreDetails}
@@ -4347,7 +4351,7 @@ function SupportPreview({
         t={t}
       />
       </CollapsibleSection>
-      <CollapsibleSection title="Disputas e incidentes" badge={incidents.length}>
+      <CollapsibleSection title={t("ui.controlTowerView.disputesAndIncidents")} badge={incidents.length}>
       <section aria-labelledby="admin-support-disputes" className="flex flex-col gap-3">
         <h3 id="admin-support-disputes" className="flex items-center gap-2 font-bold">
           <MessageSquare className="size-4 text-primary" aria-hidden="true" />
@@ -4389,7 +4393,7 @@ function SupportPreview({
         )}
       </section>
       </CollapsibleSection>
-      <CollapsibleSection title="Pedidos del turno" badge={orders.length}>
+      <CollapsibleSection title={t("ui.controlTowerView.shiftOrders")} badge={orders.length}>
       <section aria-labelledby="admin-support-order-audit" className="flex flex-col gap-3">
         <h3 id="admin-support-order-audit" className="font-bold">
           {t("admin.supportOrderAudit")}
@@ -4438,6 +4442,7 @@ function MetricCard({
   /** Shown when the figure includes a simulated base (demo). */
   simulatedTag?: string;
 }) {
+  const { t } = useTranslation();
   return (
     <article className="rounded-2xl border border-border border-t-4 border-t-pi-gold-400 bg-card p-4 shadow-sm">
       <div className="flex items-center justify-between gap-2">
@@ -4450,7 +4455,7 @@ function MetricCard({
         π {formatPi(value)}
       </p>
       <p className="mt-1 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-        Ref. {formatPi(referenceValue)}
+        {t("ui.controlTowerView.ref")}{" "}{formatPi(referenceValue)}
       </p>
       {simulatedTag && (
         <p className="mt-1 w-fit rounded-full bg-pi-gold-100 px-2 py-0.5 text-[10px] font-semibold text-pi-gold-700">
@@ -4509,27 +4514,26 @@ function OnboardingRequests({
     <section aria-labelledby="admin-onboarding" className="flex flex-col gap-3">
       <div>
         <h3 id="admin-onboarding" className="flex items-center gap-2 text-base font-bold">
-          Solicitudes de alta
+          {t("ui.controlTowerView.registrationRequests")}
           {pendingCount > 0 && (
             <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 text-xs font-bold text-pi-gold-700">
-              {pendingCount} pendiente{pendingCount === 1 ? "" : "s"}
+              {pendingCount}{" "}{t("ui.controlTowerView.earring")}{pendingCount === 1 ? "" : "s"}
             </span>
           )}
         </h3>
         <p className="text-xs text-muted-foreground">
-          Registros desde &quot;Registrarme&quot; en Comercio y Rider. Demo: datos guardados solo en este
-          navegador, sin verificación real de documentos.
+          {t("ui.controlTowerView.registrationsFromRegisterInCommerceAndRider")}
           {canReview ? "" : " Solo Propietario o Moderador Principal pueden aprobar."}
         </p>
       </div>
       {storageError && (
         <p role="alert" className="text-sm text-destructive">
-          No se pudieron leer o guardar las solicitudes en este navegador.
+          {t("ui.controlTowerView.requestsCouldNotBeReadOrSaved")}
         </p>
       )}
       {merchantApplications.length === 0 && riderApplications.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-3 text-sm text-muted-foreground">
-          Todavía no hay solicitudes de alta.
+          {t("ui.controlTowerView.thereAreNoRegistrationRequestsYet")}
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -4542,23 +4546,23 @@ function OnboardingRequests({
                     <span className="truncate">{application.storeName}</span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Comercio · {t(`customer.categories.${application.category}`)}
+                    {t("ui.controlTowerView.commerce")}{" "}{t(`customer.categories.${application.category}`)}
                   </p>
                 </div>
                 <OnboardingStatusBadge status={application.status} />
               </div>
               <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-                <dt className="text-muted-foreground">Titular</dt>
+                <dt className="text-muted-foreground">{t("ui.controlTowerView.owner")}</dt>
                 <dd>{application.ownerName} ({application.piUsername})</dd>
-                <dt className="text-muted-foreground">Dirección</dt>
+                <dt className="text-muted-foreground">{t("ui.controlTowerView.address")}</dt>
                 <dd>{application.address}, {application.city}</dd>
-                <dt className="text-muted-foreground">Contacto</dt>
+                <dt className="text-muted-foreground">{t("ui.controlTowerView.contact")}</dt>
                 <dd className="break-all">{application.contact}</dd>
-                <dt className="text-muted-foreground">Comisión</dt>
+                <dt className="text-muted-foreground">{t("ui.controlTowerView.commission")}</dt>
                 <dd>
-                  {application.commissionPercent}% aceptada el {formatDateTime(application.termsAcceptedAt, language)}
+                  {application.commissionPercent}{t("ui.controlTowerView.acceptedOn")}{" "}{formatDateTime(application.termsAcceptedAt, language)}
                 </dd>
-                <dt className="text-muted-foreground">Contrato</dt>
+                <dt className="text-muted-foreground">{t("ui.controlTowerView.contract")}</dt>
                 <dd>
                   {application.contractVersion && application.signedAt !== undefined
                     ? `Acuerdo Marco v. ${application.contractVersion} · firmado por ${application.signatureName ?? "—"} el ${formatDateTime(application.signedAt, language)}`
@@ -4566,7 +4570,7 @@ function OnboardingRequests({
                 </dd>
                 {application.reviewedAt !== null && (
                   <>
-                    <dt className="text-muted-foreground">Revisión</dt>
+                    <dt className="text-muted-foreground">{t("ui.controlTowerView.review")}</dt>
                     <dd>
                       {application.reviewedBy} · {formatDateTime(application.reviewedAt, language)}
                     </dd>
@@ -4575,8 +4579,7 @@ function OnboardingRequests({
               </dl>
               {application.status === "approved" && (
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Aprobado en la demo: el alta operativa con catálogo propio requiere backend (los locales
-                  demo son fijos).
+                  {t("ui.controlTowerView.approvedInTheDemoOperationalRegistrationWith")}
                 </p>
               )}
               {canReview && application.status === "pending" && (
@@ -4588,7 +4591,7 @@ function OnboardingRequests({
                     onClick={() => reviewApplication("merchant", application.id, "approved", reviewer)}
                   >
                     <CheckCircle2 className="size-4" aria-hidden="true" />
-                    Aprobar local
+                    {t("ui.controlTowerView.approveLocal")}
                   </Button>
                   <Button
                     type="button"
@@ -4598,7 +4601,7 @@ function OnboardingRequests({
                     onClick={() => reviewApplication("merchant", application.id, "rejected", reviewer)}
                   >
                     <X className="size-4" aria-hidden="true" />
-                    Rechazar
+                    {t("ui.controlTowerView.reject")}
                   </Button>
                 </div>
               )}
@@ -4613,17 +4616,17 @@ function OnboardingRequests({
                     <span className="min-w-0 break-words">{application.fullName}</span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Repartidor · {t(`rider.vehicles.${application.vehicle}`)} · {application.piUsername}
+                    {t("ui.controlTowerView.deliveryMan")}{" "}{t(`rider.vehicles.${application.vehicle}`)} · {application.piUsername}
                   </p>
                 </div>
                 <OnboardingStatusBadge status={application.status} />
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                Contrato v. {application.contractVersion} firmado el {formatDateTime(application.signedAt, language)}
+                {t("ui.controlTowerView.contractV")}{" "}{application.contractVersion}{" "}{t("ui.controlTowerView.signedOn")}{" "}{formatDateTime(application.signedAt, language)}
               </p>
               <div className={`mt-3 grid gap-2 ${canReview && application.status === "pending" ? "grid-cols-3" : "grid-cols-1"}`}>
                 <Button type="button" size="sm" variant="outline" onClick={() => onOpenRider(application)}>
-                  Ver ficha
+                  {t("ui.controlTowerView.seeFile")}
                 </Button>
                 {canReview && application.status === "pending" && (
                   <>
@@ -4633,7 +4636,7 @@ function OnboardingRequests({
                       disabled={!ready}
                       onClick={() => reviewApplication("rider", application.id, "approved", reviewer)}
                     >
-                      Aprobar alta
+                      {t("ui.controlTowerView.approveRegistration")}
                     </Button>
                     <Button
                       type="button"
@@ -4642,7 +4645,7 @@ function OnboardingRequests({
                       disabled={!ready}
                       onClick={() => reviewApplication("rider", application.id, "rejected", reviewer)}
                     >
-                      Rechazar
+                      {t("ui.controlTowerView.reject")}
                     </Button>
                   </>
                 )}
@@ -4665,6 +4668,7 @@ function OnboardingRequests({
  * spots per placement. Changes apply at once; stores see the new prices.
  */
 function AdPricingEditor() {
+  const { t } = useTranslation();
   const { adPricing, updateAdPricing, ready } = useMerchantOperations();
   const field = (slot: AdSlotId, key: "pricePi7d" | "priceOmni7d" | "weeklyCap", label: string, step: string) => (
     <label className="flex flex-col gap-0.5 text-[11px] font-medium text-muted-foreground">
@@ -4689,7 +4693,7 @@ function AdPricingEditor() {
   );
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-pi-gold-400/60 bg-pi-gold-100/50 p-3">
-      <p className="text-sm font-bold">Tarifario publicitario (por 7 días)</p>
+      <p className="text-sm font-bold">{t("ui.controlTowerView.advertisingFeeFor7Days")}</p>
       <ul className="flex flex-col gap-2">
         {AD_SLOTS.map((slot) => (
           <li key={slot} className="flex flex-col gap-1">
@@ -4703,14 +4707,14 @@ function AdPricingEditor() {
         ))}
       </ul>
       <p className="text-[11px] text-muted-foreground">
-        Se guarda al salir de cada campo; los comercios ven la tarifa nueva al instante. Las solicitudes ya enviadas
-        conservan su total.
+        {t("ui.controlTowerView.itIsSavedWhenLeavingEachField")}
       </p>
     </div>
   );
 }
 
 function PlacementRequests({ role, language }: { role: AdminPreviewMode; language: string }) {
+  const { t } = useTranslation();
   const { placementRequests, setPlacementApproval, getStoreDetails, ready, adPricing, getPlacementWeekUsage } =
     useMerchantOperations();
   const { adjustMerchantOmni, createSupportTicket, replySupportTicket } = useOmnidrop();
@@ -4753,9 +4757,9 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
   if (!canReview) {
     return (
       <section aria-labelledby="admin-placements" className="flex flex-col gap-1">
-        <h3 id="admin-placements" className="text-base font-bold">Posicionamiento Destacado</h3>
+        <h3 id="admin-placements" className="text-base font-bold">{t("ui.controlTowerView.featuredPositioning")}</h3>
         <p className="text-xs text-muted-foreground">
-          Las solicitudes de publicidad las revisan el Propietario y el Moderador Principal.
+          {t("ui.controlTowerView.advertisingRequestsAreReviewedByTheOwner")}
         </p>
       </section>
     );
@@ -4766,26 +4770,25 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
     <section aria-labelledby="admin-placements" className="flex flex-col gap-3">
       <div>
         <h3 id="admin-placements" className="flex items-center gap-2 text-base font-bold">
-          Posicionamiento Destacado
+          {t("ui.controlTowerView.featuredPositioning")}
           {pendingCount > 0 && (
             <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 text-xs font-bold text-pi-gold-700">
-              {pendingCount} pendiente{pendingCount === 1 ? "" : "s"}
+              {pendingCount}{" "}{t("ui.controlTowerView.earring")}{pendingCount === 1 ? "" : "s"}
             </span>
           )}
         </h3>
         <p className="text-xs text-muted-foreground">
-          Catálogo automático: el comercio elige ubicación, semana, duración y medio de pago. Al aprobar, se publica
-          desde la semana reservada. Demo: el total queda registrado, todavía no se cobra.
+          {t("ui.controlTowerView.automaticCatalogTheBusinessChoosesLocationWeek")}
         </p>
       </div>
       {role === "owner" && (
-        <CollapsibleSection title="Tarifario semanal de publicidad" badge="Propietario">
+        <CollapsibleSection title={t("ui.controlTowerView.weeklyAdvertisingRate")} badge="Propietario">
           <AdPricingEditor />
         </CollapsibleSection>
       )}
       {placementRequests.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-3 text-sm text-muted-foreground">
-          Todavía no hay solicitudes de destacado.
+          {t("ui.controlTowerView.thereAreNoFeaturedRequestsYet")}
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -4819,22 +4822,22 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                     {request.slot ? (
                       <p className="text-xs font-semibold text-pi-violet-900">{adPricing[request.slot].label}</p>
                     ) : (
-                      <p className="text-xs text-muted-foreground">Solicitud anterior al catálogo (sin ubicación)</p>
+                      <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.previousCatalogRequestNoLocation")}</p>
                     )}
                     <p className="text-xs text-muted-foreground">
                       {request.weekStart !== undefined ? `Semana del ${formatWeek(request.weekStart)} · ` : ""}
-                      {request.days} días · pedida el {formatDateTime(request.createdAt, language)}
+                      {request.days}{" "}{t("ui.controlTowerView.daysOrderedOn")}{" "}{formatDateTime(request.createdAt, language)}
                     </p>
                     {request.slot && request.weekStart !== undefined && (() => {
                       const usage = getPlacementWeekUsage(request.slot, request.weekStart);
                       return (
                         <p className="text-xs text-muted-foreground">
-                          Cupos esa semana: {usage.booked}/{usage.cap} ocupados · {Math.max(0, usage.cap - usage.booked)} libres
+                          {t("ui.controlTowerView.quotasThatWeek")}{" "}{usage.booked}/{usage.cap}{" "}{t("ui.controlTowerView.busy")}{" "}{Math.max(0, usage.cap - usage.booked)}{" "}{t("ui.controlTowerView.free")}
                         </p>
                       );
                     })()}
                     <p className="text-xs">
-                      Oferta:{" "}
+                      {t("ui.controlTowerView.offer")}{" "}
                       {request.offer ? (
                         <span className="font-semibold text-pi-gold-700">
                           {request.offer.kind === "discount" ? `${request.offer.discountPercent}% OFF` : "Envío gratis"}
@@ -4849,17 +4852,16 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                             : "Todo el local"}
                         </span>
                       ) : (
-                        <span className="text-muted-foreground">sin oferta (solicitud anterior)</span>
+                        <span className="text-muted-foreground">{t("ui.controlTowerView.noOfferPreviousRequest")}</span>
                       )}
                     </p>
                     {request.offer && getOfferAdDiscount(request.offer.kind, request.offer.discountPercent) > 0 && (
                       <p className="text-xs text-pi-gold-700">
-                        Bonificación aplicada: -{Math.round(getOfferAdDiscount(request.offer.kind, request.offer.discountPercent) * 100)}%
-                        por ofrecer {request.offer.discountPercent}% OFF
+                        {t("ui.controlTowerView.bonusApplied")}{Math.round(getOfferAdDiscount(request.offer.kind, request.offer.discountPercent) * 100)}{t("ui.controlTowerView.toOffer")}{" "}{request.offer.discountPercent}{t("ui.controlTowerView.off")}
                       </p>
                     )}
                     <p className="text-xs font-semibold">
-                      Total:{" "}
+                      {t("ui.controlTowerView.total")}{" "}
                       {request.totalAmount !== undefined
                         ? request.paymentPreference === "pi"
                           ? `${request.totalAmount} π`
@@ -4868,7 +4870,7 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                     </p>
                     {request.featuredUntil !== null && (
                       <p className="text-xs text-muted-foreground">
-                        Destacado hasta el {formatDateTime(request.featuredUntil, language)}
+                        {t("ui.controlTowerView.featuredUpTo")}{" "}{formatDateTime(request.featuredUntil, language)}
                       </p>
                     )}
                   </div>
@@ -4877,26 +4879,26 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                 {canReview && request.approval === "pending" && (
                   <div className="mt-3 flex flex-col gap-2 rounded-xl bg-secondary/60 p-2.5">
                     <label className="text-xs font-medium">
-                      Texto de la oferta (editable antes de aprobar; puede quedar vacío)
+                      {t("ui.controlTowerView.offerTextEditableBeforeApprovalCanBe")}
                       <input
                         value={editedTexts[request.id] ?? request.offer?.text ?? ""}
                         onChange={(event) =>
                           setEditedTexts((current) => ({ ...current, [request.id]: event.target.value }))
                         }
                         maxLength={80}
-                        placeholder="Sin texto: se muestra solo el local y la oferta"
+                        placeholder={t("ui.controlTowerView.withoutTextOnlyTheLocationAndThe")}
                         className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1.5 text-sm font-normal"
                       />
                     </label>
                     <label className="text-xs font-medium">
-                      Motivo si se rechaza (llega a los tickets del comercio)
+                      {t("ui.controlTowerView.reasonIfRejectedReturnsToStoreReceipts")}
                       <input
                         value={rejectNotes[request.id] ?? ""}
                         onChange={(event) =>
                           setRejectNotes((current) => ({ ...current, [request.id]: event.target.value }))
                         }
                         maxLength={160}
-                        placeholder="Opcional"
+                        placeholder={t("ui.controlTowerView.optional")}
                         className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1.5 text-sm font-normal"
                       />
                     </label>
@@ -4927,7 +4929,7 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                       }
                     >
                       <CheckCircle2 className="size-4" aria-hidden="true" />
-                      Aprobar y publicar
+                      {t("ui.controlTowerView.approveAndPublish")}
                     </Button>
                     <Button
                       type="button"
@@ -4937,7 +4939,7 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                       onClick={() => rejectPlacement(request)}
                     >
                       <X className="size-4" aria-hidden="true" />
-                      Rechazar
+                      {t("ui.controlTowerView.reject")}
                     </Button>
                   </div>
                 )}
@@ -4980,6 +4982,7 @@ function RiderDocumentReview({
   /** The rider signed up through "Registrarme" (shows a notice if no record). */
   hasApplication: boolean;
 }) {
+  const { t } = useTranslation();
   const { riderDocuments, verifyRiderDocuments } = useRiderOperations();
   const [viewerMessage, setViewerMessage] = useState<string | null>(null);
   // R11: the file is shown inside the page (Pi Browser blocks new tabs).
@@ -5012,9 +5015,9 @@ function RiderDocumentReview({
 
   if (!record) {
     return hasApplication ? (
-      <DetailBlock title="Documentación vehicular">
+      <DetailBlock title={t("ui.controlTowerView.vehicleDocumentation")}>
         <p className="text-xs text-muted-foreground">
-          Este alta se registró antes de la carga de documentos: no hay archivos para revisar.
+          {t("ui.controlTowerView.thisDischargeWasRecordedBeforeTheDocuments")}
         </p>
       </DetailBlock>
     ) : null;
@@ -5026,7 +5029,7 @@ function RiderDocumentReview({
         ? "bg-pi-gold-100 text-pi-gold-700"
         : "bg-muted text-muted-foreground";
   return (
-    <DetailBlock title="Documentación vehicular">
+    <DetailBlock title={t("ui.controlTowerView.vehicleDocumentation")}>
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground">{vehicleLabel(record.vehicle)}</span>
         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>
@@ -5056,11 +5059,11 @@ function RiderDocumentReview({
                     onClick={() => void openDocument(document.fileId as string, document.fileName)}
                   >
                     <Eye className="size-4" aria-hidden="true" />
-                    Ver documento
+                    {t("ui.controlTowerView.viewDocument")}
                   </Button>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    Archivo no disponible: solo se registraron su nombre, tipo y tamaño.
+                    {t("ui.controlTowerView.fileNotAvailableOnlyItsNameType")}
                   </p>
                 ))}
             </li>
@@ -5080,16 +5083,15 @@ function RiderDocumentReview({
                 download={preview.name}
                 className="inline-flex min-h-11 items-center justify-center rounded-md border border-border bg-background px-3 text-sm font-semibold"
               >
-                Descargar
+                {t("ui.controlTowerView.download")}
               </a>
               <p className="text-xs text-muted-foreground">
-                Este archivo (por ejemplo, un PDF) no se puede mostrar dentro de la página. Si Pi Browser no lo
-                descarga, revisalo desde una computadora.
+                {t("ui.controlTowerView.thisFileForExampleAPDFCannot")}
               </p>
             </>
           )}
           <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => setPreview(null)}>
-            Cerrar
+            {t("ui.controlTowerView.close")}
           </Button>
         </div>
       )}
@@ -5100,7 +5102,7 @@ function RiderDocumentReview({
       )}
       {record.status === "verified" && record.verifiedAt !== null && (
         <p className="mt-1 text-xs text-muted-foreground">
-          Verificada por {record.verifiedBy ?? "—"} el {formatDateTime(record.verifiedAt, language)}
+          {t("ui.controlTowerView.verifiedBy")}{" "}{record.verifiedBy ?? "—"} el {formatDateTime(record.verifiedAt, language)}
         </p>
       )}
       {record.status === "pending_review" && canReview && (
@@ -5111,17 +5113,16 @@ function RiderDocumentReview({
           onClick={() => verifyRiderDocuments(riderId, reviewer)}
         >
           <CheckCircle2 className="size-4" aria-hidden="true" />
-          Verificar documentación
+          {t("ui.controlTowerView.verifyDocumentation")}
         </Button>
       )}
       {record.status === "pending_review" && !canReview && (
         <p className="mt-1 text-xs text-muted-foreground">
-          Solo Propietario o Moderador Principal pueden ver los archivos y verificar la documentación.
+          {t("ui.controlTowerView.onlyTheOwnerOrMainModeratorCan")}
         </p>
       )}
       <p className="mt-2 text-xs text-muted-foreground">
-        Demo: los archivos se guardan solo en este navegador, no en un servidor. En producción la verificación se
-        hace con Pi KYC y revisión documental.
+        {t("ui.controlTowerView.demoFilesAreSavedOnlyInThis")}
       </p>
     </DetailBlock>
   );
@@ -5142,9 +5143,9 @@ function RiderOnboardingFile({
   const { t } = useTranslation();
   const motorized = application.vehicle !== "bike";
   return (
-    <DetailBlock title="Alta y contrato operativo">
+    <DetailBlock title={t("ui.controlTowerView.registrationAndOperatingContract")}>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">Registro por &quot;Registrarme&quot; (demo)</span>
+        <span className="text-xs text-muted-foreground">{t("ui.controlTowerView.registrationByRegisterDemo")}</span>
         <OnboardingStatusBadge status={application.status} />
       </div>
       <dl className="divide-y divide-border">
@@ -5178,8 +5179,7 @@ function RiderOnboardingFile({
       )}
       </dl>
       <p className="mt-2 text-xs text-muted-foreground">
-        Demo: documentos declarados, no verificados. La firma es el nombre escrito con fecha y hora; no es una
-        firma electrónica con validez legal.
+        {t("ui.controlTowerView.demoDeclaredDocumentsNotVerifiedTheSignature")}
       </p>
     </DetailBlock>
   );
@@ -5412,20 +5412,16 @@ export function ControlTowerView({
     },
     {
       id: "audience",
-      title: language === "es" ? "Audiencia y Demanda" : "Audience and demand",
+      title: t("ui.controlTowerView.audienceAndDemand"),
       description:
-        language === "es"
-          ? "Clientes y demanda en totales, sin datos personales."
-          : "Customers and demand as totals, no personal data.",
+        t("ui.controlTowerView.customersAndDemandAsTotalsNoPersonal"),
       Icon: Users,
     },
     {
       id: "shifts",
-      title: language === "es" ? "Turnos y cupos" : "Shifts and slots",
+      title: t("ui.controlTowerView.shiftsAndSlots"),
       description:
-        language === "es"
-          ? "Cupos de riders por día, franja y zona."
-          : "Rider slots by day, band and zone.",
+        t("ui.controlTowerView.riderSlotsByDayBandAndZone"),
       Icon: CalendarDays,
     },
   ];
@@ -5586,7 +5582,7 @@ export function ControlTowerView({
             <div>
               <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
                 <ShieldCheck className="size-4" aria-hidden="true" />
-                Torre de Control
+                {t("ui.controlTowerView.controlTower")}
               </p>
               <h2 className="mt-1 text-2xl font-bold">{t("admin.dashboardTitle")}</h2>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -5646,7 +5642,7 @@ export function ControlTowerView({
 
           {!isSupportRole && (
           <PeriodAnalyticsPanel
-            title="Analítica de la plataforma"
+            title={t("ui.controlTowerView.platformAnalytics")}
             storeIds={STORES.map((store) => store.id)}
             orders={orders}
             getFinancials={getFinancials}
@@ -5671,7 +5667,7 @@ export function ControlTowerView({
                 <span className="block text-base font-bold">
                   🚨 {criticalOpenTickets} {criticalOpenTickets === 1 ? "urgente o apelación sin resolver" : "urgentes o apelaciones sin resolver"}
                 </span>
-                <span className="block text-xs">Emergencias, relevos de custodia y apelaciones de pausas o grupos. Tocá para ir a Auditoría.</span>
+                <span className="block text-xs">{t("ui.controlTowerView.emergenciesCustodyReleasesAndPauseOrGroup")}</span>
               </span>
               <ArrowLeft className="size-5 shrink-0 rotate-180" aria-hidden="true" />
             </button>
@@ -5697,7 +5693,7 @@ export function ControlTowerView({
                 <Icon className="size-5 text-primary" aria-hidden="true" />
                 <span className="min-w-0">
                   <span className="block font-bold">{label}</span>
-                  <span className="text-xs text-muted-foreground">{count} en la demo</span>
+                  <span className="text-xs text-muted-foreground">{count}{" "}{t("ui.controlTowerView.inTheDemo")}</span>
                 </span>
               </button>
             ))}
@@ -5736,7 +5732,7 @@ export function ControlTowerView({
           </Button>
           <header>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-              Torre de Control
+              {t("ui.controlTowerView.controlTower")}
             </p>
             <h2 className="mt-1 text-xl font-bold">{sectionTitle}</h2>
           </header>
@@ -5828,7 +5824,7 @@ export function ControlTowerView({
       <section aria-labelledby="admin-income" className="flex flex-col gap-3">
         <div>
           <h3 id="admin-income" className="flex flex-wrap items-center gap-2 text-base font-bold">
-            Ingresos en tiempo real
+            {t("ui.controlTowerView.realTimeRevenue")}
             {demo && (
               <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 text-[10px] font-semibold text-pi-gold-700">
                 {simulatedBaseLabel(language)}
@@ -5879,17 +5875,17 @@ export function ControlTowerView({
           />
         </div>
         <p className="text-right text-xs text-muted-foreground">
-          Tasa Pi: 1 Pi = {formatPi(config.piExchangeRate)} unidades de referencia
+          {t("ui.controlTowerView.ratePi1Pi")}{" "}{formatPi(config.piExchangeRate)}{" "}{t("ui.controlTowerView.referenceUnits")}
         </p>
       </section>
 
       <section aria-labelledby="admin-config" className="rounded-2xl border border-border bg-card p-4 shadow-sm">
         <div className="mb-4">
           <h3 id="admin-config" className="text-base font-bold">
-            Motor dinámico de comisiones
+            {t("ui.controlTowerView.dynamicCommissionEngine")}
           </h3>
           <p className="text-xs text-muted-foreground">
-            Los cambios se guardan en este navegador y recalculan los importes al instante.
+            {t("ui.controlTowerView.changesAreSavedInThisBrowserAnd")}
           </p>
         </div>
         <div className="flex flex-col gap-5">
@@ -5914,10 +5910,9 @@ export function ControlTowerView({
           </label>
 
           <fieldset className="flex flex-col gap-3 rounded-xl border border-border p-3">
-            <legend className="px-1 text-sm font-semibold">Tarifa del repartidor por distancia</legend>
+            <legend className="px-1 text-sm font-semibold">{t("ui.controlTowerView.deliveryRateByDistance")}</legend>
             <p className="text-xs text-muted-foreground">
-              Como en las apps de delivery: tramos fijos por distancia del viaje. Los pedidos ya
-              creados conservan la tarifa con la que se cobraron.
+              {t("ui.controlTowerView.asInDeliveryAppsFixedSectionsBy")}
             </p>
             {(
               [
@@ -5959,18 +5954,18 @@ export function ControlTowerView({
             {(config.riderTier2FeePi < config.riderBaseFeePi ||
               config.riderTier3FeePi < config.riderTier2FeePi) && (
               <p role="status" className="text-xs font-medium text-pi-gold-700">
-                Atención: un tramo más largo cobra menos que uno más corto.
+                {t("ui.controlTowerView.attentionALongerSectionChargesLessThan")}
               </p>
             )}
             <p className="rounded-lg bg-secondary px-3 py-2 text-xs tabular-nums">
-              Ejemplos: 1,5 km → π {formatPi(calculateRiderFee(1.5, config))} · 3 km → π{" "}
+              {t("ui.controlTowerView.examples15Km")}{" "}{formatPi(calculateRiderFee(1.5, config))} · 3 km → π{" "}
               {formatPi(calculateRiderFee(3, config))} · 6 km → π{" "}
               {formatPi(calculateRiderFee(6, config))}
             </p>
           </fieldset>
 
           <label className="flex items-center justify-between gap-3 text-sm font-medium">
-            <span>Tasa de cambio Pi (unidades de referencia)</span>
+            <span>{t("ui.controlTowerView.exchangeRatePiReferenceUnits")}</span>
             <input
               type="number"
               min="0.000001"
@@ -6007,7 +6002,7 @@ export function ControlTowerView({
         }
       />
       {/* Separate Comercios / Riders lists with their counts. */}
-      <div role="tablist" aria-label="Tipo de actor" className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
+      <div role="tablist" aria-label={t("ui.controlTowerView.actorType")} className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
         {(
           [
             { tab: "stores", label: "Comercios", count: storeActors.length },
@@ -6049,10 +6044,10 @@ export function ControlTowerView({
       <section aria-labelledby="admin-actors" className="flex flex-col gap-3">
         <div>
           <h3 id="admin-actors" className="text-base font-bold">
-            Gestión de comercios y repartidores
+            {t("ui.controlTowerView.businessAndDeliveryManagement")}
           </h3>
           <p className="text-xs text-muted-foreground">
-            Pausar un comercio impide nuevos pedidos; pausar todos los repartidores impide reclamar entregas.
+            {t("ui.controlTowerView.pausingATradePreventsNewOrdersPausing")}
           </p>
         </div>
         <ul className="flex flex-col gap-2">
@@ -6096,7 +6091,7 @@ export function ControlTowerView({
                         {t(`rider.vehicles.${fleetRider.vehicle}`)} · {RIDER_SHIFT_PROFILES[fleetRider.profile].label}
                         {isOnProfileShift(fleetRider.profile, Date.now()) ? " · En turno ahora" : ""}
                         <span className="ml-1 rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold">
-                          Flota simulada
+                          {t("ui.controlTowerView.simulatedFleet")}
                         </span>
                       </span>
                     ) : null;
@@ -6121,12 +6116,12 @@ export function ControlTowerView({
                   )}
                   {riderApplication && (
                     <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                      Alta por registro:
+                      {t("ui.controlTowerView.registrationByRegistration")}
                       <OnboardingStatusBadge status={riderApplication.status} />
                     </span>
                   )}
                   <span className="mt-1 block text-[11px] font-semibold text-primary">
-                    Ver ficha
+                    {t("ui.controlTowerView.seeFile")}
                   </span>
                 </span>
                 </button>
@@ -6160,7 +6155,7 @@ export function ControlTowerView({
                           className="bg-destructive text-white hover:bg-destructive/90"
                           onClick={() => setActorOffboarded(id, true)}
                         >
-                          Confirmar baja
+                          {t("ui.controlTowerView.confirmCancellation")}
                         </Button>
                       ) : (
                         <Button
@@ -6187,7 +6182,7 @@ export function ControlTowerView({
       )}
 
       {activeSection === "audit" && (
-        <CollapsibleSection title="Integridad operativa del turno" badge="24 h" badgeTone="ok">
+        <CollapsibleSection title={t("ui.controlTowerView.shiftOperationalIntegrity")} badge="24 h" badgeTone="ok">
           <ShiftIntegrityAudit
             orders={orders}
             promotions={promotions}
@@ -6220,7 +6215,7 @@ export function ControlTowerView({
 
           <div className="flex flex-col gap-2">
           <CollapsibleSection
-            title="Posicionamiento Destacado (Publicidad Pi)"
+            title={t("ui.controlTowerView.featuredPositioningAdvertisingPi")}
             badge={pendingPlacements > 0 ? `Pendientes: ${pendingPlacements}` : placementRequests.length}
             badgeTone={pendingPlacements > 0 ? "alert" : "neutral"}
             defaultOpen={pendingPlacements > 0}
@@ -6228,7 +6223,7 @@ export function ControlTowerView({
             <PlacementRequests role={adminPreviewMode} language={language} />
           </CollapsibleSection>
           <CollapsibleSection
-            title="Promociones"
+            title={t("ui.controlTowerView.promotions")}
             badge={pendingPromotions > 0 ? `Pendientes: ${pendingPromotions}` : promotions.length}
             badgeTone={pendingPromotions > 0 ? "alert" : "neutral"}
             defaultOpen={pendingPromotions > 0}
@@ -6242,11 +6237,11 @@ export function ControlTowerView({
               canReview={canManageActors}
             />
           </CollapsibleSection>
-          <CollapsibleSection title="Historial cronológico de pedidos" badge={demoBadgeCount(orders.length)}>
+          <CollapsibleSection title={t("ui.controlTowerView.chronologicalOrderHistory")} badge={demoBadgeCount(orders.length)}>
             <OrderEventAudit orders={orders} getStoreDetails={getStoreDetails} language={language} t={t} />
           </CollapsibleSection>
           <CollapsibleSection
-            title="Tickets de soporte"
+            title={t("ui.controlTowerView.supportTickets")}
             badge={openTickets > 0 ? `Abiertos: ${openTickets}` : supportTickets.length}
             badgeTone={openTickets > 0 ? "alert" : "neutral"}
           >
@@ -6260,7 +6255,7 @@ export function ControlTowerView({
               role={adminPreviewMode}
             />
           </CollapsibleSection>
-          <CollapsibleSection title="Incidentes de riders" badge={incidents.length}>
+          <CollapsibleSection title={t("ui.controlTowerView.riderIncidents")} badge={incidents.length}>
       <section aria-labelledby="admin-rider-audit" className="flex flex-col gap-3">
         <div>
           <h3 id="admin-rider-audit" className="text-base font-bold">
@@ -6309,14 +6304,14 @@ export function ControlTowerView({
         )}
       </section>
           </CollapsibleSection>
-          <CollapsibleSection title="Auditoría de pedidos (desglose)" badge={filteredOrders.length}>
+          <CollapsibleSection title={t("ui.controlTowerView.orderAuditBreakdown")} badge={filteredOrders.length}>
       <section aria-labelledby="admin-audit" className="flex flex-col gap-3">
         <div>
           <h3 id="admin-audit" className="text-base font-bold">
-            Auditoría de pedidos
+            {t("ui.controlTowerView.orderAudit")}
           </h3>
           <p className="text-xs text-muted-foreground">
-            Desglose de producto, comisión, pago a comercio y tarifa de reparto.
+            {t("ui.controlTowerView.breakdownOfProductCommissionPaymentToMerchant")}
           </p>
         </div>
         <label className="relative block">
@@ -6328,13 +6323,13 @@ export function ControlTowerView({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar ID, cliente, comercio o estado"
+            placeholder={t("ui.controlTowerView.searchIDCustomerBusinessOrState")}
             className="w-full rounded-xl border border-border bg-card py-2.5 pl-9 pr-3 text-sm"
           />
         </label>
         {filteredOrders.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
-            No se encontraron pedidos.
+            {t("ui.controlTowerView.noOrdersFound")}
           </p>
         ) : (
           <ul className="flex flex-col gap-3">
@@ -6360,7 +6355,7 @@ export function ControlTowerView({
 
       {/* Nueva barra de navegación inferior */}
       <nav
-        aria-label="Admin Navigation"
+        aria-label={t("ui.controlTowerView.adminNavigation")}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[var(--omni-bottom-safe)]"
       >
         <ul

@@ -19,14 +19,14 @@ function AppContent({ children }: { children: ReactNode }) {
 
 /**
  * Legal pages must open for anyone, including reviewers in a normal browser:
- * no Pi login screen, no Pi SDK and no app providers.
+ * no Pi login screen, only the language provider is required.
  */
 const PUBLIC_ROUTES = new Set(["/privacy", "/terms"]);
 
 export function AppWrapper({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   if (pathname !== null && PUBLIC_ROUTES.has(pathname.replace(/\/$/, ""))) {
-    return <>{children}</>;
+    return <I18nProvider>{children}</I18nProvider>;
   }
   return (
     <PiAuthProvider>

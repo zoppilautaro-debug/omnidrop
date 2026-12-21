@@ -202,19 +202,13 @@ export function CartSheet({
     const es = language === "es";
     switch (reason) {
       case "promotion_unavailable":
-        return es
-          ? "La promoción elegida ya no está vigente. Quitala o elegí otra para continuar."
-          : "The selected promotion is no longer active. Remove it or pick another one to continue.";
+        return t("ui.cartSheet.theSelectedPromotionIsNoLongerActive");
       case "product_unavailable":
-        return es
-          ? "Un producto del carrito ya no está disponible."
-          : "A product in your cart is no longer available.";
+        return t("ui.cartSheet.aProductInYourCartIsNo");
       case "store_paused":
-        return es
-          ? "Un comercio del carrito está en pausa y no toma pedidos ahora."
-          : "A store in your cart is paused and not taking orders right now.";
+        return t("ui.cartSheet.aStoreInYourCartIsPaused");
       default:
-        return es ? "No se pudo cotizar el pedido." : "The order could not be quoted.";
+        return t("ui.cartSheet.theOrderCouldNotBeQuoted");
     }
   }
 
@@ -223,37 +217,27 @@ export function CartSheet({
     const es = language === "es";
     const reason = result.reason;
     if (reason === "verification_pending" && result.paymentId) {
-      return es
-        ? `Pago recibido. Estamos verificando tu pedido. Conservá el identificador de operación: ${result.paymentId}. No vuelvas a pagar.`
-        : `Payment received. We’re verifying your order. Keep your operation ID: ${result.paymentId}. Do not pay again.`;
+      return t("ui.cartSheet.paymentReceivedWeReVerifyingYourOrder", { value1: result.paymentId });
     }
     if (reason === "checkout_invalid") {
       return es ? t("cart.splitCheckoutFailed") : result.message ?? t("cart.splitCheckoutFailed");
     }
     if (reason === "pi_sdk_unavailable") {
-      return es ? "Abrí OmniDrop en Pi Browser para pagar con Pi." : "Open OmniDrop in Pi Browser to pay with Pi.";
+      return t("ui.cartSheet.openOmniDropInPiBrowserToPay");
     }
     if (reason === "pi_api_key_missing" || reason === "payments_disabled") {
-      return es
-        ? "Los pagos con Pi todavía no están activos en el servidor. No se creó ningún pedido."
-        : "Pi payments are not active on the server yet. No order was created.";
+      return t("ui.cartSheet.piPaymentsAreNotActiveOnThe");
     }
     if (result.cancelled && (reason === "cancelled" || reason === "payment_cancelled")) {
-      return es
-        ? "Pago cancelado. No se creó ningún pedido ni se descontó saldo."
-        : "Payment cancelled. No order was created and nothing was charged.";
+      return t("ui.cartSheet.paymentCancelledNoOrderWasCreatedAnd");
     }
     if (result.cancelled) {
-      return es
-        ? "No se aprobó el pago. Revisá el precio y la disponibilidad antes de volver a intentar."
-        : "Payment was not approved. Check the price and availability before trying again.";
+      return t("ui.cartSheet.paymentWasNotApprovedCheckThePrice");
     }
     if (result.stage === "completion") {
-      return es
-        ? "Pago pendiente de confirmación. Conservá el identificador de operación de tu wallet y consultá a soporte. No vuelvas a pagar."
-        : "Payment confirmation pending. Keep the operation ID from your wallet and contact support. Do not pay again.";
+      return t("ui.cartSheet.paymentConfirmationPendingKeepTheOperationID");
     }
-    return es ? "No se pudo completar el pago. Revisá tu wallet." : "Payment could not be completed. Check your wallet.";
+    return t("ui.cartSheet.paymentCouldNotBeCompletedCheckYour");
   }
 
   async function handleCheckout() {
@@ -274,9 +258,7 @@ export function CartSheet({
     }
     if (customerPhone === null) {
       setError(
-        language === "es"
-          ? "Revisá el teléfono: solo el número (6 a 12 dígitos), sin el prefijo del país. O dejalo vacío."
-          : "Check the phone: only the number (6 to 12 digits), without the country prefix. Or leave it empty.",
+        t("ui.cartSheet.checkThePhoneOnlyTheNumber6"),
       );
       return;
     }
@@ -308,9 +290,7 @@ export function CartSheet({
     if (realPiPayments) {
       if (quote.status !== "ok") {
         setError(
-          language === "es"
-            ? "No se pudo cotizar el pedido con el servidor. Revisá la conexión y volvé a intentar."
-            : "The server could not quote the order. Check your connection and try again.",
+          t("ui.cartSheet.theServerCouldNotQuoteTheOrder"),
         );
         return;
       }
@@ -456,9 +436,7 @@ export function CartSheet({
                 availablePromotions.some((promotion) => promotion.id !== selectedPromotion?.id) && (
                   <div className="flex flex-col gap-1.5 rounded-xl border border-dashed border-pi-gold-400/70 p-2.5 text-sm">
                     <p className="text-xs font-semibold text-pi-violet-700">
-                      {language === "es"
-                        ? "Promociones disponibles para tu carrito"
-                        : "Promotions available for your cart"}
+                      {t("ui.cartSheet.promotionsAvailableForYourCart")}
                     </p>
                     {availablePromotions
                       .filter((promotion) => promotion.id !== selectedPromotion?.id)
@@ -482,8 +460,8 @@ export function CartSheet({
                             className="shrink-0 border-pi-violet-700 text-pi-violet-700"
                           >
                             {selectedPromotion
-                              ? language === "es" ? "Cambiar" : "Switch"
-                              : language === "es" ? "Aplicar" : "Apply"}
+                              ? t("ui.cartSheet.switch")
+                              : t("ui.cartSheet.apply")}
                           </Button>
                         </div>
                       ))}
@@ -514,14 +492,12 @@ export function CartSheet({
                       <Price amount={product.price * qty} className="text-sm" />
                       {!isProductInStock(product.id) && (
                         <p className="text-xs font-bold text-destructive">
-                          {language === "es" ? "Agotado" : "Sold out"}
+                          {t("ui.cartSheet.soldOut")}
                         </p>
                       )}
                       {isStorePaused(product.storeId) && (
                         <p className="text-xs font-semibold text-pi-gold-700">
-                          {language === "es"
-                            ? "Local pausado temporalmente (no recibe pedidos)"
-                            : "Store temporarily paused (not taking orders)"}
+                          {t("ui.cartSheet.storeTemporarilyPausedNotTakingOrders")}
                         </p>
                       )}
                     </div>
@@ -601,9 +577,7 @@ export function CartSheet({
                     </dt>
                     <dd className="shrink-0 text-right">
                       {item.totalMinutes !== null &&
-                        (language === "es"
-                          ? `Entrega estimada ~${item.totalMinutes} min`
-                          : `Estimated delivery ~${item.totalMinutes} min`)}
+                        (t("ui.cartSheet.estimatedDeliveryValue1Min", { value1: item.totalMinutes }))}
                     </dd>
                   </div>
                 ))}
@@ -613,13 +587,9 @@ export function CartSheet({
                     role="note"
                     className="rounded-lg border border-pi-gold-400/60 bg-pi-gold-100 px-3 py-2 text-xs font-medium text-pi-violet-900"
                   >
-                    {language === "es"
-                      ? `Se crearán ${storeIds.length} pedidos independientes, uno por comercio: cada uno con su envío según la distancia, su código de retiro y su propio seguimiento.`
-                      : `${storeIds.length} independent orders will be created, one per store: each with its own distance-based delivery fee, pickup code and tracking.`}
+                    {t("ui.cartSheet.value1IndependentOrdersWillBeCreatedOne", { value1: storeIds.length })}
                     {realPiPayments &&
-                      (language === "es"
-                        ? " Se paga todo junto, en un solo pago con Pi."
-                        : " Everything is paid together, in one Pi payment.")}
+                      (t("ui.cartSheet.everythingIsPaidTogetherInOnePi"))}
                   </p>
                 )}
                 {promoDiscount > 0 && (
@@ -630,9 +600,7 @@ export function CartSheet({
                 )}
                 {realPiPayments && (omni.benefits.customer?.freeDeliveryCoupons ?? 0) > 0 && (
                   <p className="text-xs font-semibold text-stone-700">
-                    {language === "es"
-                      ? "Los cupones $OMNI no se aplican a pagos Testnet. Conservás tus cupones."
-                      : "You keep your $OMNI coupons. They do not apply to Testnet payments."}
+                    {t("ui.cartSheet.youKeepYourOMNICouponsTheyDo")}
                   </p>
                 )}
                 {!realPiPayments && (omni.benefits.customer?.freeDeliveryCoupons ?? 0) > 0 && (
@@ -658,21 +626,17 @@ export function CartSheet({
               {realPiPayments ? (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Wallet className="size-4 shrink-0" aria-hidden="true" />
-                  {language === "es"
-                    ? "Pi Testnet · Wallet de prueba"
-                    : "Pi Testnet · Test wallet"}
+                  {t("ui.cartSheet.piTestnetTestWallet")}
                 </p>
               ) : (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Wallet className="size-4" aria-hidden="true" />
-                  {language === "es" ? "Saldo simulado" : "Simulated balance"}: <Price amount={balance} />
+                  {t("ui.cartSheet.simulatedBalance")}: <Price amount={balance} />
                 </p>
               )}
 
               <p className="text-xs text-muted-foreground">
-                {language === "es"
-                  ? "Puntos promocionales $OMNI · Se usan para beneficios, no para pagar el pedido."
-                  : "$OMNI promotional points · Redeem for perks, not for order payments."}
+                {t("ui.cartSheet.omniPromotionalPointsRedeemForPerksNot")}
               </p>
 
               {(error || shortfall) && (
@@ -683,9 +647,7 @@ export function CartSheet({
 
               {blockedLines.length > 0 && (
                 <p role="alert" className="rounded-lg border border-pi-gold-400 bg-pi-gold-100 px-3 py-2 text-xs font-semibold text-pi-gold-700">
-                  {language === "es"
-                    ? "Hay productos agotados o de un local pausado. Quitalos para poder pagar."
-                    : "Some items are sold out or from a paused store. Remove them to pay."}
+                  {t("ui.cartSheet.someItemsAreSoldOutOrFrom")}
                 </p>
               )}
 
@@ -716,10 +678,10 @@ export function CartSheet({
                   className="h-auto min-h-10 flex-[2] flex-wrap whitespace-normal bg-[#143d2b] font-semibold text-white shadow-md hover:bg-[#1b5139] disabled:bg-[#1b5139] disabled:text-white/90 disabled:opacity-100 dark:bg-[#143d2b] dark:text-white dark:hover:bg-[#1b5139]"
                 >
                   {submitting && realPiPayments ? (
-                    language === "es" ? "Procesando pago con Pi…" : "Processing Pi payment…"
+                    t("ui.cartSheet.processingPiPayment")
                   ) : (
                     <>
-                      {t("cart.pay")} <Price amount={total} /> {realPiPayments ? "Pi Testnet" : language === "es" ? "· Saldo simulado" : "· Simulated balance"}
+                      {t("cart.pay")} <Price amount={total} /> {realPiPayments ? "Pi Testnet" : t("ui.cartSheet.simulatedBalance2")}
                     </>
                   )}
                 </Button>

@@ -155,7 +155,7 @@ export function PreviewAccessScreen({
         {canRegister && (
           <div
             role="tablist"
-            aria-label={language === "es" ? "Ingresar o registrarme" : "Log in or sign up"}
+            aria-label={t("ui.previewAccessScreen.logInOrSignUp")}
             className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-pi-violet-100 p-1"
           >
             {(["login", "register"] as const).map((tab) => (
@@ -170,8 +170,8 @@ export function PreviewAccessScreen({
                 }`}
               >
                 {tab === "login"
-                  ? language === "es" ? "Ingresar" : "Log in"
-                  : language === "es" ? "Registrarme" : "Sign up"}
+                  ? t("ui.previewAccessScreen.logIn")
+                  : t("ui.previewAccessScreen.signUp")}
               </button>
             ))}
           </div>
@@ -180,9 +180,7 @@ export function PreviewAccessScreen({
         {module !== "admin" && accessTab === "register" ? (
           requestSent ? (
             <p role="status" className="rounded-xl bg-pi-violet-100 p-3 text-sm text-pi-violet-900">
-              {language === "es"
-                ? "Tu solicitud quedó registrada. El acceso operativo se habilita cuando la plataforma verifique tu rol."
-                : "Your request was recorded. Operational access opens once the platform verifies your role."}
+              {t("ui.previewAccessScreen.yourRequestWasRecordedOperationalAccessOpens")}
             </p>
           ) : (
             <RoleOnboardingForm module={module} onEnterEvaluation={enterEvaluation} />
@@ -190,7 +188,7 @@ export function PreviewAccessScreen({
         ) : !previewMode ? (
           <div role="status" className="flex flex-col gap-2 rounded-xl border border-pi-gold-400/60 bg-pi-gold-100 p-3 text-sm text-pi-violet-900">
             <p className="font-semibold">
-              {language === "es" ? "Acceso con rol verificado" : "Verified role required"}
+              {t("ui.previewAccessScreen.verifiedRoleRequired")}
             </p>
             <p>
               {notice === "not_linked"
@@ -207,9 +205,7 @@ export function PreviewAccessScreen({
             </p>
             {canRegister && (
               <p className="text-xs">
-                {language === "es"
-                  ? "Podés enviar tu solicitud de alta desde \"Registrarme\"."
-                  : "You can send your sign-up request from \"Sign up\"."}
+                {t("ui.previewAccessScreen.youCanSendYourSignUpRequest")}
               </p>
             )}
           </div>
@@ -355,7 +351,7 @@ export function PreviewAccessGate({
 }) {
   const { previewMode } = usePiAuth();
   const { previewAccess } = useSubAccounts();
-  const { language } = useTranslation();
+  const { t, language } = useTranslation();
   // Bloque 6C: on the Pi Testnet deploy Merchant and Rider open with the role
   // the server has for this Pi account (/admin has its own check).
   const serverGate = !previewMode && isTestnetEnv() && module !== "admin";
@@ -365,7 +361,7 @@ export function PreviewAccessGate({
     if (server.status === "checking") {
       return (
         <p role="status" className="py-16 text-center text-sm text-muted-foreground">
-          {language === "es" ? "Verificando tu rol en el servidor…" : "Checking your role on the server…"}
+          {t("ui.previewAccessScreen.checkingYourRoleOnTheServer")}
         </p>
       );
     }

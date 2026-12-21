@@ -155,7 +155,7 @@ export function RiderMap({
   riderLabel?: string;
   scrollWheelZoom?: boolean;
 }) {
-  const { language, t } = useTranslation();
+  const { t } = useTranslation();
   const [gpsEnabled, setGpsEnabled] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<"idle" | "active" | "fallback">("idle");
   const [riderLocation, setRiderLocation] = useState<Coordinates>(DEFAULT_COORDINATES);
@@ -168,12 +168,10 @@ export function RiderMap({
     order?.deliveryCoordinates ??
     getDemoDeliveryCoordinates(Number(order?.id.replace("OD-", "")) || 0);
   const pickupAddress = order?.pickupAddress ?? store?.address ??
-    (language === "es" ? "Punto de retiro" : "Pickup point");
+    (t("ui.riderMap.pickupPoint"));
   const storeName = order?.isCourier
-    ? language === "es"
-      ? "Mandado Express"
-      : "Express Errand"
-    : store?.name ?? (language === "es" ? "Comercio" : "Store");
+    ? t("ui.riderMap.expressErrand")
+    : store?.name ?? (t("ui.riderMap.store"));
   const pickupPoint: LatLngTuple = [pickup.latitude, pickup.longitude];
   const deliveryPoint: LatLngTuple = [delivery.latitude, delivery.longitude];
   // Live GPS wins; otherwise the given position (Bloque 1: null = none).
@@ -258,7 +256,7 @@ export function RiderMap({
   }, [gpsEnabled, onLocationChange]);
 
   return (
-    <div className="absolute inset-0 bg-secondary/30">
+    <div dir="ltr" className="absolute inset-0 bg-secondary/30">
       <MapContainer
         center={DEFAULT_CENTER}
         zoom={DEFAULT_ZOOM}
@@ -282,9 +280,7 @@ export function RiderMap({
           pathOptions={{ color: "#154036", weight: 2, dashArray: "6 8", fillOpacity: 0.03 }}
         >
           <Tooltip>
-            {language === "es"
-              ? `Cobertura ${ACTIVE_CITY.name}: ${ACTIVE_CITY.maxRadiusKm} km`
-              : `${ACTIVE_CITY.name} coverage: ${ACTIVE_CITY.maxRadiusKm} km`}
+            {t("ui.riderMap.value1CoverageValue2Km", { value1: ACTIVE_CITY.name, value2: ACTIVE_CITY.maxRadiusKm })}
           </Tooltip>
         </Circle>
         {ACTIVE_CITY.zones.map((zone) => (
@@ -346,7 +342,7 @@ export function RiderMap({
               icon={riderIcon}
               opacity={riderStale ? 0.5 : 1}
               title={
-                riderLabel ?? (language === "es" ? "Tu ubicación" : "Your location")
+                riderLabel ?? (t("ui.riderMap.yourLocation"))
               }
             />
           </>
@@ -362,7 +358,7 @@ export function RiderMap({
           }}
           className={`absolute z-[1100] min-h-[44px] rounded-full border border-border/70 bg-card/95 px-3 py-1.5 text-xs font-bold text-pi-violet-900 shadow-lg backdrop-blur ${recenterClassName}`}
         >
-          {language === "es" ? "◎ Centrar" : "◎ Center"}
+          {t("ui.riderMap.center")}
         </button>
       )}
 
@@ -381,13 +377,13 @@ export function RiderMap({
             </p>
             {order && (
               <p className="truncate text-xs text-muted-foreground">
-                {order.isCourier && `${language === "es" ? "Origen" : "From"}: `}
+                {order.isCourier && `${t("ui.riderMap.from")}: `}
                 {order.pickedUp ? order.address : pickupAddress}
               </p>
             )}
             {order?.isCourier && (
               <p className="truncate text-xs text-muted-foreground">
-                {language === "es" ? "Destino" : "To"}: {order.address}
+                {t("ui.riderMap.to")}: {order.address}
               </p>
             )}
           </div>
@@ -404,25 +400,15 @@ export function RiderMap({
               onClick={() => setGpsEnabled((enabled) => !enabled)}
             >
               {gpsEnabled
-                ? language === "es"
-                  ? "Desactivar GPS"
-                  : "Disable GPS"
-                : language === "es"
-                  ? "Activar GPS"
-                  : "Enable GPS"}
+                ? t("ui.riderMap.disableGPS")
+                : t("ui.riderMap.enableGPS")}
             </Button>
             <span className="text-[10px] text-muted-foreground">
               {gpsStatus === "active"
-                ? language === "es"
-                  ? "GPS activo"
-                  : "GPS active"
+                ? t("ui.riderMap.gpsActive")
                 : gpsStatus === "fallback"
-                  ? language === "es"
-                    ? `Ubicación demo · ${ACTIVE_CITY.name}`
-                    : `Demo location · ${ACTIVE_CITY.name}`
-                  : language === "es"
-                    ? "GPS desactivado"
-                    : "GPS off"}
+                  ? t("ui.riderMap.demoLocationValue1", { value1: ACTIVE_CITY.name })
+                  : t("ui.riderMap.gpsOff")}
             </span>
           </div>
           {routeUrl && (

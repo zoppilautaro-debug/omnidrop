@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { LANGUAGE_OPTIONS, isLanguage, attributes } from "../lib/i18n/languages.ts";
+import { registerHooks } from "node:module";
+registerHooks({
+  resolve(specifier, context, next) {
+    return next(specifier === "./languages" ? "./languages.ts" : specifier, context);
+  },
+});
+const { translate, createLoader, readPreference, persistPreference } = await import("../lib/i18n/resolve.ts");
+
+test("51 unique choices, distinct Chinese scripts and RTL reset", () => {
+  assert.equal(new Set(LANGUAGE_OPTIONS.map(o => o.id)).size, 51);
+  assert.equal(isLanguage("constructor"), false);
+  assert.equal(attributes("zh").lang, "zh-Hans");
+  assert.equal(attributes("zh-TW").lang, "zh-Hant-TW");
+  assert.deepEqual(LANGUAGE_OPTIONS.filter(o => o.dir === "rtl").map(o => o.id).sort(), ["ar","fa","he","ur"]);
+  assert.equal(attributes("ar").dir, "rtl");
+  assert.equal(attributes("es").dir, "ltr");
+});
+test("preferences survive reload and blocked storage is safe", () => {
+  let value = "unknown";
+  const storage = { getItem: () => value, setItem: (_, v) => {value = v;} };
+  assert.equal(readPreference(storage), "en");
+  persistPreference(storage, "ja");
+  assert.equal(readPreference(storage), "ja");
+  const blocked = {getItem(){throw Error()},setItem(){throw Error()}};
+  assert.equal(readPreference(blocked), "en");
+  persistPreference(blocked, "ar");
+});
+test("nested and blank fallback", () => {
+  const en = {a:{b:"Hi"}};
+  assert.equal(translate({a:{b:" "}},en,"a.b"),"Hi");
+  assert.equal(translate({},en,"a.b"),"Hi");
+  assert.equal(translate({},en,"a.c"),"a.c");
+});
+test("deduplicate concurrent loads, retry failures and ignore stale responses", async () => {
+  let count=0, finish;
+  const loader=createLoader(async id=>{
+    count++;
+    if(id==="fr") return new Promise(done=>{finish=done});
+    if(count===2) throw Error("offline");
+    return {name:id};
+  });
+  const session=loader.session();
+  let selected;
+  const apply=d=>{selected=d.name};
+  const first=session("fr",apply);
+  const second=session("fr",apply);
+  await assert.rejects(session("ja",apply));
+  await session("ja",apply);
+  finish({name:"fr"});
+  await Promise.all([first,second]);
+  assert.equal(selected,"ja");
+  await session("ja",apply);
+  assert.equal(count,3);
+});

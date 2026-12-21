@@ -554,138 +554,69 @@ export function useOnboardingApplications() {
 /* of the Customer carousel texts).                                    */
 /* ------------------------------------------------------------------ */
 
-const COPY = {
-  es: {
-    demoNotice:
-      "Demo local: los datos se guardan solo en este navegador y nadie los verifica. No cargues documentos ni datos reales.",
-    required: "Completá todos los campos obligatorios.",
-    usernameInvalid: "El usuario Pi debe tener entre 3 y 30 letras, números o guiones bajos.",
-    usernameTaken: "Ese usuario ya tiene una solicitud o es una cuenta demo.",
-    saveError: "No se pudo guardar la solicitud en este navegador.",
-    piUsername: "Usuario Pi",
-    // Merchant
-    merchantTitle: "Registrar mi comercio",
-    storeName: "Nombre del local",
-    category: "Categoría principal",
-    address: "Dirección",
-    cityHint: "Ciudad activa",
-    ownerName: "Nombre del titular",
-    contact: "Teléfono de contacto",
-    commissionTerms:
-      "Leí y acepto el Acuerdo Marco de Comercio Adherido (versión {version}), incluida la comisión base de la plataforma de {percent}% por pedido entregado.",
-    merchantSignature: "Firma digital: escribí el nombre completo del titular",
-    merchantSignatureHint: "Debe coincidir con el nombre del titular. Se guarda con fecha, hora y la versión aceptada.",
-    merchantSignatureMismatch: "La firma debe coincidir con el nombre del titular.",
-    sendMerchant: "Enviar solicitud",
-    merchantSent: "Solicitud enviada",
-    merchantSentBody:
-      "Tu local quedó pendiente de verificación en /admin. Mientras tanto podés entrar en modo evaluación: vas a recorrer el panel con los locales de demostración; aprobarlo en la demo no crea un local operativo.",
-    // Rider
-    riderTitle: "Alta de repartidor",
-    step: "Paso {current} de 2",
-    step1: "Identidad y vehículo",
-    step2: "Contrato operativo y seguridad vial",
-    fullName: "Nombre completo",
-    vehicle: "Vehículo",
-    vehicles: { bike: "Bicicleta", motorcycle: "Moto", car: "Auto" },
-    documentType: "Tipo de documento",
-    document: "Número de documento",
-    documentInvalid: "El número no coincide con el formato del tipo de documento elegido.",
-    documentHint: "Solo se guardan los últimos 3 caracteres.",
-    licenseConfirm: "Confirmo que tengo licencia de conducir vigente para este vehículo.",
-    insurance: "Póliza de seguro de responsabilidad civil",
-    emergencyName: "Contacto de emergencia (nombre)",
-    emergencyPhone: "Teléfono de emergencia",
-    phoneInvalid: "Ingresá solo el número (6 a 12 dígitos), sin el prefijo del país.",
-    dialCode: "Prefijo del país",
-    next: "Continuar",
-    back: "Volver",
-    acceptContract: "Leí completo y acepto el Contrato de Prestación Independiente y Seguridad Vial (versión {version}).",
-    signature: "Firma digital: escribí tu nombre completo",
-    signatureHint: "Debe coincidir con el nombre del paso 1. Se guarda con fecha y hora.",
-    signatureMismatch: "La firma debe coincidir con tu nombre completo.",
-    sendRider: "Firmar y enviar",
-    riderSent: "Alta enviada",
-    riderSentBody:
-      "Tu documentación declarada y tu firma quedaron registradas y visibles en la ficha del repartidor en /admin, pendientes de verificación. Podés entrar en modo evaluación con el perfil Rider de demostración.",
-    enterEvaluation: "Entrar en modo evaluación",
-    vehicleRequirements: "Moto y Auto requieren licencia vigente y seguro de responsabilidad civil.",
-    licenseFile: "Licencia de conducir vigente (frente/dorso o PDF)",
-    insuranceFile: "Seguro de responsabilidad civil vigente y cédula/registro del vehículo",
-    fileAttached: "Adjuntado",
-    fileChange: "Cambiar archivo",
-    filePreview: "Ver",
-    fileTypeInvalid: "Solo se aceptan imágenes o PDF.",
-    fileTooLarge: "El archivo supera los 10 MB.",
-    documentsRequired: "Con Moto o Auto tenés que adjuntar la licencia y el seguro para continuar.",
-    kycNote: "En producción estos documentos se validan con Pi KYC y una verificación documental. En esta demo el archivo no se sube ni se guarda: solo se registran su nombre, tipo y tamaño para la revisión en /admin.",
-  },
-  en: {
-    demoNotice:
-      "Local demo: data is stored only in this browser and nobody verifies it. Do not enter real documents or personal data.",
-    required: "Fill in all required fields.",
-    usernameInvalid: "The Pi username must have 3 to 30 letters, numbers or underscores.",
-    usernameTaken: "That username already has a request or is a demo account.",
-    saveError: "The request could not be saved in this browser.",
-    piUsername: "Pi username",
-    merchantTitle: "Register my store",
-    storeName: "Store name",
-    category: "Main category",
-    address: "Address",
-    cityHint: "Active city",
-    ownerName: "Owner name",
-    contact: "Contact phone",
-    commissionTerms:
-      "I have read and accept the Adherent Store Framework Agreement (version {version}), including the base platform commission of {percent}% per delivered order.",
-    merchantSignature: "Digital signature: type the owner's full name",
-    merchantSignatureHint: "It must match the owner name. It is saved with date, time and the accepted version.",
-    merchantSignatureMismatch: "The signature must match the owner name.",
-    sendMerchant: "Send request",
-    merchantSent: "Request sent",
-    merchantSentBody:
-      "Your store is pending verification in /admin. Meanwhile you can enter evaluation mode and explore the panel with the demo stores; approving it in the demo does not create an operating store.",
-    riderTitle: "Rider sign-up",
-    step: "Step {current} of 2",
-    step1: "Identity and vehicle",
-    step2: "Operating agreement and road safety",
-    fullName: "Full name",
-    vehicle: "Vehicle",
-    vehicles: { bike: "Bicycle", motorcycle: "Motorcycle", car: "Car" },
-    documentType: "Document type",
-    document: "Document number",
-    documentInvalid: "The number does not match the format of the selected document type.",
-    documentHint: "Only the last 3 characters are kept.",
-    licenseConfirm: "I confirm I hold a valid driving licence for this vehicle.",
-    insurance: "Third-party liability insurance policy",
-    emergencyName: "Emergency contact (name)",
-    emergencyPhone: "Emergency phone",
-    phoneInvalid: "Enter only the phone number (6 to 12 digits), without the country prefix.",
-    dialCode: "Country prefix",
-    next: "Continue",
-    back: "Back",
-    acceptContract: "I have read in full and accept the Independent Service and Road Safety Agreement (version {version}).",
-    signature: "Digital signature: type your full name",
-    signatureHint: "It must match the name in step 1. It is saved with date and time.",
-    signatureMismatch: "The signature must match your full name.",
-    sendRider: "Sign and send",
-    riderSent: "Sign-up sent",
-    riderSentBody:
-      "Your declared documents and signature are recorded and visible in the rider file in /admin, pending verification. You can enter evaluation mode with the demo Rider profile.",
-    enterEvaluation: "Enter evaluation mode",
-    vehicleRequirements: "Motorcycle and Car require a valid licence and liability insurance.",
-    licenseFile: "Valid driving licence (front/back or PDF)",
-    insuranceFile: "Valid third-party liability insurance and vehicle registration",
-    fileAttached: "Attached",
-    fileChange: "Change file",
-    filePreview: "View",
-    fileTypeInvalid: "Only images or PDF files are accepted.",
-    fileTooLarge: "The file is larger than 10 MB.",
-    documentsRequired: "With a motorcycle or car you must attach the licence and the insurance to continue.",
-    kycNote: "In production these documents are validated with Pi KYC and a document check. In this demo the file is not uploaded or stored: only its name, type and size are recorded for review in /admin.",
-  },
-};
+function signupLabels(t: (key: string) => string) {
+  return {
+    demoNotice: t("signup.demoNotice"),
+    required: t("signup.required"),
+    usernameInvalid: t("signup.usernameInvalid"),
+    usernameTaken: t("signup.usernameTaken"),
+    saveError: t("signup.saveError"),
+    piUsername: t("signup.piUsername"),
+    merchantTitle: t("signup.merchantTitle"),
+    storeName: t("signup.storeName"),
+    category: t("signup.category"),
+    address: t("signup.address"),
+    cityHint: t("signup.cityHint"),
+    ownerName: t("signup.ownerName"),
+    contact: t("signup.contact"),
+    commissionTerms: t("signup.commissionTerms"),
+    merchantSignature: t("signup.merchantSignature"),
+    merchantSignatureHint: t("signup.merchantSignatureHint"),
+    merchantSignatureMismatch: t("signup.merchantSignatureMismatch"),
+    sendMerchant: t("signup.sendMerchant"),
+    merchantSent: t("signup.merchantSent"),
+    merchantSentBody: t("signup.merchantSentBody"),
+    riderTitle: t("signup.riderTitle"),
+    step: t("signup.step"),
+    step1: t("signup.step1"),
+    step2: t("signup.step2"),
+    fullName: t("signup.fullName"),
+    vehicle: t("signup.vehicle"),
+    vehicles: { bike: t("signup.vehicles.bike"), motorcycle: t("signup.vehicles.motorcycle"), car: t("signup.vehicles.car") },
+    documentType: t("signup.documentType"),
+    document: t("signup.document"),
+    documentInvalid: t("signup.documentInvalid"),
+    documentHint: t("signup.documentHint"),
+    licenseConfirm: t("signup.licenseConfirm"),
+    insurance: t("signup.insurance"),
+    emergencyName: t("signup.emergencyName"),
+    emergencyPhone: t("signup.emergencyPhone"),
+    phoneInvalid: t("signup.phoneInvalid"),
+    dialCode: t("signup.dialCode"),
+    next: t("signup.next"),
+    back: t("signup.back"),
+    acceptContract: t("signup.acceptContract"),
+    signature: t("signup.signature"),
+    signatureHint: t("signup.signatureHint"),
+    signatureMismatch: t("signup.signatureMismatch"),
+    sendRider: t("signup.sendRider"),
+    riderSent: t("signup.riderSent"),
+    riderSentBody: t("signup.riderSentBody"),
+    enterEvaluation: t("signup.enterEvaluation"),
+    vehicleRequirements: t("signup.vehicleRequirements"),
+    licenseFile: t("signup.licenseFile"),
+    insuranceFile: t("signup.insuranceFile"),
+    fileAttached: t("signup.fileAttached"),
+    fileChange: t("signup.fileChange"),
+    filePreview: t("signup.filePreview"),
+    fileTypeInvalid: t("signup.fileTypeInvalid"),
+    fileTooLarge: t("signup.fileTooLarge"),
+    documentsRequired: t("signup.documentsRequired"),
+    kycNote: t("signup.kycNote"),
+  };
+}
 
-type Copy = (typeof COPY)["es"];
+type Copy = ReturnType<typeof signupLabels>;
 
 /* ------------------------------------------------------------------ */
 /* Full agreements shown before signing. Demo text prepared for the    */
@@ -922,28 +853,18 @@ const CONTRACTS: Record<"es" | "en", { merchant: ContractText; rider: ContractTe
   },
 };
 
-const MODAL_COPY = {
-  es: {
-    open: "Leer y aceptar contrato completo",
-    pending: "Pendiente de lectura",
-    accepted: "Leído y aceptado ✓",
-    reread: "Volver a leer",
-    progress: "Lectura",
-    scrollHint: "Bajá hasta el final del contrato para habilitar la aceptación.",
-    accept: "He leído y acepto el contrato",
-    close: "Cerrar",
-  },
-  en: {
-    open: "Read and accept the full agreement",
-    pending: "Not read yet",
-    accepted: "Read and accepted ✓",
-    reread: "Read again",
-    progress: "Read",
-    scrollHint: "Scroll to the end of the agreement to enable acceptance.",
-    accept: "I have read and accept the agreement",
-    close: "Close",
-  },
-};
+function agreementLabels(t: (key: string) => string) {
+  return {
+    open: t("agreement.open"),
+    pending: t("agreement.pending"),
+    accepted: t("agreement.accepted"),
+    reread: t("agreement.reread"),
+    progress: t("agreement.progress"),
+    scrollHint: t("agreement.scrollHint"),
+    accept: t("agreement.accept"),
+    close: t("agreement.close"),
+  };
+}
 
 /**
  * Agreement opened in a dedicated modal (shared by Merchant and Rider). The
@@ -963,8 +884,8 @@ function ContractModal({
   accepted: boolean;
   onAccept: () => void;
 }) {
-  const { language } = useTranslation();
-  const copy = MODAL_COPY[language === "es" ? "es" : "en"];
+  const { t } = useTranslation();
+  const copy = agreementLabels(t);
   const [open, setOpen] = useState(false);
   const [progress, setProgress] = useState(0);
   const [reachedEnd, setReachedEnd] = useState(false);
@@ -1655,9 +1576,9 @@ export function RoleOnboardingForm({
   module: "merchant" | "rider";
   onEnterEvaluation: (username: string) => void;
 }) {
-  const { language } = useTranslation();
+  const { language, t } = useTranslation();
   const lang = language === "es" ? "es" : "en";
-  const copy = COPY[lang];
+  const copy = signupLabels(t);
   return module === "merchant" ? (
     <MerchantOnboardingForm copy={copy} contract={CONTRACTS[lang].merchant} onEnterEvaluation={onEnterEvaluation} />
   ) : (

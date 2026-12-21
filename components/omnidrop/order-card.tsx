@@ -63,7 +63,7 @@ export function PrepEstimateNotice({
   order: Order;
   compact?: boolean;
 }) {
-  const { language } = useTranslation();
+  const { t, language } = useTranslation();
   const estimate = getPrepEstimate(order);
   if (!estimate) return null;
   const es = language === "es";
@@ -83,15 +83,11 @@ export function PrepEstimateNotice({
     >
       <p className="flex items-center gap-1.5 font-semibold">
         <Clock className="size-3.5" aria-hidden="true" />
-        {es
-          ? `Preparación estimada: ${estimate.totalMinutes} min · listo aprox. ${readyAt}`
-          : `Estimated preparation: ${estimate.totalMinutes} min · ready approx. ${readyAt}`}
+        {t("ui.orderCard.estimatedPreparationValue1MinReadyApproxValue2", { value1: estimate.totalMinutes, value2: readyAt })}
       </p>
       {delayed && (
         <p className="mt-0.5">
-          {es
-            ? `⚠️ El comercio avisó demora en cocina (+${estimate.delayMinutes} min).`
-            : `⚠️ The store reported a kitchen delay (+${estimate.delayMinutes} min).`}
+          {t("ui.orderCard.theStoreReportedAKitchenDelayValue1", { value1: estimate.delayMinutes })}
         </p>
       )}
     </div>
@@ -112,7 +108,7 @@ export function DeliveryEstimateNotice({
   vehicle?: DeliveryVehicle;
   compact?: boolean;
 }) {
-  const { language } = useTranslation();
+  const { t, language } = useTranslation();
   const es = language === "es";
   const { riderProfiles } = useRiderOperations();
   // Assigned rider's vehicle when known; a bike (slowest) otherwise.
@@ -121,9 +117,9 @@ export function DeliveryEstimateNotice({
     vehicle ?? (order.riderId ? riderProfiles[order.riderId]?.vehicle : undefined),
   );
   const vehicleName = {
-    bike: es ? "bici" : "bike",
-    motorcycle: es ? "moto" : "motorcycle",
-    car: es ? "auto" : "car",
+    bike: t("ui.orderCard.bike"),
+    motorcycle: t("ui.orderCard.motorcycle"),
+    car: t("ui.orderCard.car"),
   }[estimate.vehicle];
   // Clock time: from the store's acceptance (or creation) plus the estimate.
   const arrivalAt = getEstimatedArrivalAt(order, estimate.vehicle);
@@ -138,26 +134,20 @@ export function DeliveryEstimateNotice({
       className={`${compact ? "mt-1" : "mt-3"} rounded-xl border border-pi-violet-700/20 bg-pi-violet-700/5 px-3 py-2 text-xs text-pi-violet-700`}
     >
       <span className="block text-sm font-bold">
-        {es ? `Llega aprox. ${arrivalLabel}` : `Arrives approx. ${arrivalLabel}`}
+        {t("ui.orderCard.arrivesApproxValue1", { value1: arrivalLabel })}
         {running && (
           <span className="ml-1 text-[11px] font-semibold text-pi-gold-700">
-            {es ? "· se está demorando" : "· running late"}
+            {t("ui.orderCard.runningLate")}
           </span>
         )}
       </span>
       <span className="block font-semibold">
-        {es
-          ? `Entrega estimada: ~${estimate.totalMinutes} min · ${estimate.distanceKm} km`
-          : `Estimated delivery: ~${estimate.totalMinutes} min · ${estimate.distanceKm} km`}
+        {t("ui.orderCard.estimatedDeliveryValue1MinValue2Km", { value1: estimate.totalMinutes, value2: estimate.distanceKm })}
       </span>
       <span className="block text-[11px] text-muted-foreground">
         {order.isCourier
-          ? es
-            ? `Mandado sin preparación: viaje ${estimate.travelMinutes} (${vehicleName}) + retiro ${estimate.pickupMinutes} min`
-            : `Errand, no preparation: travel ${estimate.travelMinutes} (${vehicleName}) + pickup ${estimate.pickupMinutes} min`
-          : es
-            ? `Preparación ${estimate.prepMinutes} + viaje ${estimate.travelMinutes} (${vehicleName}) + retiro ${estimate.pickupMinutes} min`
-            : `Preparation ${estimate.prepMinutes} + travel ${estimate.travelMinutes} (${vehicleName}) + pickup ${estimate.pickupMinutes} min`}
+          ? t("ui.orderCard.errandNoPreparationTravelValue1Value2Pickup", { value1: estimate.travelMinutes, value2: vehicleName, value3: estimate.pickupMinutes })
+          : t("ui.orderCard.preparationValue1TravelValue2Value3PickupValue4", { value1: estimate.prepMinutes, value2: estimate.travelMinutes, value3: vehicleName, value4: estimate.pickupMinutes })}
       </span>
     </p>
   );
@@ -180,7 +170,7 @@ export function OrderChatThread({
   onSent?: () => void;
 }) {
   const { sendOrderChatMessage } = useOmnidrop();
-  const { language } = useTranslation();
+  const { t, language } = useTranslation();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLOListElement | null>(null);
@@ -210,26 +200,22 @@ export function OrderChatThread({
     onSent?.();
   }
 
-  const otherName = viewer === "rider" ? (es ? "Cliente" : "Customer") : es ? "Rider" : "Rider";
+  const otherName = viewer === "rider" ? (t("ui.orderCard.customer")) : es ? "Rider" : "Rider";
 
   return (
     <section
-      aria-label={es ? "Chat del pedido" : "Order chat"}
+      aria-label={t("ui.orderCard.orderChat")}
       className="flex flex-col gap-2 rounded-xl border border-pi-violet-600/25 bg-white p-3 dark:border-pi-violet-700 dark:bg-pi-violet-900/40"
     >
       <p className="flex items-center gap-1.5 text-xs font-semibold text-pi-violet-900 dark:text-pi-violet-100">
         <MessageSquare className="size-3.5" aria-hidden="true" />
         {viewer === "rider"
-          ? es
-            ? "Chat con el cliente"
-            : "Chat with the customer"
-          : es
-            ? "Chat con tu rider"
-            : "Chat with your rider"}
+          ? t("ui.orderCard.chatWithTheCustomer")
+          : t("ui.orderCard.chatWithYourRider")}
       </p>
       {messages.length === 0 ? (
         <p className="text-[11px] text-muted-foreground">
-          {es ? "Todavía no hay mensajes." : "No messages yet."}
+          {t("ui.orderCard.noMessagesYet")}
         </p>
       ) : (
         <ol
@@ -249,7 +235,7 @@ export function OrderChatThread({
                   }`}
                 >
                   <span className="sr-only">
-                    {mine ? (es ? "Vos" : "You") : otherName}:{" "}
+                    {mine ? (t("ui.orderCard.you")) : otherName}:{" "}
                   </span>
                   <p className="whitespace-pre-wrap break-words">{message.text}</p>
                   <p
@@ -274,7 +260,7 @@ export function OrderChatThread({
           {beforeInput}
           <form onSubmit={submit} className="flex items-center gap-2">
             <label className="sr-only" htmlFor={`chat-${viewer}-${order.id}`}>
-              {es ? "Escribí un mensaje" : "Write a message"}
+              {t("ui.orderCard.writeAMessage")}
             </label>
             <input
               id={`chat-${viewer}-${order.id}`}
@@ -285,17 +271,17 @@ export function OrderChatThread({
                 setDraft(event.target.value);
                 setError(null);
               }}
-              placeholder={es ? "Escribí un mensaje…" : "Write a message…"}
+              placeholder={t("ui.orderCard.writeAMessage2")}
               className="min-w-0 flex-1 rounded-full border border-input bg-background px-3 py-2 text-sm"
             />
             <button
               type="submit"
               disabled={!draft.trim()}
-              aria-label={es ? "Enviar" : "Send"}
+              aria-label={t("ui.orderCard.send")}
               className="inline-flex shrink-0 items-center gap-1 rounded-full bg-pi-violet-600 px-3 py-2 text-xs font-semibold text-white hover:bg-pi-violet-700 disabled:opacity-50"
             >
               <Send className="size-3.5" aria-hidden="true" />
-              {es ? "Enviar" : "Send"}
+              {t("ui.orderCard.send")}
             </button>
           </form>
           {error && (
@@ -306,7 +292,7 @@ export function OrderChatThread({
         </>
       ) : (
         <p className="text-[11px] text-muted-foreground">
-          {es ? "El chat se cerró con la entrega." : "The chat closed with the delivery."}
+          {t("ui.orderCard.theChatClosedWithTheDelivery")}
         </p>
       )}
     </section>
@@ -354,9 +340,7 @@ export function OrderCard({
     : undefined;
   const assignedRiderName = assignedRider?.name ??
     (order.riderId
-      ? language === "es"
-        ? "Repartidor"
-        : "Rider"
+      ? t("ui.orderCard.rider")
       : undefined);
   const expectedOmniReward = calculateOmniTokenRewards({
     ...order,
@@ -412,21 +396,17 @@ export function OrderCard({
           className="mt-3 rounded-xl border border-border bg-secondary/60 px-3 py-2 text-xs"
         >
           <span className="block font-semibold">
-            {language === "es"
-              ? "Soporte canceló este pedido"
-              : "Support cancelled this order"}
+            {t("ui.orderCard.supportCancelledThisOrder")}
           </span>
           {cancelEvent?.note}
           {order.mine &&
-            (language === "es"
-              ? " · Tu saldo Test-Pi fue reembolsado."
-              : " · Your Test-Pi balance was refunded.")}
+            (t("ui.orderCard.yourTestPiBalanceWasRefunded"))}
         </p>
       )}
 
       {showCustomerTracking && order.status !== "cancelled" && (
         <section
-          aria-label={language === "es" ? "Seguimiento del pedido" : "Order tracking"}
+          aria-label={t("ui.orderCard.orderTracking")}
           className="mt-4 rounded-xl border border-border bg-secondary/30 p-3"
         >
           <div className="relative">
@@ -474,9 +454,7 @@ export function OrderCard({
           </div>
           {waitingForPickup && (
             <p className="mt-1 text-center text-xs text-muted-foreground">
-              {language === "es"
-                ? "Pedido listo; esperando el retiro del Rider."
-                : "Order ready; waiting for rider pickup."}
+              {t("ui.orderCard.orderReadyWaitingForRiderPickup")}
             </p>
           )}
 
@@ -486,11 +464,9 @@ export function OrderCard({
               className="mt-3 rounded-xl border border-pi-gold-400 bg-pi-gold-100 px-3 py-2 text-xs text-pi-gold-700"
             >
               <span className="block font-semibold">
-                {language === "es" ? "🔄 Buscamos otro rider" : "🔄 Finding another rider"}
+                {t("ui.orderCard.findingAnotherRider")}
               </span>
-              {language === "es"
-                ? "El rider anterior no pudo retirar tu pedido. Sigue listo en el comercio y lo ofrecemos a otro rider."
-                : "The previous rider could not pick up your order. It is still ready at the store and offered to another rider."}
+              {t("ui.orderCard.thePreviousRiderCouldNotPickUp")}
             </p>
           )}
 
@@ -500,13 +476,9 @@ export function OrderCard({
               className="mt-3 rounded-xl border border-pi-violet-700/30 bg-pi-violet-700/5 px-3 py-2 text-xs text-pi-violet-700"
             >
               <span className="block font-semibold">
-                {language === "es"
-                  ? "🛟 Soporte revisa un problema con tu pedido"
-                  : "🛟 Support is reviewing a problem with your order"}
+                {t("ui.orderCard.supportIsReviewingAProblemWithYour")}
               </span>
-              {language === "es"
-                ? "Te avisamos acá cuando se resuelva. Si hace falta cancelar, se reembolsa tu saldo."
-                : "We will update you here once it is solved. If it has to be cancelled, your balance is refunded."}
+              {t("ui.orderCard.weWillUpdateYouHereOnceIt")}
             </p>
           )}
 
@@ -524,36 +496,28 @@ export function OrderCard({
                   className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-center text-destructive"
                 >
                   <p className="text-sm font-bold">
-                    {language === "es"
-                      ? "⚠️ Incidencia operativa en curso"
-                      : "⚠️ Operational incident in progress"}
+                    {t("ui.orderCard.operationalIncidentInProgress")}
                   </p>
                   <p className="mt-0.5 text-xs">
-                    {language === "es"
-                      ? "Tu rider reportó un problema con la entrega. Soporte ya lo está revisando y te avisa por aquí."
-                      : "Your rider reported a problem with the delivery. Support is already on it and will update you here."}
+                    {t("ui.orderCard.yourRiderReportedAProblemWithThe")}
                   </p>
                 </div>
               ) : (
                 <p role="status" className="text-center text-sm font-semibold text-pi-violet-700">
-                  {language === "es"
-                    ? "🚴 El rider está llegando a tu dirección"
-                    : "🚴 Your rider is arriving at your address"}
+                  {t("ui.orderCard.yourRiderIsArrivingAtYourAddress")}
                 </p>
               )}
               {order.deliveryPin && (
                 <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-pi-violet-700 bg-background px-3 py-3 text-center">
                   <span className="flex items-center gap-1 text-xs font-semibold text-pi-violet-700">
                     <KeyRound className="size-3.5" aria-hidden="true" />
-                    {language === "es" ? "Código de entrega" : "Delivery code"}
+                    {t("ui.orderCard.deliveryCode")}
                   </span>
                   <span className="font-mono text-3xl font-black tracking-[0.3em] tabular-nums">
                     {order.deliveryPin}
                   </span>
                   <span className="text-[11px] text-muted-foreground">
-                    {language === "es"
-                      ? "Dictáselo al rider solo cuando recibas el pedido."
-                      : "Tell it to the rider only when you receive your order."}
+                    {t("ui.orderCard.tellItToTheRiderOnlyWhen")}
                   </span>
                 </div>
               )}
@@ -569,25 +533,19 @@ export function OrderCard({
                       liveLocation ?? (demoMode ? getDemoRiderPosition(order) : null)
                     }
                     riderStale={liveLocation !== undefined && (liveAgeMs === null || liveAgeMs > WEAK_MAX_MS)}
-                    riderLabel={assignedRiderName ?? (language === "es" ? "Repartidor" : "Rider")}
+                    riderLabel={assignedRiderName ?? (t("ui.orderCard.rider"))}
                   />
                 </div>
                 <p className="mt-1 text-center text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                   {liveLocation
-                    ? `${language === "es" ? "Ubicación real del rider" : "Rider live location"} · ${
+                    ? `${t("ui.orderCard.riderLiveLocation")} · ${
                         liveAgeMs === null
-                          ? language === "es"
-                            ? "sin hora"
-                            : "no time"
+                          ? t("ui.orderCard.noTime")
                           : freshnessLabel(liveAgeMs, language)
                       }`
                     : demoMode
-                      ? language === "es"
-                        ? "Seguimiento simulado (Demo)"
-                        : "Simulated tracking (Demo)"
-                      : language === "es"
-                        ? "Esperando la ubicación del rider"
-                        : "Waiting for the rider's location"}
+                      ? t("ui.orderCard.simulatedTrackingDemo")
+                      : t("ui.orderCard.waitingForTheRiderSLocation")}
                 </p>
               </div>
             </div>
@@ -598,7 +556,7 @@ export function OrderCard({
               <User className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="text-[10px] text-muted-foreground">
-                  {language === "es" ? "Repartidor asignado" : "Assigned rider"}
+                  {t("ui.orderCard.assignedRider")}
                 </p>
                 {assignedRiderName ? (
                   <p className="truncate text-sm font-semibold">
@@ -612,7 +570,7 @@ export function OrderCard({
                   </p>
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    {language === "es" ? "Buscando repartidor" : "Finding a rider"}
+                    {t("ui.orderCard.findingARider")}
                   </p>
                 )}
               </div>
@@ -620,16 +578,14 @@ export function OrderCard({
             {assignedRider?.kycVerified && (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-pi-gold-400/60 bg-pi-gold-100 px-2 py-1 text-[10px] font-semibold text-pi-violet-900">
                 <BadgeCheck className="size-3.5 text-pi-violet-700" aria-hidden="true" />
-                {language === "es" ? "Verificado KYC" : "KYC verified"}
+                {t("ui.orderCard.kycVerified")}
               </span>
             )}
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-pi-gold-400/60 bg-pi-gold-100 px-3 py-2">
             <span className="text-xs font-medium text-pi-violet-700">
-              {language === "es"
-                ? "Al recibir el pedido sumás"
-                : "You earn when the order is delivered"}
+              {t("ui.orderCard.youEarnWhenTheOrderIsDelivered")}
             </span>
             <strong className="whitespace-nowrap text-sm font-black tabular-nums text-pi-violet-700">
               +{expectedOmniReward} $OMNI
@@ -713,33 +669,31 @@ function PiReadyReceipt({
 }) {
   const { config } = usePlatformConfig();
   const { products } = useMerchantOperations();
-  const { language } = useTranslation();
+  const { t, language } = useTranslation();
   const es = language === "es";
   const financials = calculateOrderFinancials(order, config, products);
   const omni = calculateOmniTokenRewards(order);
   const rateLocked = (order.pi_rate_locked ?? order.piExchangeRate) !== undefined;
   const omniRows = [
-    { label: es ? "Cliente" : "Customer", amount: omni.customer },
-    { label: es ? "Comercio" : "Merchant", amount: omni.merchant },
+    { label: t("ui.orderCard.customer"), amount: omni.customer },
+    { label: t("ui.orderCard.merchant"), amount: omni.merchant },
     { label: "Rider", amount: omni.rider },
   ].filter((row) => row.amount > 0);
   // Bloque 5: commission (>= 0) and free-delivery subsidy shown apart.
   const splitRows = [
-    { label: es ? "Comercio" : "Merchant", amount: financials.splitMerchantPi },
+    { label: t("ui.orderCard.merchant"), amount: financials.splitMerchantPi },
     { label: "Rider", amount: financials.splitRiderPi },
     {
-      label: es
-        ? `Comisión OmniDrop (${financials.commissionPercent}%)`
-        : `OmniDrop commission (${financials.commissionPercent}%)`,
+      label: t("ui.orderCard.omnidropCommissionValue1", { value1: financials.commissionPercent }),
       amount: financials.commissionGrossPi,
     },
     ...(financials.deliverySubsidyPi > 0
       ? [
           {
-            label: es ? "Subsidio plataforma (envío gratis)" : "Platform subsidy (free delivery)",
+            label: t("ui.orderCard.platformSubsidyFreeDelivery"),
             amount: -financials.deliverySubsidyPi,
           },
-          { label: es ? "Neto OmniDrop" : "OmniDrop net", amount: financials.platformNetPi },
+          { label: t("ui.orderCard.omnidropNet"), amount: financials.platformNetPi },
         ]
       : []),
   ];
@@ -749,7 +703,7 @@ function PiReadyReceipt({
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold text-pi-violet-700">
         <span className="flex items-center gap-1.5">
           <ReceiptText className="size-4" aria-hidden="true" />
-          {es ? "Recibo transparente · Pi-ready" : "Transparent receipt · Pi-ready"}
+          {t("ui.orderCard.transparentReceiptPiReady")}
         </span>
         <ChevronDown
           className="size-4 transition-transform group-open:rotate-180"
@@ -760,7 +714,7 @@ function PiReadyReceipt({
         <dl className="grid gap-1">
           <div className="flex items-center justify-between gap-3">
             <dt className="text-muted-foreground">
-              {es ? "Monto en moneda local" : "Amount in local currency"}
+              {t("ui.orderCard.amountInLocalCurrency")}
             </dt>
             <dd className="font-semibold tabular-nums">
               {formatPi(financials.referenceTotal)}
@@ -769,13 +723,13 @@ function PiReadyReceipt({
           <div className="flex items-center justify-between gap-3">
             <dt className="text-muted-foreground">
               {rateLocked
-                ? es ? "Rate Lock aplicado" : "Rate Lock applied"
-                : es ? "Tasa de referencia (sin Rate Lock guardado)" : "Reference rate (no saved Rate Lock)"}
+                ? t("ui.orderCard.rateLockApplied")
+                : t("ui.orderCard.referenceRateNoSavedRateLock")}
             </dt>
             <dd className="tabular-nums">1 π = {formatPi(financials.piExchangeRate)}</dd>
           </div>
           <div className="flex items-center justify-between gap-3 font-semibold">
-            <dt>{es ? "Equivalente en Pi" : "Pi equivalent"}</dt>
+            <dt>{t("ui.orderCard.piEquivalent")}</dt>
             <dd className="tabular-nums">π {formatPi(financials.totalPi)}</dd>
           </div>
         </dl>
@@ -783,7 +737,7 @@ function PiReadyReceipt({
         {showInternalSplit && (
         <div>
           <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {es ? "Distribución" : "Split"}
+            {t("ui.orderCard.split")}
           </p>
           <dl className="grid gap-1">
             {splitRows.map((row) => (
@@ -795,26 +749,22 @@ function PiReadyReceipt({
           </dl>
           {order.freeDelivery && (
             <p className="mt-1 text-[11px] text-muted-foreground">
-              {es
-                ? "Envío gratis: la tarifa del Rider la cubre la plataforma con su comisión."
-                : "Free delivery: the platform covers the rider fee from its commission."}
+              {t("ui.orderCard.freeDeliveryThePlatformCoversTheRider")}
             </p>
           )}
           <p className="mt-2 rounded-lg bg-pi-gold-100 px-2 py-1.5 text-[11px] font-medium text-pi-violet-900">
-            {es
-              ? "Desglose calculado — piloto sin liquidación en Mainnet."
-              : "Calculated breakdown — pilot without Mainnet settlement."}
+            {t("ui.orderCard.calculatedBreakdownPilotWithoutMainnetSettlement")}
           </p>
         </div>
         )}
 
         <div>
           <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {es ? "$OMNI acreditados" : "$OMNI credited"}
+            {t("ui.orderCard.omniCredited")}
           </p>
           {omniRows.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              {es ? "Este pedido no sumó $OMNI." : "This order earned no $OMNI."}
+              {t("ui.orderCard.thisOrderEarnedNoOMNI")}
             </p>
           ) : (
             <dl className="grid gap-1">

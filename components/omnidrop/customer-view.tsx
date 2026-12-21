@@ -287,8 +287,7 @@ function matchesSuperCategory(store: Store, category: SuperCategory): boolean {
 const GUIDE_DISMISSED = "omnidrop:pilot-guide:dismissed";
 
 function PilotGuide() {
-  const { language } = useTranslation();
-  const es = language === "es";
+  const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -300,21 +299,19 @@ function PilotGuide() {
   }, []);
 
   if (!visible) return null;
-  const steps = es
-    ? ["Cliente pide", "Comercio prepara", "Rider retira con PIN", "Entrega y auditoría"]
-    : ["Customer orders", "Store prepares", "Rider picks up with PIN", "Delivery and audit"];
+  const steps = [t("ui.customerView.customerOrders"), t("ui.customerView.storePrepares"), t("ui.customerView.riderPicksUpWithPIN"), t("ui.customerView.deliveryAndAudit")];
 
   return (
     <section aria-labelledby="pilot-guide-title" className="relative rounded-2xl border border-pi-gold-400/60 bg-card p-3 text-card-foreground">
       <h2 id="pilot-guide-title" className="pr-10 text-sm font-bold">
-        {es ? "Pedí, pagá con Pi y seguí tu entrega" : "Order, pay with Pi and track your delivery"}
+        {t("ui.customerView.orderPayWithPiAndTrackYour")}
         <span className="block text-xs font-medium text-muted-foreground">
-          {es ? "— Piloto Mar del Plata" : "— Mar del Plata pilot"}
+          {t("ui.customerView.marDelPlataPilot")}
         </span>
       </h2>
       <button
         type="button"
-        aria-label={es ? "Cerrar guía rápida" : "Dismiss quick guide"}
+        aria-label={t("ui.customerView.dismissQuickGuide")}
         className="absolute right-1 top-1 size-[44px] rounded-full text-2xl hover:bg-secondary focus-visible:outline-2"
         onClick={() => {
           setVisible(false);
@@ -653,8 +650,8 @@ export function CustomerView() {
   const phoneField = (
     <div className="flex flex-col gap-1">
       <PhoneField
-        label={language === "es" ? "Teléfono / WhatsApp para el rider (opcional)" : "Phone / WhatsApp for the rider (optional)"}
-        dialLabel={language === "es" ? "Prefijo del país" : "Country prefix"}
+        label={t("ui.customerView.phoneWhatsAppForTheRiderOptional")}
+        dialLabel={t("ui.customerView.countryPrefix")}
         dialCode={phoneDialCode}
         onDialCodeChange={setPhoneDialCode}
         value={phoneNumber}
@@ -664,12 +661,8 @@ export function CustomerView() {
       />
       <span className={`text-xs ${customerPhone === null ? "font-semibold text-destructive" : "text-muted-foreground"}`}>
         {customerPhone === null
-          ? language === "es"
-            ? "Solo el número (6 a 12 dígitos), sin el prefijo del país. O dejalo vacío."
-            : "Only the number (6 to 12 digits), without the country prefix. Or leave it empty."
-          : language === "es"
-            ? "Solo lo ve el rider que lleva tu pedido, después de retirarlo."
-            : "Only the rider carrying your order sees it, after pickup."}
+          ? t("ui.customerView.onlyTheNumber6To12Digits")
+          : t("ui.customerView.onlyTheRiderCarryingYourOrderSees")}
       </span>
     </div>
   );
@@ -705,15 +698,13 @@ export function CustomerView() {
   function cancelCustomerOrder(order: Order) {
     const result = cancelOrder(
       order.id,
-      language === "es" ? "Cancelado por el cliente" : "Cancelled by customer",
+      t("ui.customerView.cancelledByCustomer"),
       `@${username}`,
       true,
     );
     setOrderActionMessage(
       result.ok
-        ? language === "es"
-          ? `${order.id} cancelado. El saldo Test-Pi se reembolsó.`
-          : `${order.id} cancelled. Test-Pi was refunded.`
+        ? t("ui.customerView.value1CancelledTestPiWasRefunded", { value1: order.id })
         : language === "es"
           ? t("customer.orders.cancelFailed")
           : result.message ?? t("customer.orders.cancelFailed"),
@@ -766,9 +757,7 @@ export function CustomerView() {
     }
     if (customerPhone === null) {
       setCourierError(
-        language === "es"
-          ? "Revisá el teléfono: solo el número (6 a 12 dígitos), sin el prefijo del país. O dejalo vacío."
-          : "Check the phone: only the number (6 to 12 digits), without the country prefix. Or leave it empty.",
+        t("ui.customerView.checkThePhoneOnlyTheNumber6"),
       );
       return;
     }
@@ -830,7 +819,7 @@ export function CustomerView() {
       roleKey: "customer",
       amount: 15,
       rewardType: "free_delivery",
-      label: language === "es" ? "Cupón de envío gratis" : "Free delivery coupon",
+      label: t("ui.customerView.freeDeliveryCoupon"),
     });
     setOmniMessage(
       result.ok
@@ -843,9 +832,7 @@ export function CustomerView() {
 
   async function shareReview(order: Order) {
     const shareText =
-      language === "es"
-        ? `Mi pedido ${order.id} llegó con OmniDrop. Compartí tu experiencia en Fireside Forum.`
-        : `My order ${order.id} arrived with OmniDrop. Share your experience on Fireside Forum.`;
+      t("ui.customerView.myOrderValue1ArrivedWithOmniDropShare", { value1: order.id });
     try {
       if (navigator.share) {
         await navigator.share({
@@ -1156,7 +1143,7 @@ export function CustomerView() {
                   {store.kycVerified && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-pi-violet-700">
                       <BadgeCheck className="size-3" aria-hidden="true" />
-                      {language === "es" ? "Verificado KYC" : "KYC verified"}
+                      {t("ui.customerView.kycVerified")}
                     </span>
                   )}
                 </span>
@@ -1214,13 +1201,11 @@ export function CustomerView() {
                   </span>
                   {isStoreClosed(store.id) ? (
                     <span className="mt-2 w-fit rounded-full bg-pi-violet-100 px-2 py-0.5 text-[11px] font-bold text-pi-violet-700">
-                      {language === "es" ? "Cerrado (no recibe pedidos)" : "Closed (not taking orders)"}
+                      {t("ui.customerView.closedNotTakingOrders")}
                     </span>
                   ) : isStorePaused(store.id) && (
                     <span className="mt-2 w-fit rounded-full bg-pi-gold-100 px-2 py-0.5 text-[11px] font-bold text-pi-gold-700">
-                      {language === "es"
-                        ? "⏸ Pausado por demanda (no recibe pedidos)"
-                        : "⏸ Paused by demand (not taking orders)"}
+                      {t("ui.customerView.pausedByDemandNotTakingOrders")}
                     </span>
                   )}
                 </span>
@@ -1243,7 +1228,7 @@ export function CustomerView() {
     return (
       <section aria-labelledby="customer-featured-promos" className="flex flex-col gap-2">
         <h3 id="customer-featured-promos" className="text-sm font-bold text-pi-violet-900">
-          {language === "es" ? "Locales destacados en tu zona" : "Featured stores near you"}
+          {t("ui.customerView.featuredStoresNearYou")}
         </h3>
         <ul className="flex flex-col gap-2">
           {featured.map((store) => (
@@ -1452,12 +1437,10 @@ export function CustomerView() {
             )}
             <section aria-labelledby="customer-my-requests" className="mt-2 flex flex-col gap-2">
               <h3 id="customer-my-requests" className="font-semibold">
-                {language === "es" ? "Mis reclamos" : "My requests"} ({customerTickets.length})
+                {t("ui.customerView.myRequests")} ({customerTickets.length})
               </h3>
               <p className="text-xs text-muted-foreground">
-                {language === "es"
-                  ? "Estado de lo que enviaste y respuestas de Soporte."
-                  : "Status of what you sent and answers from Support."}
+                {t("ui.customerView.statusOfWhatYouSentAndAnswers")}
               </p>
               <SupportTicketList tickets={customerTickets} />
             </section>
@@ -1865,9 +1848,7 @@ export function CustomerView() {
               <span className="min-w-0">
                 <span className="block truncate text-[11px] leading-tight text-white/75">
                   {t("customer.home.deliveryTo")} ·{" "}
-                  {language === "es"
-                    ? `${ACTIVE_CITY.name} (hasta ${ACTIVE_CITY.maxRadiusKm} km del centro)`
-                    : `${ACTIVE_CITY.name} (up to ${ACTIVE_CITY.maxRadiusKm} km from the center)`}
+                  {t("ui.customerView.value1UpToValue2KmFromThe", { value1: ACTIVE_CITY.name, value2: ACTIVE_CITY.maxRadiusKm })}
                 </span>
                 <span className="block max-w-48 truncate text-sm font-semibold leading-snug">{deliveryAddress}</span>
               </span>
@@ -2027,7 +2008,7 @@ export function CustomerView() {
               <div className="ml-[4%] flex flex-col gap-2 rounded-l-[2rem] border-y border-l border-pi-gold-400/35 bg-pi-violet-900 py-3 pl-3 text-white shadow-md">
                 <div className="flex items-center justify-between gap-3 pl-1 pr-4">
                   <h2 id="customer-cravings-title" className="text-lg font-extrabold text-white">
-                    {language === "es" ? "Promos y antojos Pi" : "Pi deals and cravings"}
+                    {t("ui.customerView.piDealsAndCravings")}
                   </h2>
                   <div className="flex shrink-0 gap-2">
                     {([-1, 1] as const).map((direction) => {
@@ -2039,8 +2020,8 @@ export function CustomerView() {
                           aria-controls="customer-promo-rail"
                           aria-label={
                             direction === -1
-                              ? language === "es" ? "Promoción anterior" : "Previous promotion"
-                              : language === "es" ? "Siguiente promoción" : "Next promotion"
+                              ? t("ui.customerView.previousPromotion")
+                              : t("ui.customerView.nextPromotion")
                           }
                           onClick={() => scrollPromoRail(direction)}
                           className="flex size-8 items-center justify-center rounded-full border border-pi-gold-400 bg-white/10 text-pi-gold-400 shadow-sm transition-colors hover:bg-white/20 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-gold-400"
@@ -2081,7 +2062,7 @@ export function CustomerView() {
                           // A product photo uploaded by the merchant wins over the generic one.
                           src: placement.offer?.targetProductId ? getProductImage(placement.offer.targetProductId) : undefined,
                           theme: getStoreTheme(heroStore.icon),
-                          badge: placementOfferLabel(placement.offer) ?? (language === "es" ? "★ Destacado" : "★ Featured"),
+                          badge: placementOfferLabel(placement.offer) ?? (t("ui.customerView.featured")),
                           // One product: its name, with the store below. Whole store: name + optional text.
                           title: placement.offer?.targetProductName
                             ? placement.offer.targetProductName
@@ -2113,8 +2094,8 @@ export function CustomerView() {
                         {renderPromoCard({
                           photo: PROMO_PHOTOS.merienda,
                           theme: CATEGORY_THEMES.cafe,
-                          badge: language === "es" ? "Merienda" : "Afternoon snack",
-                          title: language === "es" ? "Café + croissant" : "Coffee + croissant",
+                          badge: t("ui.customerView.afternoonSnack"),
+                          title: t("ui.customerView.coffeeCroissant"),
                           subtitle: bakery.name,
                           disabled: !isActorActive(bakery.id) || isStorePaused(bakery.id),
                           onClick: () => {
@@ -2131,11 +2112,9 @@ export function CustomerView() {
                       photo: PROMO_PHOTOS.omniBonus,
                       theme: CATEGORY_THEMES.icecream,
                       badge: "+5 $OMNI",
-                      title: language === "es" ? "Bono pagando con Pi" : "Bonus paying with Pi",
+                      title: t("ui.customerView.bonusPayingWithPi"),
                       subtitle:
-                        language === "es"
-                          ? "+5 por pedido entregado · +10 en Mandados Express"
-                          : "+5 per delivered order · +10 on Express errands",
+                        t("ui.customerView.5PerDeliveredOrder10OnExpress"),
                       pulse: true,
                       onClick: () => chooseTab("promotions"),
                     })}
@@ -2151,7 +2130,7 @@ export function CustomerView() {
                         theme: craving.theme,
                         badge: "+5 $OMNI",
                         title: t(`customer.categories.${craving.category}`),
-                        subtitle: language === "es" ? "Antojo del día" : "Today's craving",
+                        subtitle: t("ui.customerView.todaySCraving"),
                         onClick: () => openCategory(craving.category),
                       })}
                     </li>
@@ -2191,7 +2170,7 @@ export function CustomerView() {
                 cards with a gold line mini-illustration (rings, spark, icon). */}
             <section aria-labelledby="customer-secondary-title" className="flex flex-col gap-2">
               <h2 id="customer-secondary-title" className="text-sm font-bold text-muted-foreground">
-                {language === "es" ? "¿Necesitás farmacia o envíos?" : "Need a pharmacy or a delivery?"}
+                {t("ui.customerView.needAPharmacyOrADelivery")}
               </h2>
               <div className="grid grid-cols-2 gap-3">
                 {HOME_CATEGORIES.filter((category) => !category.featured).map(({ id, labelKey, theme }) => {
@@ -2438,9 +2417,7 @@ export function CustomerView() {
               </div>
               {realPiPayments && freeDeliveryCoupons > 0 && (
                 <p className="mt-1 text-xs font-semibold text-stone-700">
-                  {language === "es"
-                    ? "Los cupones $OMNI todavía no se usan con pagos reales: los conservás para más adelante."
-                    : "$OMNI coupons are not used with real payments yet: you keep them for later."}
+                  {t("ui.customerView.omniCouponsAreNotUsedWithReal")}
                 </p>
               )}
               <p className="mt-1 text-xs text-muted-foreground">

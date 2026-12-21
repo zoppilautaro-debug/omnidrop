@@ -26,7 +26,8 @@ import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useRiderOperations } from "@/contexts/rider-operations-context";
 import { formatPi, type Coordinates, type Order } from "@/lib/omnidrop/data";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
-import { LANGUAGE_OPTIONS, useTranslation } from "@/lib/i18n";
+import { LanguageSelector } from "./language-selector";
+import { useTranslation } from "@/lib/i18n";
 
 export type RiderHubView = "earnings" | "opportunities" | "settings";
 
@@ -134,9 +135,8 @@ export function RiderHubSheet({
     preferences,
     updatePreferences,
   } = useRiderOperations();
-  const { language, locale, setLanguage } = useTranslation();
+  const { t, language, locale } = useTranslation();
   const es = language === "es";
-  const tx = (spanish: string, english: string) => (es ? spanish : english);
   const [now, setNow] = useState(() => Date.now());
   const [earningsTab, setEarningsTab] = useState<"activity" | "summary">("activity");
   const [opportunityTab, setOpportunityTab] = useState<"bonuses" | "referrals">("bonuses");
@@ -187,9 +187,9 @@ export function RiderHubSheet({
   }).filter((week) => week.count > 0);
 
   const formatDay = (at: number) =>
-    new Date(at).toLocaleDateString(es ? "es-AR" : "en-US", { day: "2-digit", month: "short" });
+    new Date(at).toLocaleDateString(es ? "es-AR" : locale, { day: "2-digit", month: "short" });
   const formatDateTime = (at: number) =>
-    new Date(at).toLocaleString(es ? "es-AR" : "en-US", { dateStyle: "short", timeStyle: "short" });
+    new Date(at).toLocaleString(es ? "es-AR" : locale, { dateStyle: "short", timeStyle: "short" });
 
   const referralCode = `PIONEER-${username.replace(/[^a-z0-9]/gi, "").toUpperCase() || "DEMO"}`;
 
@@ -223,8 +223,8 @@ export function RiderHubSheet({
       <div className="flex flex-col gap-4 p-4">
         {tabs(
           [
-            ["activity", tx("Actividad", "Activity")],
-            ["summary", tx("Resumen", "Summary")],
+            ["activity", t("ui.riderHubSheets.activity")],
+            ["summary", t("ui.riderHubSheets.summary")],
           ] as const,
           earningsTab,
           setEarningsTab,
@@ -233,7 +233,7 @@ export function RiderHubSheet({
           <>
             <section className="rounded-2xl bg-pi-violet-700 p-4 text-white">
               <p className="text-xs font-semibold uppercase tracking-wide text-white/70">
-                {tx("Ganancia de esta semana", "This week's earnings")} · {tx("desde", "since")}{" "}
+                {t("ui.riderHubSheets.thisWeekSEarnings")} · {t("ui.riderHubSheets.since")}{" "}
                 {formatDay(weekStart)}
               </p>
               <p className="mt-1 text-3xl font-black tabular-nums">
@@ -241,15 +241,15 @@ export function RiderHubSheet({
               </p>
               <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-xl bg-white/10 p-2">
-                  <dt className="text-xs text-white/70">{tx("Entregas", "Deliveries")}</dt>
+                  <dt className="text-xs text-white/70">{t("ui.riderHubSheets.deliveries")}</dt>
                   <dd className="text-sm font-bold tabular-nums">{weekOrders.length}</dd>
                 </div>
                 <div className="rounded-xl bg-white/10 p-2">
-                  <dt className="text-xs text-white/70">{tx("Conectado", "Connected")}</dt>
+                  <dt className="text-xs text-white/70">{t("ui.riderHubSheets.connected")}</dt>
                   <dd className="text-sm font-bold tabular-nums">{weekHours.toFixed(1)} h</dd>
                 </div>
                 <div className="rounded-xl bg-white/10 p-2">
-                  <dt className="text-xs text-white/70">{tx("Por hora", "Per hour")}</dt>
+                  <dt className="text-xs text-white/70">{t("ui.riderHubSheets.perHour")}</dt>
                   <dd className="text-sm font-bold tabular-nums">
                     {perHour === null ? "—" : `π ${formatPi(perHour)}`}
                   </dd>
@@ -257,15 +257,12 @@ export function RiderHubSheet({
               </dl>
             </section>
             <p className="text-xs text-muted-foreground">
-              {tx(
-                "Cálculo local desde tus pedidos entregados (tarifa + bono). Equivalente local estimado. No es un pago en Mainnet; las horas son las del turno compartido de la demo.",
-                "Local calculation from your delivered orders (fee + bonus). Estimated local equivalent. Not a Mainnet payout; hours come from the demo's shared shift.",
-              )}
+              {t("ui.riderHubSheets.localCalculationFromYourDeliveredOrdersFee")}
             </p>
-            <h3 className="text-sm font-bold">{tx("Entregas completadas", "Completed deliveries")}</h3>
+            <h3 className="text-sm font-bold">{t("ui.riderHubSheets.completedDeliveries")}</h3>
             {weekOrders.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                {tx("Todavía no completaste entregas esta semana.", "No deliveries completed this week yet.")}
+                {t("ui.riderHubSheets.noDeliveriesCompletedThisWeekYet")}
               </p>
             ) : (
               <ul className="flex flex-col gap-2">
@@ -284,9 +281,9 @@ export function RiderHubSheet({
                         <Price amount={payout(order)} />
                       </div>
                       <dl className="mt-2 grid grid-cols-2 gap-1 border-t border-border pt-2 text-xs">
-                        <dt className="text-muted-foreground">{tx("Tarifa de envío", "Delivery fee")}</dt>
+                        <dt className="text-muted-foreground">{t("ui.riderHubSheets.deliveryFee")}</dt>
                         <dd className="text-right tabular-nums">π {formatPi(financials.riderFeePi)}</dd>
-                        <dt className="text-muted-foreground">{tx("Bono de rendimiento", "Performance bonus")}</dt>
+                        <dt className="text-muted-foreground">{t("ui.riderHubSheets.performanceBonus")}</dt>
                         <dd className="text-right tabular-nums">π {formatPi(bonus)}</dd>
                       </dl>
                     </li>
@@ -300,17 +297,17 @@ export function RiderHubSheet({
             <li className="flex items-center justify-between gap-3 rounded-2xl border-2 border-pi-violet-700 bg-card p-3">
               <div>
                 <p className="text-sm font-semibold">
-                  {tx("Semana del", "Week of")} {formatDay(weekStart)}
+                  {t("ui.riderHubSheets.weekOf")} {formatDay(weekStart)}
                 </p>
                 <p className="text-xs font-semibold text-pi-violet-700">
-                  {tx("En progreso", "In progress")} · {weekOrders.length} {tx("entregas", "deliveries")}
+                  {t("ui.riderHubSheets.inProgress")} · {weekOrders.length} {t("ui.riderHubSheets.deliveries2")}
                 </p>
               </div>
               <Price amount={weekEarnings} />
             </li>
             {closedWeeks.length === 0 ? (
               <li className="rounded-2xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                {tx("Sin semanas cerradas todavía.", "No closed weeks yet.")}
+                {t("ui.riderHubSheets.noClosedWeeksYet")}
               </li>
             ) : (
               closedWeeks.map((week) => (
@@ -320,10 +317,10 @@ export function RiderHubSheet({
                 >
                   <div>
                     <p className="text-sm font-semibold">
-                      {tx("Semana del", "Week of")} {formatDay(week.start)}
+                      {t("ui.riderHubSheets.weekOf")} {formatDay(week.start)}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {tx("Cerrada", "Closed")} · {week.count} {tx("entregas", "deliveries")}
+                      {t("ui.riderHubSheets.closed")} · {week.count} {t("ui.riderHubSheets.deliveries2")}
                     </p>
                   </div>
                   <Price amount={week.earnings} />
@@ -331,10 +328,7 @@ export function RiderHubSheet({
               ))
             )}
             <li className="text-xs text-muted-foreground">
-              {tx(
-                "Semanas calculadas desde tus entregas guardadas en este navegador. Pago pendiente: la liquidación real llega con Pi Testnet (Fase 6).",
-                "Weeks calculated from deliveries saved in this browser. Payout pending: real settlement comes with Pi Testnet (Phase 6).",
-              )}
+              {t("ui.riderHubSheets.weeksCalculatedFromDeliveriesSavedInThis")}
             </li>
           </ul>
         )}
@@ -351,8 +345,8 @@ export function RiderHubSheet({
       <div className="flex flex-col gap-4 p-4">
         {tabs(
           [
-            ["bonuses", tx("Logros y Bonos", "Achievements and bonuses")],
-            ["referrals", tx("Referidos", "Referrals")],
+            ["bonuses", t("ui.riderHubSheets.achievementsAndBonuses")],
+            ["referrals", t("ui.riderHubSheets.referrals")],
           ] as const,
           opportunityTab,
           setOpportunityTab,
@@ -363,32 +357,26 @@ export function RiderHubSheet({
               <section className="rounded-2xl border border-pi-gold-400 bg-pi-gold-100 p-4 text-pi-gold-700">
                 <p className="flex items-center gap-1.5 text-sm font-bold">
                   <Sparkles className="size-4" aria-hidden="true" />
-                  {tx("Extra activo · Alta demanda / Clima", "Active extra · High demand / Weather")}
+                  {t("ui.riderHubSheets.activeExtraHighDemandWeather")}
                 </p>
                 <p className="mt-1 text-2xl font-black">
-                  +{DEMAND_EXTRA_OMNI} $OMNI {tx("por entrega", "per delivery")}
+                  +{DEMAND_EXTRA_OMNI} $OMNI {t("ui.riderHubSheets.perDelivery")}
                 </p>
                 <p className="mt-1 text-xs">
-                  {tx("En la franja pico mientras dure la alta demanda.", "During the peak window while high demand lasts.")}
+                  {t("ui.riderHubSheets.duringThePeakWindowWhileHighDemand")}
                 </p>
                 <p className="mt-2 text-xs">
-                  {tx(
-                    "Demo · modelo propuesto: se financiaría con un recargo dinámico del envío visible para el cliente, sin costo oculto. Todavía no se acredita.",
-                    "Demo · proposed model: it would be funded by a dynamic delivery surcharge shown to the customer, with no hidden cost. Not credited yet.",
-                  )}
+                  {t("ui.riderHubSheets.demoProposedModelItWouldBeFunded")}
                 </p>
               </section>
             ) : (
               <section className="rounded-2xl border border-dashed border-border p-4 text-xs text-muted-foreground">
                 <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                   <Sparkles className="size-4 text-pi-violet-700" aria-hidden="true" />
-                  {tx("Sin extra activo ahora", "No active extra right now")}
+                  {t("ui.riderHubSheets.noActiveExtraRightNow")}
                 </p>
                 <p className="mt-1">
-                  {tx(
-                    "Cuando haya alta demanda o mal clima vas a ver acá el extra por entrega.",
-                    "When there is high demand or bad weather, the per-delivery extra shows here.",
-                  )}
+                  {t("ui.riderHubSheets.whenThereIsHighDemandOrBad")}
                 </p>
               </section>
             )}
@@ -396,22 +384,16 @@ export function RiderHubSheet({
             <section className="rounded-2xl border border-border bg-card p-4">
               <p className="flex items-center gap-1.5 text-sm font-bold">
                 <Trophy className="size-4 text-pi-gold-400" aria-hidden="true" />
-                {tx("Desafío semanal por etapas", "Weekly staged challenge")}
+                {t("ui.riderHubSheets.weeklyStagedChallenge")}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {nextStage
-                  ? tx(
-                      `${count} entregas esta semana · te faltan ${nextStage.deliveries - count} para la próxima etapa.`,
-                      `${count} deliveries this week · ${nextStage.deliveries - count} more to the next stage.`,
-                    )
-                  : tx(
-                      `${count} entregas esta semana · completaste todas las etapas.`,
-                      `${count} deliveries this week · all stages completed.`,
-                    )}
+                  ? t("ui.riderHubSheets.value1DeliveriesThisWeekValue2MoreTo", { value1: count, value2: nextStage.deliveries - count })
+                  : t("ui.riderHubSheets.value1DeliveriesThisWeekAllStagesCompleted", { value1: count })}
               </p>
               <div
                 role="progressbar"
-                aria-label={tx("Progreso del desafío", "Challenge progress")}
+                aria-label={t("ui.riderHubSheets.challengeProgress")}
                 aria-valuemin={0}
                 aria-valuemax={maxDeliveries}
                 aria-valuenow={Math.min(count, maxDeliveries)}
@@ -437,7 +419,7 @@ export function RiderHubSheet({
                         >
                           {done ? <Check className="size-3" aria-hidden="true" /> : index + 1}
                         </span>
-                        {tx(`Etapa ${index + 1}: ${stage.deliveries} entregas`, `Stage ${index + 1}: ${stage.deliveries} deliveries`)}
+                        {t("ui.riderHubSheets.stageValue1Value2Deliveries", { value1: index + 1, value2: stage.deliveries })}
                       </span>
                       <span className={`font-bold ${done ? "text-pi-violet-700" : "text-muted-foreground"}`}>
                         +{stage.omni} $OMNI
@@ -447,21 +429,15 @@ export function RiderHubSheet({
                 })}
               </ol>
               <p className="mt-2 text-xs text-muted-foreground">
-                {tx(
-                  "Demo: el progreso usa tus entregas reales de la semana; la recompensa todavía no se acredita.",
-                  "Demo: progress uses your real deliveries this week; the reward is not credited yet.",
-                )}
+                {t("ui.riderHubSheets.demoProgressUsesYourRealDeliveriesThis")}
               </p>
             </section>
           </>
         ) : (
           <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
-            <p className="text-sm font-bold">{tx("Invitá Pioneers a OmniDrop", "Invite Pioneers to OmniDrop")}</p>
+            <p className="text-sm font-bold">{t("ui.riderHubSheets.invitePioneersToOmniDrop")}</p>
             <p className="text-xs text-muted-foreground">
-              {tx(
-                "Compartí tu código con nuevos riders o comercios. Cuando completen sus primeras 5 entregas (riders) o 5 pedidos (comercios), sumás +30 $OMNI.",
-                "Share your code with new riders or stores. When they complete their first 5 deliveries (riders) or 5 orders (stores), you get +30 $OMNI.",
-              )}
+              {t("ui.riderHubSheets.shareYourCodeWithNewRidersOr")}
             </p>
             <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-dashed border-pi-violet-700/40 bg-pi-violet-700/5 px-3 py-3">
               <span className="font-mono text-base font-black tracking-wider text-pi-violet-700">
@@ -483,7 +459,7 @@ export function RiderHubSheet({
                 className="rounded-xl"
               >
                 {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
-                {copied ? tx("Copiado", "Copied") : tx("Copiar", "Copy")}
+                {copied ? t("ui.riderHubSheets.copied") : t("ui.riderHubSheets.copy")}
               </Button>
             </div>
             {typeof navigator !== "undefined" && "share" in navigator && (
@@ -493,24 +469,18 @@ export function RiderHubSheet({
                   void navigator
                     .share({
                       title: "OmniDrop π",
-                      text: tx(
-                        `Sumate a OmniDrop con mi código ${referralCode}`,
-                        `Join OmniDrop with my code ${referralCode}`,
-                      ),
+                      text: t("ui.riderHubSheets.joinOmniDropWithMyCodeValue1", { value1: referralCode }),
                     })
                     .catch(() => undefined);
                 }}
                 className="rounded-xl bg-pi-violet-700 text-white hover:bg-pi-violet-700"
               >
                 <Share2 className="size-4" aria-hidden="true" />
-                {tx("Compartir código", "Share code")}
+                {t("ui.riderHubSheets.shareCode")}
               </Button>
             )}
             <p className="text-xs text-muted-foreground">
-              {tx(
-                "Demo: el código no se registra todavía y la recompensa no se acredita.",
-                "Demo: the code is not registered yet and the reward is not credited.",
-              )}
+              {t("ui.riderHubSheets.demoTheCodeIsNotRegisteredYet")}
             </p>
           </section>
         )}
@@ -519,10 +489,7 @@ export function RiderHubSheet({
   }
 
   function testNotification() {
-    const message = tx(
-      "🔔 Prueba: ¡nuevo pedido disponible! Así vas a ver los avisos.",
-      "🔔 Test: new order available! This is how alerts look.",
-    );
+    const message = t("ui.riderHubSheets.testNewOrderAvailableThisIsHow");
     setTestNotice(message);
     window.setTimeout(() => setTestNotice(null), 4000);
     try {
@@ -550,17 +517,17 @@ export function RiderHubSheet({
 
   function renderSettings() {
     const options: { id: RiderNavigationPreference; label: string }[] = [
-      { id: "in_app", label: tx("Mapa integrado en la app", "In-app map") },
+      { id: "in_app", label: t("ui.riderHubSheets.inAppMap") },
       { id: "google", label: "Google Maps" },
       { id: "osm", label: "OpenStreetMap" },
     ];
     return (
       <div className="flex flex-col gap-4 p-4">
         <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
-          <p className="text-sm font-bold">{tx("Notificaciones", "Notifications")}</p>
+          <p className="text-sm font-bold">{t("ui.riderHubSheets.notifications")}</p>
           <Button type="button" onClick={testNotification} className="rounded-xl bg-pi-violet-700 text-white hover:bg-pi-violet-700">
             <BellRing className="size-4" aria-hidden="true" />
-            {tx("Comprobar notificaciones", "Test notifications")}
+            {t("ui.riderHubSheets.testNotifications")}
           </Button>
           {testNotice && (
             <p role="status" className="animate-pulse rounded-xl border border-pi-violet-700/40 bg-pi-violet-700/10 p-3 text-sm font-semibold text-pi-violet-700">
@@ -568,7 +535,7 @@ export function RiderHubSheet({
             </p>
           )}
           <label className="flex items-center justify-between gap-3 pt-1 text-sm">
-            <span>{tx("Avisos de pedidos en la app", "In-app order updates")}</span>
+            <span>{t("ui.riderHubSheets.inAppOrderUpdates")}</span>
             <input
               type="checkbox"
               checked={preferences.inAppOrderUpdates}
@@ -577,7 +544,7 @@ export function RiderHubSheet({
             />
           </label>
           <label className="flex items-center justify-between gap-3 text-sm">
-            <span>{tx("Recordatorios de turno", "Shift reminders")}</span>
+            <span>{t("ui.riderHubSheets.shiftReminders")}</span>
             <input
               type="checkbox"
               checked={preferences.shiftReminders}
@@ -590,7 +557,7 @@ export function RiderHubSheet({
         <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
           <p className="flex items-center gap-1.5 text-sm font-bold">
             <Navigation className="size-4 text-pi-violet-700" aria-hidden="true" />
-            {tx("Navegación preferida", "Preferred navigation")}
+            {t("ui.riderHubSheets.preferredNavigation")}
           </p>
           <div role="radiogroup" className="flex flex-col gap-1.5">
             {options.map((option) => (
@@ -600,7 +567,7 @@ export function RiderHubSheet({
                 role="radio"
                 aria-checked={navigation === option.id}
                 onClick={() => setNavigation(option.id)}
-                className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm ${
+                className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-start text-sm ${
                   navigation === option.id
                     ? "border-pi-violet-700 bg-pi-violet-700/5 font-semibold text-pi-violet-700"
                     : "border-border"
@@ -613,37 +580,14 @@ export function RiderHubSheet({
           </div>
           <p className="text-xs text-muted-foreground">
             {navigation === "in_app"
-              ? tx("Usás el mapa de la app.", "You use the in-app map.")
-              : tx(
-                  "En tus pedidos activos vas a ver \"Abrir ruta GPS\" hacia el comercio o el domicilio del cliente.",
-                  "Your active orders show \"Open GPS route\" to the store or the customer's address.",
-                )}
+              ? t("ui.riderHubSheets.youUseTheInAppMap")
+              : t("ui.riderHubSheets.yourActiveOrdersShowOpenGPSRoute")}
           </p>
         </section>
 
         <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
-          <p className="text-sm font-bold">{tx("Idioma", "Language")}</p>
-          <div className="grid grid-cols-3 gap-2">
-            {LANGUAGE_OPTIONS.map((option) => (
-              <Button
-                key={option.id}
-                type="button"
-                variant={locale === option.id ? "default" : "outline"}
-                aria-pressed={locale === option.id}
-                onClick={() => setLanguage(option.id)}
-                className="h-auto flex-col gap-0 py-2"
-              >
-                <span className="text-sm font-bold">{option.short}</span>
-                <span className="text-xs font-normal">{option.native}</span>
-              </Button>
-            ))}
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {tx(
-              "Algunas pantallas nuevas todavía se muestran en inglés en 中文, हिन्दी y 한국어.",
-              "Some newer screens still show in English in 中文, हिन्दी and 한국어.",
-            )}
-          </p>
+          <p className="text-sm font-bold">{t("ui.riderHubSheets.language")}</p>
+          <LanguageSelector />
         </section>
 
         <section className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-2">
@@ -653,7 +597,7 @@ export function RiderHubSheet({
           >
             <span className="flex items-center gap-2">
               <ShieldCheck className="size-4 text-pi-violet-700" aria-hidden="true" />
-              {tx("Política de Privacidad", "Privacy Policy")}
+              {t("ui.riderHubSheets.privacyPolicy")}
             </span>
             <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden="true" />
           </a>
@@ -663,7 +607,7 @@ export function RiderHubSheet({
           >
             <span className="flex items-center gap-2">
               <FileText className="size-4 text-pi-violet-700" aria-hidden="true" />
-              {tx("Términos y Condiciones", "Terms and Conditions")}
+              {t("ui.riderHubSheets.termsAndConditions")}
             </span>
             <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden="true" />
           </a>
@@ -673,19 +617,19 @@ export function RiderHubSheet({
   }
 
   const titles: Record<RiderHubView, [string, string]> = {
-    earnings: [tx("Pagos y ganancias", "Payments and earnings"), tx("Lo que ganaste repartiendo.", "What you earned delivering.")],
-    opportunities: [tx("Oportunidades", "Opportunities"), tx("Extras, desafíos y referidos.", "Extras, challenges and referrals.")],
-    settings: [tx("Configuración", "Settings"), tx("Avisos, navegación y legales.", "Alerts, navigation and legal.")],
+    earnings: [t("ui.riderHubSheets.paymentsAndEarnings"), t("ui.riderHubSheets.whatYouEarnedDelivering")],
+    opportunities: [t("ui.riderHubSheets.opportunities"), t("ui.riderHubSheets.extrasChallengesAndReferrals")],
+    settings: [t("ui.riderHubSheets.settings"), t("ui.riderHubSheets.alertsNavigationAndLegal")],
   };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        closeLabel={tx("Cerrar", "Close")}
+        closeLabel={t("ui.riderHubSheets.close")}
         className="mx-auto h-[90dvh] w-full max-w-md gap-0 overflow-y-auto rounded-t-3xl p-0"
       >
-        <SheetHeader className="border-b border-border p-4 pr-14 text-left">
+        <SheetHeader className="border-b border-border p-4 pr-14 text-start">
           <SheetTitle>{titles[view][0]}</SheetTitle>
           <SheetDescription>{titles[view][1]}</SheetDescription>
         </SheetHeader>
