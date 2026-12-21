@@ -51,11 +51,11 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
         <div className="max-h-[min(70dvh,480px)] min-h-0 min-w-0 overflow-y-auto overscroll-contain">
           {!matches.length && <p role="status" className="p-3 text-sm">{t("picker.empty")}</p>}
           {matches.map(option => (
-            <button key={option.id} data-locale={option.id} type="button" aria-pressed={locale === option.id}
+            <button key={option.id} data-locale={option.id} type="button" dir="ltr" aria-pressed={locale === option.id}
               onClick={() => { setLanguage(option.id); setOpen(false); setQuery(""); }}
-              className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm hover:bg-secondary aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+              className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-secondary aria-pressed:bg-primary aria-pressed:text-primary-foreground">
               <bdi dir="ltr" className="w-12 shrink-0 text-xs font-bold">{option.short}</bdi>
-              <bdi lang={attributes(option.id).lang} dir={option.dir} className="min-w-0 flex-1 break-words">{option.native}</bdi>
+              <bdi lang={attributes(option.id).lang} className="min-w-0 flex-1 break-words text-left">{option.native}</bdi>
               {locale === option.id && <Check aria-hidden size={18} />}
             </button>
           ))}
