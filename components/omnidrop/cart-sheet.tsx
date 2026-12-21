@@ -222,6 +222,9 @@ export function CartSheet({
   function piPaymentMessage(result: Extract<PiCheckoutResult, { ok: false }>): string {
     const es = language === "es";
     const reason = result.reason;
+    if (reason === "verification_pending" && result.message) {
+      return es ? result.message : `Payment received. We are verifying your order (Operation: ${result.paymentId}). Do not pay again.`;
+    }
     if (reason === "checkout_invalid") {
       return es ? t("cart.splitCheckoutFailed") : result.message ?? t("cart.splitCheckoutFailed");
     }

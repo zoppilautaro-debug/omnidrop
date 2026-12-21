@@ -32,6 +32,7 @@ export type PiPaymentStage = "start" | "approval" | "completion";
 
 export type PiPaymentOutcome =
   | { status: "completed"; paymentId: string; txid: string; orderIds: string[]; orderStatus: string }
+  | { status: "verification_pending"; paymentId: string; txid: string }
   | { status: "cancelled"; reason: string | null }
   | { status: "error"; reason: string; stage: PiPaymentStage };
 
@@ -153,13 +154,18 @@ export function startPiPayment(
             if (result.ok) {
               const ids = result.data?.orderIds;
               const orderStatus = result.data?.orderStatus;
-              finish({
-                status: "completed",
-                paymentId,
-                txid,
-                orderIds: Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [],
-                orderStatus: typeof orderStatus === "string" ? orderStatus : "created",
-              });
+              const expected = payment.metadata.orderIds;
+              if (
+                orderStatus !== "created" ||
+                !Array.isArray(expected) || expected.length === 0 ||
+                !Array.isArray(ids) || ids.length !== expected.length ||
+                new Set(expected).size !== expected.length ||
+                !expected.every((id) => typeof id === "string" && id.length > 0 && ids.includes(id))
+              ) {
+                finish({ status: "verification_pending", paymentId, txid });
+                return;
+              }
+              finish({ status: "completed", paymentId, txid, orderIds: ids, orderStatus });
               return;
             }
             serverReason = result.reason ?? `http_${result.status}`;

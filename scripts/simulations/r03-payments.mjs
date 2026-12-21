@@ -258,6 +258,9 @@ ok(`second payment on a paid quote -> 409 ${res.body.reason}, cancelled at Pi`);
 
 // L. Cancelling the paid order: manual refund, no simulated-balance refund.
 const current = db.omnidrop_orders[0];
+const simulated = structuredClone(current);
+simulated.id = simulated.payload.id = "OD-REFUND-FAIL";
+delete simulated.payload.payment;
 const cancelled = {
   ...current.payload,
   status: "cancelled",
@@ -272,6 +275,16 @@ assert.equal(after.paymentRefund, "pending_manual");
 assert.equal(after.payment.paymentId, "PAY-1");
 assert.equal(db.omnidrop_ledger.find((entry) => entry.id === `refund:${ORDER}`), undefined);
 ok("cancel of the paid order -> paymentRefund pending_manual, payment kept, no TEST_PI refund in the ledger");
+
+db.omnidrop_orders.push(simulated);
+controls.fail.push({ table: "omnidrop_ledger", op: "upsert" });
+res = await call(orders.PATCH, "/api/orders", {
+  order: { ...cancelled, id: simulated.id }, baseUpdatedAt: simulated.updated_at,
+}, "PATCH");
+assert.equal(res.status, 200, JSON.stringify(res.body));
+assert.equal(simulated.payload.events.at(-1).refundStatus, "pending_reconciliation");
+assert.equal(res.body.order.updatedAt, simulated.updated_at);
+ok("failed TEST_PI refund -> reconciliation pending in persisted cancellation event");
 
 // M (updated in R4). A "mandado" of a real store with products -> 400; a real
 // mandado of a Pi session without its courier quote -> 402 (R4 decision 1).

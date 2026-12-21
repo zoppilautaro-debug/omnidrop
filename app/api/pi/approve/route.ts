@@ -60,6 +60,13 @@ import { isDemoLocalEnv } from "@/lib/system-config";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+async function confirmCancellation(paymentId: string): Promise<boolean> {
+  const result = await cancelPiPayment(paymentId);
+  return result.ok && result.payment.identifier === paymentId &&
+    result.payment.transaction === null &&
+    (result.payment.status.cancelled || result.payment.status.user_cancelled);
+}
+
 /**
  * Other payments on the same quote: a completed one means the quote is paid;
  * an open one that the user already signed blocks a second payment. Pi
@@ -88,7 +95,9 @@ async function quoteHolder(
     if (!closed) return { failed: false, reason: "quote_in_payment" };
     // R3: an unsigned open payment is also cancelled at Pi, not only here.
     if (!live.payment.status.cancelled && !live.payment.status.user_cancelled) {
-      await cancelPiPayment(other.payment_id);
+      if (!(await confirmCancellation(other.payment_id))) {
+        return { failed: true, reason: "previous_cancel_failed" };
+      }
     }
     await client
       .from(PAYMENTS_TABLE)
@@ -106,7 +115,7 @@ const ABANDONED_MS = 30 * 60 * 1000;
  * R9: closes this customer's abandoned payments (approved here more than
  * 30 min ago) and drops their order codes. Only when Pi answers that the
  * payment is cancelled or still unsigned; if Pi does not answer it is kept.
- * Best effort: never blocks the new approval.
+ * A failed cancellation defers approval until Pi confirms it.
  */
 async function closeAbandoned(client: AdminClient, customerUid: string, paymentId: string) {
   const { data, error } = await client
@@ -117,20 +126,21 @@ async function closeAbandoned(client: AdminClient, customerUid: string, paymentI
     .neq("payment_id", paymentId)
     .lt("created_at", new Date(Date.now() - ABANDONED_MS).toISOString())
     .limit(10);
-  if (error) return;
+  if (error) return true;
   for (const other of (data ?? []) as { payment_id: string }[]) {
     const live = await getPiPayment(other.payment_id);
     if (!live.ok) continue;
     const status = live.payment.status;
     const cancelled = status.cancelled || status.user_cancelled;
     if (!cancelled && live.payment.transaction !== null) continue;
-    if (!cancelled && !(await cancelPiPayment(other.payment_id)).ok) continue;
+    if (!cancelled && !(await confirmCancellation(other.payment_id))) return false;
     await client
       .from(PAYMENTS_TABLE)
       .update({ status: "cancelled", drafts: null })
       .eq("payment_id", other.payment_id)
       .eq("status", "approved");
   }
+  return true;
 }
 
 export async function POST(request: Request) {
@@ -245,7 +255,9 @@ export async function POST(request: Request) {
   const holder = await quoteHolder(client, quoteId, paymentId);
   if (holder.failed) return reply(503, { ok: false, reason: holder.reason, table: PAYMENTS_TABLE });
   if (holder.reason) return refuse(409, holder.reason);
-  await closeAbandoned(client, actor.uid, paymentId);
+  if (!(await closeAbandoned(client, actor.uid, paymentId))) {
+    return reply(503, { ok: false, reason: "previous_cancel_failed" });
+  }
 
   const { error } = await client.from(PAYMENTS_TABLE).insert({
     payment_id: paymentId,

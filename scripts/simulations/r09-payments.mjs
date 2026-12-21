@@ -45,6 +45,7 @@ globalThis.fetch = async (url, init = {}) => {
   const payment = pi.payments.get(id);
   if (!payment) return new Response(JSON.stringify({ error: "payment_not_found" }), { status: 404 });
   if (action === "approve") payment.status.developer_approved = true;
+  if (action === "cancel" && cancelFailures.has(id)) return new Response("{}", { status: 503 });
   if (action === "cancel") payment.status.cancelled = true;
   if (action === "complete") {
     const { txid } = JSON.parse(init.body);
@@ -162,6 +163,7 @@ const ok = (label) => results.push(`ok  ${label}`);
 const body = (paymentId, quoteId, orderId) => ({ paymentId, quoteId, orders: [{ order: draft(orderId), secrets }] });
 const payRow = (id) => db.omnidrop_payments.find((item) => item.payment_id === id);
 // Pi Platform API "slow / down" for some payments: the request fails.
+const cancelFailures = new Set();
 const down = new Set();
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, init) => {
@@ -212,6 +214,15 @@ assert.equal(payRow("PAY-NEW"), undefined);
 assert.deepEqual([payRow("PAY-TN").status, payRow("PAY-TN").drafts.length], ["approved", 1]);
 ok("Pi does not answer about the earlier payment -> 503 pi_unreachable: the new payment is NOT cancelled (the SDK retries), the earlier one untouched");
 down.delete("PAY-TN");
+cancelFailures.add("PAY-TN");
+const savedDrafts = structuredClone(payRow("PAY-TN").drafts);
+res = await call(approve.POST, "/api/pi/approve", body("PAY-NEW", q, oNew));
+assert.deepEqual([res.status, res.body.reason], [503, "previous_cancel_failed"]);
+assert.deepEqual([payRow("PAY-TN").status, payRow("PAY-TN").drafts], ["approved", savedDrafts]);
+assert.equal(payRow("PAY-NEW"), undefined);
+assert.ok(!pi.calls.includes("approve:PAY-NEW") && !pi.calls.includes("cancel:PAY-NEW"));
+ok("failed cancellation preserves previous drafts and leaves new payment available for retry");
+cancelFailures.delete("PAY-TN");
 res = await call(approve.POST, "/api/pi/approve", body("PAY-NEW", q, oNew));
 assert.equal(res.status, 200, JSON.stringify(res.body));
 assert.deepEqual([payRow("PAY-TN").status, payRow("PAY-TN").drafts], ["cancelled", null]);

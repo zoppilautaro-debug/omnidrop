@@ -50,8 +50,8 @@ const reset = (list) => {
   waits.length = 0;
   created.length = 0;
 };
-const run = (fire) => {
-  const outcome = client.startPiPayment({ amount: 1.5, memo: "OmniDrop", metadata: { quoteId: "Q-1" } }, { quoteId: "Q-1" });
+const run = (fire, orderIds = ["OD-1"]) => {
+  const outcome = client.startPiPayment({ amount: 1.5, memo: "OmniDrop", metadata: { quoteId: "Q-1", orderIds } }, { quoteId: "Q-1", orders: orderIds.map((id) => ({ order: { id } })) });
   fire();
   return outcome;
 };
@@ -61,7 +61,7 @@ let out = await run(() => sdk.onReadyForServerCompletion("PAY-1", "tx-1"));
 assert.equal(out.status, "completed");
 assert.deepEqual([completes(), waits.slice(0, 2)], [3, [2000, 4000]]);
 ok("network error twice while completing -> retried after 2 s and 4 s, then completed (order created)");
-assert.deepEqual(created, [{ amount: 1.5, memo: "OmniDrop", metadata: { quoteId: "Q-1" } }]);
+assert.deepEqual(created, [{ amount: 1.5, memo: "OmniDrop", metadata: { quoteId: "Q-1", orderIds: ["OD-1"] } }]);
 ok("Pi.createPayment called once with the same amount, memo and data (unchanged)");
 
 reset([{ status: 503, body: { ok: false, reason: "orders_pending" } }, DONE]);
@@ -99,6 +99,19 @@ reset([DONE]);
 await client.completeIncompletePayment({ identifier: "PAY-7", transaction: null });
 assert.equal(completes(), 0);
 ok("unsigned payment found at login -> nothing sent (unchanged)");
+
+for (const body of [
+  { orderStatus: "missing", orderIds: ["OD-1", "OD-2"] },
+  { orderStatus: "created", orderIds: ["OD-1"] },
+  { orderStatus: "created", orderIds: ["OD-1", "OD-X"] },
+  { orderStatus: "created", orderIds: ["OD-1", "OD-1"] },
+  { orderIds: ["OD-1", "OD-2"] },
+]) {
+  reset([{ status: 200, body: { ok: true, ...body } }]);
+  out = await run(() => sdk.onReadyForServerCompletion("PAY-8", "tx-8"), ["OD-1", "OD-2"]);
+  assert.deepEqual([out.status, out.paymentId, out.txid], ["verification_pending", "PAY-8", "tx-8"]);
+}
+ok("missing status or unconfirmed orders -> verification pending with payment and transaction IDs");
 
 console.log(results.join("\n"));
 console.log(`\n${results.length} checks passed`);

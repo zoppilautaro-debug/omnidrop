@@ -527,7 +527,30 @@ export async function PATCH(request: Request) {
   // Cancelled before pickup: the customer's refund, recorded once for every device.
   if (previous.status !== "cancelled" && next.status === "cancelled" && previous.pickedUp !== true && !paidWith) {
     const refund = refundLedgerEntry(next, current.customer_uid, actor.label);
-    if (refund) await recordLedgerEntry(client, refund);
+    if (refund && !(await recordLedgerEntry(client, refund))) {
+      const row = data as OrderRow;
+      const payload = row.payload ?? columns.payload;
+      const events = Array.isArray(payload.events) ? payload.events : [];
+      const event = {
+        status: "cancelled",
+        actor: actor.label,
+        timestamp: new Date().toISOString(),
+        refundStatus: "pending_reconciliation",
+        note: "Reembolso pendiente de conciliación",
+      };
+      const marked = await client.from("omnidrop_orders")
+        .update({ payload: { ...payload, events: [...events, event] } })
+        .eq("id", id)
+        .eq("updated_at", row.updated_at)
+        .select(ROW_COLUMNS)
+        .maybeSingle();
+      console.warn({
+        event: "refund_pending_reconciliation", orderId: id, ledgerId: refund.id,
+        markerSaved: !!marked.data, errorCode: marked.error?.code,
+      });
+      if (!marked.data) return reply(503, { ok: false, reason: "refund_pending_reconciliation" });
+      return reply(200, { ok: true, order: toClientRow(forReader(actor, marked.data as OrderRow), secretRow) });
+    }
   }
   return reply(200, { ok: true, order: toClientRow(forReader(actor, data as OrderRow), secretRow) });
 }

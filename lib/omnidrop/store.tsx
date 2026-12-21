@@ -1797,7 +1797,7 @@ export interface CheckoutResult {
 /** Bloque 6B: result of paying the cart with real Pi (Testnet). */
 export type PiCheckoutResult =
   | { ok: true; orderIds: string[] }
-  | { ok: false; reason: string; cancelled?: boolean; stage?: PiPaymentStage; message?: string };
+  | { ok: false; reason: string; cancelled?: boolean; stage?: PiPaymentStage; message?: string; paymentId?: string; txid?: string };
 
 export interface OmniBalanceView {
   balances: Record<string, number>;
@@ -3119,6 +3119,15 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           return { ok: false, cancelled: true, reason: outcome.reason ?? "cancelled" };
         }
         if (outcome.status === "error") return { ok: false, reason: outcome.reason, stage: outcome.stage };
+        if (outcome.status === "verification_pending") {
+          return {
+            ok: false,
+            reason: outcome.status,
+            paymentId: outcome.paymentId,
+            txid: outcome.txid,
+            message: `Pago recibido. Estamos verificando tu pedido (Operación: ${outcome.paymentId}). No vuelvas a pagar.`,
+          };
+        }
         // Paid: the server created the orders. This device adds its copies (with
         // the custody codes it made) and never touches the simulated balance.
         const payment: OrderPayment = { paymentId: outcome.paymentId, txid: outcome.txid, amountPi };
