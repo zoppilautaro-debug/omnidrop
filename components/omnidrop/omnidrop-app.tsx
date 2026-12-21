@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { OmnidropProvider, useOmnidrop } from "@/lib/omnidrop/store";
 import { AppHeader } from "@/components/omnidrop/app-header";
 import { CustomerView } from "@/components/omnidrop/customer-view";
@@ -8,8 +9,12 @@ import { RiderView } from "@/components/omnidrop/rider-view";
 import { ControlTowerView } from "@/components/omnidrop/control-tower-view";
 import { PreviewAccessGate } from "@/components/omnidrop/preview-access-screen";
 
-function Shell() {
-  const { role, ready } = useOmnidrop();
+function Shell({ initialRole }: { initialRole?: "merchant" | "rider" }) {
+  const { role, ready, setRole } = useOmnidrop();
+  // /merchant and /rider open on that role; the role bar still switches freely.
+  useEffect(() => {
+    if (initialRole) setRole(initialRole);
+  }, [initialRole, setRole]);
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
@@ -46,10 +51,10 @@ function Shell() {
   );
 }
 
-export function OmnidropApp() {
+export function OmnidropApp({ initialRole }: { initialRole?: "merchant" | "rider" }) {
   return (
     <OmnidropProvider>
-      <Shell />
+      <Shell initialRole={initialRole} />
     </OmnidropProvider>
   );
 }

@@ -519,6 +519,72 @@ function Metric({
   );
 }
 
+/**
+ * Real admin session (no store locked by the server): a pilot store opens with
+ * its code and stays open in this browser tab until "Cambiar / cerrar local".
+ * Only a UI step: the server already lets an admin operate every store, and a
+ * linked merchant keeps opening its own store directly.
+ */
+const STORE_CODES: Record<string, string> = {
+  "1234": "greenleaf",
+  "2345": "cornerrx",
+  "3456": "risebake",
+  "4567": "pawsome",
+  "5678": "sparkgear",
+  "6789": "polarscoop",
+};
+const CODE_STORE_KEY = "omnidrop.merchant.codeStore";
+
+function readCodeStore(): string | null {
+  try {
+    const id = window.sessionStorage.getItem(CODE_STORE_KEY);
+    return id && Object.values(STORE_CODES).includes(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+function StoreCodeAccess({ onOpen }: { onOpen: (storeId: string) => void }) {
+  const { language } = useTranslation();
+  const es = language === "es";
+  const [code, setCode] = useState("");
+  const [wrong, setWrong] = useState(false);
+  return (
+    <form
+      className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const id = STORE_CODES[code.trim()];
+        if (id) onOpen(id);
+        else setWrong(true);
+      }}
+    >
+      <h2 className="text-lg font-bold">{es ? "Acceso Comercio" : "Store access"}</h2>
+      <label htmlFor="store-code" className="text-sm text-muted-foreground">
+        {es ? "Ingresá la clave del local para abrir su panel." : "Enter the store code to open its panel."}
+      </label>
+      <input
+        id="store-code"
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={4}
+        value={code}
+        onChange={(event) => {
+          setCode(event.target.value);
+          setWrong(false);
+        }}
+        className="rounded-lg border border-border bg-background px-3 py-2"
+      />
+      {wrong && (
+        <p role="alert" className="text-sm text-destructive">
+          {es ? "Clave incorrecta." : "Wrong code."}
+        </p>
+      )}
+      <Button type="submit">{es ? "Abrir local" : "Open store"}</Button>
+    </form>
+  );
+}
+
 export function MerchantView() {
   const {
     orders,
@@ -573,13 +639,33 @@ export function MerchantView() {
   const { previewMode } = usePiAuth();
   // Bloque 6C: a merchant verified on the server works only with its linked store.
   const { lockedStoreId } = useOperatorAccess();
-  const [storeId, setStoreId] = useState(lockedStoreId ?? STORES[0].id);
+  // Real session with no store locked by the server (an admin): opens by code.
+  const codeAccess = !previewMode && !lockedStoreId;
+  const [codeStoreId, setCodeStoreId] = useState(readCodeStore);
+  const [storeId, setStoreId] = useState(lockedStoreId ?? codeStoreId ?? STORES[0].id);
   useEffect(() => {
     if (lockedStoreId && storeId !== lockedStoreId) setStoreId(lockedStoreId);
   }, [lockedStoreId, storeId]);
   // Free store switching is a demo feature (the jury tries several stores). A
-  // real session shows only its own store; an admin manages every store in /admin.
+  // real session shows only its own store; an admin opens one by its code.
   const canSwitchStore = previewMode && !lockedStoreId;
+  const openCodeStore = (id: string) => {
+    try {
+      window.sessionStorage.setItem(CODE_STORE_KEY, id);
+    } catch {
+      // Storage unavailable: the store stays open until this view closes.
+    }
+    setCodeStoreId(id);
+    setStoreId(id);
+  };
+  const closeCodeStore = () => {
+    try {
+      window.sessionStorage.removeItem(CODE_STORE_KEY);
+    } catch {
+      // Storage unavailable: nothing saved to clear.
+    }
+    setCodeStoreId(null);
+  };
   const [tab, setTab] = useState<MerchantTab>("dashboard");
   const [productName, setProductName] = useState("");
   const [productUnit, setProductUnit] = useState("");
@@ -1000,6 +1086,8 @@ export function MerchantView() {
     );
   }
 
+  if (codeAccess && !codeStoreId) return <StoreCodeAccess onOpen={openCodeStore} />;
+
   if (!activeStore) {
     return <p role="status" className="py-12 text-center text-muted-foreground">{t("merchant.noStores")}</p>;
   }
@@ -1129,6 +1217,11 @@ export function MerchantView() {
             </Button>
           )}
         </div>
+        {codeAccess && (
+          <Button type="button" variant="outline" size="sm" onClick={closeCodeStore} className="self-start rounded-xl">
+            {language === "es" ? "Cambiar / cerrar local" : "Change / close store"}
+          </Button>
+        )}
         {!isEmployeeAccount && (
           <div
             role="group"
