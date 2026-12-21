@@ -436,5 +436,74 @@ assert.deepEqual(db.omnidrop_quotes.find((q) => q.id === "Q-M7b").used_order_ids
 controls.rpcMissing = false;
 ok("M7 SQL not run yet (function missing) -> falls back to the previous update: order created, quote marked");
 
+// ===================== HOR-E =====================
+// The store's live state, as the merchant panel saves it in the shared state.
+const sid = store.storeId;
+const storeState = (operations, actorStatuses = {}) =>
+  db.omnidrop_shared_state.splice(0, Infinity,
+    { key: "merchant_operations", value: operations },
+    { key: "platform_config", value: { actorStatuses } });
+const approveE2 = () =>
+  call(approve.POST, "/api/pi/approve", { paymentId: "PAY-E2", quoteId: "Q-E1", orders: [{ order: draft("OD-2000000051"), secrets }] });
+
+// E1: after the quote the store closes, goes into high demand or is suspended.
+freshQuote("Q-E1");
+for (const [name, operations, statuses] of [
+  ["closed", { storeClosures: { [sid]: Date.now() } }, {}],
+  ["busy", { storePauses: { [sid]: { since: Date.now(), until: null } } }, {}],
+  ["suspended", {}, { [sid]: false }],
+]) {
+  storeState(operations, statuses);
+  const id = `PAY-E1-${name}`;
+  res = await approveOne(id, "Q-E1", draft("OD-2000000051"), expected);
+  assert.deepEqual([res.status, res.body.reason, res.body.detail], [422, "store_paused", sid], name);
+  assert.ok(pi.calls.includes(`cancel:${id}`) && !pi.calls.includes(`approve:${id}`), name);
+  assert.ok(!db.omnidrop_payments.some((p) => p.payment_id === id), name);
+}
+ok("HOR-E store closed / high demand / suspended between the quote and the approval -> 422 store_paused (its store), cancelled at Pi, never approved, nothing recorded");
+
+// E2: the shared state cannot be read: never taken as open; the SDK retry approves.
+storeState({});
+controls.fail.push({ table: "omnidrop_shared_state", op: "select" });
+res = await approveOne("PAY-E2", "Q-E1", draft("OD-2000000051"), expected);
+assert.deepEqual([res.status, res.body.reason], [503, "availability_unavailable"]);
+assert.ok(!pi.calls.includes("cancel:PAY-E2") && !pi.calls.includes("approve:PAY-E2"));
+assert.ok(!db.omnidrop_payments.some((p) => p.payment_id === "PAY-E2"));
+res = await approveE2();
+assert.equal(res.status, 200, JSON.stringify(res.body));
+assert.equal(pi.calls.filter((c) => c === "approve:PAY-E2").length, 1);
+ok("HOR-E shared state unreadable at approval -> 503 availability_unavailable (not cancelled, not approved); SDK retry with the store open -> 200 on the same quote");
+
+// E3: the store closes once Pi approved: the retry stays idempotent, the paid order is kept.
+storeState({ storeClosures: { [sid]: Date.now() } });
+res = await approveE2();
+assert.equal(res.status, 200, JSON.stringify(res.body));
+assert.equal(pi.calls.filter((c) => c === "approve:PAY-E2").length, 1);
+assert.ok(!pi.calls.includes("cancel:PAY-E2"));
+sign("PAY-E2", "TX-E2");
+res = await call(complete.POST, "/api/pi/complete", { paymentId: "PAY-E2", txid: "TX-E2" });
+assert.deepEqual([res.status, res.body.orderStatus], [200, "created"], JSON.stringify(res.body));
+assert.ok(db.omnidrop_orders.some((o) => o.id === "OD-2000000051"));
+ok("HOR-E store closes after Pi approved -> approval retry 200 (no second approval, not cancelled); the signed payment completes and its paid order is created");
+
+// E4: recorded here but not approved at Pi yet (Pi did not answer); the store is still closed.
+freshQuote("Q-E4");
+piPayment("PAY-E4", expected, { quoteId: "Q-E4", orderIds: ["OD-2000000054"] });
+db.omnidrop_payments.push({
+  payment_id: "PAY-E4", customer_uid: "uid-1", quote_id: "Q-E4", amount_pi: expected, order_ids: ["OD-2000000054"],
+  drafts: [{ order: draft("OD-2000000054"), secrets }], status: "approved", order_status: "pending", network: "Pi Testnet",
+});
+const approveE4 = () =>
+  call(approve.POST, "/api/pi/approve", { paymentId: "PAY-E4", quoteId: "Q-E4", orders: [{ order: draft("OD-2000000054"), secrets }] });
+res = await approveE4();
+assert.deepEqual([res.status, res.body.reason, res.body.detail], [422, "store_paused", sid]);
+assert.ok(pi.calls.includes("cancel:PAY-E4") && !pi.calls.includes("approve:PAY-E4"));
+const e4 = db.omnidrop_payments.find((p) => p.payment_id === "PAY-E4");
+assert.deepEqual([e4.status, e4.drafts], ["cancelled", null]);
+res = await approveE4();
+assert.deepEqual([res.status, res.body.reason], [409, "payment_cancelled"]);
+db.omnidrop_shared_state.length = 0;
+ok("HOR-E recorded payment not approved at Pi yet, store closed -> retry 422 store_paused, cancelled at Pi and here, never approved; next retry 409 payment_cancelled");
+
 console.log(results.join("\n"));
 console.log(`\n${results.length} checks passed`);

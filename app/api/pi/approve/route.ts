@@ -28,6 +28,8 @@ import {
   type PaymentDraft,
 } from "../payments";
 import { isDemoLocalEnv } from "@/lib/system-config";
+import { availabilityFor } from "@/lib/omnidrop/store-availability";
+import { readStoreOperations, unavailableStoreResponse } from "@/lib/omnidrop/store-availability-server";
 
 /**
  * POST /api/pi/approve — server-side approval of a real Pi payment (Bloque 6B).
@@ -55,6 +57,10 @@ import { isDemoLocalEnv } from "@/lib/system-config";
  * R10: at most 30 calls per minute per user (memory) and 10 new payments per
  * 10 minutes per user (omnidrop_payments). A limit answers 429 before asking
  * Pi and never cancels the payment: the SDK retries the approval later.
+ *
+ * HOR-E: a store may close, pause or be suspended after the quote. Until Pi
+ * approves the payment (the user signs only after that), all its stores must
+ * still take orders; once Pi approved it, retries stay idempotent.
  */
 
 export const dynamic = "force-dynamic";
@@ -143,6 +149,37 @@ async function closeAbandoned(client: AdminClient, customerUid: string, paymentI
   return true;
 }
 
+/**
+ * HOR-E: every store of the payment takes orders now, as POST /api/orders
+ * checks. A failed read is never an open store: 503, no cancel (the SDK
+ * retries). A store that does not take orders refuses with 422 store_paused
+ * and cancels the payment at Pi, and here when it was already recorded.
+ * Null: all stores take orders.
+ */
+async function blockedByStore(
+  client: AdminClient,
+  paymentId: string,
+  storeIds: Iterable<string>,
+  recorded: boolean,
+): Promise<Response | null> {
+  const shared = await readStoreOperations(client);
+  if (!shared) return reply(503, unavailableStoreResponse);
+  const now = Date.now();
+  for (const id of storeIds) {
+    if (availabilityFor(shared.hours, id, now, shared.actorStatuses[id] !== false).canAcceptOrders) continue;
+    await cancelPiPayment(paymentId);
+    if (recorded) {
+      await client
+        .from(PAYMENTS_TABLE)
+        .update({ status: "cancelled", drafts: null })
+        .eq("payment_id", paymentId)
+        .eq("status", "approved");
+    }
+    return reply(422, { ok: false, reason: "store_paused", detail: id });
+  }
+  return null;
+}
+
 export async function POST(request: Request) {
   const opened = await openPaymentRequest(request);
   if ("response" in opened) return opened.response;
@@ -167,6 +204,10 @@ export async function POST(request: Request) {
     const live = await getPiPayment(paymentId);
     if (!live.ok) return reply(live.status, { ok: false, reason: live.reason });
     if (!live.payment.status.developer_approved) {
+      // HOR-E: not approved at Pi yet, so its stores must still take orders.
+      const stores = (row.drafts ?? []).map((draft) => String(draft.order.storeId));
+      const blocked = await blockedByStore(client, paymentId, stores, true);
+      if (blocked) return blocked;
       const approved = await approvePiPayment(paymentId);
       if (!approved.ok) return reply(approved.status, { ok: false, reason: approved.reason });
     }
@@ -257,6 +298,13 @@ export async function POST(request: Request) {
   if (holder.reason) return refuse(409, holder.reason);
   if (!(await closeAbandoned(client, actor.uid, paymentId))) {
     return reply(503, { ok: false, reason: "previous_cancel_failed" });
+  }
+
+  // HOR-E: the last check before recording and approving. A payment Pi already
+  // approved may be signed, so it is not refused here.
+  if (!payment.status.developer_approved) {
+    const blocked = await blockedByStore(client, paymentId, storeIds, false);
+    if (blocked) return blocked;
   }
 
   const { error } = await client.from(PAYMENTS_TABLE).insert({
