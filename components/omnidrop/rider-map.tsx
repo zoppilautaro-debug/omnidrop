@@ -56,7 +56,7 @@ const riderIcon = L.divIcon({
 /**
  * Bloque 1: moves the camera only when the points really change (compared by
  * value, so the 1 s clock of the rider screen no longer recenters it), only
- * while following, and never fights the user: dragging the map stops the
+ * while following, and never fights the user: manual navigation stops the
  * following until "Centrar" is tapped. A moving rider is followed with a pan
  * that keeps the user's zoom.
  */
@@ -76,9 +76,34 @@ function FocusRoute({
   const key = points.map((point) => point.join(",")).join(";");
 
   useEffect(() => {
-    map.on("dragstart", onUserMove);
+    // Capture user input before Leaflet consumes it. A programmatic fitBounds
+    // also emits zoomstart, so that event cannot distinguish manual zoom.
+    const container = map.getContainer();
+    const wheel = () => {
+      if (map.scrollWheelZoom.enabled()) onUserMove();
+    };
+    const pinch = (event: TouchEvent) => {
+      if (event.touches.length > 1) onUserMove();
+    };
+    const zoomButton = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest(".leaflet-control-zoom")) onUserMove();
+    };
+    const keyboard = (event: KeyboardEvent) => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "+", "=", "-"].includes(event.key)) onUserMove();
+    };
+    map.on("dragstart boxzoomstart", onUserMove);
+    container.addEventListener("wheel", wheel, { capture: true, passive: true });
+    container.addEventListener("touchstart", pinch, { capture: true, passive: true });
+    container.addEventListener("click", zoomButton, true);
+    container.addEventListener("dblclick", onUserMove, true);
+    container.addEventListener("keydown", keyboard, true);
     return () => {
-      map.off("dragstart", onUserMove);
+      map.off("dragstart boxzoomstart", onUserMove);
+      container.removeEventListener("wheel", wheel, true);
+      container.removeEventListener("touchstart", pinch, true);
+      container.removeEventListener("click", zoomButton, true);
+      container.removeEventListener("dblclick", onUserMove, true);
+      container.removeEventListener("keydown", keyboard, true);
     };
   }, [map, onUserMove]);
 
@@ -238,7 +263,7 @@ export function RiderMap({
         center={DEFAULT_CENTER}
         zoom={DEFAULT_ZOOM}
         scrollWheelZoom={scrollWheelZoom}
-        className="rider-leaflet-map h-full w-full"
+        className="rider-leaflet-map h-full w-full [&_.leaflet-control-zoom_a]:min-h-[44px] [&_.leaflet-control-zoom_a]:min-w-[44px] [&_.leaflet-control-zoom_a]:grid [&_.leaflet-control-zoom_a]:place-items-center"
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -335,14 +360,14 @@ export function RiderMap({
             setFollow(true);
             setRecenterTick((tick) => tick + 1);
           }}
-          className={`absolute z-[1100] rounded-full border border-border/70 bg-card/95 px-3 py-1.5 text-xs font-bold text-pi-violet-900 shadow-lg backdrop-blur ${recenterClassName}`}
+          className={`absolute z-[1100] min-h-[44px] rounded-full border border-border/70 bg-card/95 px-3 py-1.5 text-xs font-bold text-pi-violet-900 shadow-lg backdrop-blur ${recenterClassName}`}
         >
           {language === "es" ? "◎ Centrar" : "◎ Center"}
         </button>
       )}
 
       {showOverlay && (
-      <div className="pointer-events-none absolute left-14 right-3 top-[4.75rem] z-[1100] mx-auto max-w-md rounded-2xl border border-border/70 bg-card/95 p-3 shadow-lg backdrop-blur">
+      <div className="pointer-events-none absolute left-16 right-3 top-[4.75rem] z-[1100] mx-auto max-w-md rounded-2xl border border-border/70 bg-card/95 p-3 shadow-lg backdrop-blur">
         <div className="flex flex-col gap-2">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-[#154036]">
@@ -371,7 +396,7 @@ export function RiderMap({
               type="button"
               size="sm"
               variant={gpsEnabled ? "default" : "outline"}
-              className={`pointer-events-auto h-8 px-2.5 text-[11px] ${
+              className={`pointer-events-auto min-h-[44px] px-2.5 text-[11px] ${
                 gpsEnabled
                   ? "bg-[#154036] text-white hover:bg-[#0D2B24]"
                   : "border-[#154036]/30 text-[#154036]"
@@ -405,7 +430,7 @@ export function RiderMap({
               href={routeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="pointer-events-auto shrink-0 rounded-lg px-2 py-1.5 text-xs font-semibold text-[#154036] hover:bg-[#E8F2EF]"
+              className="pointer-events-auto inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 py-1.5 text-xs font-semibold text-[#154036] hover:bg-[#E8F2EF]"
             >
               {t("rider.gpsRoute")}
             </a>

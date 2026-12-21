@@ -284,6 +284,63 @@ function matchesSuperCategory(store: Store, category: SuperCategory): boolean {
   return store.id === "cornerrx" || store.id === "sparkgear";
 }
 
+const GUIDE_DISMISSED = "omnidrop:pilot-guide:dismissed";
+
+function PilotGuide() {
+  const { language } = useTranslation();
+  const es = language === "es";
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    try {
+      setVisible(sessionStorage.getItem(GUIDE_DISMISSED) !== "1");
+    } catch {
+      setVisible(true);
+    }
+  }, []);
+
+  if (!visible) return null;
+  const steps = es
+    ? ["Cliente pide", "Comercio prepara", "Rider retira con PIN", "Entrega y auditoría"]
+    : ["Customer orders", "Store prepares", "Rider picks up with PIN", "Delivery and audit"];
+
+  return (
+    <section aria-labelledby="pilot-guide-title" className="relative rounded-2xl border border-pi-gold-400/60 bg-card p-3 text-card-foreground">
+      <h2 id="pilot-guide-title" className="pr-10 text-sm font-bold">
+        {es ? "Pedí, pagá con Pi y seguí tu entrega" : "Order, pay with Pi and track your delivery"}
+        <span className="block text-xs font-medium text-muted-foreground">
+          {es ? "— Piloto Mar del Plata" : "— Mar del Plata pilot"}
+        </span>
+      </h2>
+      <button
+        type="button"
+        aria-label={es ? "Cerrar guía rápida" : "Dismiss quick guide"}
+        className="absolute right-1 top-1 size-[44px] rounded-full text-2xl hover:bg-secondary focus-visible:outline-2"
+        onClick={() => {
+          setVisible(false);
+          try {
+            sessionStorage.setItem(GUIDE_DISMISSED, "1");
+          } catch {
+            // Dismissal still works when storage is unavailable.
+          }
+        }}
+      >
+        ×
+      </button>
+      <ol className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+        {steps.map((step, index) => (
+          <li key={step} className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full bg-pi-violet-900 font-bold text-white">
+              {index + 1}
+            </span>
+            {step}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export function CustomerView() {
   const {
     cart,
@@ -1926,6 +1983,8 @@ export function CustomerView() {
           </div>
         </header>
       )}
+
+      {tab === "home" && !activeStore && !homeQuery.trim() && !homeCategory && <PilotGuide />}
 
       {tab === "home" && (
         activeStore ? (
