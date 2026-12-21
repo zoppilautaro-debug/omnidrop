@@ -577,6 +577,9 @@ export function MerchantView() {
   useEffect(() => {
     if (lockedStoreId && storeId !== lockedStoreId) setStoreId(lockedStoreId);
   }, [lockedStoreId, storeId]);
+  // Free store switching is a demo feature (the jury tries several stores). A
+  // real session shows only its own store; an admin manages every store in /admin.
+  const canSwitchStore = previewMode && !lockedStoreId;
   const [tab, setTab] = useState<MerchantTab>("dashboard");
   const [productName, setProductName] = useState("");
   const [productUnit, setProductUnit] = useState("");
@@ -1019,7 +1022,7 @@ export function MerchantView() {
         </div>
       )}
 
-      {!lockedStoreId && otherStoresWithNewOrders.length > 0 && (
+      {canSwitchStore && otherStoresWithNewOrders.length > 0 && (
         <div
           role="status"
           aria-live="polite"
@@ -1059,14 +1062,14 @@ export function MerchantView() {
           <select
             id="merchant-store-select"
             value={storeId}
-            disabled={lockedStoreId !== null}
+            disabled={!canSwitchStore}
             onChange={(event) => {
               setStoreId(event.target.value);
               setHelpResult(null);
             }}
             className="min-w-0 flex-1 rounded-2xl border border-border bg-card px-3 py-2.5 text-base font-semibold shadow-xs disabled:opacity-100"
           >
-            {(lockedStoreId ? stores.filter((store) => store.id === lockedStoreId) : stores).map((store) => {
+            {(canSwitchStore ? stores : stores.filter((store) => store.id === storeId)).map((store) => {
               const pending = newOrderCountByStore[store.id] ?? 0;
               return (
                 <option key={store.id} value={store.id}>
