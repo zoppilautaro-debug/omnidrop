@@ -39,13 +39,9 @@ import org.json.JSONObject;
 /**
  * Bloque 7D: native heartbeat + GPS, independent of the WebView.
  *
- * Always on (START_STICKY) while the phone is linked. Every 15 s it calls
- * /api/rider-device/poll (heartbeat): the server answers whether the rider's
- * shift (reported by Pi Browser) is active. GPS runs only while it is.
- *
- * APK v1.2.1: the poll runs every 5 s while the shift is active (new orders
- * ring sooner, and the alarm stops sooner once the order is taken), 15 s
- * otherwise.
+ * A one-shot authenticated check gates startup. Only a live shift or an
+ * unfinished delivery keeps the five-second poll and location service running.
+ * Off shift, no service is scheduled.
  *
  * APK v1.2 (Bloques 3 y 4):
  * - A: while the shift is active a partial wake lock (10 min, renewed every
@@ -73,7 +69,55 @@ public class RiderTrackingService extends Service {
     static final String STATUS_PREFS = "omnidrop_rider_status";
     private static final String TRACKING_CHANNEL = "omnidrop_tracking";
     private static final int NOTIFICATION_ID = 7001;
-    private static final long TICK_MS = 15_000;
+    private static final String POLL_PATH = "/api/rider-device/poll?versionCode=" + BuildConfig.VERSION_CODE
+            + "&versionName=" + android.net.Uri.encode(BuildConfig.VERSION_NAME);
+    private static final java.util.concurrent.atomic.AtomicInteger probes = new java.util.concurrent.atomic.AtomicInteger();
+
+    private static boolean needsTracking(JSONObject data) throws Exception {
+        return data.getJSONObject("shift").getBoolean("active") || data.getJSONArray("assigned").length() > 0;
+    }
+
+    // Deep links carry no authority. Both start and stop reconcile against
+    // the current device's signed poll, including F6.2 outstanding deliveries.
+    static void reconcile(Context source, Runnable done) {
+        Context context = source.getApplicationContext();
+        int generation = probes.incrementAndGet();
+        new Thread(() -> {
+            try {
+                String token = context.getSharedPreferences(TOKEN_PREFS, MODE_PRIVATE).getString(TOKEN_KEY, "");
+                if (token == null || token.isEmpty()) return;
+                HttpResult response = http("GET", POLL_PATH, token, null, 4_000);
+                if (generation != probes.get() || !token.equals(context.getSharedPreferences(TOKEN_PREFS, MODE_PRIVATE)
+                        .getString(TOKEN_KEY, ""))) return;
+                Intent service = new Intent(context, RiderTrackingService.class);
+                android.content.SharedPreferences prefs = context.getSharedPreferences(STATUS_PREFS, MODE_PRIVATE);
+                if (response.status == 401 || response.status == 403) {
+                    context.stopService(service);
+                    prefs.edit().putString("error", reason(response.body, "invalid_device_token")).apply();
+                    return;
+                }
+                if (response.status != 200) {
+                    prefs.edit().putString("error", "offline").apply();
+                    return;
+                }
+                JSONObject data = new JSONObject(response.body);
+                boolean active = needsTracking(data);
+                String shift = active ? "active" : data.getJSONObject("shift").isNull("pausedUntil") ? "off" : "paused";
+                prefs.edit().putString("shift", shift).putString("error", "").apply();
+                if (!active) {
+                    context.stopService(service);
+                } else if (canStart(context)) {
+                    service.putExtra("initialPoll", response.body);
+                    ContextCompat.startForegroundService(context, service);
+                }
+            } catch (Exception error) {
+                context.getSharedPreferences(STATUS_PREFS, MODE_PRIVATE).edit().putString("error", "service_start_failed").apply();
+            } finally {
+                if (done != null) done.run();
+            }
+        }, "rider-shift-check").start();
+    }
+
     /** APK v1.2.1: poll interval while the shift is active. */
     private static final long ACTIVE_TICK_MS = 5_000;
     /** A: a poll this much later than its interval is brought forward by the next GPS reading. */
@@ -104,7 +148,6 @@ public class RiderTrackingService extends Service {
     private boolean tracking = false;
     private boolean restMode = false;
     private boolean hasOrder = false;
-    private volatile boolean shiftActive = false;
     private volatile boolean polling = false;
     private volatile boolean sending = false;
     private volatile long lastPollAt = 0; // elapsedRealtime
@@ -156,7 +199,7 @@ public class RiderTrackingService extends Service {
         // R2: startForeground comes first, always: stopping before it makes Android close the app.
         boolean ready = !token().isEmpty() && hasFineLocation(this);
         try {
-            Notification notification = buildNotification("Esperando turno");
+            Notification notification = buildNotification("Iniciando GPS");
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
             } else {
@@ -172,11 +215,19 @@ public class RiderTrackingService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        status("state", "waiting");
-        status("error", "");
+        String initial = intent == null ? null : intent.getStringExtra("initialPoll");
         handler.removeCallbacks(tick);
-        handler.post(tick);
-        return START_STICKY;
+        handler.post(() -> {
+            if (destroyed) return;
+            try {
+                lastPollAt = SystemClock.elapsedRealtime();
+                applyPoll(new JSONObject(initial));
+                if (!destroyed) handler.postDelayed(tick, ACTIVE_TICK_MS);
+            } catch (Exception invalid) {
+                stopSelf();
+            }
+        });
+        return START_NOT_STICKY;
     }
 
     @Override
@@ -186,6 +237,7 @@ public class RiderTrackingService extends Service {
         stopLocation();
         alerts.release();
         releaseWakeLock();
+        stopForeground(STOP_FOREGROUND_REMOVE);
         network.shutdownNow();
         thread.quitSafely();
         status("state", "stopped");
@@ -208,7 +260,7 @@ public class RiderTrackingService extends Service {
             stopSelf();
             return;
         }
-        handler.postDelayed(tick, pollInterval());
+        handler.postDelayed(tick, ACTIVE_TICK_MS);
         if (polling) return;
         polling = true;
         try {
@@ -221,8 +273,7 @@ public class RiderTrackingService extends Service {
     /** Network thread. */
     private void poll(String current) {
         try {
-            HttpResult result = http("GET", "/api/rider-device/poll?versionCode=" + BuildConfig.VERSION_CODE
-                    + "&versionName=" + android.net.Uri.encode(BuildConfig.VERSION_NAME), current, null);
+            HttpResult result = http("GET", POLL_PATH, current, null);
             lastPollAt = SystemClock.elapsedRealtime();
             status("lastPollAt", String.valueOf(System.currentTimeMillis()));
             if (result.status == 401 || result.status == 403) {
@@ -248,27 +299,25 @@ public class RiderTrackingService extends Service {
         if (destroyed) return;
         riderId = data.optString("riderId", riderId);
         JSONObject shift = data.optJSONObject("shift");
-        boolean active = shift != null && shift.optBoolean("active", false);
+        if (shift == null || !shift.has("active") || data.optJSONArray("assigned") == null) return;
+        boolean active = shift.optBoolean("active") || data.optJSONArray("assigned").length() > 0;
         status("shift", active ? "active" : (shift != null && !shift.isNull("pausedUntil") ? "paused" : "off"));
         status("error", "");
-        // APK v1.2.1: on shift, the next poll in 5 s (not the 15 s already scheduled).
-        boolean wasActive = shiftActive;
-        shiftActive = active;
-        if (active && !wasActive) {
-            handler.removeCallbacks(tick);
-            handler.postDelayed(tick, ACTIVE_TICK_MS);
-        }
-        JSONArray assigned = data.optJSONArray("assigned");
-        hasOrder = assigned != null && assigned.length() > 0;
-        if (active) holdWakeLock();
-        else releaseWakeLock();
-        alerts.onPoll(ids(data.optJSONArray("available")), active);
-        if (active) {
-            startLocation();
-            updateMode();
-        } else {
+        if (!active) {
+            destroyed = true;
+            handler.removeCallbacksAndMessages(null);
             stopLocation();
+            alerts.stop();
+            releaseWakeLock();
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
+            return;
         }
+        hasOrder = data.optJSONArray("assigned").length() > 0;
+        holdWakeLock();
+        alerts.onPoll(ids(data.optJSONArray("available")), shift.optBoolean("active"));
+        startLocation();
+        updateMode();
         refreshNotification();
     }
 
@@ -281,11 +330,6 @@ public class RiderTrackingService extends Service {
         alerts.stop();
         releaseWakeLock();
         stopSelf();
-    }
-
-    /** APK v1.2.1: 5 s while the shift is active, 15 s otherwise. */
-    private long pollInterval() {
-        return shiftActive ? ACTIVE_TICK_MS : TICK_MS;
     }
 
     private void holdWakeLock() {
@@ -371,7 +415,7 @@ public class RiderTrackingService extends Service {
         if (!tracking || destroyed) return;
         long now = SystemClock.elapsedRealtime();
         // A: a poll that fell behind (processor asleep, slow network) goes now.
-        if (now - lastPollAt > pollInterval() + POLL_LATE_EXTRA_MS && !polling) handler.post(tick);
+        if (now - lastPollAt > ACTIVE_TICK_MS + POLL_LATE_EXTRA_MS && !polling) handler.post(tick);
         if (riderId == null) return;
 
         // C: age on the monotonic clock; an old reading is never sent.
@@ -472,8 +516,9 @@ public class RiderTrackingService extends Service {
     }
 
     private void refreshNotification() {
+        if (destroyed) return;
         boolean gpsOn = locationManager != null && LocationManagerCompat.isLocationEnabled(locationManager);
-        String text = !tracking ? "Esperando turno" : (gpsOn ? "En turno · enviando tu ubicación" : "⚠️ Activá la ubicación del celular");
+        String text = !tracking ? "Iniciando GPS" : (gpsOn ? "En turno · enviando tu ubicación" : "⚠️ Activá la ubicación del celular");
         if (text.equals(shownText)) return;
         getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, buildNotification(text));
     }
@@ -522,12 +567,16 @@ public class RiderTrackingService extends Service {
     }
 
     private static HttpResult http(String method, String path, String token, String json) {
+        return http(method, path, token, json, 10_000);
+    }
+
+    private static HttpResult http(String method, String path, String token, String json, int timeout) {
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(API_BASE + path).openConnection();
             connection.setRequestMethod(method);
-            connection.setConnectTimeout(10_000);
-            connection.setReadTimeout(10_000);
+            connection.setConnectTimeout(timeout);
+            connection.setReadTimeout(timeout);
             connection.setRequestProperty("x-omnidrop-device-token", token);
             if (json != null) {
                 connection.setDoOutput(true);

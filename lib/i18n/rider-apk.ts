@@ -1,12 +1,14 @@
-const target = { code: 5, name: "1.2.2" };
+const target = { code: 6, name: "1.2.3" };
 
 export function riderApkAction(device?: {
   linked?: boolean;
   lastSeenAt?: number | null;
   versionCode?: number;
 } | null) {
-  if (!device?.linked || !device.lastSeenAt) return "download";
-  return (device.versionCode ?? 0) >= target.code ? "current" : "update";
+  if (!device?.linked) return "download";
+  // The server only returns a version for this link. A resting phone need not ping.
+  if (device.versionCode) return device.versionCode >= target.code ? "current" : "update";
+  return device.lastSeenAt ? "update" : "download";
 }
 
 const messages = {

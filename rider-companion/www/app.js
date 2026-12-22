@@ -1,5 +1,5 @@
 // OmniDrop π Rider companion (Bloque 7D).
-// The GPS and the heartbeat run in the native RiderTrackingService (START_STICKY),
+// The GPS and the heartbeat run in the native RiderTrackingService during shifts,
 // not here: this screen links the phone, walks the rider through the permissions
 // and shows what the service is doing. GPS is sent only while the rider's shift
 // (started in Pi Browser) is active.
@@ -188,13 +188,15 @@ async function refresh(forceStart) {
     setMsg(reasonText(reason, ""));
     return render();
   }
-  const fresh = s.lastPollAt && Date.now() - Number(s.lastPollAt) < 40000;
-  if (forceStart || !fresh) { try { await Native.startService(); } catch (e) {} }
+  if (forceStart) {
+    try { await Native.startService(); } catch (e) {}
+    return refresh(false);
+  }
 
   $("gpsStatus").textContent =
-    s.shift === "active" ? "🟢 En turno · enviando tu ubicación"
+    s.shift === "active" && s.state === "tracking" ? "🟢 En turno · enviando tu ubicación"
     : s.shift === "paused" ? "⏸️ Turno en pausa · GPS apagado"
-    : "⚪ Esperando turno · iniciá el turno en OmniDrop (Pi Browser)";
+    : "⚪ GPS apagado · iniciá el turno en OmniDrop (Pi Browser)";
   $("lastSend").textContent = s.lastSendAt ? `Último envío: ${hhmmss(Number(s.lastSendAt))} · ${s.lastSendResult || ""}` : "Último envío: —";
   $("ordersInfo").textContent = `Pedidos disponibles: ${s.available || "—"}`;
   $("svcError").textContent = s.error && s.error !== "offline" ? reasonText(s.error, "") : s.error === "offline" ? "Sin conexión con OmniDrop" : "";
@@ -228,11 +230,11 @@ async function init() {
   try { const i = await Native.info(); if (i && i.version) $("version").textContent = `v${i.version}`; } catch (e) {}
   if (!claims) token = "";
   render();
-  // Bloque 7D: re-check on open, on return to the foreground (also omnidrop-rider://start) and every 3 s.
-  document.addEventListener("resume", () => refresh(true));
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(true); });
-  setInterval(() => refresh(false), 3000);
-  refresh(true);
+  // MainActivity checks the shift on resume. Render native changes without an idle timer.
+  Native.addListener("trackingChanged", () => refresh(false));
+  document.addEventListener("resume", () => refresh(false));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(false); });
+  refresh(false);
 }
 
 init();

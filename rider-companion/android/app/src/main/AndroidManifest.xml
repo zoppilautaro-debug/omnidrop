@@ -30,6 +30,13 @@
                 <data android:scheme="omnidrop-rider" android:host="start" />
             </intent-filter>
 
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="omnidrop-rider" android:host="shift" android:path="/start" />
+                <data android:scheme="omnidrop-rider" android:host="shift" android:path="/stop" />
+            </intent-filter>
         </activity>
 
         <!-- Bloque 7D: native heartbeat + GPS, independent of the WebView. -->

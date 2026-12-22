@@ -20,6 +20,15 @@ public class MainActivity extends BridgeActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         silenceIfAlarm(intent);
+        if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction())) {
+            RiderTrackingService.reconcile(this, null);
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        RiderTrackingService.reconcile(this, null);
     }
 
     /** APK v1.2: tapping the new-order alarm opens the app and stops the sound. */

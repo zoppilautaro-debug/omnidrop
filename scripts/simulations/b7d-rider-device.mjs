@@ -427,16 +427,23 @@ r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-ri
 assert.equal(r.body.appAlive, false);
 ok("(h) status appAlive follows the heartbeat only (true without any GPS; false after 120 s)");
 
-const { riderApkAction } = await import("../../lib/i18n/rider-apk.ts");
+const { riderApkAction, riderApkLabel } = await import("../../lib/i18n/rider-apk.ts");
 assert.equal(riderApkAction(null), "download");
+assert.equal(riderApkAction({ linked: false, versionCode: 5 }), "download");
+assert.equal(riderApkAction({ linked: true, lastSeenAt: null, versionCode: 6 }), "current");
+assert.equal(riderApkAction({ linked: true, lastSeenAt: null, versionCode: 5 }), "update");
+ok("Off shift: APK status uses the linked version even without a live heartbeat");
 assert.equal(riderApkAction({ linked: true, lastSeenAt: null }), "download");
 assert.equal(riderApkAction({ linked: true, lastSeenAt: 1 }), "update");
-for (const code of [4, 5, 6]) {
-  r = await call(poll.GET, "/api/rider-device/poll?versionCode=" + code + "&versionName=1.2.2", { headers: device(riderDevice2) });
+assert.equal(riderApkLabel("es", "update", false), "Actualizar app (v1.2.3)");
+assert.equal(riderApkLabel("en", "current", false), "App up to date (v1.2.3)");
+for (const [code, version] of [[5, "1.2.2"], [6, "1.2.3"], [7, "1.2.4"]]) {
+  r = await call(poll.GET, "/api/rider-device/poll?versionCode=" + code + "&versionName=" + version, { headers: device(riderDevice2) });
   assert.equal(r.status, 200);
   r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });
   assert.equal(r.body.versionCode, code);
-  assert.equal(riderApkAction(r.body), code < 5 ? "update" : "current");
+  assert.equal(r.body.versionName, version);
+  assert.equal(riderApkAction(r.body), code < 6 ? "update" : "current");
 }
 riderRow.rider_device_id = "replacement";
 r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });

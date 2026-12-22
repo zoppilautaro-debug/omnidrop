@@ -157,15 +157,15 @@ function writePendingLink(link: PendingDeviceLink | null) {
 }
 
 /**
- * R1: try omnidrop-rider://start from a hidden iframe. Assigning it to
+ * Try the shift link from a hidden iframe. Assigning it to
  * window.location could replace OmniDrop with an error page in Pi Browser
  * when the scheme is unknown; an iframe never leaves the page.
  */
-function openCompanionApp() {
+function openCompanionApp(action: "start" | "stop") {
   try {
     const frame = document.createElement("iframe");
     frame.style.display = "none";
-    frame.src = "omnidrop-rider://start";
+    frame.src = `omnidrop-rider://shift/${action}`;
     document.body.appendChild(frame);
     window.setTimeout(() => frame.remove(), 2000);
   } catch {
@@ -813,26 +813,44 @@ export function RiderView() {
   // Bloque 7D: Pi sessions that can link a phone (the profile card) report their shift.
   const reportsShift =
     !previewMode && isTestnetEnv() && (operatorRole === "rider" || operatorRole === "admin");
+  const shiftRunning = isOnline && !(pausedUntil !== null && pausedUntil > clockNow);
+  const previousShift = useRef({ rider: selectedRiderId, running: shiftRunning, online: isOnline });
+  const shiftWrites = useRef(Promise.resolve());
+  const [shiftSync, setShiftSync] = useState<"saving" | "saved" | "failed">("saving");
+  const [retryShift, setRetryShift] = useState(0);
   useEffect(() => {
     if (!reportsShift) return;
-    // Bloque 7D: the companion sends GPS only while this shift is on and not paused.
-    // Debounced so the stored state loading on mount never races a stale "off".
-    const timer = window.setTimeout(() => {
-      void fetch("/api/rider-device/status", {
-        method: "POST",
-        headers: { "content-type": "application/json", ...sessionAuthHeaders() },
-        credentials: "include",
-        // F6.2: end of the booked shift in real time (the demo offset is 0 outside preview).
-        body: JSON.stringify({
-          riderId: selectedRiderId,
-          online: isOnline,
-          pausedUntil,
-          endsAt: activeShiftEndsAt,
-        }),
-      }).catch(() => undefined);
-    }, 800);
-    return () => window.clearTimeout(timer);
-  }, [reportsShift, selectedRiderId, isOnline, pausedUntil, activeShiftEndsAt]);
+    let cancelled = false;
+    const previous = previousShift.current;
+    const same = previous.rider === selectedRiderId;
+    const start = same && !previous.running && shiftRunning;
+    const stop = same && previous.online && !isOnline;
+    setShiftSync("saving");
+    // Serialize writes so a delayed start cannot overwrite a later stop.
+    const save = () => {
+      shiftWrites.current = shiftWrites.current.then(async () => {
+        if (cancelled) return;
+        try {
+          const response = await fetch("/api/rider-device/status", {
+            method: "POST",
+            headers: { "content-type": "application/json", ...sessionAuthHeaders() },
+            credentials: "include",
+            signal: AbortSignal.timeout(12_000),
+            body: JSON.stringify({ riderId: selectedRiderId, online: isOnline, pausedUntil, endsAt: activeShiftEndsAt }),
+          });
+          if (!response.ok || !(await response.json()).ok) throw new Error();
+          if (cancelled) return;
+          previousShift.current = { rider: selectedRiderId, running: shiftRunning, online: isOnline };
+          setShiftSync("saved");
+          if (start || stop) openCompanionApp(start ? "start" : "stop");
+        } catch {
+          if (!cancelled) setShiftSync("failed");
+        }
+      });
+    };
+    const timer = window.setTimeout(save, start || stop ? 0 : 800);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [reportsShift, selectedRiderId, isOnline, shiftRunning, pausedUntil, activeShiftEndsAt, retryShift]);
   useEffect(() => {
     if (!reportsShift) return;
     // Bloque 7C: load companion status for the profile card.
@@ -1617,7 +1635,7 @@ export function RiderView() {
         : "Start is only for high demand. Tap Schedule to book a shift.";
 
   const tx = (es: string, en: string) => (language === "es" ? es : en);
-  // Bloque 7C: shift start requires the companion app to be sending GPS.
+  // A linked phone sleeps off shift. Its first recorded signal is enough.
   const fetchCompanionStatus = async (): Promise<CompanionStatus | null> => {
     try {
       const response = await fetch(
@@ -1656,12 +1674,8 @@ export function RiderView() {
       }
       if (!needsCompanion) return go();
       setCompanionGate("checking");
-      if ((await fetchCompanionStatus())?.online) return go();
-      openCompanionApp();
-      for (let i = 0; i < 8; i += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-        if ((await fetchCompanionStatus())?.online) return go();
-      }
+      const phone = await fetchCompanionStatus();
+      if (phone?.linked && (phone.lastSeenAt || phone.versionCode)) return go();
       setCompanionGate("missing");
     } finally {
       startingRef.current = false;
@@ -2605,7 +2619,11 @@ export function RiderView() {
                 {companion?.linked ? (
                   // Bloque 7E-1: the link is permanent; its status on top.
                   <>
-                    {companion.online ? (
+                    {!shiftRunning && companion.lastSeenAt ? (
+                      <p role="status" className="text-sm font-semibold">
+                        {tx("Teléfono vinculado · GPS en reposo", "Phone linked · GPS idle")}
+                      </p>
+                    ) : companion.online ? (
                       <p role="status" className="text-sm font-semibold">
                         {t("ui.riderView.appActive")}
                         {companion.lastSeenAt
@@ -2881,6 +2899,19 @@ export function RiderView() {
           riderStale={riderStale}
           recenterClassName="right-3 top-[4.25rem]"
         />
+
+        {reportsShift && shiftSync === "failed" && (
+          <button type="button" onClick={() => setRetryShift((value) => value + 1)}
+            className="absolute inset-x-4 top-28 z-[1250] min-h-11 rounded-xl bg-red-900 p-2 text-sm font-bold text-white">
+            {tx("Turno sin confirmar · Reintentar sincronización", "Shift not confirmed · Retry sync")}
+          </button>
+        )}
+        {reportsShift && shiftRunning && shiftSync === "saved" && (
+          <a href="omnidrop-rider://shift/start"
+            className="absolute left-3 top-28 z-[1200] flex min-h-11 max-w-[75%] items-center rounded-xl bg-pi-violet-900 px-3 text-xs font-semibold text-white shadow-lg">
+            {tx("Activar GPS en app Android", "Activate GPS in Android app")}
+          </a>
+        )}
 
         {/* Bloque 1: how fresh the rider's own position is (never invented). */}
         {(ownFix || (isOnline && !previewMode)) && (
@@ -3474,7 +3505,8 @@ export function RiderView() {
                     if (isOnline) {
                       requestEndShift();
                     } else {
-                      beginShift();
+                      if (needsCompanion) void startWithCompanion(shiftReady ? "scheduled" : "high_demand");
+                      else beginShift();
                     }
                     setMenuOpen(false);
                   }}

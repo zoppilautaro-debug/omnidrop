@@ -33,6 +33,24 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "LocationSettings")
 public class LocationSettingsPlugin extends Plugin {
 
+    private final SharedPreferences.OnSharedPreferenceChangeListener changes = (prefs, key) -> {
+        if ("shift".equals(key) || "state".equals(key) || "lastSendResult".equals(key) ||
+                "lastSendAt".equals(key) || "error".equals(key) || "available".equals(key)) {
+            notifyListeners("trackingChanged", new JSObject());
+        }
+    };
+
+    @Override public void load() {
+        getContext().getSharedPreferences(RiderTrackingService.STATUS_PREFS, Context.MODE_PRIVATE)
+                .registerOnSharedPreferenceChangeListener(changes);
+    }
+
+    @Override protected void handleOnDestroy() {
+        getContext().getSharedPreferences(RiderTrackingService.STATUS_PREFS, Context.MODE_PRIVATE)
+                .unregisterOnSharedPreferenceChangeListener(changes);
+        super.handleOnDestroy();
+    }
+
     private static final String ASKED_PREFS = "omnidrop_rider_asked";
 
     @PluginMethod
@@ -152,17 +170,7 @@ public class LocationSettingsPlugin extends Plugin {
 
     @PluginMethod
     public void startService(PluginCall call) {
-        // R2: never start it without credential and permissions (Android would close the app).
-        if (!RiderTrackingService.canStart(getContext())) {
-            call.reject("not_ready");
-            return;
-        }
-        try {
-            ContextCompat.startForegroundService(getContext(), new Intent(getContext(), RiderTrackingService.class));
-            call.resolve();
-        } catch (Exception error) {
-            call.reject("service_start_failed");
-        }
+        RiderTrackingService.reconcile(getContext(), () -> call.resolve());
     }
 
     @PluginMethod

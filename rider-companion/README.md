@@ -23,14 +23,18 @@ responde `schema_update_required`; el resto de OmniDrop sigue igual.
 
 ## Servicio nativo y turno (Bloque 7D)
 
-- El GPS y la señal de vida corren en `RiderTrackingService` (Java, servicio en
-  primer plano `START_STICKY`), no en la pantalla: siguen aunque se cierre la app
-  desde recientes o se bloquee la pantalla.
-- Está siempre prendido mientras el celular esté vinculado (notificación fija
-  "Esperando turno"). Cada 15 s consulta `/api/rider-device/poll`, que devuelve si
-  el turno está activo. El turno lo informa Pi Browser (`POST /api/rider-device/status`).
-- Solo con turno activo y sin pausa enciende el GPS y manda la ubicación cada 5 s.
-- La app no tiene botón de turno: se inicia y termina en OmniDrop (Pi Browser).
+- Pi Browser guarda el turno en `POST /api/rider-device/status` antes de abrir
+  `omnidrop-rider://shift/start` o `omnidrop-rider://shift/stop`. Si el navegador
+  lo bloquea, tocá **Activar GPS en app Android** o abrí la compañera.
+- Al abrirse, Android verifica el turno con la credencial del dispositivo. Solo
+  un turno activo o un pedido asignado en curso habilitan el servicio de ubicación.
+  El enlace por sí solo no autoriza el GPS.
+- Mientras trabaja, el servicio consulta el turno y los pedidos cada 5 segundos.
+  Cuando el servidor confirma que ya no hay turno ni reparto, libera GPS,
+  alarmas y bloqueo de CPU, quita la notificación y se detiene. La pantalla
+  escucha eventos nativos sin temporizadores periódicos.
+- Al reiniciar, solo se vuelve a comprobar un turno previamente activo. Si Android
+  impide el arranque o falta red, abrí la compañera manualmente con conexión.
 - Al guardar una credencial la app frena el servicio, borra la anterior, la
   verifica con el servidor y recién ahí la guarda ("✅ Celular vinculado · código").
 - Asistente de permisos bloqueante: ubicación encendida, "Permitir todo el
