@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">OmniDrop π Rider</string>
-    <string name="title_activity_main">OmniDrop π Rider</string>
+    <string name="app_name">OmniDrop GPS</string>
+    <string name="title_activity_main">OmniDrop GPS</string>
     <string name="package_name">com.omnidrop.pi.rider</string>
     <string name="custom_url_scheme">com.omnidrop.pi.rider</string>
     <string name="capacitor_background_geolocation_notification_channel_name">Turno activo (GPS)</string>

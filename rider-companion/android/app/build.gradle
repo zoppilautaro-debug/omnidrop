@@ -7,6 +7,13 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+def signingDir = new File(System.getProperty("user.home"), ".omnidrop-keys")
+def signingFile = new File(signingDir, "signing.properties")
+def credentials = new Properties()
+if (signingFile.isFile()) {
+    signingFile.withInputStream { credentials.load(it) }
+}
+
 android {
     buildFeatures { buildConfig = true }
     namespace = "com.omnidrop.pi.rider"
@@ -23,8 +30,18 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            storeFile = new File(signingDir, "omnidrop-gps-release.jks")
+            storePassword = System.getenv("OMNIDROP_SIGN_PASS") ?: credentials.getProperty("password")
+            keyAlias = "omnidrop-gps"
+            keyPassword = storePassword
+        }
+    }
     buildTypes {
         release {
+            debuggable false
+            signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

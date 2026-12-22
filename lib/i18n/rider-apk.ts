@@ -18,5 +18,5 @@ const messages = {
 
 export function riderApkLabel(language: "es" | "en", action: ReturnType<typeof riderApkAction>, busy: boolean) {
   const labels = messages[language];
-  return busy && action !== "current" ? labels.busy : `${labels[action]} (v${target.name})`;
+  return busy && action !== "current" ? labels.busy : `${labels[action]} · OmniDrop GPS (v${target.name})`;
 }

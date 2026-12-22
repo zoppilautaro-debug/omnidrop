@@ -1,4 +1,4 @@
-// OmniDrop π Rider companion (Bloque 7D).
+// OmniDrop GPS companion (Bloque 7D).
 // The GPS and the heartbeat run in the native RiderTrackingService during shifts,
 // not here: this screen links the phone, walks the rider through the permissions
 // and shows what the service is doing. GPS is sent only while the rider's shift
@@ -87,7 +87,7 @@ async function saveToken() {
   render();
   const t = $("token").value.replace(/\s+/g, "");
   const c = decode(t);
-  if (!c) { busy = false; render(); return setMsg("Eso no es una credencial de OmniDrop π Rider. Copiala de nuevo desde Pi Browser."); }
+  if (!c) { busy = false; render(); return setMsg("Eso no es una credencial de OmniDrop GPS. Copiala de nuevo desde Pi Browser."); }
   if (c.exp || !c.did) {
     busy = false; render();
     return setMsg("Esta credencial es vieja (de una versión anterior). En OmniDrop (Pi Browser), Perfil del Rider, tocá \"¿Borraste la app? Reactivar\" y copiá la nueva.");

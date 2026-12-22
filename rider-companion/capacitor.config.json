@@ -1,6 +1,6 @@
 {
   "appId": "com.omnidrop.pi.rider",
-  "appName": "OmniDrop π Rider",
+  "appName": "OmniDrop GPS",
   "webDir": "www",
   "android": {
     "useLegacyBridge": true

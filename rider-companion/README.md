@@ -1,4 +1,4 @@
-# OmniDrop π Rider (app Android compañera)
+# OmniDrop GPS (app Android compañera)
 
 App Capacitor (`com.omnidrop.pi.rider`) que envía el GPS del rider con la
 pantalla bloqueada y avisa con sonido cuando hay pedidos nuevos. Solo la necesitan los riders reales. Está aislada de la web:
@@ -49,12 +49,12 @@ alter table public.omnidrop_users add column if not exists rider_device_seen_at 
 
 Hasta ejecutarlo, la app responde `schema_update_required`.
 
-## Versión y arranque (R2, v1.1.0)
+## Versión y arranque
 
-- La versión se ve en el encabezado de la app ("OmniDrop π Rider v1.1.0").
+- La versión se ve en el encabezado de la app ("OmniDrop GPS v1.2.3").
   Subir `versionCode` y `versionName` en `android/app/build.gradle` en cada APK nuevo.
 - Después de reiniciar el celular o actualizar la app, el servicio arranca solo
-  si hay credencial y ubicación "Permitir todo el tiempo".
+  si se confirma un turno o reparto vigente y hay permisos de ubicación.
 - Xiaomi / Redmi / POCO: el asistente agrega un 5.º paso bloqueante,
   "Inicio automático", con botón directo y "Ya lo activé" (Android no deja
   comprobarlo desde la app).
@@ -78,16 +78,19 @@ cd rider-companion
 npm install
 npx cap sync android
 cd android
-JAVA_HOME="C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot" ANDROID_HOME="C:\android\SDK" ./gradlew assembleDebug --no-daemon
+JAVA_HOME="C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot" ANDROID_HOME="C:\android\SDK" ./gradlew assembleRelease --no-daemon
 cd ..
 mkdir -p dist
-cp android/app/build/outputs/apk/debug/app-debug.apk dist/omnidrop-pi-rider.apk
+cp android/app/build/outputs/apk/release/app-release.apk dist/omnidrop-pi-rider.apk
 ```
 
-`dist/` y los `.apk` están ignorados por Git.
+La firma usa el alias `omnidrop-gps` y el almacén `omnidrop-gps-release.jks`
+en `~/.omnidrop-keys/`. La contraseña proviene de `OMNIDROP_SIGN_PASS` o de
+la propiedad `password` en `signing.properties` de esa carpeta privada.
+Respaldar ambos archivos en almacenamiento cifrado fuera del repositorio.
 
-> El cambio de paquete (`app.omnidrop.rider` → `com.omnidrop.pi.rider`) hace
-> que Android la vea como otra app: desinstalar la versión vieja.
+Para pasar de Debug a Release, desinstalar Debug y volver a vincular el teléfono.
+Las siguientes actualizaciones deben conservar el certificado Release.
 
 ## Publicar el APK (GitHub Releases)
 
@@ -97,11 +100,11 @@ Para que funcione:
 
 1. El repositorio debe ser **público**; si es privado, los riders no pueden descargarlo.
 2. GitHub > Releases > "Draft a new release", crear una etiqueta nueva por versión
-   (ej. `v1.1.0-rider`); así `latest` apunta siempre a la última.
+   (ej. `v1.2.3-rider`); así `latest` apunta siempre a la última.
 3. Adjuntar `dist/omnidrop-pi-rider.apk` con ese nombre **exacto**.
 4. Publicarla (no como pre-release: `latest` ignora borradores y pre-releases).
 
-Con GitHub CLI: `gh release create v1.1.0-rider dist/omnidrop-pi-rider.apk --title "OmniDrop π Rider 1.1.0"`.
+Con GitHub CLI: `gh release create v1.2.3-rider dist/omnidrop-pi-rider.apk --title "OmniDrop GPS 1.2.3"`.
 
 ## En el celular
 

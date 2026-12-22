@@ -2909,7 +2909,7 @@ export function RiderView() {
         {reportsShift && shiftRunning && shiftSync === "saved" && (
           <a href="omnidrop-rider://shift/start"
             className="absolute left-3 top-28 z-[1200] flex min-h-11 max-w-[75%] items-center rounded-xl bg-pi-violet-900 px-3 text-xs font-semibold text-white shadow-lg">
-            {tx("Activar GPS en app Android", "Activate GPS in Android app")}
+            {tx("Activar OmniDrop GPS en Android", "Activate OmniDrop GPS on Android")}
           </a>
         )}
 

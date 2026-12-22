@@ -435,8 +435,8 @@ assert.equal(riderApkAction({ linked: true, lastSeenAt: null, versionCode: 5 }),
 ok("Off shift: APK status uses the linked version even without a live heartbeat");
 assert.equal(riderApkAction({ linked: true, lastSeenAt: null }), "download");
 assert.equal(riderApkAction({ linked: true, lastSeenAt: 1 }), "update");
-assert.equal(riderApkLabel("es", "update", false), "Actualizar app (v1.2.3)");
-assert.equal(riderApkLabel("en", "current", false), "App up to date (v1.2.3)");
+assert.equal(riderApkLabel("es", "update", false), "Actualizar app · OmniDrop GPS (v1.2.3)");
+assert.equal(riderApkLabel("en", "current", false), "App up to date · OmniDrop GPS (v1.2.3)");
 for (const [code, version] of [[5, "1.2.2"], [6, "1.2.3"], [7, "1.2.4"]]) {
   r = await call(poll.GET, "/api/rider-device/poll?versionCode=" + code + "&versionName=" + version, { headers: device(riderDevice2) });
   assert.equal(r.status, 200);

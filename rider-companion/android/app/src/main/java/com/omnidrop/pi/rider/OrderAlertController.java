@@ -177,8 +177,8 @@ final class OrderAlertController {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_tracking)
-                .setContentTitle(count == 1 ? "🛵 ¡Pedido nuevo disponible!" : "🛵 ¡" + count + " pedidos nuevos!")
-                .setContentText("Abrí OmniDrop en Pi Browser para tomarlo.")
+                .setContentTitle(context.getString(R.string.app_name))
+                .setContentText(count == 1 ? "🛵 ¡Pedido nuevo disponible!" : "🛵 ¡" + count + " pedidos nuevos!")
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -202,8 +202,8 @@ final class OrderAlertController {
     private void notifyWaiting(int count) {
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_tracking)
-                .setContentTitle(count == 1 ? "Hay 1 pedido esperando" : "Hay " + count + " pedidos esperando")
-                .setContentText("Abrí OmniDrop en Pi Browser para verlos.")
+                .setContentTitle(context.getString(R.string.app_name))
+                .setContentText(count == 1 ? "Hay 1 pedido esperando" : "Hay " + count + " pedidos esperando")
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setSilent(true)
                 .setAutoCancel(true)

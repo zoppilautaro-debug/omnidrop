@@ -507,7 +507,7 @@ public class RiderTrackingService extends Service {
         shownText = text;
         return new NotificationCompat.Builder(this, TRACKING_CHANNEL)
                 .setSmallIcon(R.drawable.ic_tracking)
-                .setContentTitle("OmniDrop π Rider")
+                .setContentTitle(getString(R.string.app_name))
                 .setContentText(text)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
