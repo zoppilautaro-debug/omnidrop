@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Moda pêşdîtinê",
     "balance": "Balansa hesabê",
     "language": "Ziman",
-    "currency": "Currency"
+    "currency": "Currency",
+    "account": "Hesab",
+    "cityNotSaved": "Bajar nehat tomarkirin. Tiştek ji nû ve nehat sazkirin."
   },
   "previewAccess": {
     "eyebrow": "Gihîştina Demo",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Teslîm bikin",
+      "chooseAddress": "Navnîşanê hilbijêrin",
       "notifications": "Notifications",
       "openCart": "Selikê vekin",
       "searchPlaceholder": "Firoşgeh, xwarin û hilber",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Silav, @{username}!",
       "subtitle": "Hesab û vebijarkên we OmniDrop",
+      "preferences": "Vebijark",
+      "referenceCurrency": "Pereyê referansê",
+      "currencyNote": "Biha bi π ne. Mîqdara bi pereyê we texmînek e. Guhertina referansê tevahiya Test-Pi naguherîne.",
+      "rateEstimate": "Texmîn: 1 π ≈ {value} {code}",
+      "adjustRate": "Texmînê eyar bikin",
+      "rateLabel": "Nirxa 1 π bi {code}",
+      "invalidRate": "Hejmarek ji 0 mezintir binivîsin, wek {example}.",
+      "rateTemporary": "Eyara we heta ku sepan ji nû ve were barkirin dimîne.",
+      "applyRate": "Bicîh bînin",
       "personal": "Agahiyên kesane",
       "coupons": "Coupons",
       "plus": "OmniDrop Zêdetir",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Detayên Store",
     "storeTabTitle": "Dikana Min",
     "storeTabDescription": "Agahdariya dikanê û gihîştina tîmê xwe birêve bibin.",
+    "personalPreferences": "Vebijarkên kesane",
     "storeName": "Name",
     "storeDescription": "Danasîn",
     "estimatedTime": "Wextê texmînkirî",

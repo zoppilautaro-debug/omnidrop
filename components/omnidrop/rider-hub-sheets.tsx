@@ -564,7 +564,8 @@ export function RiderHubSheet({
 
         <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
           <p className="text-sm font-bold">{t("ui.riderHubSheets.language")}</p>
-          <LanguageSelector />
+          {/* NAV-2: Android Back closes the language dialog, then Settings. */}
+          <LanguageSelector screen="hub/settings/language" />
         </section>
 
         <section className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-2">

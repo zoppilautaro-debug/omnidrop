@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "โหมดแสดงตัวอย่าง",
     "balance": "ยอดเงินในบัญชี",
     "language": "ภาษา",
-    "currency": "สกุลเงิน"
+    "currency": "สกุลเงิน",
+    "account": "บัญชี",
+    "cityNotSaved": "บันทึกเมืองไม่สำเร็จ ไม่มีการรีเซ็ตใดๆ"
   },
   "previewAccess": {
     "eyebrow": "การเข้าถึงการสาธิต",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "จัดส่งไปที่",
+      "chooseAddress": "เลือกที่อยู่",
       "notifications": "การแจ้งเตือน",
       "openCart": "เปิดรถเข็น",
       "searchPlaceholder": "ร้านค้า อาหารและสินค้า",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "สวัสดี @{username}!",
       "subtitle": "บัญชี OmniDrop และการตั้งค่าของคุณ",
+      "preferences": "การตั้งค่า",
+      "referenceCurrency": "สกุลเงินอ้างอิง",
+      "currencyNote": "ราคาแสดงเป็น π จำนวนเงินในสกุลเงินของคุณเป็นค่าประมาณ การเปลี่ยนสกุลเงินอ้างอิงไม่ได้เปลี่ยนยอดรวมใน Test-Pi",
+      "rateEstimate": "ค่าประมาณ: 1 π ≈ {value} {code}",
+      "adjustRate": "ปรับค่าประมาณ",
+      "rateLabel": "มูลค่าของ 1 π เป็น {code}",
+      "invalidRate": "ป้อนตัวเลขที่มากกว่า 0 เช่น {example}",
+      "rateTemporary": "ค่าที่คุณปรับจะใช้ได้จนกว่าจะโหลดแอปใหม่",
+      "applyRate": "ใช้",
       "personal": "ข้อมูลส่วนบุคคล",
       "coupons": "คูปอง",
       "plus": "OmniDrop บวก",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "รายละเอียดร้านค้า",
     "storeTabTitle": "ร้านค้าของฉัน",
     "storeTabDescription": "จัดการข้อมูลร้านค้าและการเข้าถึงของทีมของคุณ",
+    "personalPreferences": "การตั้งค่าส่วนตัว",
     "storeName": "ชื่อ",
     "storeDescription": "คำอธิบาย",
     "estimatedTime": "เวลาโดยประมาณ",

@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Chế độ xem trước",
     "balance": "Số dư tài khoản",
     "language": "Ngôn ngữ",
-    "currency": "Tiền tệ"
+    "currency": "Tiền tệ",
+    "account": "Tài khoản",
+    "cityNotSaved": "Không thể lưu thành phố. Không có gì bị đặt lại."
   },
   "previewAccess": {
     "eyebrow": "Truy cập demo",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Giao hàng tới",
+      "chooseAddress": "Chọn địa chỉ",
       "notifications": "Thông báo",
       "openCart": "Mở giỏ hàng",
       "searchPlaceholder": "Cửa hàng, món ăn và sản phẩm",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Xin chào, @{username}!",
       "subtitle": "OmniDrop tài khoản và sở thích của bạn",
+      "preferences": "Tùy chọn",
+      "referenceCurrency": "Tiền tệ tham chiếu",
+      "currencyNote": "Giá được tính bằng π. Số tiền theo tiền tệ của bạn chỉ là ước tính. Đổi tiền tệ tham chiếu không làm thay đổi tổng số Test-Pi.",
+      "rateEstimate": "Ước tính: 1 π ≈ {value} {code}",
+      "adjustRate": "Điều chỉnh ước tính",
+      "rateLabel": "Giá trị của 1 π theo {code}",
+      "invalidRate": "Nhập một số lớn hơn 0, ví dụ {example}.",
+      "rateTemporary": "Điều chỉnh của bạn có hiệu lực đến khi ứng dụng tải lại.",
+      "applyRate": "Áp dụng",
       "personal": "Thông tin cá nhân",
       "coupons": "Phiếu giảm giá",
       "plus": "OmniDrop Cộng",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Chi tiết cửa hàng",
     "storeTabTitle": "Cửa hàng của tôi",
     "storeTabDescription": "Quản lý thông tin cửa hàng và quyền truy cập của nhóm bạn.",
+    "personalPreferences": "Tùy chọn cá nhân",
     "storeName": "Tên",
     "storeDescription": "Mô tả",
     "estimatedTime": "Thời gian dự kiến",

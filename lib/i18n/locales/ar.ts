@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "وضع المعاينة",
     "balance": "رصيد الحساب",
     "language": "اللغة",
-    "currency": "العملة"
+    "currency": "العملة",
+    "account": "الحساب",
+    "cityNotSaved": "تعذّر حفظ المدينة. لم تتم إعادة ضبط أي شيء."
   },
   "previewAccess": {
     "eyebrow": "الوصول التجريبي",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "تسليم إلى",
+      "chooseAddress": "اختر عنوانًا",
       "notifications": "الإخطارات",
       "openCart": "عربة مفتوحة",
       "searchPlaceholder": "المتاجر والأطباق والمنتجات",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "مرحبًا، @{username}!",
       "subtitle": "OmniDrop حسابك وتفضيلاتك",
+      "preferences": "التفضيلات",
+      "referenceCurrency": "العملة المرجعية",
+      "currencyNote": "الأسعار بعملة π. المبلغ بعملتك تقديري. تغيير المرجع لا يغيّر الإجمالي بـ Test-Pi.",
+      "rateEstimate": "تقدير: 1 π ≈ {value} {code}",
+      "adjustRate": "تعديل التقدير",
+      "rateLabel": "قيمة 1 π بـ {code}",
+      "invalidRate": "أدخل رقمًا أكبر من 0، مثلًا {example}.",
+      "rateTemporary": "يبقى تعديلك ساريًا حتى إعادة تحميل التطبيق.",
+      "applyRate": "تطبيق",
       "personal": "المعلومات الشخصية",
       "coupons": "كوبونات",
       "plus": "OmniDrop زائد",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "تفاصيل المتجر",
     "storeTabTitle": "متجري",
     "storeTabDescription": "إدارة معلومات المتجر ووصول فريقك.",
+    "personalPreferences": "التفضيلات الشخصية",
     "storeName": "الاسم",
     "storeDescription": "الوصف",
     "estimatedTime": "الوقت المقدر",

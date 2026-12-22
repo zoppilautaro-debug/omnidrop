@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Mod pratonton",
     "balance": "Baki akaun",
     "language": "Bahasa",
-    "currency": "mata wang"
+    "currency": "mata wang",
+    "account": "Akaun",
+    "cityNotSaved": "Bandar tidak dapat disimpan. Tiada apa-apa yang ditetapkan semula."
   },
   "previewAccess": {
     "eyebrow": "Akses demo",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Hantar kepada",
+      "chooseAddress": "Pilih alamat",
       "notifications": "Pemberitahuan",
       "openCart": "Buka troli",
       "searchPlaceholder": "Kedai, hidangan dan produk",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Hai, @{username}!",
       "subtitle": "OmniDrop akaun dan pilihan anda",
+      "preferences": "Pilihan",
+      "referenceCurrency": "Mata wang rujukan",
+      "currencyNote": "Harga dalam π. Jumlah dalam mata wang anda ialah anggaran. Menukar rujukan tidak mengubah jumlah dalam Test-Pi.",
+      "rateEstimate": "Anggaran: 1 π ≈ {value} {code}",
+      "adjustRate": "Laraskan anggaran",
+      "rateLabel": "Nilai 1 π dalam {code}",
+      "invalidRate": "Masukkan nombor lebih besar daripada 0, contohnya {example}.",
+      "rateTemporary": "Pelarasan anda kekal sehingga aplikasi dimuat semula.",
+      "applyRate": "Guna",
       "personal": "Maklumat peribadi",
       "coupons": "kupon",
       "plus": "OmniDrop Tambahan",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Butiran kedai",
     "storeTabTitle": "Kedai Saya",
     "storeTabDescription": "Urus maklumat kedai dan akses pasukan anda.",
+    "personalPreferences": "Pilihan peribadi",
     "storeName": "Nama",
     "storeDescription": "Penerangan",
     "estimatedTime": "Anggaran masa",

@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Λειτουργία προεπισκόπησης",
     "balance": "Υπόλοιπο λογαριασμού",
     "language": "Γλώσσα",
-    "currency": "Νόμισμα"
+    "currency": "Νόμισμα",
+    "account": "Λογαριασμός",
+    "cityNotSaved": "Δεν ήταν δυνατή η αποθήκευση της πόλης. Δεν έγινε καμία επαναφορά."
   },
   "previewAccess": {
     "eyebrow": "Πρόσβαση επίδειξης",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Παράδοση σε",
+      "chooseAddress": "Επιλογή διεύθυνσης",
       "notifications": "Ειδοποιήσεις",
       "openCart": "Ανοιχτό καλάθι",
       "searchPlaceholder": "Καταστήματα, πιάτα και προϊόντα",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Γεια, @{username}!",
       "subtitle": "Ο λογαριασμός και οι προτιμήσεις σας OmniDrop",
+      "preferences": "Προτιμήσεις",
+      "referenceCurrency": "Νόμισμα αναφοράς",
+      "currencyNote": "Οι τιμές είναι σε π. Το ποσό στο νόμισμά σας είναι εκτίμηση. Η αλλαγή του νομίσματος αναφοράς δεν αλλάζει το σύνολο σε Test-Pi.",
+      "rateEstimate": "Εκτίμηση: 1 π ≈ {value} {code}",
+      "adjustRate": "Προσαρμογή εκτίμησης",
+      "rateLabel": "Αξία 1 π σε {code}",
+      "invalidRate": "Εισαγάγετε έναν αριθμό μεγαλύτερο από 0, για παράδειγμα {example}.",
+      "rateTemporary": "Η προσαρμογή σας ισχύει μέχρι να φορτωθεί ξανά η εφαρμογή.",
+      "applyRate": "Εφαρμογή",
       "personal": "Προσωπικές πληροφορίες",
       "coupons": "Κουπόνια",
       "plus": "OmniDrop Συν",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Στοιχεία καταστήματος",
     "storeTabTitle": "Το Κατάστημά μου",
     "storeTabDescription": "Διαχειριστείτε τις πληροφορίες καταστήματος και την πρόσβαση της ομάδας σας.",
+    "personalPreferences": "Προσωπικές προτιμήσεις",
     "storeName": "Όνομα",
     "storeDescription": "Περιγραφή",
     "estimatedTime": "Εκτιμώμενος χρόνος",

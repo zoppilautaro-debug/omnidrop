@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "プレビューモード",
     "balance": "口座残高",
     "language": "言語",
-    "currency": "通貨"
+    "currency": "通貨",
+    "account": "アカウント",
+    "cityNotSaved": "都市を保存できませんでした。何もリセットされていません。"
   },
   "previewAccess": {
     "eyebrow": "デモへのアクセス",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "に配達します",
+      "chooseAddress": "住所を選択",
       "notifications": "通知",
       "openCart": "カートを開く",
       "searchPlaceholder": "店舗、料理、商品",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "こんにちは、@{username}です！",
       "subtitle": "OmniDropアカウントと設定",
+      "preferences": "設定",
+      "referenceCurrency": "参照通貨",
+      "currencyNote": "価格は π 建てです。あなたの通貨での金額は概算です。参照通貨を変えても Test-Pi の合計は変わりません。",
+      "rateEstimate": "概算：1 π ≈ {value} {code}",
+      "adjustRate": "概算を調整",
+      "rateLabel": "1 π あたりの {code} の価値",
+      "invalidRate": "0 より大きい数値を入力してください（例：{example}）。",
+      "rateTemporary": "調整した値はアプリを再読み込みするまで有効です。",
+      "applyRate": "適用",
       "personal": "個人情報",
       "coupons": "クーポン",
       "plus": "OmniDropプラス",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "店舗詳細",
     "storeTabTitle": "私のストア",
     "storeTabDescription": "店舗情報とチームのアクセスを管理します。",
+    "personalPreferences": "個人設定",
     "storeName": "名前",
     "storeDescription": "説明",
     "estimatedTime": "推定所要時間",

@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Режим прегледа",
     "balance": "Стање рачуна",
     "language": "Језик",
-    "currency": "Валута"
+    "currency": "Валута",
+    "account": "Налог",
+    "cityNotSaved": "Град није могао да се сачува. Ништа није ресетовано."
   },
   "previewAccess": {
     "eyebrow": "Демо приступ",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Доставити до",
+      "chooseAddress": "Изаберите адресу",
       "notifications": "Обавештења",
       "openCart": "Отворите колица",
       "searchPlaceholder": "Продавнице, посуђе и производи",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Здраво, @{username}!",
       "subtitle": "Ваш OmniDrop налог и подешавања",
+      "preferences": "Подешавања",
+      "referenceCurrency": "Референтна валута",
+      "currencyNote": "Цене су у π. Износ у вашој валути је процена. Промена референтне валуте не мења укупан износ у Test-Pi.",
+      "rateEstimate": "Процена: 1 π ≈ {value} {code}",
+      "adjustRate": "Прилагоди процену",
+      "rateLabel": "Вредност 1 π у {code}",
+      "invalidRate": "Унесите број већи од 0, на пример {example}.",
+      "rateTemporary": "Ваше прилагођавање важи док се апликација поново не учита.",
+      "applyRate": "Примени",
       "personal": "Лични подаци",
       "coupons": "Купони",
       "plus": "OmniDrop Плус",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Детаљи продавнице",
     "storeTabTitle": "Моја продавница",
     "storeTabDescription": "Управљајте информацијама о продавници и приступом вашег тима.",
+    "personalPreferences": "Лична подешавања",
     "storeName": "Име",
     "storeDescription": "Опис",
     "estimatedTime": "Процењено време",

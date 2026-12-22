@@ -1,15 +1,32 @@
 import { cn } from "@/lib/utils";
-import { formatPi } from "@/lib/omnidrop/data";
-import { useCurrency } from "@/lib/currency-context";
+import { formatAmount, useCurrency } from "@/lib/currency-context";
+import { useTranslation } from "@/lib/i18n";
+import { attributes } from "@/lib/i18n/languages";
 
+/**
+ * CAB-4: π first and never cut, then the approximate reference by ISO code,
+ * "π 2,50 · ≈ USD 2,50", with the language's separators. Each part is
+ * isolated for right-to-left languages, and the reference may move to a
+ * second line when space is short. Display only: no amount changes.
+ */
 export function Price({ amount, className }: { amount: number; className?: string }) {
-  const { formatLocal } = useCurrency();
+  const { currency, rate } = useCurrency();
+  const { locale, t } = useTranslation();
+  const lang = attributes(locale).lang;
   return (
-    <span className={cn("whitespace-nowrap font-semibold tabular-nums", className)}>
-      <span aria-hidden="true">{"\u03C0 "}</span>
-      <span className="sr-only">Test-Pi </span>
-      {formatPi(amount)}
-      <span className="text-muted-foreground ml-1 text-xs">({formatLocal(amount)})</span>
+    <span className={cn("font-semibold tabular-nums", className)}>
+      <bdi dir="ltr" className="whitespace-nowrap">
+        <span aria-hidden="true">{"\u03C0 "}</span>
+        <span className="sr-only">Test-Pi </span>
+        {formatAmount(amount, lang)}
+      </bdi>{" "}
+      <span className="whitespace-nowrap text-xs text-muted-foreground">
+        <span aria-hidden="true">{"·\u00A0≈\u00A0"}</span>
+        <span className="sr-only">{t("common.local")} </span>
+        <bdi dir="ltr">
+          {currency} {formatAmount(amount * rate, lang)}
+        </bdi>
+      </span>
     </span>
   );
 }

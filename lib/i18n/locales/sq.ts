@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Modaliteti i shikimit paraprak",
     "balance": "Gjendja e llogarisë",
     "language": "Gjuha",
-    "currency": "Monedha"
+    "currency": "Monedha",
+    "account": "Llogaria",
+    "cityNotSaved": "Qyteti nuk u ruajt dot. Asgjë nuk u rivendos."
   },
   "previewAccess": {
     "eyebrow": "Akses në demonstrim",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Dorëzoni në",
+      "chooseAddress": "Zgjidh adresën",
       "notifications": "Njoftimet",
       "openCart": "Karroca e hapur",
       "searchPlaceholder": "Dyqane, pjata dhe produkte",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Përshëndetje, @{username}!",
       "subtitle": "Llogaria dhe preferencat tuaja OmniDrop",
+      "preferences": "Preferencat",
+      "referenceCurrency": "Monedha e referencës",
+      "currencyNote": "Çmimet janë në π. Shuma në monedhën tuaj është një vlerësim. Ndryshimi i referencës nuk e ndryshon totalin në Test-Pi.",
+      "rateEstimate": "Vlerësim: 1 π ≈ {value} {code}",
+      "adjustRate": "Rregullo vlerësimin",
+      "rateLabel": "Vlera e 1 π në {code}",
+      "invalidRate": "Shkruani një numër më të madh se 0, për shembull {example}.",
+      "rateTemporary": "Rregullimi juaj vlen deri sa aplikacioni të ringarkohet.",
+      "applyRate": "Zbato",
       "personal": "Informacion personal",
       "coupons": "Kuponët",
       "plus": "OmniDrop Plus",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Detajet e dyqanit",
     "storeTabTitle": "Dyqani im",
     "storeTabDescription": "Menaxhoni informacionin e dyqanit dhe aksesin e ekipit tuaj.",
+    "personalPreferences": "Preferencat personale",
     "storeName": "Emri",
     "storeDescription": "Përshkrimi",
     "estimatedTime": "Koha e parashikuar",

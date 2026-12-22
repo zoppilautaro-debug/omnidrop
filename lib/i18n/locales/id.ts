@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Modus pratinjau",
     "balance": "Saldo akun",
     "language": "Bahasa",
-    "currency": "Mata uang"
+    "currency": "Mata uang",
+    "account": "Akun",
+    "cityNotSaved": "Kota tidak dapat disimpan. Tidak ada yang direset."
   },
   "previewAccess": {
     "eyebrow": "Akses demo",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Kirim ke",
+      "chooseAddress": "Pilih alamat",
       "notifications": "Pemberitahuan",
       "openCart": "Buka troli",
       "searchPlaceholder": "Toko, piring, dan produk",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Hai, @{username}!",
       "subtitle": "OmniDrop akun dan preferensi Anda",
+      "preferences": "Preferensi",
+      "referenceCurrency": "Mata uang referensi",
+      "currencyNote": "Harga dalam π. Jumlah dalam mata uang Anda adalah perkiraan. Mengubah referensi tidak mengubah total dalam Test-Pi.",
+      "rateEstimate": "Perkiraan: 1 π ≈ {value} {code}",
+      "adjustRate": "Sesuaikan perkiraan",
+      "rateLabel": "Nilai 1 π dalam {code}",
+      "invalidRate": "Masukkan angka lebih dari 0, misalnya {example}.",
+      "rateTemporary": "Penyesuaian Anda berlaku sampai aplikasi dimuat ulang.",
+      "applyRate": "Terapkan",
       "personal": "Informasi pribadi",
       "coupons": "Kupon",
       "plus": "OmniDrop Ditambah",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Detail toko",
     "storeTabTitle": "Toko saya",
     "storeTabDescription": "Kelola informasi toko dan akses tim Anda.",
+    "personalPreferences": "Preferensi pribadi",
     "storeName": "Nama",
     "storeDescription": "Deskripsi",
     "estimatedTime": "Perkiraan waktu",

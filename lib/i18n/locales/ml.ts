@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "പ്രിവ്യൂ മോഡ്",
     "balance": "അക്കൗണ്ട് ബാലൻസ്",
     "language": "ഭാഷ",
-    "currency": "കറൻസി"
+    "currency": "കറൻസി",
+    "account": "അക്കൗണ്ട്",
+    "cityNotSaved": "നഗരം സംരക്ഷിക്കാനായില്ല. ഒന്നും റീസെറ്റ് ചെയ്തിട്ടില്ല."
   },
   "previewAccess": {
     "eyebrow": "ഡെമോ ആക്സസ്",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "എത്തിക്കുക",
+      "chooseAddress": "വിലാസം തിരഞ്ഞെടുക്കുക",
       "notifications": "അറിയിപ്പുകൾ",
       "openCart": "തുറന്ന വണ്ടി",
       "searchPlaceholder": "സ്റ്റോറുകൾ, വിഭവങ്ങൾ, ഉൽപ്പന്നങ്ങൾ",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "ഹായ്, @{username}!",
       "subtitle": "നിങ്ങളുടെ OmniDrop അക്കൗണ്ടും മുൻഗണനകളും",
+      "preferences": "മുൻഗണനകൾ",
+      "referenceCurrency": "റഫറൻസ് കറൻസി",
+      "currencyNote": "വിലകൾ π-യിലാണ്. നിങ്ങളുടെ കറൻസിയിലുള്ള തുക ഒരു ഏകദേശ കണക്കാണ്. റഫറൻസ് മാറ്റിയാൽ Test-Pi-യിലെ ആകെ തുക മാറില്ല.",
+      "rateEstimate": "ഏകദേശം: 1 π ≈ {value} {code}",
+      "adjustRate": "ഏകദേശ കണക്ക് ക്രമീകരിക്കുക",
+      "rateLabel": "{code}-ൽ 1 π-യുടെ മൂല്യം",
+      "invalidRate": "0-നേക്കാൾ വലിയ ഒരു സംഖ്യ നൽകുക, ഉദാഹരണം {example}.",
+      "rateTemporary": "നിങ്ങളുടെ ക്രമീകരണം ആപ്പ് വീണ്ടും ലോഡ് ചെയ്യുന്നത് വരെ നിലനിൽക്കും.",
+      "applyRate": "പ്രയോഗിക്കുക",
       "personal": "വ്യക്തിഗത വിവരങ്ങൾ",
       "coupons": "കൂപ്പണുകൾ",
       "plus": "OmniDrop പ്ലസ്",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "സ്റ്റോർ വിശദാംശങ്ങൾ",
     "storeTabTitle": "എൻ്റെ സ്റ്റോർ",
     "storeTabDescription": "സ്റ്റോർ വിവരങ്ങളും നിങ്ങളുടെ ടീമിൻ്റെ ആക്‌സസ്സും നിയന്ത്രിക്കുക.",
+    "personalPreferences": "വ്യക്തിഗത മുൻഗണനകൾ",
     "storeName": "പേര്",
     "storeDescription": "വിവരണം",
     "estimatedTime": "കണക്കാക്കിയ സമയം",

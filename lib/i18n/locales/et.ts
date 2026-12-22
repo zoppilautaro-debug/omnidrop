@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Eelvaate režiim",
     "balance": "Konto saldo",
     "language": "Keel",
-    "currency": "Valuuta"
+    "currency": "Valuuta",
+    "account": "Konto",
+    "cityNotSaved": "Linna ei õnnestunud salvestada. Midagi ei lähtestatud."
   },
   "previewAccess": {
     "eyebrow": "Demo juurdepääs",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Tarnida",
+      "chooseAddress": "Vali aadress",
       "notifications": "Märguanded",
       "openCart": "Ava ostukorvi",
       "searchPlaceholder": "Kauplused, nõud ja tooted",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Tere, @{username}!",
       "subtitle": "Teie OmniDrop konto ja eelistused",
+      "preferences": "Eelistused",
+      "referenceCurrency": "Võrdlusvaluuta",
+      "currencyNote": "Hinnad on π-des. Summa teie valuutas on hinnang. Võrdlusvaluuta muutmine ei muuda Test-Pi kogusummat.",
+      "rateEstimate": "Hinnang: 1 π ≈ {value} {code}",
+      "adjustRate": "Muuda hinnangut",
+      "rateLabel": "1 π väärtus valuutas {code}",
+      "invalidRate": "Sisestage arv, mis on suurem kui 0, näiteks {example}.",
+      "rateTemporary": "Teie muudatus kehtib, kuni rakendus uuesti laaditakse.",
+      "applyRate": "Rakenda",
       "personal": "Isiklikud andmed",
       "coupons": "Kupongid",
       "plus": "OmniDrop Pluss",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Kaupluse üksikasjad",
     "storeTabTitle": "Minu pood",
     "storeTabDescription": "Hallake poe teavet ja oma meeskonna juurdepääsu.",
+    "personalPreferences": "Isiklikud eelistused",
     "storeName": "Nimi",
     "storeDescription": "Kirjeldus",
     "estimatedTime": "Eeldatav aeg",

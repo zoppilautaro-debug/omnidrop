@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Priekšskatījuma režīms",
     "balance": "Konta atlikums",
     "language": "Valoda",
-    "currency": "Valūta"
+    "currency": "Valūta",
+    "account": "Konts",
+    "cityNotSaved": "Pilsētu neizdevās saglabāt. Nekas netika atiestatīts."
   },
   "previewAccess": {
     "eyebrow": "Demonstrācijas piekļuve",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Piegādāt uz",
+      "chooseAddress": "Izvēlēties adresi",
       "notifications": "Paziņojumi",
       "openCart": "Atvērt grozu",
       "searchPlaceholder": "Veikali, ēdieni un produkti",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Sveiki, @{username}!",
       "subtitle": "Jūsu OmniDrop konts un preferences",
+      "preferences": "Preferences",
+      "referenceCurrency": "Atsauces valūta",
+      "currencyNote": "Cenas ir π. Summa jūsu valūtā ir aplēse. Atsauces maiņa nemaina kopsummu Test-Pi.",
+      "rateEstimate": "Aplēse: 1 π ≈ {value} {code}",
+      "adjustRate": "Pielāgot aplēsi",
+      "rateLabel": "1 π vērtība valūtā {code}",
+      "invalidRate": "Ievadiet skaitli, kas lielāks par 0, piemēram, {example}.",
+      "rateTemporary": "Jūsu pielāgojums ir spēkā, līdz lietotne tiek ielādēta no jauna.",
+      "applyRate": "Lietot",
       "personal": "Personiskā informācija",
       "coupons": "Kuponi",
       "plus": "OmniDrop Plus",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Veikala informācija",
     "storeTabTitle": "Mans veikals",
     "storeTabDescription": "Pārvaldiet veikala informāciju un savas komandas piekļuvi.",
+    "personalPreferences": "Personīgās preferences",
     "storeName": "Vārds",
     "storeDescription": "Apraksts",
     "estimatedTime": "Paredzamais laiks",

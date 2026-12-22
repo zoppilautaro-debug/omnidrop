@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "미리보기 모드",
     "balance": "잔액",
     "language": "언어",
-    "currency": "통화"
+    "currency": "통화",
+    "account": "계정",
+    "cityNotSaved": "도시를 저장하지 못했습니다. 아무것도 초기화되지 않았습니다."
   },
   "previewAccess": {
     "eyebrow": "데모 접속",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "배달 주소",
+      "chooseAddress": "주소 선택",
       "notifications": "알림",
       "openCart": "장바구니 열기",
       "searchPlaceholder": "매장, 메뉴, 상품",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "안녕하세요, @{username}님!",
       "subtitle": "내 OmniDrop 계정과 설정",
+      "preferences": "환경설정",
+      "referenceCurrency": "기준 통화",
+      "currencyNote": "가격은 π로 표시됩니다. 내 통화 금액은 추정치입니다. 기준 통화를 바꿔도 Test-Pi 총액은 바뀌지 않습니다.",
+      "rateEstimate": "추정: 1 π ≈ {value} {code}",
+      "adjustRate": "추정치 조정",
+      "rateLabel": "{code} 기준 1 π의 가치",
+      "invalidRate": "0보다 큰 숫자를 입력하세요. 예: {example}",
+      "rateTemporary": "조정한 값은 앱을 다시 불러올 때까지 유지됩니다.",
+      "applyRate": "적용",
       "personal": "개인 정보",
       "coupons": "쿠폰",
       "plus": "OmniDrop Plus",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "매장 정보",
     "storeTabTitle": "내 매장",
     "storeTabDescription": "매장 정보와 팀 권한을 관리하세요.",
+    "personalPreferences": "개인 환경설정",
     "storeName": "이름",
     "storeDescription": "설명",
     "estimatedTime": "예상 시간",

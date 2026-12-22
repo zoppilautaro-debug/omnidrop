@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "पूर्वावलोकन मोड",
     "balance": "खाता ब्यालेन्स",
     "language": "भाषा",
-    "currency": "मुद्रा"
+    "currency": "मुद्रा",
+    "account": "खाता",
+    "cityNotSaved": "सहर सुरक्षित गर्न सकिएन। केही पनि रिसेट भएन।"
   },
   "previewAccess": {
     "eyebrow": "डेमो पहुँच",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "मा पठाउनुहोस्",
+      "chooseAddress": "ठेगाना छान्नुहोस्",
       "notifications": "सूचनाहरू",
       "openCart": "कार्ट खोल्नुहोस्",
       "searchPlaceholder": "पसल, भाँडा र उत्पादनहरू",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "नमस्ते, @{username}!",
       "subtitle": "तपाईंको OmniDrop खाता र प्राथमिकताहरू",
+      "preferences": "प्राथमिकताहरू",
+      "referenceCurrency": "सन्दर्भ मुद्रा",
+      "currencyNote": "मूल्यहरू π मा छन्। तपाईंको मुद्रामा देखिने रकम अनुमान मात्र हो। सन्दर्भ बदल्दा Test-Pi मा कुल रकम बदलिँदैन।",
+      "rateEstimate": "अनुमान: 1 π ≈ {value} {code}",
+      "adjustRate": "अनुमान मिलाउनुहोस्",
+      "rateLabel": "{code} मा 1 π को मूल्य",
+      "invalidRate": "0 भन्दा ठूलो सङ्ख्या लेख्नुहोस्, जस्तै {example}।",
+      "rateTemporary": "तपाईंको मिलान एप फेरि लोड नभएसम्म रहन्छ।",
+      "applyRate": "लागू गर्नुहोस्",
       "personal": "व्यक्तिगत जानकारी",
       "coupons": "कुपनहरू",
       "plus": "OmniDrop प्लस",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "स्टोर विवरण",
     "storeTabTitle": "मेरो स्टोर",
     "storeTabDescription": "स्टोर जानकारी र आफ्नो टोलीको पहुँच प्रबन्ध गर्नुहोस्।",
+    "personalPreferences": "व्यक्तिगत प्राथमिकताहरू",
     "storeName": "नाम",
     "storeDescription": "विवरण",
     "estimatedTime": "अनुमानित समय",

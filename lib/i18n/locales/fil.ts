@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Mode ng pagsubok",
     "balance": "Balanse sa account",
     "language": "Wika",
-    "currency": "Pera"
+    "currency": "Pera",
+    "account": "Account",
+    "cityNotSaved": "Hindi ma-save ang lungsod. Walang na-reset."
   },
   "previewAccess": {
     "eyebrow": "Pagpasok sa demo",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Ihatid sa",
+      "chooseAddress": "Pumili ng address",
       "notifications": "Mga abiso",
       "openCart": "Buksan ang cart",
       "searchPlaceholder": "Mga tindahan, pinggan at produkto",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Kumusta, @{username}!",
       "subtitle": "Ang iyong OmniDrop account at mga kagustuhan",
+      "preferences": "Mga kagustuhan",
+      "referenceCurrency": "Reference na pera",
+      "currencyNote": "Nasa π ang mga presyo. Tantiya lang ang halaga sa iyong pera. Hindi binabago ng pagpapalit ng reference ang kabuuan sa Test-Pi.",
+      "rateEstimate": "Tantiya: 1 π ≈ {value} {code}",
+      "adjustRate": "Ayusin ang tantiya",
+      "rateLabel": "Halaga ng 1 π sa {code}",
+      "invalidRate": "Maglagay ng numerong higit sa 0, halimbawa {example}.",
+      "rateTemporary": "Tatagal ang iyong pagbabago hanggang mag-reload ang app.",
+      "applyRate": "Ilapat",
       "personal": "Personal na impormasyon",
       "coupons": "Mga kupon",
       "plus": "OmniDrop Dagdag pa",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Mga detalye ng tindahan",
     "storeTabTitle": "Aking Tindahan",
     "storeTabDescription": "Pamahalaan ang impormasyon ng tindahan at ang access ng iyong team.",
+    "personalPreferences": "Mga personal na kagustuhan",
     "storeName": "Pangalan",
     "storeDescription": "Paglalarawan",
     "estimatedTime": "Tinatayang oras",

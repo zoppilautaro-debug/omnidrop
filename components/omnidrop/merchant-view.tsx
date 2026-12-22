@@ -46,6 +46,7 @@ import { DeliveryEstimateNotice } from "@/components/omnidrop/order-card";
 import { SupportTicketList } from "@/components/omnidrop/support-ticket-list";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
+import { LanguageSelector } from "@/components/omnidrop/language-selector";
 import { StatusBadge } from "@/components/omnidrop/status-badge";
 import {
   AD_SLOTS,
@@ -2688,6 +2689,17 @@ export function MerchantView() {
                 {t("merchant.saveTeamAccount")}
               </Button>
             </form>
+          </section>
+          {/* CAB-2: the owner's language (employees use Account in the header). */}
+          <section
+            aria-labelledby="merchant-preferences"
+            className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4 shadow-sm"
+          >
+            <h3 id="merchant-preferences" className="font-bold">
+              {t("merchant.personalPreferences")}
+            </h3>
+            <p className="text-sm font-medium">{t("header.language")}</p>
+            <LanguageSelector />
           </section>
         </section>
       )}

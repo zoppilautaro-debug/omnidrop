@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "預覽模式",
     "balance": "帳戶餘額",
     "language": "語言",
-    "currency": "貨幣"
+    "currency": "貨幣",
+    "account": "帳戶",
+    "cityNotSaved": "無法儲存城市。未重設任何內容。"
   },
   "previewAccess": {
     "eyebrow": "演示訪問",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "交付至",
+      "chooseAddress": "選擇地址",
       "notifications": "通知",
       "openCart": "打開購物車",
       "searchPlaceholder": "商店、菜餚和產品",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "嗨，@{username}！",
       "subtitle": "您的 OmniDrop 帳戶和偏好",
+      "preferences": "偏好設定",
+      "referenceCurrency": "參考貨幣",
+      "currencyNote": "價格以 π 計算。以您的貨幣顯示的金額為估計值。變更參考貨幣不會改變 Test-Pi 總額。",
+      "rateEstimate": "估計：1 π ≈ {value} {code}",
+      "adjustRate": "調整估計",
+      "rateLabel": "1 π 折合 {code} 的價值",
+      "invalidRate": "請輸入大於 0 的數字，例如 {example}。",
+      "rateTemporary": "您的調整在應用程式重新載入前有效。",
+      "applyRate": "套用",
       "personal": "個人資訊",
       "coupons": "優惠券",
       "plus": "OmniDrop 加號",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "店鋪詳情",
     "storeTabTitle": "我的商店",
     "storeTabDescription": "管理商店資訊和您團隊的存取權限。",
+    "personalPreferences": "個人偏好設定",
     "storeName": "名稱",
     "storeDescription": "描述",
     "estimatedTime": "預計時間",

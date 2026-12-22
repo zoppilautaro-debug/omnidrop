@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "გადახედვის რეჟიმი",
     "balance": "ანგარიშის ბალანსი",
     "language": "ენა",
-    "currency": "ვალუტა"
+    "currency": "ვალუტა",
+    "account": "ანგარიში",
+    "cityNotSaved": "ქალაქის შენახვა ვერ მოხერხდა. არაფერი გადატვირთულა."
   },
   "previewAccess": {
     "eyebrow": "დემო წვდომა",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "მიწოდება",
+      "chooseAddress": "მისამართის არჩევა",
       "notifications": "შეტყობინებები",
       "openCart": "გახსენით კალათა",
       "searchPlaceholder": "მაღაზიები, კერძები და პროდუქტები",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "გამარჯობა, @{username}!",
       "subtitle": "თქვენი OmniDrop ანგარიში და პრეფერენციები",
+      "preferences": "პრეფერენციები",
+      "referenceCurrency": "საორიენტაციო ვალუტა",
+      "currencyNote": "ფასები π-შია. თანხა თქვენს ვალუტაში მიახლოებითია. საორიენტაციო ვალუტის შეცვლა Test-Pi-ის ჯამს არ ცვლის.",
+      "rateEstimate": "მიახლოებით: 1 π ≈ {value} {code}",
+      "adjustRate": "შეფასების შესწორება",
+      "rateLabel": "1 π-ის ღირებულება {code}-ში",
+      "invalidRate": "შეიყვანეთ 0-ზე მეტი რიცხვი, მაგალითად {example}.",
+      "rateTemporary": "თქვენი შესწორება მოქმედებს აპის ხელახლა ჩატვირთვამდე.",
+      "applyRate": "გამოყენება",
       "personal": "პირადი ინფორმაცია",
       "coupons": "კუპონები",
       "plus": "OmniDrop პლუს",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "მაღაზიის დეტალები",
     "storeTabTitle": "ჩემი მაღაზია",
     "storeTabDescription": "მართეთ მაღაზიის ინფორმაცია და თქვენი გუნდის წვდომა.",
+    "personalPreferences": "პირადი პრეფერენციები",
     "storeName": "სახელი",
     "storeDescription": "აღწერა",
     "estimatedTime": "სავარაუდო დრო",

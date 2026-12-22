@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Mode de vista prèvia",
     "balance": "Saldo del compte",
     "language": "Llengua",
-    "currency": "Moneda"
+    "currency": "Moneda",
+    "account": "Compte",
+    "cityNotSaved": "No s'ha pogut desar la ciutat. No s'ha restablert res."
   },
   "previewAccess": {
     "eyebrow": "Accés de demostració",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Entregar a",
+      "chooseAddress": "Tria una adreça",
       "notifications": "Notificacions",
       "openCart": "Carretó obert",
       "searchPlaceholder": "Botigues, plats i productes",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Hola, @{username}!",
       "subtitle": "El vostre compte OmniDrop i preferències",
+      "preferences": "Preferències",
+      "referenceCurrency": "Moneda de referència",
+      "currencyNote": "Els preus són en π. L'import en la vostra moneda és una estimació. Canviar la referència no modifica el total en Test-Pi.",
+      "rateEstimate": "Estimació: 1 π ≈ {value} {code}",
+      "adjustRate": "Ajusta l'estimació",
+      "rateLabel": "Valor d'1 π en {code}",
+      "invalidRate": "Introduïu un nombre superior a 0, per exemple {example}.",
+      "rateTemporary": "El vostre ajust dura fins que es torni a carregar l'app.",
+      "applyRate": "Aplica",
       "personal": "Informació personal",
       "coupons": "Cupons",
       "plus": "OmniDrop A més",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Detalls de la botiga",
     "storeTabTitle": "La meva botiga",
     "storeTabDescription": "Gestioneu la informació de la botiga i l'accés del vostre equip.",
+    "personalPreferences": "Preferències personals",
     "storeName": "Nom",
     "storeDescription": "Descripció",
     "estimatedTime": "Temps estimat",

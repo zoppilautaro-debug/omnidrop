@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "حالت پیش نمایش",
     "balance": "موجودی حساب",
     "language": "زبان",
-    "currency": "ارز"
+    "currency": "ارز",
+    "account": "حساب",
+    "cityNotSaved": "ذخیرهٔ شهر ممکن نشد. هیچ چیزی بازنشانی نشد."
   },
   "previewAccess": {
     "eyebrow": "دسترسی نسخه ی نمایشی",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "تحویل به",
+      "chooseAddress": "انتخاب نشانی",
       "notifications": "اطلاعیه ها",
       "openCart": "باز کردن سبد خرید",
       "searchPlaceholder": "فروشگاه ها، ظروف و محصولات",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "سلام، @{username}!",
       "subtitle": "حساب OmniDrop و تنظیمات برگزیده شما",
+      "preferences": "تنظیمات برگزیده",
+      "referenceCurrency": "ارز مرجع",
+      "currencyNote": "قیمت‌ها به π است. مبلغ به ارز شما تخمینی است. تغییر مرجع، مجموع Test-Pi را تغییر نمی‌دهد.",
+      "rateEstimate": "تخمین: 1 π ≈ {value} {code}",
+      "adjustRate": "تنظیم تخمین",
+      "rateLabel": "ارزش 1 π به {code}",
+      "invalidRate": "عددی بزرگ‌تر از 0 وارد کنید، مثلاً {example}.",
+      "rateTemporary": "تنظیم شما تا بارگذاری دوبارهٔ برنامه باقی می‌ماند.",
+      "applyRate": "اعمال",
       "personal": "اطلاعات شخصی",
       "coupons": "کوپن",
       "plus": "OmniDrop به علاوه",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "جزئیات فروشگاه",
     "storeTabTitle": "فروشگاه من",
     "storeTabDescription": "اطلاعات فروشگاه و دسترسی تیم خود را مدیریت کنید.",
+    "personalPreferences": "تنظیمات برگزیدهٔ شخصی",
     "storeName": "نام",
     "storeDescription": "توضیحات",
     "estimatedTime": "زمان تخمینی",

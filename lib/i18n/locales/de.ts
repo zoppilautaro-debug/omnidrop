@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Vorschaumodus",
     "balance": "Kontostand",
     "language": "Sprache",
-    "currency": "Währung"
+    "currency": "Währung",
+    "account": "Konto",
+    "cityNotSaved": "Die Stadt konnte nicht gespeichert werden. Es wurde nichts zurückgesetzt."
   },
   "previewAccess": {
     "eyebrow": "Demo-Zugang",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Liefern an",
+      "chooseAddress": "Adresse wählen",
       "notifications": "Benachrichtigungen",
       "openCart": "Warenkorb öffnen",
       "searchPlaceholder": "Geschäfte, Gerichte und Produkte",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Hallo, @{username}!",
       "subtitle": "Ihr OmniDrop Konto und Ihre Einstellungen",
+      "preferences": "Einstellungen",
+      "referenceCurrency": "Referenzwährung",
+      "currencyNote": "Die Preise sind in π. Der Betrag in Ihrer Währung ist eine Schätzung. Eine andere Referenz ändert den Gesamtbetrag in Test-Pi nicht.",
+      "rateEstimate": "Schätzung: 1 π ≈ {value} {code}",
+      "adjustRate": "Schätzung anpassen",
+      "rateLabel": "Wert von 1 π in {code}",
+      "invalidRate": "Geben Sie eine Zahl größer als 0 ein, zum Beispiel {example}.",
+      "rateTemporary": "Ihre Anpassung gilt, bis die App neu geladen wird.",
+      "applyRate": "Übernehmen",
       "personal": "Persönliche Informationen",
       "coupons": "Gutscheine",
       "plus": "OmniDrop Plus",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Details zum Shop",
     "storeTabTitle": "Mein Shop",
     "storeTabDescription": "Verwalten Sie Geschäftsinformationen und den Zugriff Ihres Teams.",
+    "personalPreferences": "Persönliche Einstellungen",
     "storeName": "Name",
     "storeDescription": "Beschreibung",
     "estimatedTime": "Geschätzte Zeit",

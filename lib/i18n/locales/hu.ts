@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Előnézet mód",
     "balance": "Számlaegyenleg",
     "language": "Nyelv",
-    "currency": "Pénznem"
+    "currency": "Pénznem",
+    "account": "Fiók",
+    "cityNotSaved": "A várost nem sikerült menteni. Semmi sem lett visszaállítva."
   },
   "previewAccess": {
     "eyebrow": "Demo hozzáférés",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Szállítás ide",
+      "chooseAddress": "Cím kiválasztása",
       "notifications": "Értesítések",
       "openCart": "Nyitott kosár",
       "searchPlaceholder": "Üzletek, ételek és termékek",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Szia @{username}!",
       "subtitle": "Az Ön OmniDrop fiókja és beállításai",
+      "preferences": "Beállítások",
+      "referenceCurrency": "Referenciapénznem",
+      "currencyNote": "Az árak π-ben vannak. Az Ön pénznemében látható összeg becslés. A referencia módosítása nem változtatja meg a Test-Pi végösszeget.",
+      "rateEstimate": "Becslés: 1 π ≈ {value} {code}",
+      "adjustRate": "Becslés módosítása",
+      "rateLabel": "1 π értéke {code} pénznemben",
+      "invalidRate": "Adjon meg 0-nál nagyobb számot, például {example}.",
+      "rateTemporary": "A módosítás az alkalmazás újratöltéséig érvényes.",
+      "applyRate": "Alkalmaz",
       "personal": "Személyes adatok",
       "coupons": "Kuponok",
       "plus": "OmniDrop Plusz",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Az üzlet részletei",
     "storeTabTitle": "Saját üzlet",
     "storeTabDescription": "Kezelje az üzlet adatait és a csapat hozzáférését.",
+    "personalPreferences": "Személyes beállítások",
     "storeName": "Név",
     "storeDescription": "Leírás",
     "estimatedTime": "Becsült idő",

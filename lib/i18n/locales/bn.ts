@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "প্রিভিউ মোড",
     "balance": "অ্যাকাউন্ট ব্যালেন্স",
     "language": "ভাষা",
-    "currency": "মুদ্রা"
+    "currency": "মুদ্রা",
+    "account": "অ্যাকাউন্ট",
+    "cityNotSaved": "শহর সংরক্ষণ করা যায়নি। কিছুই রিসেট হয়নি।"
   },
   "previewAccess": {
     "eyebrow": "ডেমো অ্যাক্সেস",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "পৌঁছে দিন",
+      "chooseAddress": "ঠিকানা বেছে নিন",
       "notifications": "বিজ্ঞপ্তি",
       "openCart": "খোলা কার্ট",
       "searchPlaceholder": "দোকান, খাবার এবং পণ্য",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "হাই, @{username}!",
       "subtitle": "আপনার OmniDrop অ্যাকাউন্ট এবং পছন্দ",
+      "preferences": "পছন্দসমূহ",
+      "referenceCurrency": "রেফারেন্স মুদ্রা",
+      "currencyNote": "দাম π-তে। আপনার মুদ্রায় পরিমাণটি একটি আনুমানিক হিসাব। রেফারেন্স বদলালে Test-Pi-তে মোট পরিমাণ বদলায় না।",
+      "rateEstimate": "আনুমানিক: 1 π ≈ {value} {code}",
+      "adjustRate": "আনুমানিক হিসাব বদলান",
+      "rateLabel": "{code}-এ 1 π-এর মূল্য",
+      "invalidRate": "0-এর চেয়ে বড় একটি সংখ্যা লিখুন, যেমন {example}।",
+      "rateTemporary": "আপনার পরিবর্তন অ্যাপ আবার লোড না হওয়া পর্যন্ত থাকবে।",
+      "applyRate": "প্রয়োগ করুন",
       "personal": "ব্যক্তিগত তথ্য",
       "coupons": "কুপন",
       "plus": "OmniDrop প্লাস",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "স্টোরের বিবরণ",
     "storeTabTitle": "আমার দোকান",
     "storeTabDescription": "স্টোরের তথ্য এবং আপনার দলের অ্যাক্সেস পরিচালনা করুন।",
+    "personalPreferences": "ব্যক্তিগত পছন্দসমূহ",
     "storeName": "নাম",
     "storeDescription": "বর্ণনা",
     "estimatedTime": "আনুমানিক সময়",

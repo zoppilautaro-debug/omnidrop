@@ -37,6 +37,7 @@ import { CartSheet } from "@/components/omnidrop/cart-sheet";
 import { OrderCard } from "@/components/omnidrop/order-card";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
+import { CustomerPreferences } from "@/components/omnidrop/customer-preferences";
 import { StoreIcon } from "@/components/omnidrop/store-icon";
 import { FoodPhoto, StoreMenu } from "@/components/omnidrop/store-menu";
 import {
@@ -1395,16 +1396,29 @@ export function CustomerView() {
         );
       case "addresses":
         return (
-          <label className="block rounded-2xl border border-border bg-card p-4">
-            <span className="text-sm font-semibold">{t("customer.profile.deliveryAddress")}</span>
-            <input
-              value={deliveryAddress}
-              onChange={(event) => setDeliveryAddress(event.target.value)}
-              placeholder={t("customer.profile.addressPlaceholder")}
-              className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-pi-violet-700"
-            />
-            <span className="mt-2 block text-xs text-muted-foreground">{t("customer.profile.addressSaved")}</span>
-          </label>
+          <>
+            <label className="block rounded-2xl border border-border bg-card p-4">
+              <span className="text-sm font-semibold">{t("customer.profile.deliveryAddress")}</span>
+              <input
+                value={deliveryAddress}
+                onChange={(event) => setDeliveryAddress(event.target.value)}
+                placeholder={t("customer.profile.addressPlaceholder")}
+                className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-pi-violet-700"
+              />
+              <span className="mt-2 block text-xs text-muted-foreground">{t("customer.profile.addressSaved")}</span>
+            </label>
+            {/* CAB: coverage and pilot status moved here from the Home summary. */}
+            <div className="flex items-start gap-3 rounded-2xl bg-pi-violet-100 p-4 text-sm text-pi-violet-900">
+              <MapPin className="mt-0.5 size-5 shrink-0 text-pi-violet-700" aria-hidden="true" />
+              <p>
+                <span className="block text-xs text-pi-violet-700">{t("signup.cityHint")}</span>
+                <span className="block font-semibold">
+                  {t("ui.customerView.value1UpToValue2KmFromThe", { value1: ACTIVE_CITY.name, value2: ACTIVE_CITY.maxRadiusKm })}
+                </span>
+                <span className="block text-xs">{t("market." + ACTIVE_CITY.regulatoryStatus)}</span>
+              </p>
+            </div>
+          </>
         );
       case "favorites":
         return renderStoreList(
@@ -1692,6 +1706,8 @@ export function CustomerView() {
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">{t("customer.profile.subtitle")}</p>
         </div>
+        {/* CAB-1: language and reference currency live here, not in the header. */}
+        <CustomerPreferences />
         <button
           type="button"
           onClick={() => openProfilePage("plus")}
@@ -1726,6 +1742,9 @@ export function CustomerView() {
             >
               <Icon className="size-5 text-pi-violet-700" aria-hidden="true" />
               <span className="flex-1 font-medium">{t(labelKey)}</span>
+              {page === "notifications" && hasUpdates && (
+                <span className="size-2 rounded-full bg-pi-gold-400" aria-hidden="true" />
+              )}
               <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
             </button>
           ))}
@@ -1772,64 +1791,51 @@ export function CustomerView() {
   const selectedHomeCategory = homeCategory && isHomeCategory(homeCategory)
     ? t(`customer.categories.${homeCategory}`)
     : "";
+  // Home summary: the saved address as typed, with the city once (added only
+  // when the address does not name it); no address offers to choose one.
+  const savedAddress = deliveryAddress.trim();
+  const deliverySummary = !savedAddress
+    ? `${t("customer.home.chooseAddress")} · ${ACTIVE_CITY.name}`
+    : savedAddress.toLocaleLowerCase().includes(ACTIVE_CITY.name.toLocaleLowerCase())
+      ? savedAddress
+      : `${savedAddress} · ${ACTIVE_CITY.name}`;
+  // Same rule as the old bell on Home, now shown on Profile and Notifications.
+  const hasUpdates = notificationsEnabled && myOrders.length > 0;
 
   return (
     <div className="flex flex-col gap-5">
       {tab === "home" && (
         <header className="-mx-4 -mt-5 rounded-b-[24px] border-b-2 border-pi-gold-400/50 bg-linear-to-b from-pi-violet-900 via-pi-violet-900 to-pi-violet-700 px-4 pb-3 pt-2 text-white shadow-lg">
-          <div className="flex items-center justify-between gap-3">
+          {/* CAB: one 44 px row, destination and cart. Help and notifications
+              stay in My Profile (with the updates dot); coverage is in Addresses. */}
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => openProfilePage("addresses")}
-              className="flex min-w-0 items-center gap-2 text-left"
+              className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-start"
             >
               <MapPin className="size-5 shrink-0 text-pi-gold-400" aria-hidden="true" />
-              {/* Two lines: label + city coverage, then the address. */}
-              <span className="min-w-0">
-                <span className="block truncate text-[11px] leading-tight text-white/75">
-                  {t("customer.home.deliveryTo")} ·{" "}
-                  {t("ui.customerView.value1UpToValue2KmFromThe", { value1: ACTIVE_CITY.name, value2: ACTIVE_CITY.maxRadiusKm })}
-                </span>
-                <span className="block max-w-48 truncate text-sm font-semibold leading-snug">{deliveryAddress}</span>
+              <span className="min-w-0 flex-1 truncate text-sm">
+                <span className="text-white/75">{t("customer.home.deliveryTo")} · </span>
+                <span className="font-semibold">{deliverySummary}</span>
               </span>
-              <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+              <ChevronRight className="size-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
             </button>
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={() => openProfilePage("help")}
-                aria-label={t("customer.profile.helpTitle")}
-                className="relative flex size-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
-              >
-                <Headphones className="size-5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => openProfilePage("notifications")}
-                aria-label={t("customer.home.notifications")}
-                className="relative flex size-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
-              >
-                <Bell className="size-5" aria-hidden="true" />
-                {notificationsEnabled && myOrders.length > 0 && (
-                  <span className="absolute right-1 top-1 size-2 rounded-full bg-pi-gold-400" />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => setCartOpen(true)}
-                aria-label={t("customer.home.openCart")}
-                className="relative flex size-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
-              >
-                <ShoppingCart className="size-5" aria-hidden="true" />
-                {cartCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-pi-gold-400 text-[10px] font-bold text-pi-violet-900">
-                    {cartCount}
-                  </span>
-                )}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              aria-label={t("customer.home.openCart")}
+              className="relative flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
+            >
+              <ShoppingCart className="size-5" aria-hidden="true" />
+              {cartCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex size-5 items-center justify-center rounded-full bg-pi-gold-400 text-[10px] font-bold text-pi-violet-900">
+                  {cartCount}
+                </span>
+              )}
+            </button>
           </div>
-          <label className="mt-2.5 flex items-center gap-2 rounded-2xl bg-white px-3.5 py-2 text-pi-violet-700 shadow-sm">
+          <label className="mt-2 flex min-h-11 items-center gap-2 rounded-2xl bg-white px-3.5 text-pi-violet-700 shadow-sm">
             <Search className="size-5 shrink-0" aria-hidden="true" />
             <input
               value={homeQuery}
@@ -2401,7 +2407,7 @@ export function CustomerView() {
                 type="button"
                 onClick={() => chooseTab(id)}
                 aria-current={tab === id ? "page" : undefined}
-                className={`flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${
+                className={`relative flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${
                   tab === id
                     ? "bg-pi-violet-700 text-white"
                     : "text-muted-foreground hover:bg-pi-violet-100"
@@ -2409,6 +2415,9 @@ export function CustomerView() {
               >
                 <Icon className="size-5" aria-hidden="true" />
                 <span className="leading-none">{t(labelKey)}</span>
+                {id === "profile" && hasUpdates && (
+                  <span className="absolute end-[calc(50%-14px)] top-2 size-2 rounded-full bg-pi-gold-400" aria-hidden="true" />
+                )}
               </button>
             </li>
           ))}

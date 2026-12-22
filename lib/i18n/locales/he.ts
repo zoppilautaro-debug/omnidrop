@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "מצב תצוגה מקדימה",
     "balance": "יתרת חשבון",
     "language": "שפה",
-    "currency": "מטבע"
+    "currency": "מטבע",
+    "account": "חשבון",
+    "cityNotSaved": "לא ניתן היה לשמור את העיר. שום דבר לא אופס."
   },
   "previewAccess": {
     "eyebrow": "גישה להדגמה",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "להעביר ל",
+      "chooseAddress": "בחירת כתובת",
       "notifications": "התראות",
       "openCart": "עגלה פתוחה",
       "searchPlaceholder": "חנויות, כלים ומוצרים",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "היי, @{username}!",
       "subtitle": "החשבון וההעדפות שלך OmniDrop",
+      "preferences": "העדפות",
+      "referenceCurrency": "מטבע ייחוס",
+      "currencyNote": "המחירים הם ב-π. הסכום במטבע שלך הוא הערכה. שינוי הייחוס לא משנה את הסכום הכולל ב-Test-Pi.",
+      "rateEstimate": "הערכה: 1 π ≈ {value} {code}",
+      "adjustRate": "התאמת ההערכה",
+      "rateLabel": "ערך של 1 π ב-{code}",
+      "invalidRate": "יש להזין מספר גדול מ-0, למשל {example}.",
+      "rateTemporary": "ההתאמה שלך נשמרת עד לטעינה מחדש של האפליקציה.",
+      "applyRate": "החלה",
       "personal": "מידע אישי",
       "coupons": "קופונים",
       "plus": "OmniDrop בנוסף",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "פרטי החנות",
     "storeTabTitle": "החנות שלי",
     "storeTabDescription": "נהל את מידע החנות ואת הגישה של הצוות שלך.",
+    "personalPreferences": "העדפות אישיות",
     "storeName": "שם",
     "storeDescription": "תיאור",
     "estimatedTime": "זמן משוער",

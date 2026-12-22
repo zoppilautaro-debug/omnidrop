@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "预览模式",
     "balance": "余额",
     "language": "语言",
-    "currency": "货币"
+    "currency": "货币",
+    "account": "账户",
+    "cityNotSaved": "无法保存城市。未重置任何内容。"
   },
   "previewAccess": {
     "eyebrow": "演示访问",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "送至",
+      "chooseAddress": "选择地址",
       "notifications": "通知",
       "openCart": "打开购物车",
       "searchPlaceholder": "店铺、菜品和商品",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "你好，@{username}！",
       "subtitle": "你的 OmniDrop 账户和偏好设置",
+      "preferences": "偏好设置",
+      "referenceCurrency": "参考货币",
+      "currencyNote": "价格以 π 计。以你的货币显示的金额为估算值。更改参考货币不会改变 Test-Pi 总额。",
+      "rateEstimate": "估算：1 π ≈ {value} {code}",
+      "adjustRate": "调整估算",
+      "rateLabel": "1 π 折合 {code} 的价值",
+      "invalidRate": "请输入大于 0 的数字，例如 {example}。",
+      "rateTemporary": "你的调整在应用重新加载前有效。",
+      "applyRate": "应用",
       "personal": "个人信息",
       "coupons": "优惠券",
       "plus": "OmniDrop Plus",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "店铺信息",
     "storeTabTitle": "我的店铺",
     "storeTabDescription": "管理店铺信息和团队权限。",
+    "personalPreferences": "个人偏好设置",
     "storeName": "名称",
     "storeDescription": "描述",
     "estimatedTime": "预计时间",

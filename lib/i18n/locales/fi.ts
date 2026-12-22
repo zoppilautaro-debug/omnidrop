@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Esikatselutila",
     "balance": "Tilin saldo",
     "language": "Kieli",
-    "currency": "Valuutta"
+    "currency": "Valuutta",
+    "account": "Tili",
+    "cityNotSaved": "Kaupunkia ei voitu tallentaa. Mitään ei nollattu."
   },
   "previewAccess": {
     "eyebrow": "Demo pääsy",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Toimita osoitteeseen",
+      "chooseAddress": "Valitse osoite",
       "notifications": "Ilmoitukset",
       "openCart": "Avaa kori",
       "searchPlaceholder": "Kaupat, astiat ja tuotteet",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Hei @{username}!",
       "subtitle": "OmniDrop tilisi ja asetuksesi",
+      "preferences": "Asetukset",
+      "referenceCurrency": "Viitevaluutta",
+      "currencyNote": "Hinnat ovat π:nä. Summa omassa valuutassasi on arvio. Viitteen vaihtaminen ei muuta Test-Pi-summaa.",
+      "rateEstimate": "Arvio: 1 π ≈ {value} {code}",
+      "adjustRate": "Säädä arviota",
+      "rateLabel": "1 π:n arvo valuuttana {code}",
+      "invalidRate": "Anna luku, joka on suurempi kuin 0, esimerkiksi {example}.",
+      "rateTemporary": "Säätösi on voimassa, kunnes sovellus ladataan uudelleen.",
+      "applyRate": "Käytä",
       "personal": "Henkilökohtaiset tiedot",
       "coupons": "Kupongit",
       "plus": "OmniDrop Plussaa",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Myymälän tiedot",
     "storeTabTitle": "Oma kauppa",
     "storeTabDescription": "Hallinnoi kaupan tietoja ja tiimisi käyttöoikeuksia.",
+    "personalPreferences": "Omat asetukset",
     "storeName": "Nimi",
     "storeDescription": "Kuvaus",
     "estimatedTime": "Arvioitu aika",

@@ -28,6 +28,27 @@ test("preferences survive reload and blocked storage is safe", () => {
   assert.equal(readPreference(blocked), "en");
   persistPreference(blocked, "ar");
 });
+test("compact header texts (CAB-5) in all 51 languages", async () => {
+  const keys = ["header.account", "header.cityNotSaved", "customer.home.chooseAddress",
+    "customer.profile.preferences", "customer.profile.referenceCurrency", "customer.profile.currencyNote",
+    "customer.profile.rateEstimate", "customer.profile.adjustRate", "customer.profile.rateLabel",
+    "customer.profile.invalidRate", "customer.profile.rateTemporary", "customer.profile.applyRate",
+    "merchant.personalPreferences"];
+  const lookup = (map, key) => key.split(".").reduce((value, part) => value?.[part], map);
+  const holes = text => (text.match(/\{\w+\}/g) ?? []).sort().join();
+  const en = (await import("../lib/i18n/locales/en.ts")).default;
+  for (const {id, dir} of LANGUAGE_OPTIONS) {
+    const map = (await import(`../lib/i18n/locales/${id}.ts`)).default;
+    for (const key of keys) {
+      const text = lookup(map, key);
+      assert.ok(typeof text === "string" && text.trim(), `${id} ${key}`);
+      assert.equal(holes(text), holes(lookup(en, key)), `${id} ${key} placeholders`);
+    }
+    assert.match(lookup(map, "customer.profile.currencyNote"), /Test-Pi/, id);
+    assert.match(lookup(map, "customer.profile.rateEstimate"), /1 π ≈ \{value\} \{code\}/, id);
+    if (dir === "rtl") assert.match(lookup(map, "customer.profile.preferences"), /[\u0590-\u06ff]/, id);
+  }
+});
 test("nested and blank fallback", () => {
   const en = {a:{b:"Hi"}};
   assert.equal(translate({a:{b:" "}},en,"a.b"),"Hi");

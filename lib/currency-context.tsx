@@ -162,6 +162,22 @@ export function useCurrency() {
   return context;
 }
 
+/**
+ * CAB-4: an amount with the locale's separators and Latin digits, so π and
+ * its reference read alike in every language ("2,50" in Spanish). `lang` is
+ * the html lang (attributes(locale).lang). Display only: amounts never change.
+ */
+export function formatAmount(value: number, lang: string, maxFractionDigits = 2): string {
+  try {
+    return new Intl.NumberFormat(`${lang}-u-nu-latn`, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: Math.max(2, maxFractionDigits),
+    }).format(value);
+  } catch {
+    return value.toFixed(2);
+  }
+}
+
 const CURRENCY_CODES: CurrencyCode[] = [
   "USD",
   "ARS",

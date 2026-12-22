@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Režim náhledu",
     "balance": "Stav účtu",
     "language": "Jazyk",
-    "currency": "Měna"
+    "currency": "Měna",
+    "account": "Účet",
+    "cityNotSaved": "Město se nepodařilo uložit. Nic nebylo resetováno."
   },
   "previewAccess": {
     "eyebrow": "Demo přístup",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Doručit do",
+      "chooseAddress": "Vybrat adresu",
       "notifications": "Oznámení",
       "openCart": "Otevřete košík",
       "searchPlaceholder": "Obchody, nádobí a produkty",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Ahoj, @{username}!",
       "subtitle": "Váš OmniDrop účet a preference",
+      "preferences": "Předvolby",
+      "referenceCurrency": "Referenční měna",
+      "currencyNote": "Ceny jsou v π. Částka ve vaší měně je odhad. Změna referenční měny nemění celkovou částku v Test-Pi.",
+      "rateEstimate": "Odhad: 1 π ≈ {value} {code}",
+      "adjustRate": "Upravit odhad",
+      "rateLabel": "Hodnota 1 π v {code}",
+      "invalidRate": "Zadejte číslo větší než 0, například {example}.",
+      "rateTemporary": "Vaše úprava platí do opětovného načtení aplikace.",
+      "applyRate": "Použít",
       "personal": "Osobní údaje",
       "coupons": "kupony",
       "plus": "OmniDrop Plus",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Podrobnosti obchodu",
     "storeTabTitle": "Můj obchod",
     "storeTabDescription": "Spravujte informace o obchodu a přístup svého týmu.",
+    "personalPreferences": "Osobní předvolby",
     "storeName": "Jméno",
     "storeDescription": "Popis",
     "estimatedTime": "Odhadovaný čas",

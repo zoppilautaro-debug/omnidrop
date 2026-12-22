@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Modul de previzualizare",
     "balance": "Soldul contului",
     "language": "Limba",
-    "currency": "Moneda"
+    "currency": "Moneda",
+    "account": "Cont",
+    "cityNotSaved": "Orașul nu a putut fi salvat. Nu s-a resetat nimic."
   },
   "previewAccess": {
     "eyebrow": "Acces demo",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Livrați la",
+      "chooseAddress": "Alegeți adresa",
       "notifications": "Notificări",
       "openCart": "Deschideți căruciorul",
       "searchPlaceholder": "Magazine, feluri de mâncare și produse",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Bună, @{username}!",
       "subtitle": "Contul dvs. OmniDrop și preferințele",
+      "preferences": "Preferințe",
+      "referenceCurrency": "Moneda de referință",
+      "currencyNote": "Prețurile sunt în π. Suma în moneda dvs. este o estimare. Schimbarea referinței nu modifică totalul în Test-Pi.",
+      "rateEstimate": "Estimare: 1 π ≈ {value} {code}",
+      "adjustRate": "Ajustați estimarea",
+      "rateLabel": "Valoarea a 1 π în {code}",
+      "invalidRate": "Introduceți un număr mai mare decât 0, de exemplu {example}.",
+      "rateTemporary": "Ajustarea dvs. rămâne valabilă până la reîncărcarea aplicației.",
+      "applyRate": "Aplicați",
       "personal": "Informații personale",
       "coupons": "Cupoane",
       "plus": "OmniDrop Plus",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Detalii magazin",
     "storeTabTitle": "Magazinul meu",
     "storeTabDescription": "Gestionați informațiile despre magazin și accesul echipei dvs.",
+    "personalPreferences": "Preferințe personale",
     "storeName": "Nume",
     "storeDescription": "Descriere",
     "estimatedTime": "Timp estimat",

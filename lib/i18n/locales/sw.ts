@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Hali ya kukagua",
     "balance": "Salio la akaunti",
     "language": "Lugha",
-    "currency": "Sarafu"
+    "currency": "Sarafu",
+    "account": "Akaunti",
+    "cityNotSaved": "Jiji halikuweza kuhifadhiwa. Hakuna kilichowekwa upya."
   },
   "previewAccess": {
     "eyebrow": "Ufikiaji wa onyesho",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Peana kwa",
+      "chooseAddress": "Chagua anwani",
       "notifications": "Arifa",
       "openCart": "Fungua mkokoteni",
       "searchPlaceholder": "Maduka, sahani na bidhaa",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Habari, @{username}!",
       "subtitle": "OmniDrop Akaunti yako na mapendeleo",
+      "preferences": "Mapendeleo",
+      "referenceCurrency": "Sarafu ya marejeleo",
+      "currencyNote": "Bei ziko katika π. Kiasi katika sarafu yako ni makadirio. Kubadilisha sarafu ya marejeleo hakubadilishi jumla katika Test-Pi.",
+      "rateEstimate": "Makadirio: 1 π ≈ {value} {code}",
+      "adjustRate": "Rekebisha makadirio",
+      "rateLabel": "Thamani ya 1 π katika {code}",
+      "invalidRate": "Weka nambari kubwa kuliko 0, kwa mfano {example}.",
+      "rateTemporary": "Marekebisho yako yanadumu hadi programu ipakiwe upya.",
+      "applyRate": "Tumia",
       "personal": "Taarifa za kibinafsi",
       "coupons": "Kuponi",
       "plus": "OmniDrop Plus",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Hifadhi maelezo",
     "storeTabTitle": "Hifadhi Yangu",
     "storeTabDescription": "Dhibiti maelezo ya duka na ufikiaji wa timu yako.",
+    "personalPreferences": "Mapendeleo binafsi",
     "storeName": "Jina",
     "storeDescription": "Maelezo",
     "estimatedTime": "Muda uliokadiriwa",

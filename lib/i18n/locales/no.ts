@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Forhåndsvisningsmodus",
     "balance": "Kontosaldo",
     "language": "Språk",
-    "currency": "Valuta"
+    "currency": "Valuta",
+    "account": "Konto",
+    "cityNotSaved": "Byen kunne ikke lagres. Ingenting ble tilbakestilt."
   },
   "previewAccess": {
     "eyebrow": "Demo tilgang",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Lever til",
+      "chooseAddress": "Velg adresse",
       "notifications": "Varsler",
       "openCart": "Åpen vogn",
       "searchPlaceholder": "Butikker, servise og produkter",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Hei, @{username}!",
       "subtitle": "Din OmniDrop konto og preferanser",
+      "preferences": "Preferanser",
+      "referenceCurrency": "Referansevaluta",
+      "currencyNote": "Prisene er i π. Beløpet i din valuta er et anslag. Å bytte referanse endrer ikke totalen i Test-Pi.",
+      "rateEstimate": "Anslag: 1 π ≈ {value} {code}",
+      "adjustRate": "Juster anslag",
+      "rateLabel": "Verdien av 1 π i {code}",
+      "invalidRate": "Skriv inn et tall større enn 0, for eksempel {example}.",
+      "rateTemporary": "Justeringen din gjelder til appen lastes inn på nytt.",
+      "applyRate": "Bruk",
       "personal": "Personlig informasjon",
       "coupons": "Kuponger",
       "plus": "OmniDrop Pluss",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Butikkdetaljer",
     "storeTabTitle": "Min butikk",
     "storeTabDescription": "Administrer butikkinformasjon og teamets tilgang.",
+    "personalPreferences": "Personlige preferanser",
     "storeName": "Navn",
     "storeDescription": "Beskrivelse",
     "estimatedTime": "Beregnet tid",

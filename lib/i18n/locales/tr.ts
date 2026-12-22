@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Önizleme modu",
     "balance": "Hesap bakiyesi",
     "language": "Dil",
-    "currency": "Para birimi"
+    "currency": "Para birimi",
+    "account": "Hesap",
+    "cityNotSaved": "Şehir kaydedilemedi. Hiçbir şey sıfırlanmadı."
   },
   "previewAccess": {
     "eyebrow": "Demo erişimi",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Teslim et",
+      "chooseAddress": "Adres seçin",
       "notifications": "Bildirimler",
       "openCart": "Sepeti aç",
       "searchPlaceholder": "Mağazalar, yemekler ve ürünler",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Merhaba @{username}!",
       "subtitle": "OmniDrop hesabınız ve tercihleriniz",
+      "preferences": "Tercihler",
+      "referenceCurrency": "Referans para birimi",
+      "currencyNote": "Fiyatlar π cinsindendir. Para biriminizdeki tutar bir tahmindir. Referansı değiştirmek Test-Pi toplamını değiştirmez.",
+      "rateEstimate": "Tahmin: 1 π ≈ {value} {code}",
+      "adjustRate": "Tahmini ayarla",
+      "rateLabel": "1 π'nin {code} karşılığı",
+      "invalidRate": "0'dan büyük bir sayı girin, örneğin {example}.",
+      "rateTemporary": "Ayarınız uygulama yeniden yüklenene kadar geçerlidir.",
+      "applyRate": "Uygula",
       "personal": "Kişisel bilgiler",
       "coupons": "Kuponlar",
       "plus": "OmniDrop Artı",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Mağaza ayrıntıları",
     "storeTabTitle": "Mağazam",
     "storeTabDescription": "Mağaza bilgilerini ve ekibinizin erişimini yönetin.",
+    "personalPreferences": "Kişisel tercihler",
     "storeName": "İsim",
     "storeDescription": "Açıklama",
     "estimatedTime": "Tahmini süre",

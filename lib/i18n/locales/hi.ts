@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "प्रीव्यू मोड",
     "balance": "बैलेंस",
     "language": "भाषा",
-    "currency": "मुद्रा"
+    "currency": "मुद्रा",
+    "account": "अकाउंट",
+    "cityNotSaved": "शहर सहेजा नहीं जा सका। कुछ भी रीसेट नहीं हुआ।"
   },
   "previewAccess": {
     "eyebrow": "डेमो एक्सेस",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "डिलीवरी पता",
+      "chooseAddress": "पता चुनें",
       "notifications": "सूचनाएँ",
       "openCart": "कार्ट खोलें",
       "searchPlaceholder": "दुकानें, व्यंजन और उत्पाद",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "नमस्ते, @{username}!",
       "subtitle": "आपका OmniDrop अकाउंट और पसंद",
+      "preferences": "पसंद",
+      "referenceCurrency": "संदर्भ मुद्रा",
+      "currencyNote": "कीमतें π में हैं। आपकी मुद्रा में राशि एक अनुमान है। संदर्भ बदलने से Test-Pi में कुल राशि नहीं बदलती।",
+      "rateEstimate": "अनुमान: 1 π ≈ {value} {code}",
+      "adjustRate": "अनुमान बदलें",
+      "rateLabel": "{code} में 1 π का मूल्य",
+      "invalidRate": "0 से बड़ी संख्या दर्ज करें, जैसे {example}।",
+      "rateTemporary": "आपका बदलाव ऐप दोबारा लोड होने तक रहता है।",
+      "applyRate": "लागू करें",
       "personal": "व्यक्तिगत जानकारी",
       "coupons": "कूपन",
       "plus": "OmniDrop Plus",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "दुकान की जानकारी",
     "storeTabTitle": "मेरी दुकान",
     "storeTabDescription": "दुकान की जानकारी और टीम की पहुँच संभालें।",
+    "personalPreferences": "व्यक्तिगत पसंद",
     "storeName": "नाम",
     "storeDescription": "विवरण",
     "estimatedTime": "अनुमानित समय",

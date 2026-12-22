@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Voorbeeldmodus",
     "balance": "Rekeningsaldo",
     "language": "Taal",
-    "currency": "Valuta"
+    "currency": "Valuta",
+    "account": "Account",
+    "cityNotSaved": "De stad kon niet worden opgeslagen. Er is niets gereset."
   },
   "previewAccess": {
     "eyebrow": "Toegang tot demo's",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Bezorgen aan",
+      "chooseAddress": "Adres kiezen",
       "notifications": "Meldingen",
       "openCart": "Winkelwagen openen",
       "searchPlaceholder": "Winkels, gerechten en producten",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Hallo, @{username}!",
       "subtitle": "Uw OmniDrop account en voorkeuren",
+      "preferences": "Voorkeuren",
+      "referenceCurrency": "Referentievaluta",
+      "currencyNote": "Prijzen zijn in π. Het bedrag in uw valuta is een schatting. Een andere referentie verandert het totaal in Test-Pi niet.",
+      "rateEstimate": "Schatting: 1 π ≈ {value} {code}",
+      "adjustRate": "Schatting aanpassen",
+      "rateLabel": "Waarde van 1 π in {code}",
+      "invalidRate": "Voer een getal groter dan 0 in, bijvoorbeeld {example}.",
+      "rateTemporary": "Uw aanpassing geldt tot de app opnieuw wordt geladen.",
+      "applyRate": "Toepassen",
       "personal": "Persoonlijke informatie",
       "coupons": "Coupons",
       "plus": "OmniDrop Plus",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Bewaar details",
     "storeTabTitle": "Mijn winkel",
     "storeTabDescription": "Beheer winkelinformatie en de toegang van uw team.",
+    "personalPreferences": "Persoonlijke voorkeuren",
     "storeName": "Naam",
     "storeDescription": "Beschrijving",
     "estimatedTime": "Geschatte tijd",

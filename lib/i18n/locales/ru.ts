@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Режим предварительного просмотра",
     "balance": "Баланс счета",
     "language": "Язык",
-    "currency": "Валюта"
+    "currency": "Валюта",
+    "account": "Аккаунт",
+    "cityNotSaved": "Не удалось сохранить город. Ничего не сброшено."
   },
   "previewAccess": {
     "eyebrow": "Демо-доступ",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Доставить в",
+      "chooseAddress": "Выбрать адрес",
       "notifications": "Уведомления",
       "openCart": "Открыть корзину",
       "searchPlaceholder": "Магазины, посуда и продукты",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Привет, @{username}!",
       "subtitle": "Ваша учетная запись OmniDrop и настройки",
+      "preferences": "Настройки",
+      "referenceCurrency": "Справочная валюта",
+      "currencyNote": "Цены указаны в π. Сумма в вашей валюте — это оценка. Смена справочной валюты не меняет итог в Test-Pi.",
+      "rateEstimate": "Оценка: 1 π ≈ {value} {code}",
+      "adjustRate": "Изменить оценку",
+      "rateLabel": "Стоимость 1 π в {code}",
+      "invalidRate": "Введите число больше 0, например {example}.",
+      "rateTemporary": "Ваша настройка действует до перезагрузки приложения.",
+      "applyRate": "Применить",
       "personal": "Личная информация",
       "coupons": "Купоны",
       "plus": "OmniDrop Плюс",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Подробности о магазине",
     "storeTabTitle": "Мой магазин",
     "storeTabDescription": "Управляйте информацией о магазине и доступом вашей команды.",
+    "personalPreferences": "Личные настройки",
     "storeName": "Имя",
     "storeDescription": "Описание",
     "estimatedTime": "Расчетное время",

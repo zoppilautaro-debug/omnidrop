@@ -23,7 +23,9 @@ const messages: TranslationMap = {
     "preview": "Peržiūros režimas",
     "balance": "Sąskaitos likutis",
     "language": "Kalba",
-    "currency": "Valiuta"
+    "currency": "Valiuta",
+    "account": "Paskyra",
+    "cityNotSaved": "Miesto išsaugoti nepavyko. Niekas nebuvo atstatyta."
   },
   "previewAccess": {
     "eyebrow": "Demonstracinė prieiga",
@@ -63,6 +65,7 @@ const messages: TranslationMap = {
     },
     "home": {
       "deliveryTo": "Pristatyti į",
+      "chooseAddress": "Pasirinkti adresą",
       "notifications": "Pranešimai",
       "openCart": "Atidaryti krepšelį",
       "searchPlaceholder": "Parduotuvės, patiekalai ir produktai",
@@ -330,6 +333,15 @@ const messages: TranslationMap = {
     "profile": {
       "greeting": "Sveiki, @{username}!",
       "subtitle": "Jūsų OmniDrop paskyra ir nuostatos",
+      "preferences": "Nuostatos",
+      "referenceCurrency": "Atskaitos valiuta",
+      "currencyNote": "Kainos nurodytos π. Suma jūsų valiuta yra apytikslė. Pakeitus atskaitos valiutą, bendra suma Test-Pi nesikeičia.",
+      "rateEstimate": "Apytiksliai: 1 π ≈ {value} {code}",
+      "adjustRate": "Koreguoti įvertį",
+      "rateLabel": "1 π vertė valiuta {code}",
+      "invalidRate": "Įveskite skaičių, didesnį už 0, pavyzdžiui, {example}.",
+      "rateTemporary": "Jūsų pakeitimas galioja, kol programėlė bus įkelta iš naujo.",
+      "applyRate": "Taikyti",
       "personal": "Asmeninė informacija",
       "coupons": "Kuponai",
       "plus": "OmniDrop Pliusas",
@@ -492,6 +504,7 @@ const messages: TranslationMap = {
     "storeDetails": "Parduotuvės informacija",
     "storeTabTitle": "Mano parduotuvė",
     "storeTabDescription": "Tvarkykite parduotuvės informaciją ir komandos prieigą.",
+    "personalPreferences": "Asmeninės nuostatos",
     "storeName": "Vardas",
     "storeDescription": "Aprašymas",
     "estimatedTime": "Numatomas laikas",
