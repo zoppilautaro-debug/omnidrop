@@ -2,10 +2,11 @@
 
 import { useTranslation } from "@/lib/i18n";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useOmniNavigation, useScreen } from "@/contexts/omnidrop-navigation-context";
+import { OmniBackButton } from "@/components/omnidrop/omni-back-button";
 import {
   AlertTriangle,
-  ArrowLeft,
   Bike,
   ChevronRight,
   Coins,
@@ -40,6 +41,13 @@ import {
 } from "@/lib/omnidrop/store";
 
 type HelpView = "home" | "tickets" | "safety" | "payments" | "profile" | "performance";
+const HELP_PAGES: readonly Exclude<HelpView, "home">[] = [
+  "tickets",
+  "safety",
+  "payments",
+  "profile",
+  "performance",
+];
 type QuickAction = "store" | "emergency" | "customer" | "pin";
 
 /** Pause used when the rider reports a breakdown or street emergency. */
@@ -88,9 +96,14 @@ export function RiderHelpSheet({
   const { createSupportTicket, supportTickets } = useOmnidrop();
   const { isOnline, pauseShift, reportIncident, riderMetrics, riderProfiles } =
     useRiderOperations();
-  const [view, setView] = useState<HelpView>("home");
+  // NAV-2: each category opens over the Help Center home ("help/tickets").
+  const nav = useOmniNavigation();
+  const { screen } = useScreen("help");
+  const view: HelpView = HELP_PAGES.find((page) => screen === `help/${page}`) ?? "home";
   const [details, setDetails] = useState("");
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  // A message belongs to the page it was shown on (Back clears it, as before).
+  useEffect(() => setResult(null), [view]);
   const [sentQuick, setSentQuick] = useState<Record<string, string>>({});
   const [openQuick, setOpenQuick] = useState<QuickAction | null>(null);
   const [vehicle, setVehicle] = useState<RiderVehicle>(
@@ -393,7 +406,7 @@ export function RiderHelpSheet({
                 <button
                   type="button"
                   onClick={() => {
-                    setView(id);
+                    nav.open(`help/${id}`);
                     setResult(null);
                   }}
                   className="flex w-full items-center gap-3 px-4 py-3 text-left"
@@ -607,7 +620,6 @@ export function RiderHelpSheet({
       onOpenChange={(next) => {
         onOpenChange(next);
         if (!next) {
-          setView("home");
           setResult(null);
           setOpenQuick(null);
         }
@@ -619,20 +631,7 @@ export function RiderHelpSheet({
         className="mx-auto h-[90dvh] w-full max-w-md gap-0 overflow-y-auto rounded-t-3xl p-0"
       >
         <SheetHeader className="border-b border-border p-4 pr-14 text-left">
-          {view !== "home" && (
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setView("home");
-                setResult(null);
-              }}
-              className="w-fit justify-start px-0 text-pi-violet-700"
-            >
-              <ArrowLeft className="size-4" aria-hidden="true" />
-              {t("ui.riderHelpSheet.helpCenter")}
-            </Button>
-          )}
+          <OmniBackButton />
           <SheetTitle className="flex items-center gap-2">
             <LifeBuoy className="size-5 text-pi-violet-700" aria-hidden="true" />
             {current ? current.title : t("ui.riderHelpSheet.helpCenter")}
@@ -666,6 +665,7 @@ export function RiderHelpSheet({
                     : renderPerformance()}
           </div>
         )}
+        <OmniBackButton variant="floating" />
       </SheetContent>
     </Sheet>
   );

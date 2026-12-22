@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Prekybininkas",
     "rider": "Kurjeris",
     "admin": "Admin",
-    "evaluatorLabel": "Vertintojo režimas"
+    "evaluatorLabel": "Vertintojo režimas",
+    "back": "Atgal",
+    "exitTitle": "Išeiti iš OmniDrop?",
+    "exitShift": "Jūsų pamaina vis dar aktyvi. Išėjimas iš programėlės jos nebaigia.",
+    "exitDelivery": "Turite vykdomą pristatymą. Išėjimas iš programėlės jo neatšaukia ir nebaigia jūsų pamainos.",
+    "exitStay": "Likti OmniDrop",
+    "exitLeave": "Išeiti"
   },
   "header": {
     "connected": "Prisijungta",

@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Mfanyabiashara",
     "rider": "Msafirishaji",
     "admin": "Msimamizi",
-    "evaluatorLabel": "Hali ya Mtathmini"
+    "evaluatorLabel": "Hali ya Mtathmini",
+    "back": "Nyuma",
+    "exitTitle": "Ondoka kwenye OmniDrop?",
+    "exitShift": "Zamu yako bado inaendelea. Kuondoka kwenye programu hakuimalizi.",
+    "exitDelivery": "Una usafirishaji unaoendelea. Kuondoka kwenye programu hakuughairi wala hakumalizi zamu yako.",
+    "exitStay": "Baki kwenye OmniDrop",
+    "exitLeave": "Ondoka"
   },
   "header": {
     "connected": "Imeunganishwa",

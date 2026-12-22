@@ -8,6 +8,7 @@ import { MerchantView } from "@/components/omnidrop/merchant-view";
 import { RiderView } from "@/components/omnidrop/rider-view";
 import { ControlTowerView } from "@/components/omnidrop/control-tower-view";
 import { PreviewAccessGate } from "@/components/omnidrop/preview-access-screen";
+import { OmniNavigationProvider } from "@/contexts/omnidrop-navigation-context";
 
 function Shell({ initialRole }: { initialRole?: "merchant" | "rider" }) {
   const { role, ready, setRole } = useOmnidrop();
@@ -39,7 +40,10 @@ function Shell({ initialRole }: { initialRole?: "merchant" | "rider" }) {
               {role === "merchant" ? (
                 <MerchantView />
               ) : role === "rider" ? (
-                <RiderView />
+                // NAV-2: Rider screens follow the browser history (Android Back).
+                <OmniNavigationProvider>
+                  <RiderView />
+                </OmniNavigationProvider>
               ) : (
                 <ControlTowerView />
               )}

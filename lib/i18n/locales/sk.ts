@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Obchodník",
     "rider": "Kuriér",
     "admin": "Admin",
-    "evaluatorLabel": "Hodnotiaci režim"
+    "evaluatorLabel": "Hodnotiaci režim",
+    "back": "Späť",
+    "exitTitle": "Opustiť OmniDrop?",
+    "exitShift": "Vaša zmena je stále aktívna. Opustením aplikácie sa neukončí.",
+    "exitDelivery": "Máte rozpracované doručenie. Opustením aplikácie sa nezruší a vaša zmena sa neukončí.",
+    "exitStay": "Zostať v OmniDrop",
+    "exitLeave": "Odísť"
   },
   "header": {
     "connected": "Pripojené",

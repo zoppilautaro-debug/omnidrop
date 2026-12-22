@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Kereskedő",
     "rider": "Futár",
     "admin": "Admin",
-    "evaluatorLabel": "Értékelő mód"
+    "evaluatorLabel": "Értékelő mód",
+    "back": "Vissza",
+    "exitTitle": "Kilép az OmniDropból?",
+    "exitShift": "A műszakja még aktív. Az alkalmazásból való kilépés nem fejezi be.",
+    "exitDelivery": "Folyamatban lévő kiszállítása van. Az alkalmazásból való kilépés nem törli, és a műszakját sem fejezi be.",
+    "exitStay": "Maradás az OmniDropban",
+    "exitLeave": "Kilépés"
   },
   "header": {
     "connected": "Csatlakozva",

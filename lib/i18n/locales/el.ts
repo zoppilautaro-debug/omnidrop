@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "έμπορος",
     "rider": "Διανομέας",
     "admin": "Διαχειρ",
-    "evaluatorLabel": "Λειτουργία αξιολογητή"
+    "evaluatorLabel": "Λειτουργία αξιολογητή",
+    "back": "Πίσω",
+    "exitTitle": "Έξοδος από το OmniDrop;",
+    "exitShift": "Η βάρδιά σας είναι ακόμα ενεργή. Η έξοδος από την εφαρμογή δεν τη λήγει.",
+    "exitDelivery": "Έχετε μια παράδοση σε εξέλιξη. Η έξοδος από την εφαρμογή δεν την ακυρώνει ούτε λήγει τη βάρδιά σας.",
+    "exitStay": "Παραμονή στο OmniDrop",
+    "exitLeave": "Έξοδος"
   },
   "header": {
     "connected": "Συνδεδεμένος",

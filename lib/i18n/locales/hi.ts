@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "दुकान",
     "rider": "डिलीवरी कर्मी",
     "admin": "एडमिन",
-    "evaluatorLabel": "मूल्यांकन मोड"
+    "evaluatorLabel": "मूल्यांकन मोड",
+    "back": "वापस",
+    "exitTitle": "OmniDrop से बाहर निकलें?",
+    "exitShift": "आपकी शिफ्ट अभी भी सक्रिय है। ऐप से बाहर निकलने पर यह खत्म नहीं होगी।",
+    "exitDelivery": "आपकी एक डिलीवरी चल रही है। ऐप से बाहर निकलने पर यह रद्द नहीं होगी और आपकी शिफ्ट भी खत्म नहीं होगी।",
+    "exitStay": "OmniDrop में रहें",
+    "exitLeave": "बाहर निकलें"
   },
   "header": {
     "connected": "कनेक्टेड",

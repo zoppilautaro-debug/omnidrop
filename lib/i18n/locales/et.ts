@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Kaupmees",
     "rider": "Kuller",
     "admin": "Admin",
-    "evaluatorLabel": "Hindamisrežiim"
+    "evaluatorLabel": "Hindamisrežiim",
+    "back": "Tagasi",
+    "exitTitle": "Kas lahkuda OmniDropist?",
+    "exitShift": "Teie vahetus on endiselt aktiivne. Rakendusest lahkumine ei lõpeta seda.",
+    "exitDelivery": "Teil on pooleli tarne. Rakendusest lahkumine ei tühista seda ega lõpeta teie vahetust.",
+    "exitStay": "Jää OmniDropi",
+    "exitLeave": "Lahku"
   },
   "header": {
     "connected": "Ühendatud",

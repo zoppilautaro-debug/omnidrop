@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Pedagang",
     "rider": "Kurir",
     "admin": "Admin",
-    "evaluatorLabel": "Modus Penilai"
+    "evaluatorLabel": "Modus Penilai",
+    "back": "Kembali",
+    "exitTitle": "Keluar dari OmniDrop?",
+    "exitShift": "Shift Anda masih aktif. Keluar dari aplikasi tidak mengakhirinya.",
+    "exitDelivery": "Anda sedang melakukan pengantaran. Keluar dari aplikasi tidak membatalkannya dan tidak mengakhiri shift Anda.",
+    "exitStay": "Tetap di OmniDrop",
+    "exitLeave": "Keluar"
   },
   "header": {
     "connected": "Terhubung",

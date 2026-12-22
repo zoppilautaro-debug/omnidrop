@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "商人",
     "rider": "外送員",
     "admin": "管理員",
-    "evaluatorLabel": "評估者模式"
+    "evaluatorLabel": "評估者模式",
+    "back": "返回",
+    "exitTitle": "要離開 OmniDrop 嗎？",
+    "exitShift": "你的班次仍在進行中。離開應用程式不會結束班次。",
+    "exitDelivery": "你有一筆外送正在進行。離開應用程式不會取消外送，也不會結束你的班次。",
+    "exitStay": "留在 OmniDrop",
+    "exitLeave": "離開"
   },
   "header": {
     "connected": "已連接",

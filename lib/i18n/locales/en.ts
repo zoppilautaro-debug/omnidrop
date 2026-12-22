@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Merchant",
     "rider": "Rider",
     "admin": "Admin",
-    "evaluatorLabel": "Evaluator Mode"
+    "evaluatorLabel": "Evaluator Mode",
+    "back": "Back",
+    "exitTitle": "Leave OmniDrop?",
+    "exitShift": "Your shift is still active. Leaving the app does not end it.",
+    "exitDelivery": "You have a delivery in progress. Leaving the app does not cancel it or end your shift.",
+    "exitStay": "Stay in OmniDrop",
+    "exitLeave": "Leave"
   },
   "header": {
     "connected": "Connected",

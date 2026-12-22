@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "mangangalakal",
     "rider": "Tagahatid",
     "admin": "Admin",
-    "evaluatorLabel": "Mode ng Evaluator"
+    "evaluatorLabel": "Mode ng Evaluator",
+    "back": "Bumalik",
+    "exitTitle": "Umalis sa OmniDrop?",
+    "exitShift": "Aktibo pa rin ang shift mo. Hindi ito matatapos kapag umalis ka sa app.",
+    "exitDelivery": "May delivery kang ginagawa. Hindi ito makakansela at hindi matatapos ang shift mo kapag umalis ka sa app.",
+    "exitStay": "Manatili sa OmniDrop",
+    "exitLeave": "Umalis"
   },
   "header": {
     "connected": "Nakakonekta",

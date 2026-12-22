@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Tregtar",
     "rider": "Korrier",
     "admin": "Admin",
-    "evaluatorLabel": "Modaliteti i vlerësuesit"
+    "evaluatorLabel": "Modaliteti i vlerësuesit",
+    "back": "Mbrapa",
+    "exitTitle": "Të dalësh nga OmniDrop?",
+    "exitShift": "Turni yt është ende aktiv. Dalja nga aplikacioni nuk e përfundon.",
+    "exitDelivery": "Ke një dorëzim në vazhdim. Dalja nga aplikacioni nuk e anulon dhe nuk e përfundon turnin tënd.",
+    "exitStay": "Qëndro në OmniDrop",
+    "exitLeave": "Dil"
   },
   "header": {
     "connected": "Lidhur",

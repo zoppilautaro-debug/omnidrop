@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Tirgotājs",
     "rider": "Kurjers",
     "admin": "Administrators",
-    "evaluatorLabel": "Vērtētāja režīms"
+    "evaluatorLabel": "Vērtētāja režīms",
+    "back": "Atpakaļ",
+    "exitTitle": "Iziet no OmniDrop?",
+    "exitShift": "Jūsu maiņa joprojām ir aktīva. Iziešana no lietotnes to nebeidz.",
+    "exitDelivery": "Jums ir piegāde procesā. Iziešana no lietotnes to neatceļ un nebeidz jūsu maiņu.",
+    "exitStay": "Palikt OmniDrop",
+    "exitLeave": "Iziet"
   },
   "header": {
     "connected": "Savienots",

@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Comerciante",
     "rider": "Entregador",
     "admin": "Administrador",
-    "evaluatorLabel": "Modo Avaliador"
+    "evaluatorLabel": "Modo Avaliador",
+    "back": "Voltar",
+    "exitTitle": "Sair do OmniDrop?",
+    "exitShift": "Seu turno continua ativo. Sair do app não o encerra.",
+    "exitDelivery": "Você tem uma entrega em andamento. Sair do app não a cancela nem encerra seu turno.",
+    "exitStay": "Continuar no OmniDrop",
+    "exitLeave": "Sair"
   },
   "header": {
     "connected": "Conectado",

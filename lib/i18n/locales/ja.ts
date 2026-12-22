@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "商人",
     "rider": "配達員",
     "admin": "管理者",
-    "evaluatorLabel": "エバリュエーターモード"
+    "evaluatorLabel": "エバリュエーターモード",
+    "back": "戻る",
+    "exitTitle": "OmniDropを終了しますか？",
+    "exitShift": "シフトはまだ有効です。アプリを終了してもシフトは終わりません。",
+    "exitDelivery": "配達中の注文があります。アプリを終了しても配達はキャンセルされず、シフトも終わりません。",
+    "exitStay": "OmniDropを続ける",
+    "exitLeave": "終了する"
   },
   "header": {
     "connected": "接続済み",

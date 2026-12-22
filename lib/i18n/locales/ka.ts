@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "ვაჭარი",
     "rider": "კურიერი",
     "admin": "ადმინ",
-    "evaluatorLabel": "შემფასებლის რეჟიმი"
+    "evaluatorLabel": "შემფასებლის რეჟიმი",
+    "back": "უკან",
+    "exitTitle": "გსურთ OmniDrop-იდან გასვლა?",
+    "exitShift": "თქვენი ცვლა ჯერ კიდევ აქტიურია. აპიდან გასვლა მას არ ასრულებს.",
+    "exitDelivery": "თქვენ გაქვთ მიმდინარე მიტანა. აპიდან გასვლა მას არ აუქმებს და არც თქვენს ცვლას ასრულებს.",
+    "exitStay": "OmniDrop-ში დარჩენა",
+    "exitLeave": "გასვლა"
   },
   "header": {
     "connected": "დაკავშირებულია",

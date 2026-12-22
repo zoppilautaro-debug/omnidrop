@@ -31,6 +31,7 @@ import {
   type RiderGroup,
 } from "@/contexts/rider-operations-context";
 import { SHIFT_BANDS, formatShiftRange, getRiderZoneName } from "@/lib/omnidrop/data";
+import { OmniBackButton } from "@/components/omnidrop/omni-back-button";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 
 export type RiderStatusView = "status" | "group";
@@ -540,16 +541,8 @@ export function RiderStatusSheet({
         className="mx-auto h-[90dvh] w-full max-w-md gap-0 overflow-y-auto rounded-t-3xl p-0"
       >
         <SheetHeader className="border-b border-border p-4 pr-14 text-left">
-          {view === "group" && (
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => onViewChange("status")}
-              className="w-fit justify-start px-0 text-pi-violet-700"
-            >
-              ← {t("ui.riderStatusSheet.status")}
-            </Button>
-          )}
+          {/* NAV-2: back to the previous screen (Status, the menu...) */}
+          <OmniBackButton />
           <SheetTitle>
             {view === "status"
               ? t("ui.riderStatusSheet.statusAndOperationsProfile")
@@ -562,6 +555,7 @@ export function RiderStatusSheet({
           </SheetDescription>
         </SheetHeader>
         {view === "status" ? renderStatus() : renderGroup()}
+        <OmniBackButton variant="floating" />
       </SheetContent>
     </Sheet>
   );

@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Handelaar",
     "rider": "Koerier",
     "admin": "Admin",
-    "evaluatorLabel": "Evalueerdermodus"
+    "evaluatorLabel": "Evalueerdermodus",
+    "back": "Terug",
+    "exitTitle": "Verlaat OmniDrop?",
+    "exitShift": "Jou skof is steeds aktief. Om die app te verlaat, beëindig dit nie.",
+    "exitDelivery": "Jy het 'n aflewering aan die gang. Om die app te verlaat, kanselleer dit nie en beëindig nie jou skof nie.",
+    "exitStay": "Bly in OmniDrop",
+    "exitLeave": "Verlaat"
   },
   "header": {
     "connected": "Gekoppel",

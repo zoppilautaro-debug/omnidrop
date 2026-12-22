@@ -9,6 +9,7 @@ import type { PreviewModule } from "@/contexts/subaccount-context";
 import { useTranslation } from "@/lib/i18n";
 import { RoleOnboardingForm } from "@/components/omnidrop/role-onboarding-form";
 import { isTestnetEnv } from "@/lib/system-config";
+import { recallOperator, rememberOperator } from "@/lib/omnidrop/operator-session";
 import { TestnetAccess } from "./testnet-access";
 
 /** Demo-only access PIN: shown and accepted only in Pi preview mode (browser demo). */
@@ -315,9 +316,37 @@ export function useOperatorAccess(): OperatorAccess {
   return useContext(OperatorAccessContext);
 }
 
+/** NAV-1: this tab's approved access (no PIN, no token), so it is not asked again. */
+function tabStorage(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
 function TestnetGate({ module, children }: { module: "merchant" | "rider"; children: ReactNode }) {
-  const [access, setAccess] = useState<OperatorAccess | null>(null);
-  if (!access) return <TestnetAccess module={module} onAccess={setAccess} />;
+  const { user } = usePiAuth();
+  const [access, setAccess] = useState<OperatorAccess | null>(() =>
+    recallOperator(tabStorage(), user?.uid, module),
+  );
+  if (!access) {
+    return (
+      <TestnetAccess
+        module={module}
+        onAccess={(granted) => {
+          rememberOperator(tabStorage(), user?.uid, module, {
+            verified: true,
+            role: granted.role,
+            employee: granted.employee === true,
+            lockedStoreId: granted.lockedStoreId,
+            lockedRiderId: granted.lockedRiderId,
+          });
+          setAccess(granted);
+        }}
+      />
+    );
+  }
   return <OperatorAccessContext.Provider value={access}>{children}</OperatorAccessContext.Provider>;
 }
 

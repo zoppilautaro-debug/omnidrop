@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "مرچنٹ",
     "rider": "ڈیلیوری رائیڈر",
     "admin": "ایڈمن",
-    "evaluatorLabel": "تشخیص کرنے والا موڈ"
+    "evaluatorLabel": "تشخیص کرنے والا موڈ",
+    "back": "واپس",
+    "exitTitle": "کیا OmniDrop سے باہر نکلنا ہے؟",
+    "exitShift": "آپ کی شفٹ ابھی بھی فعال ہے۔ ایپ سے باہر نکلنے سے یہ ختم نہیں ہوگی۔",
+    "exitDelivery": "آپ کی ایک ڈیلیوری جاری ہے۔ ایپ سے باہر نکلنے سے یہ منسوخ نہیں ہوگی اور آپ کی شفٹ بھی ختم نہیں ہوگی۔",
+    "exitStay": "OmniDrop میں رہیں",
+    "exitLeave": "باہر نکلیں"
   },
   "header": {
     "connected": "جڑا ہوا",

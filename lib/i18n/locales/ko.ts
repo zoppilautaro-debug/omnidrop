@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "매장",
     "rider": "배달원",
     "admin": "관리자",
-    "evaluatorLabel": "심사 모드"
+    "evaluatorLabel": "심사 모드",
+    "back": "뒤로",
+    "exitTitle": "OmniDrop을 나갈까요?",
+    "exitShift": "근무가 아직 진행 중입니다. 앱을 나가도 근무는 종료되지 않습니다.",
+    "exitDelivery": "진행 중인 배달이 있습니다. 앱을 나가도 배달은 취소되지 않고 근무도 종료되지 않습니다.",
+    "exitStay": "OmniDrop에 머무르기",
+    "exitLeave": "나가기"
   },
   "header": {
     "connected": "연결됨",

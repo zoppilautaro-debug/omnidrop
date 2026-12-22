@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Comerciant",
     "rider": "Repartidor",
     "admin": "Admin",
-    "evaluatorLabel": "Mode avaluador"
+    "evaluatorLabel": "Mode avaluador",
+    "back": "Tornar",
+    "exitTitle": "Vols sortir d'OmniDrop?",
+    "exitShift": "El teu torn continua actiu. Sortir de l'app no el finalitza.",
+    "exitDelivery": "Tens un lliurament en curs. Sortir de l'app no el cancel·la ni finalitza el teu torn.",
+    "exitStay": "Continuar a OmniDrop",
+    "exitLeave": "Sortir"
   },
   "header": {
     "connected": "Connectat",

@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Трговец",
     "rider": "Курир",
     "admin": "Админ",
-    "evaluatorLabel": "Режим на оценувач"
+    "evaluatorLabel": "Режим на оценувач",
+    "back": "Назад",
+    "exitTitle": "Да излезете од OmniDrop?",
+    "exitShift": "Вашата смена е сè уште активна. Излегувањето од апликацијата не ја завршува.",
+    "exitDelivery": "Имате достава во тек. Излегувањето од апликацијата не ја откажува и не ја завршува вашата смена.",
+    "exitStay": "Остани во OmniDrop",
+    "exitLeave": "Излези"
   },
   "header": {
     "connected": "Поврзан",

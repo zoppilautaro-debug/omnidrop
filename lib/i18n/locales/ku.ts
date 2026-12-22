@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Merchant",
     "rider": "Kurye",
     "admin": "Admin",
-    "evaluatorLabel": "Mode Evaluator"
+    "evaluatorLabel": "Mode Evaluator",
+    "back": "Vegere",
+    "exitTitle": "Ji OmniDrop derkevî?",
+    "exitShift": "Dewra te hîn çalak e. Derketina ji sepanê wê naqedîne.",
+    "exitDelivery": "Radestkirineke te ya berdewam heye. Derketina ji sepanê wê betal nake û dewra te jî naqedîne.",
+    "exitStay": "Li OmniDrop bimîne",
+    "exitLeave": "Derkeve"
   },
   "header": {
     "connected": "Girêdayî",

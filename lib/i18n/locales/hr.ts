@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Trgovac",
     "rider": "Dostavljač",
     "admin": "Administrator",
-    "evaluatorLabel": "Način evaluacije"
+    "evaluatorLabel": "Način evaluacije",
+    "back": "Natrag",
+    "exitTitle": "Izaći iz OmniDropa?",
+    "exitShift": "Vaša smjena je još aktivna. Izlazak iz aplikacije ne završava je.",
+    "exitDelivery": "Imate dostavu u tijeku. Izlazak iz aplikacije ne otkazuje je i ne završava vašu smjenu.",
+    "exitStay": "Ostani u OmniDropu",
+    "exitLeave": "Izađi"
   },
   "header": {
     "connected": "Povezan",

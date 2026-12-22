@@ -13,7 +13,6 @@ import {
   Clock3,
   CreditCard,
   Gift,
-  ArrowLeft,
   Headphones,
   MapPinned,
   MapPin,
@@ -98,6 +97,9 @@ import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { isTestnetEnv } from "@/lib/system-config";
 import { ONBOARDING_POLL_MS, riderOnboardingStep } from "@/lib/omnidrop/rider-onboarding";
 import { useOperatorAccess } from "@/components/omnidrop/preview-access-screen";
+import { useOmniNavigation, useScreen } from "@/contexts/omnidrop-navigation-context";
+import { isScreen } from "@/lib/omnidrop/navigation-stack";
+import { OmniBackButton } from "@/components/omnidrop/omni-back-button";
 import { RiderStatusSheet, type RiderStatusView } from "@/components/omnidrop/rider-status-sheet";
 import { RiderHelpSheet } from "@/components/omnidrop/rider-help-sheet";
 import {
@@ -234,6 +236,10 @@ type RiderMenuPage =
   | "balance"
   | "profile"
   | "performance";
+/** Drawer pages opened over the menu home ("menu/profile"...). */
+const RIDER_MENU_PAGES = ["messages", "balance", "profile", "performance"] as const;
+type ScheduleTab = "available" | "mine" | "history";
+const SCHEDULE_TABS: readonly ScheduleTab[] = ["available", "mine", "history"];
 
 /** Side menu entries: drawer pages, the status/group sheet or the rider hub. */
 type RiderMenuEntry =
@@ -655,23 +661,43 @@ export function RiderView() {
     t("ui.riderView.thisOrderWasAlreadyPickedUpFrom");
 
   const [selectedRouteOrderId, setSelectedRouteOrderId] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPage, setMenuPage] = useState<RiderMenuPage>("home");
-  const [helpOpen, setHelpOpen] = useState(false);
+  // NAV-2: the open sheet and its page come from the navigation stack (browser
+  // history), so Android Back closes them one at a time. Going back never
+  // ends, pauses or cancels anything: it only changes what is on screen.
+  const nav = useOmniNavigation();
+  const menuScreen = useScreen("menu");
+  const menuOpen = menuScreen.open;
+  const menuPage: RiderMenuPage =
+    RIDER_MENU_PAGES.find((page) => menuScreen.screen === `menu/${page}`) ?? "home";
+  // "Reportar un incidente"; "incident/detail" is the step of the chosen issue.
+  const incidentScreen = useScreen("incident");
+  const helpOpen = incidentScreen.open;
   // Help Center (headphones icon and side menu).
-  const [helpCenterOpen, setHelpCenterOpen] = useState(false);
-  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const helpCenterOpen = useScreen("help").open;
+  const scheduleScreen = useScreen("schedule");
+  const scheduleOpen = scheduleScreen.open;
   // Status and operations profile sheet, opened from the top pill.
-  const [statusMenuOpen, setStatusMenuOpen] = useState(false);
-  const [statusView, setStatusView] = useState<RiderStatusView>("status");
+  const statusScreen = useScreen("status");
+  const statusMenuOpen = statusScreen.open;
+  const statusView: RiderStatusView = statusScreen.screen === "status/group" ? "group" : "status";
   // Earnings, Opportunities and Settings sheets.
-  const [hubOpen, setHubOpen] = useState(false);
-  const [hubView, setHubView] = useState<RiderHubView>("earnings");
+  const hubScreen = useScreen("hub");
+  const hubOpen = hubScreen.open;
+  const hubView: RiderHubView =
+    (["opportunities", "settings"] as const).find((view) => isScreen(hubScreen.screen, `hub/${view}`)) ??
+    "earnings";
   const [navigationPreference] = useRiderNavigationPreference();
   const [incidentReported, setIncidentReported] = useState(false);
-  const [scheduleTab, setScheduleTab] = useState<"available" | "mine" | "history">(
-    "available",
-  );
+  // Connection shifts tabs replace their history entry instead of adding one.
+  const scheduleTab: ScheduleTab =
+    SCHEDULE_TABS.find((tab) => scheduleScreen.screen === `schedule/${tab}`) ?? "available";
+  const setScheduleTab = (tab: ScheduleTab) => {
+    if (isScreen(nav.top, "schedule")) nav.switchTo(`schedule/${tab}`);
+  };
+  // ×, Escape and the backdrop close the whole flow and its entries at once.
+  const closeSheets = (open: boolean) => {
+    if (!open) nav.closeAll();
+  };
   const [scheduleDay, setScheduleDay] = useState(() => new Date().getDay());
   const [scheduleZone, setScheduleZone] = useState<RiderZoneId | "all">("all");
   // "Mis horarios" has its own filters and starts showing every shift.
@@ -690,6 +716,8 @@ export function RiderView() {
     "store_delay" | "own_problem" | null
   >(null);
   const [helpSelection, setHelpSelection] = useState<RiderHelpIssue | null>(null);
+  // The chosen issue shows only on its own step, so Back returns to the list.
+  const helpSelected = incidentScreen.screen === "incident/detail" ? helpSelection : null;
   const [storeWait, setStoreWait] = useState<{
     orderId: string | null;
     arrivedAt: number | null;
@@ -1038,6 +1066,11 @@ export function RiderView() {
   // course ("Finalizando al entregar"), as soon as no order is left.
   const finishingOnDelivery = useRef(false);
   const deliveriesLeft = myDeliveries.length;
+  // NAV-2: with a shift or a delivery in course, Android Back on the map asks
+  // before leaving. Leaving never ends the shift or cancels the delivery.
+  const guardExit = isOnline || deliveriesLeft > 0;
+  const { setExitGuard } = nav;
+  useEffect(() => setExitGuard(guardExit), [guardExit, setExitGuard]);
   useEffect(() => {
     if (!isOnline || shiftPhase !== "ended" || activeShiftEndsAt === null) {
       finishingOnDelivery.current = false;
@@ -1134,6 +1167,8 @@ export function RiderView() {
     });
     setHelpReason(null);
     setHelpSelection(null);
+    // The issue step belonged to the previous order: leave it, not a dead Back.
+    nav.close("incident/detail");
   }, [selectedRouteOrder?.id]);
 
   useEffect(() => {
@@ -1163,10 +1198,9 @@ export function RiderView() {
     selectedRouteOrder,
   ]);
 
-  function openSchedule(tab: "available" | "mine" | "history" = "available") {
-    setScheduleTab(tab);
+  function openSchedule(tab: ScheduleTab = "available") {
     setScheduleNotice(null);
-    setScheduleOpen(true);
+    nav.open(`schedule/${tab}`);
   }
 
   function handleBookSlot(slotId: string) {
@@ -1237,7 +1271,7 @@ export function RiderView() {
 
   /** Ending the shift is blocked while the rider still has an assigned order. */
   function requestEndShift() {
-    setStatusMenuOpen(false);
+    nav.closeAll();
     if (myDeliveries.length > 0) {
       setActionNotice(
         t("ui.riderView.youHaveAnActiveOrderCompleteIt"),
@@ -1278,7 +1312,10 @@ export function RiderView() {
     );
   }
 
-  /** Side menu: drawer pages, the 1B status/group sheet or the rider hub. */
+  /**
+   * Side menu: drawer pages, the 1B status/group sheet or the rider hub, each
+   * opened on top of the menu so Back returns to it.
+   */
   function openMenuEntry(entry: RiderMenuEntry) {
     if (
       entry === "messages" ||
@@ -1286,27 +1323,22 @@ export function RiderView() {
       entry === "profile" ||
       entry === "performance"
     ) {
-      setMenuPage(entry);
+      nav.open(`menu/${entry}`);
       return;
     }
-    setMenuOpen(false);
     if (entry === "hours") openStatusSheet("status");
     else if (entry === "group") openStatusSheet("group");
-    else if (entry === "help") setHelpCenterOpen(true);
-    else {
-      setHubView(entry);
-      setHubOpen(true);
-    }
+    else if (entry === "help") nav.open("help");
+    else nav.open(`hub/${entry}`);
   }
 
   /** Opens the status sheet (top pill) or its Group view. */
   function openStatusSheet(view: RiderStatusView) {
-    setStatusView(view);
-    setStatusMenuOpen(true);
+    nav.open(view === "group" ? "status/group" : "status");
   }
 
   function requestPause(minutes: PauseMinutes) {
-    setStatusMenuOpen(false);
+    nav.closeAll();
     setClockNow(Date.now());
     if (!pauseShift(minutes)) {
       setActionNotice(
@@ -1318,7 +1350,7 @@ export function RiderView() {
   }
 
   function requestResume() {
-    setStatusMenuOpen(false);
+    nav.closeAll();
     setClockNow(Date.now());
     resumeShift();
     setActionNotice(null);
@@ -1590,7 +1622,7 @@ export function RiderView() {
           : t("ui.riderView.orderReassignedAndPenaltyAppliedButThe"),
       );
     }
-    setHelpOpen(false);
+    nav.closeAll();
     setHelpReason(null);
     setHelpSelection(null);
     setIncidentReported(true);
@@ -2774,10 +2806,7 @@ export function RiderView() {
           <div className="flex flex-col gap-4">
             <button
               type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                openStatusSheet("group");
-              }}
+              onClick={() => openStatusSheet("group")}
               className="flex items-center justify-between gap-3 rounded-2xl border border-pi-violet-700/30 bg-pi-violet-700/5 p-4 text-left focus-visible:outline-2 focus-visible:outline-primary"
             >
               <span>
@@ -2926,10 +2955,7 @@ export function RiderView() {
             variant="outline"
             size="icon"
             aria-label={t("rider.menu")}
-            onClick={() => {
-              setMenuPage("home");
-              setMenuOpen(true);
-            }}
+            onClick={() => nav.open("menu")}
             className="size-11 rounded-full border-border/70 bg-card/95 shadow-lg backdrop-blur"
           >
             <Menu className="size-5" aria-hidden="true" />
@@ -2964,7 +2990,7 @@ export function RiderView() {
             aria-label={t("rider.helpLabel")}
             onClick={() => {
               setActionNotice(null);
-              setHelpCenterOpen(true);
+              nav.open("help");
             }}
             className="size-11 rounded-full border-border/70 bg-card/95 shadow-lg backdrop-blur"
           >
@@ -3398,7 +3424,7 @@ export function RiderView() {
         </div>
       </section>
 
-      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+      <Sheet open={menuOpen} onOpenChange={closeSheets}>
         <SheetContent
           // Rendimiento opens centered in the mobile column instead of the
           // left edge of a desktop screen.
@@ -3491,7 +3517,7 @@ export function RiderView() {
                       if (needsCompanion) void startWithCompanion(shiftReady ? "scheduled" : "high_demand");
                       else beginShift();
                     }
-                    setMenuOpen(false);
+                    nav.closeAll();
                   }}
                   className="w-full"
                 >
@@ -3507,15 +3533,7 @@ export function RiderView() {
           ) : (
             <>
               <SheetHeader className="border-b border-border p-4 pr-14 text-left">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setMenuPage("home")}
-                  className="w-fit justify-start px-0 text-pi-violet-700"
-                >
-                  <ArrowLeft className="size-4" aria-hidden="true" />
-                  {t("rider.back")}
-                </Button>
+                <OmniBackButton />
                 <SheetTitle>
                   {t(`rider.menuPages.${menuPage}`)}
                 </SheetTitle>
@@ -3531,6 +3549,7 @@ export function RiderView() {
                 )}
                 {renderMenuDetails()}
               </div>
+              <OmniBackButton variant="floating" />
             </>
           )}
         </SheetContent>
@@ -3539,8 +3558,9 @@ export function RiderView() {
       <Sheet
         open={scheduleOpen}
         onOpenChange={(open) => {
-          setScheduleOpen(open);
-          if (!open) setScheduleNotice(null);
+          if (open) return;
+          nav.closeAll();
+          setScheduleNotice(null);
         }}
       >
         <SheetContent
@@ -3550,6 +3570,7 @@ export function RiderView() {
           className="mx-auto flex h-[88dvh] w-full max-w-md flex-col gap-3 rounded-t-3xl border-pi-violet-100 bg-white p-4 pb-[calc(1rem+var(--omni-bottom-safe))] dark:border-pi-violet-900 dark:bg-background"
         >
           <SheetHeader className="p-0 pr-8 text-left">
+            <OmniBackButton />
             <SheetTitle className="text-pi-violet-900 dark:text-pi-violet-100">
               {t("ui.riderView.connectionShifts")}
             </SheetTitle>
@@ -3563,7 +3584,7 @@ export function RiderView() {
 
       <RiderHelpSheet
         open={helpCenterOpen}
-        onOpenChange={setHelpCenterOpen}
+        onOpenChange={closeSheets}
         riderId={selectedRiderId}
         language={language}
         activeOrder={selectedRouteOrder}
@@ -3580,18 +3601,17 @@ export function RiderView() {
         onSimulateWait={simulateFourMinuteWait}
         onReleaseStoreDelay={releaseFromHelpCenter}
         onOpenReassignment={() => {
-          setHelpCenterOpen(false);
           setIncidentReported(false);
           setHelpReason("own_problem");
           setHelpSelection(null);
-          setHelpOpen(true);
+          nav.open("incident");
         }}
         onNotice={setActionNotice}
       />
 
       <RiderHubSheet
         open={hubOpen}
-        onOpenChange={setHubOpen}
+        onOpenChange={closeSheets}
         view={hubView}
         deliveredOrders={completedOrders}
         username={user?.username ?? "demo"}
@@ -3599,9 +3619,11 @@ export function RiderView() {
 
       <RiderStatusSheet
         open={statusMenuOpen}
-        onOpenChange={setStatusMenuOpen}
+        onOpenChange={closeSheets}
         view={statusView}
-        onViewChange={setStatusView}
+        onViewChange={(view) =>
+          view === "group" ? nav.open("status/group") : nav.close("status/group")
+        }
         riderId={selectedRiderId}
         riderName={selectedRider?.name ?? t("rider.demoName")}
         username={user?.username ?? "demo"}
@@ -3612,19 +3634,17 @@ export function RiderView() {
         onPause={requestPause}
         onResume={requestResume}
         onEndShift={requestEndShift}
-        onOpenSchedule={() => {
-          setStatusMenuOpen(false);
-          openSchedule("available");
-        }}
+        onOpenSchedule={() => openSchedule("available")}
       />
 
-      <Sheet open={helpOpen} onOpenChange={setHelpOpen}>
+      <Sheet open={helpOpen} onOpenChange={closeSheets}>
         <SheetContent
           side="bottom"
           closeLabel={t("rider.close")}
           className="rounded-t-3xl p-4 pb-[calc(1rem+var(--omni-bottom-safe))]"
         >
           <SheetHeader className="p-0 pr-8 text-left">
+            <OmniBackButton />
             <SheetTitle>{t("rider.incidentTitle")}</SheetTitle>
             <SheetDescription>{t("rider.incidentDescription")}</SheetDescription>
           </SheetHeader>
@@ -3655,21 +3675,7 @@ export function RiderView() {
                 {t("orders.orderLabel").replace("{id}", selectedRouteOrder.id)}
               </p>
             ) : null}
-            {helpSelection && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-fit justify-start px-0"
-                onClick={() => {
-                  setHelpSelection(null);
-                  setHelpReason(null);
-                }}
-              >
-                <ArrowLeft className="size-4" aria-hidden="true" />
-                {t("rider.back")}
-              </Button>
-            )}
-            {!helpSelection ? (
+            {!helpSelected ? (
               <div className="max-h-[55dvh] overflow-y-auto">
                 {(
                   ["store", "customer", "vehicle", "operations"] as const
@@ -3703,6 +3709,7 @@ export function RiderView() {
                             );
                             setIncidentReported(false);
                             setActionNotice(null);
+                            nav.open("incident/detail");
                           }}
                         >
                           {t(option.issueKey)}
@@ -3797,7 +3804,7 @@ export function RiderView() {
                         </Button>
                   </div>
                 )}
-                {helpSelection &&
+                {helpSelected &&
                   !helpReason &&
                   (() => {
                     const option = RIDER_HELP_OPTIONS.find(
@@ -3871,6 +3878,30 @@ export function RiderView() {
           </div>
         </SheetContent>
       </Sheet>
+      {/* NAV-2: Android Back on the map during a shift or delivery. */}
+      <Dialog
+        open={nav.exitPrompt}
+        onOpenChange={(open) => {
+          if (!open) nav.stay();
+        }}
+      >
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>{t("nav.exitTitle")}</DialogTitle>
+            <DialogDescription>
+              {t(deliveriesLeft > 0 ? "nav.exitDelivery" : "nav.exitShift")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2">
+            <Button type="button" onClick={() => nav.stay()}>
+              {t("nav.exitStay")}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => nav.leave()}>
+              {t("nav.exitLeave")}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       {/* F6.1: onboarding on the main screen: install the app, then link this phone once. */}
       <Dialog open={onboardingOpen} onOpenChange={() => undefined}>
         <DialogContent

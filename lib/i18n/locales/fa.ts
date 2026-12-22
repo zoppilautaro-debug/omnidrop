@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "بازرگان",
     "rider": "پیک",
     "admin": "مدیر",
-    "evaluatorLabel": "حالت ارزیاب"
+    "evaluatorLabel": "حالت ارزیاب",
+    "back": "بازگشت",
+    "exitTitle": "از OmniDrop خارج می‌شوید؟",
+    "exitShift": "شیفت شما هنوز فعال است. خروج از برنامه آن را پایان نمی‌دهد.",
+    "exitDelivery": "یک تحویل در حال انجام دارید. خروج از برنامه آن را لغو نمی‌کند و شیفت شما را هم پایان نمی‌دهد.",
+    "exitStay": "ماندن در OmniDrop",
+    "exitLeave": "خروج"
   },
   "header": {
     "connected": "متصل شد",

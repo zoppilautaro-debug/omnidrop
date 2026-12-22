@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Kauppias",
     "rider": "Lähetti",
     "admin": "Admin",
-    "evaluatorLabel": "Arviointitila"
+    "evaluatorLabel": "Arviointitila",
+    "back": "Takaisin",
+    "exitTitle": "Poistutaanko OmniDropista?",
+    "exitShift": "Vuorosi on yhä käynnissä. Sovelluksesta poistuminen ei päätä sitä.",
+    "exitDelivery": "Sinulla on toimitus kesken. Sovelluksesta poistuminen ei peru sitä eikä päätä vuoroasi.",
+    "exitStay": "Pysy OmniDropissa",
+    "exitLeave": "Poistu"
   },
   "header": {
     "connected": "Yhdistetty",

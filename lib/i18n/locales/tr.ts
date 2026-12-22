@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Tüccar",
     "rider": "Kurye",
     "admin": "Yönetici",
-    "evaluatorLabel": "Değerlendirici Modu"
+    "evaluatorLabel": "Değerlendirici Modu",
+    "back": "Geri",
+    "exitTitle": "OmniDrop'tan çıkılsın mı?",
+    "exitShift": "Vardiyanız hâlâ aktif. Uygulamadan çıkmak vardiyanızı bitirmez.",
+    "exitDelivery": "Devam eden bir teslimatınız var. Uygulamadan çıkmak teslimatı iptal etmez ve vardiyanızı bitirmez.",
+    "exitStay": "OmniDrop'ta kalın",
+    "exitLeave": "Çıkış"
   },
   "header": {
     "connected": "Bağlı",

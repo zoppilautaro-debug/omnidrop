@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Köpman",
     "rider": "Bud",
     "admin": "Admin",
-    "evaluatorLabel": "Utvärderingsläge"
+    "evaluatorLabel": "Utvärderingsläge",
+    "back": "Tillbaka",
+    "exitTitle": "Lämna OmniDrop?",
+    "exitShift": "Ditt pass är fortfarande aktivt. Att lämna appen avslutar det inte.",
+    "exitDelivery": "Du har en pågående leverans. Att lämna appen avbryter den inte och avslutar inte ditt pass.",
+    "exitStay": "Stanna i OmniDrop",
+    "exitLeave": "Lämna"
   },
   "header": {
     "connected": "Ansluten",

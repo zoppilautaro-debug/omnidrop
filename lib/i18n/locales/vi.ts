@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "Thương gia",
     "rider": "Người giao hàng",
     "admin": "Quản trị viên",
-    "evaluatorLabel": "Chế độ đánh giá"
+    "evaluatorLabel": "Chế độ đánh giá",
+    "back": "Quay lại",
+    "exitTitle": "Thoát OmniDrop?",
+    "exitShift": "Ca làm của bạn vẫn đang hoạt động. Thoát ứng dụng không kết thúc ca.",
+    "exitDelivery": "Bạn có một đơn giao đang thực hiện. Thoát ứng dụng không hủy đơn và không kết thúc ca của bạn.",
+    "exitStay": "Ở lại OmniDrop",
+    "exitLeave": "Thoát"
   },
   "header": {
     "connected": "Đã kết nối",

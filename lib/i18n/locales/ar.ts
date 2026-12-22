@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "تاجر",
     "rider": "مندوب التوصيل",
     "admin": "المشرف",
-    "evaluatorLabel": "وضع المقيم"
+    "evaluatorLabel": "وضع المقيم",
+    "back": "رجوع",
+    "exitTitle": "هل تريد مغادرة OmniDrop؟",
+    "exitShift": "لا تزال نوبتك نشطة. مغادرة التطبيق لا تنهيها.",
+    "exitDelivery": "لديك توصيل قيد التنفيذ. مغادرة التطبيق لا تلغيه ولا تنهي نوبتك.",
+    "exitStay": "البقاء في OmniDrop",
+    "exitLeave": "مغادرة"
   },
   "header": {
     "connected": "متصل",

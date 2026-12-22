@@ -28,6 +28,9 @@ import { formatPi, type Coordinates, type Order } from "@/lib/omnidrop/data";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { LanguageSelector } from "./language-selector";
 import { useTranslation } from "@/lib/i18n";
+import { useOmniNavigation, useScreen } from "@/contexts/omnidrop-navigation-context";
+import { isScreen } from "@/lib/omnidrop/navigation-stack";
+import { OmniBackButton } from "./omni-back-button";
 
 export type RiderHubView = "earnings" | "opportunities" | "settings";
 
@@ -138,8 +141,16 @@ export function RiderHubSheet({
   const { t, language, locale } = useTranslation();
   const es = language === "es";
   const [now, setNow] = useState(() => Date.now());
-  const [earningsTab, setEarningsTab] = useState<"activity" | "summary">("activity");
-  const [opportunityTab, setOpportunityTab] = useState<"bonuses" | "referrals">("bonuses");
+  // NAV-2: a tab replaces the sheet's history entry; it never adds one.
+  const nav = useOmniNavigation();
+  const { screen } = useScreen("hub");
+  const earningsTab = screen === "hub/earnings/summary" ? "summary" : "activity";
+  const opportunityTab = screen === "hub/opportunities/referrals" ? "referrals" : "bonuses";
+  const switchTab = (base: string, tab: string) => {
+    if (isScreen(nav.top, base)) nav.switchTo(`${base}/${tab}`);
+  };
+  const setEarningsTab = (tab: "activity" | "summary") => switchTab("hub/earnings", tab);
+  const setOpportunityTab = (tab: "bonuses" | "referrals") => switchTab("hub/opportunities", tab);
   const [navigation, setNavigation] = useRiderNavigationPreference();
   const [testNotice, setTestNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -630,10 +641,12 @@ export function RiderHubSheet({
         className="mx-auto h-[90dvh] w-full max-w-md gap-0 overflow-y-auto rounded-t-3xl p-0"
       >
         <SheetHeader className="border-b border-border p-4 pr-14 text-start">
+          <OmniBackButton />
           <SheetTitle>{titles[view][0]}</SheetTitle>
           <SheetDescription>{titles[view][1]}</SheetDescription>
         </SheetHeader>
         {view === "earnings" ? renderEarnings() : view === "opportunities" ? renderOpportunities() : renderSettings()}
+        <OmniBackButton variant="floating" />
       </SheetContent>
     </Sheet>
   );

@@ -10,7 +10,13 @@ const messages: TranslationMap = {
     "merchant": "סוחר",
     "rider": "שליח",
     "admin": "מנהל מערכת",
-    "evaluatorLabel": "מצב מעריך"
+    "evaluatorLabel": "מצב מעריך",
+    "back": "חזרה",
+    "exitTitle": "לצאת מ-OmniDrop?",
+    "exitShift": "המשמרת שלך עדיין פעילה. יציאה מהאפליקציה לא מסיימת אותה.",
+    "exitDelivery": "יש לך משלוח בביצוע. יציאה מהאפליקציה לא מבטלת אותו ולא מסיימת את המשמרת שלך.",
+    "exitStay": "להישאר ב-OmniDrop",
+    "exitLeave": "יציאה"
   },
   "header": {
     "connected": "מחובר",
