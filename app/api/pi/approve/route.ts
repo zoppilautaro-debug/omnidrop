@@ -1,5 +1,5 @@
 import { roundPi } from "@/lib/omnidrop/pricing";
-import { approvePiPayment, cancelPiPayment, getPiPayment } from "@/lib/omnidrop/pi-platform-server";
+import { approvePiPayment, cancelPiPayment, getPiPayment, type PiPaymentDTO } from "@/lib/omnidrop/pi-platform-server";
 import {
   ID_PATTERN,
   isRecord,
@@ -26,6 +26,7 @@ import {
   readPaymentRow,
   sameAmount,
   type PaymentDraft,
+  type PaymentRow,
 } from "../payments";
 import { isDemoLocalEnv } from "@/lib/system-config";
 import { availabilityFor } from "@/lib/omnidrop/store-availability";
@@ -66,11 +67,14 @@ import { readStoreOperations, unavailableStoreResponse } from "@/lib/omnidrop/st
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+function cancellationConfirmed(paymentId: string, payment: PiPaymentDTO): boolean {
+  return payment.identifier === paymentId && payment.transaction === null &&
+    (payment.status.cancelled || payment.status.user_cancelled);
+}
+
 async function confirmCancellation(paymentId: string): Promise<boolean> {
   const result = await cancelPiPayment(paymentId);
-  return result.ok && result.payment.identifier === paymentId &&
-    result.payment.transaction === null &&
-    (result.payment.status.cancelled || result.payment.status.user_cancelled);
+  return result.ok && cancellationConfirmed(paymentId, result.payment);
 }
 
 /**
@@ -149,35 +153,82 @@ async function closeAbandoned(client: AdminClient, customerUid: string, paymentI
   return true;
 }
 
-/**
- * HOR-E: every store of the payment takes orders now, as POST /api/orders
- * checks. A failed read is never an open store: 503, no cancel (the SDK
- * retries). A store that does not take orders refuses with 422 store_paused
- * and cancels the payment at Pi, and here when it was already recorded.
- * Null: all stores take orders.
- */
-async function blockedByStore(
-  client: AdminClient,
-  paymentId: string,
-  storeIds: Iterable<string>,
-  recorded: boolean,
-): Promise<Response | null> {
-  const shared = await readStoreOperations(client);
-  if (!shared) return reply(503, unavailableStoreResponse);
-  const now = Date.now();
-  for (const id of storeIds) {
-    if (availabilityFor(shared.hours, id, now, shared.actorStatuses[id] !== false).canAcceptOrders) continue;
-    await cancelPiPayment(paymentId);
-    if (recorded) {
-      await client
-        .from(PAYMENTS_TABLE)
-        .update({ status: "cancelled", drafts: null })
-        .eq("payment_id", paymentId)
-        .eq("status", "approved");
-    }
-    return reply(422, { ok: false, reason: "store_paused", detail: id });
+// HOR-E only applies before approval. Unlike R9 abandonment, even an unsigned
+// developer approval may belong to a concurrent SDK request we must recover.
+function hasPaymentProgress(payment: PiPaymentDTO): boolean {
+  return payment.status.developer_approved || payment.transaction !== null ||
+    payment.status.transaction_verified || payment.status.developer_completed;
+}
+
+const uncertainCancellation = () => reply(503, { ok: false, reason: "store_cancel_unconfirmed" });
+
+async function cancelForStore(payment: PiPaymentDTO): Promise<PiPaymentDTO | null> {
+  const id = payment.identifier;
+  const matches = (other: PiPaymentDTO) => other.identifier === id && other.user_uid === payment.user_uid;
+  const result = await cancelPiPayment(id);
+  const observed = result.ok && matches(result.payment) ? result.payment : null;
+  if (observed && cancellationConfirmed(id, observed) && !hasPaymentProgress(observed)) return observed;
+
+  // A timeout, conflict or ambiguous DTO cannot tell us who won the race.
+  // Never let a stale GET erase evidence of approval or a transaction.
+  const live = await getPiPayment(id);
+  if (!live.ok || !matches(live.payment)) return null;
+  if (observed && hasPaymentProgress(observed) && !hasPaymentProgress(live.payment)) return null;
+  return live.payment;
+}
+
+// A single conditional write clears the drafts. Zero rows is a conflict, not
+// success: let the next request read the winner's state before proceeding.
+async function saveStoreCancellation(client: AdminClient, paymentId: string): Promise<Response | null> {
+  const { data, error } = await client
+    .from(PAYMENTS_TABLE)
+    .update({ status: "cancelled", drafts: null })
+    .eq("payment_id", paymentId)
+    .eq("status", "approved")
+    .eq("order_status", "pending")
+    .is("txid", null)
+    .select("payment_id")
+    .single();
+  if (error || data?.payment_id !== paymentId) {
+    return reply(503, { ok: false, reason: "store_cancel_write_failed" });
   }
   return null;
+}
+
+/** Return the latest Pi state so a concurrent approval is never sent twice. */
+async function blockedByStore(
+  client: AdminClient,
+  payment: PiPaymentDTO,
+  storeIds: Iterable<string>,
+  recorded: boolean,
+): Promise<Response | PiPaymentDTO> {
+  let current = payment;
+  let blockedId: string | undefined;
+  if (!payment.status.cancelled && !payment.status.user_cancelled) {
+    if (hasPaymentProgress(payment)) return payment;
+    const shared = await readStoreOperations(client);
+    if (!shared) return reply(503, unavailableStoreResponse);
+    const now = Date.now();
+    blockedId = Array.from(storeIds).find((id) =>
+      !availabilityFor(shared.hours, id, now, shared.actorStatuses[id] !== false).canAcceptOrders);
+    if (blockedId === undefined) return payment;
+    const result = await cancelForStore(payment);
+    if (!result) return uncertainCancellation();
+    current = result;
+  }
+
+  // Also repair a failed local write on retry, even if the store reopened.
+  if (hasPaymentProgress(current)) {
+    return current.status.cancelled || current.status.user_cancelled ? uncertainCancellation() : current;
+  }
+  if (!cancellationConfirmed(payment.identifier, current)) return uncertainCancellation();
+  if (recorded) {
+    const failure = await saveStoreCancellation(client, payment.identifier);
+    if (failure) return failure;
+  }
+  return blockedId === undefined
+    ? reply(409, { ok: false, reason: "payment_cancelled" })
+    : reply(422, { ok: false, reason: "store_paused", detail: blockedId });
 }
 
 export async function POST(request: Request) {
@@ -194,25 +245,30 @@ export async function POST(request: Request) {
   if (!quoteId || !ID_PATTERN.test(quoteId)) return reply(422, { ok: false, reason: "invalid_quote" });
 
   // Approval retried by the SDK: the payment is already recorded here.
-  const known = await readPaymentRow(client, paymentId);
-  if (known.failed) return reply(503, { ok: false, reason: "payments_unavailable", table: PAYMENTS_TABLE });
-  if (known.row) {
-    const row = known.row;
+  const retryRecorded = async (row: PaymentRow) => {
     if (row.customer_uid !== actor.uid) return reply(403, { ok: false, reason: "payment_forbidden" });
     if (row.quote_id !== quoteId) return reply(422, { ok: false, reason: "payment_metadata_mismatch" });
     if (row.status === "cancelled") return reply(409, { ok: false, reason: "payment_cancelled" });
     const live = await getPiPayment(paymentId);
     if (!live.ok) return reply(live.status, { ok: false, reason: live.reason });
-    if (!live.payment.status.developer_approved) {
-      // HOR-E: not approved at Pi yet, so its stores must still take orders.
-      const stores = (row.drafts ?? []).map((draft) => String(draft.order.storeId));
-      const blocked = await blockedByStore(client, paymentId, stores, true);
-      if (blocked) return blocked;
+    if (live.payment.identifier !== paymentId || live.payment.user_uid !== actor.uid) {
+      return reply(502, { ok: false, reason: "pi_payment_mismatch" });
+    }
+    if ((row.status === "completed" || row.txid !== null) && !hasPaymentProgress(live.payment)) {
+      return uncertainCancellation();
+    }
+    const stores = (row.drafts ?? []).map((draft) => String(draft.order.storeId));
+    const checked = await blockedByStore(client, live.payment, stores, true);
+    if (checked instanceof Response) return checked;
+    if (!hasPaymentProgress(checked)) {
       const approved = await approvePiPayment(paymentId);
       if (!approved.ok) return reply(approved.status, { ok: false, reason: approved.reason });
     }
     return reply(200, { ok: true, paymentId, amountPi: row.amount_pi, orderIds: row.order_ids });
-  }
+  };
+  const known = await readPaymentRow(client, paymentId);
+  if (known.failed) return reply(503, { ok: false, reason: "payments_unavailable", table: PAYMENTS_TABLE });
+  if (known.row) return retryRecorded(known.row);
 
   // R10: a new payment, counted before asking Pi (no cancel on a limit).
   if (limits) {
@@ -224,6 +280,7 @@ export async function POST(request: Request) {
   const fetched = await getPiPayment(paymentId);
   if (!fetched.ok) return reply(fetched.status, { ok: false, reason: fetched.reason });
   const payment = fetched.payment;
+  if (payment.identifier !== paymentId) return reply(502, { ok: false, reason: "pi_payment_mismatch" });
   if (payment.user_uid !== actor.uid) return reply(403, { ok: false, reason: "payment_user_mismatch" });
   if (payment.status.cancelled || payment.status.user_cancelled) {
     return reply(409, { ok: false, reason: "payment_cancelled" });
@@ -232,7 +289,7 @@ export async function POST(request: Request) {
   // From here a refusal also cancels the payment at Pi, so its screen closes.
   // Server trouble (5xx) does not: the SDK retries the approval later.
   const refuse = async (status: number, reason: string) => {
-    if (status < 500) await cancelPiPayment(paymentId);
+    if (status < 500 && !hasPaymentProgress(payment)) await cancelPiPayment(paymentId);
     return reply(status, { ok: false, reason });
   };
 
@@ -302,10 +359,8 @@ export async function POST(request: Request) {
 
   // HOR-E: the last check before recording and approving. A payment Pi already
   // approved may be signed, so it is not refused here.
-  if (!payment.status.developer_approved) {
-    const blocked = await blockedByStore(client, paymentId, storeIds, false);
-    if (blocked) return blocked;
-  }
+  const checked = await blockedByStore(client, payment, storeIds, false);
+  if (checked instanceof Response) return checked;
 
   const { error } = await client.from(PAYMENTS_TABLE).insert({
     payment_id: paymentId,
@@ -327,10 +382,12 @@ export async function POST(request: Request) {
     // index omnidrop_payments_live_quote_idx): that one wins.
     const again = await readPaymentRow(client, paymentId);
     if (again.failed) return reply(503, { ok: false, reason: "payments_unavailable", table: PAYMENTS_TABLE });
-    if (!again.row) return refuse(409, "quote_in_payment");
+    if (again.row) return retryRecorded(again.row);
+    if (hasPaymentProgress(checked)) return reply(503, { ok: false, reason: "quote_in_payment" });
+    return refuse(409, "quote_in_payment");
   }
 
-  if (!payment.status.developer_approved) {
+  if (!hasPaymentProgress(checked)) {
     const approved = await approvePiPayment(paymentId);
     // The SDK retries the approval; the recorded payment makes it idempotent.
     if (!approved.ok) return reply(approved.status, { ok: false, reason: approved.reason });

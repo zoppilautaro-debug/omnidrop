@@ -30,7 +30,7 @@ export async function resolve(specifier, context, next) {
 register(`data:text/javascript,${encodeURIComponent(hook)}`, import.meta.url);
 
 // --- Simulated Pi Platform API ------------------------------------------------
-const pi = { payments: new Map(), calls: [] };
+const pi = { payments: new Map(), calls: [], intercept: null };
 globalThis.fetch = async (url, init = {}) => {
   const href = String(url);
   const base = "https://api.minepi.com/v2/payments/";
@@ -43,6 +43,8 @@ globalThis.fetch = async (url, init = {}) => {
   pi.calls.push(`${action ?? "get"}:${id}`);
   const payment = pi.payments.get(id);
   if (!payment) return new Response(JSON.stringify({ error: "payment_not_found" }), { status: 404 });
+  const override = await pi.intercept?.(action ?? "get", payment);
+  if (override) return override;
   if (action === "approve") payment.status.developer_approved = true;
   if (action === "cancel") payment.status.cancelled = true;
   if (action === "complete") {
@@ -95,11 +97,11 @@ db.omnidrop_users.push(
   { pi_uid: "uid-1", username: "tester", role: "customer", actor_id: null, verification_status: "pi_verified" },
   { pi_uid: "uid-2", username: "other", role: "customer", actor_id: null, verification_status: "pi_verified" },
 );
-const call = async (handler, path, body, method = "POST") => {
+const call = async (handler, path, body, method = "POST", session = token) => {
   const response = await handler(
     new Request(`https://omnidrop.example${path}`, {
       method,
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${session}`, "content-type": "application/json" },
       body: JSON.stringify(body),
     }),
   );
@@ -139,18 +141,18 @@ addQuote("Q-test", NOW + 15 * 60_000);
 addQuote("Q-old", NOW - 60_000);
 
 const store = quoted.stores[0];
-const draft = (id) => ({
+const draft = (id, storeQuote = store) => ({
   id,
-  storeId: store.storeId,
+  storeId: storeQuote.storeId,
   customer: "@tester",
   address: "Centro",
-  items: data.encodeItems(store.lines.map((line) => ({ productId: line.productId, qty: line.qty, price: line.price }))),
-  total: store.totalPi,
+  items: data.encodeItems(storeQuote.lines.map((line) => ({ productId: line.productId, qty: line.qty, price: line.price }))),
+  total: storeQuote.totalPi,
   status: "new",
   claimed: false,
   pickedUp: false,
   createdAt: NOW,
-  platformCommissionPercent: store.commissionPercent,
+  platformCommissionPercent: storeQuote.commissionPercent,
   events: [{ status: "new", actor: "@tester", timestamp: new Date(NOW).toISOString() }],
 });
 const secrets = { pickupPin: "1234", pickupQrToken: "QRtoken-abcdefgh", deliveryPin: "5678" };
@@ -504,6 +506,157 @@ res = await approveE4();
 assert.deepEqual([res.status, res.body.reason], [409, "payment_cancelled"]);
 db.omnidrop_shared_state.length = 0;
 ok("HOR-E recorded payment not approved at Pi yet, store closed -> retry 422 store_paused, cancelled at Pi and here, never approved; next retry 409 payment_cancelled");
+
+// H-HOR-02: use a second customer so R10 remains active throughout these retries.
+const session2 = shared.signSession({ uid: "uid-2", username: "other", exp: Math.floor(NOW / 1000) + 3600 });
+const secondProduct = data.PRODUCTS.find((p) => p.storeId !== sid);
+const cart = [...items, { productId: secondProduct.id, qty: 1 }];
+const multi = pricing.quoteCart(cart, "Centro", null, context);
+assert.equal(multi.ok, true);
+assert.equal(multi.stores.length, 2);
+const closeSecond = () => storeState({ storeClosures: { [secondProduct.storeId]: Date.now() } });
+let nextOrder = 2000000100;
+async function pendingCart(name, recorded = true) {
+  storeState({});
+  pi.intercept = null;
+  const paymentId = `PAY-${name}`, quoteId = `Q-${name}`;
+  const orders = multi.stores.map((s) => ({ order: draft(`OD-${nextOrder++}`, s), secrets }));
+  const orderIds = orders.map(({ order }) => order.id);
+  db.omnidrop_quotes.push({
+    id: quoteId, customer_uid: "uid-2", city_id: "mar-del-plata",
+    payload: { mode: "delivery", address: "Centro", items: cart, ...multi },
+    total_pi: multi.totalPi, expires_at: new Date(NOW + 900_000).toISOString(), used_order_ids: [],
+  });
+  piPayment(paymentId, multi.totalPi, { quoteId, orderIds }, "uid-2");
+  const retry = () => call(approve.POST, "/api/pi/approve", { paymentId, quoteId, orders }, "POST", session2);
+  const row = () => db.omnidrop_payments.find((p) => p.payment_id === paymentId);
+  if (recorded) {
+    // The server priced and saved both orders, but Pi never received the approval.
+    pi.intercept = (action) => {
+      if (action === "approve") throw new Error("offline");
+    };
+    const first = await retry();
+    assert.deepEqual([first.status, first.body.reason], [503, "pi_unreachable"]);
+    assert.equal(row().drafts.length, 2);
+    pi.intercept = null;
+  }
+  closeSecond();
+  const start = pi.calls.length;
+  const calls = () => pi.calls.slice(start).map((entry) => entry.split(":")[0]);
+  return { paymentId, orderIds, retry, row, saved: structuredClone(row()), calls };
+}
+
+for (const recorded of [true, false]) {
+  const c = await pendingCart(`DENIED-${recorded}`, recorded);
+  pi.intercept = (action) => action === "cancel" ? new Response("{}", { status: 409 }) : undefined;
+  res = await c.retry();
+  assert.deepEqual([res.status, res.body.reason], [503, "store_cancel_unconfirmed"]);
+  assert.deepEqual(c.calls(), ["get", "cancel", "get"]);
+  assert.deepEqual(c.row(), c.saved);
+}
+ok("HOR-E rejected cancellation and still-open Pi payment -> 503, recorded drafts unchanged, no new approval");
+
+for (const outcome of ["unreachable", "contradictory"]) {
+  const c = await pendingCart(outcome);
+  let cancelling = false;
+  pi.intercept = (action, payment) => {
+    if (action === "cancel") cancelling = true;
+    if (!cancelling) return;
+    if (outcome === "unreachable") throw new Error("offline");
+    // A cancellation response with an approval is unsafe even if a stale
+    // read then reports just the cancellation.
+    return Response.json({ ...payment, status: { ...payment.status,
+      cancelled: true, developer_approved: action === "cancel" } });
+  };
+  res = await c.retry();
+  assert.deepEqual([res.status, res.body.reason], [503, "store_cancel_unconfirmed"]);
+  assert.deepEqual(c.calls(), ["get", "cancel", "get"]);
+  assert.deepEqual(c.row(), c.saved);
+}
+ok("HOR-E cancellation and GET unavailable or conflicting approval flags -> 503, both drafts unchanged");
+
+for (const outcome of ["approved", "signed", "new-approved"]) {
+  const c = await pendingCart(outcome, outcome !== "new-approved");
+  pi.intercept = (action, payment) => {
+    if (action !== "cancel") return;
+    if (outcome === "signed") {
+      sign(c.paymentId, "TX-SIGNED");
+      return Response.json({ ...payment, identifier: "wrong-id", transaction: null,
+        status: { ...payment.status, cancelled: true } });
+    }
+    payment.status.developer_approved = true;
+    throw new DOMException("timeout", "TimeoutError");
+  };
+  res = await c.retry();
+  assert.deepEqual([res.status, res.body.orderIds], [200, c.orderIds]);
+  assert.deepEqual(c.calls(), ["get", "cancel", "get"]);
+  assert.equal(c.row().drafts.length, 2);
+  if (c.saved) assert.deepEqual(c.row(), c.saved);
+  assert.equal((await c.retry()).status, 200);
+  assert.deepEqual(c.calls(), ["get", "cancel", "get", "get"]);
+  if (outcome === "signed") {
+    const done = await call(complete.POST, "/api/pi/complete",
+      { paymentId: c.paymentId, txid: "TX-SIGNED" }, "POST", session2);
+    assert.deepEqual([done.status, done.body.orderStatus, done.body.orderIds], [200, "created", c.orderIds]);
+  }
+}
+ok("HOR-E timeout or wrong cancellation ID -> GET recovers concurrent approval or signature, both paid orders complete");
+
+{
+  const c = await pendingCart("DB-ERROR");
+  controls.fail.push({ table: "omnidrop_payments", op: "update" });
+  res = await c.retry();
+  assert.deepEqual([res.status, res.body.reason], [503, "store_cancel_write_failed"]);
+  assert.deepEqual(c.row(), c.saved);
+  assert.equal(pi.payments.get(c.paymentId).status.cancelled, true);
+  storeState({}); // Even after reopening, repair the local row, never re-approve.
+  res = await c.retry();
+  assert.deepEqual([res.status, res.body.reason], [409, "payment_cancelled"]);
+  assert.deepEqual([c.row().status, c.row().drafts], ["cancelled", null]);
+  assert.deepEqual(c.calls(), ["get", "cancel", "get"]);
+}
+ok("HOR-E database write failure -> 503, drafts kept until GET confirms cancellation on retry after reopening");
+
+{
+  const c = await pendingCart("TX-RACE");
+  pi.intercept = (action) => {
+    if (action === "cancel") c.row().txid = "TX-CONCURRENT";
+  };
+  res = await c.retry();
+  assert.deepEqual([res.status, res.body.reason], [503, "store_cancel_write_failed"]);
+  assert.deepEqual(c.row(), { ...c.saved, txid: "TX-CONCURRENT" });
+}
+ok("HOR-E concurrent local txid -> conditional update matches zero rows, 503, drafts kept");
+
+{
+  const c = await pendingCart("CONCURRENT");
+  // Hold the first cancel until a second retry has observed the same unsigned payment.
+  const both = Promise.withResolvers();
+  let attempts = 0;
+  pi.intercept = async (action, payment) => {
+    if (action !== "cancel") return;
+    if (++attempts === 1) {
+      await both.promise;
+      return new Response("{}", { status: 409 });
+    }
+    payment.status.cancelled = true;
+    both.resolve();
+    return Response.json(payment);
+  };
+  const replies = await Promise.all([c.retry(), c.retry()]);
+  replies.sort((a, b) => a.status - b.status);
+  assert.deepEqual(replies.map((r) => [r.status, r.body.reason]), [
+    [422, "store_paused"], [503, "store_cancel_write_failed"],
+  ]);
+  assert.equal(replies[0].body.detail, secondProduct.storeId);
+  assert.equal(c.calls().filter((a) => a === "get").length, 3);
+  assert.ok(!c.calls().includes("approve"));
+  assert.deepEqual([c.row().status, c.row().drafts], ["cancelled", null]);
+  assert.equal((await c.retry()).status, 409);
+}
+pi.intercept = null;
+storeState({});
+ok("HOR-E two retries with only the second store closed -> one confirmed write, no partial approval");
 
 console.log(results.join("\n"));
 console.log(`\n${results.length} checks passed`);
