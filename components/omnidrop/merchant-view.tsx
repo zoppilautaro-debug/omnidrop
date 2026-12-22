@@ -631,14 +631,15 @@ export function MerchantView() {
     ready: subAccountsReady,
     error: subAccountError,
     saveMerchantEmployee,
-    merchantPreviewMode: merchantView,
+    merchantPreviewMode,
     setMerchantPreviewMode,
     previewAccess,
   } = useSubAccounts();
   const { language, t } = useTranslation();
   const { previewMode } = usePiAuth();
   // Bloque 6C: a merchant verified on the server works only with its linked store.
-  const { lockedStoreId } = useOperatorAccess();
+  const { lockedStoreId, employee } = useOperatorAccess();
+  const merchantView = employee ? "counter" : merchantPreviewMode;
   // Real session with no store locked by the server (an admin): opens by code.
   const codeAccess = !previewMode && !lockedStoreId;
   const [codeStoreId, setCodeStoreId] = useState(readCodeStore);
@@ -666,7 +667,7 @@ export function MerchantView() {
     }
     setCodeStoreId(null);
   };
-  const [tab, setTab] = useState<MerchantTab>("dashboard");
+  const [tab, setTab] = useState<MerchantTab>(employee ? "orders" : "dashboard");
   const [productName, setProductName] = useState("");
   const [productUnit, setProductUnit] = useState("");
   const [productPrice, setProductPrice] = useState("");
@@ -847,8 +848,7 @@ export function MerchantView() {
       ? MERCHANT_TABS.filter(({ id }) => id === "orders")
       : MERCHANT_TABS;
   const isEmployeeAccount =
-    previewAccess?.module === "merchant" &&
-    previewAccess.accessLevel === "employee";
+    employee || (previewMode && previewAccess?.module === "merchant" && previewAccess.accessLevel === "employee");
 
   useEffect(() => {
     if (!activeStore) return;

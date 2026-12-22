@@ -9,8 +9,7 @@ import type { PreviewModule } from "@/contexts/subaccount-context";
 import { useTranslation } from "@/lib/i18n";
 import { RoleOnboardingForm } from "@/components/omnidrop/role-onboarding-form";
 import { isTestnetEnv } from "@/lib/system-config";
-import { useServerRole } from "@/lib/omnidrop/server-role";
-import { DEMO_RIDERS, getStore } from "@/lib/omnidrop/data";
+import { TestnetAccess } from "./testnet-access";
 
 /** Demo-only access PIN: shown and accepted only in Pi preview mode (browser demo). */
 const DEMO_PIN = "1234";
@@ -302,6 +301,7 @@ export function PreviewAccessScreen({
  * the demo nothing is locked.
  */
 export interface OperatorAccess {
+  employee?: boolean;
   verified: boolean;
   role: string | null;
   lockedStoreId: string | null;
@@ -315,31 +315,10 @@ export function useOperatorAccess(): OperatorAccess {
   return useContext(OperatorAccessContext);
 }
 
-/** Which server roles open Merchant and Rider, and the identity each one is locked to. */
-function serverOperatorAccess(
-  module: PreviewModule,
-  role: string,
-  actorId: string | null,
-): OperatorAccess | "role_required" | "not_linked" {
-  const open = (lock: Partial<OperatorAccess>): OperatorAccess => ({
-    ...DEMO_OPERATOR,
-    verified: true,
-    role,
-    ...lock,
-  });
-  if (module === "merchant") {
-    if (role === "admin") return open({});
-    if (role !== "merchant") return "role_required";
-    return actorId && getStore(actorId) ? open({ lockedStoreId: actorId }) : "not_linked";
-  }
-  if (module === "rider") {
-    if (role === "admin") return open({});
-    if (role !== "rider") return "role_required";
-    return actorId && DEMO_RIDERS.some((rider) => rider.id === actorId)
-      ? open({ lockedRiderId: actorId })
-      : "not_linked";
-  }
-  return "role_required";
+function TestnetGate({ module, children }: { module: "merchant" | "rider"; children: ReactNode }) {
+  const [access, setAccess] = useState<OperatorAccess | null>(null);
+  if (!access) return <TestnetAccess module={module} onAccess={setAccess} />;
+  return <OperatorAccessContext.Provider value={access}>{children}</OperatorAccessContext.Provider>;
 }
 
 export function PreviewAccessGate({
@@ -349,26 +328,10 @@ export function PreviewAccessGate({
   module: PreviewModule;
   children: ReactNode;
 }) {
-  const { previewMode } = usePiAuth();
+  const { previewMode, user } = usePiAuth();
   const { previewAccess } = useSubAccounts();
-  const { t, language } = useTranslation();
-  // Bloque 6C: on the Pi Testnet deploy Merchant and Rider open with the role
-  // the server has for this Pi account (/admin has its own check).
-  const serverGate = !previewMode && isTestnetEnv() && module !== "admin";
-  const server = useServerRole(serverGate);
-
-  if (serverGate) {
-    if (server.status === "checking") {
-      return (
-        <p role="status" className="py-16 text-center text-sm text-muted-foreground">
-          {t("ui.previewAccessScreen.checkingYourRoleOnTheServer")}
-        </p>
-      );
-    }
-    const access =
-      server.status === "ready" ? serverOperatorAccess(module, server.role, server.actorId) : "role_required";
-    if (typeof access === "string") return <PreviewAccessScreen key={module} module={module} notice={access} />;
-    return <OperatorAccessContext.Provider value={access}>{children}</OperatorAccessContext.Provider>;
+  if (!previewMode && isTestnetEnv() && module !== "admin") {
+    return <TestnetGate key={`${user?.uid}:${module}`} module={module}>{children}</TestnetGate>;
   }
 
   // Real Pi session (no demo mode): no operational panel until roles are
