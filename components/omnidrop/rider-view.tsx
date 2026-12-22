@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { deliveredBy } from "@/lib/omnidrop/rider-earnings";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   BadgeCheck,
@@ -960,13 +961,9 @@ export function RiderView() {
   const preparingOrders = orders.filter(
     (order) => order.status === "preparing" && !order.isCourier,
   );
-  const completedOrders = orders.filter(
-    (order) =>
-      order.status === "delivered" &&
-      order.claimed &&
-      belongsToSelectedRider(order),
-  );
-  const completed = completedOrders.slice(0, 6);
+  const completedOrders = useMemo(() => orders.filter(order =>
+    deliveredBy(order, selectedRiderId, previewMode && selectedRiderId === DEMO_RIDERS[0].id),
+  ), [orders, selectedRiderId, previewMode]);
   const selectedRouteOrder =
     myDeliveries.find((order) => order.id === selectedRouteOrderId) ??
     myDeliveries[0] ??
@@ -1250,7 +1247,7 @@ export function RiderView() {
       );
       return;
     }
-    if (!startShift(source)) {
+    if (!startShift(source, selectedRiderId)) {
       setActionNotice(
         language === "es"
           ? source === "high_demand"
@@ -3394,26 +3391,6 @@ export function RiderView() {
               </section>
             )}
 
-            {isOnline && completed.length > 0 && (
-              <details className="rounded-xl border border-border/80 bg-background/90 p-3">
-                <summary className="cursor-pointer text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  {t("rider.completedSection")} ({completed.length})
-                </summary>
-                <div className="mt-2 flex flex-col gap-2">
-                  {completed.map((order) => (
-                    <RiderTaskCard
-                      key={order.id}
-                      order={order}
-                      config={config}
-                      bonusPi={0}
-                      t={t}
-                      language={language}
-                      statusLabel={t("status.delivered")}
-                    />
-                  ))}
-                </div>
-              </details>
-            )}
 
             {(storageError || riderMetricsError) && (
               <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-xs text-destructive">
@@ -3613,6 +3590,7 @@ export function RiderView() {
         open={hubOpen}
         onOpenChange={closeSheets}
         view={hubView}
+        riderId={selectedRiderId}
         deliveredOrders={completedOrders}
         username={user?.username ?? "demo"}
       />

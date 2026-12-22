@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   BellRing,
   Check,
@@ -24,7 +24,8 @@ import {
 import { Price } from "@/components/omnidrop/price";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useRiderOperations } from "@/contexts/rider-operations-context";
-import { formatPi, type Coordinates, type Order } from "@/lib/omnidrop/data";
+import { riderEarnings } from "@/lib/omnidrop/rider-earnings";
+import { getStore, formatPi, type Coordinates, type Order } from "@/lib/omnidrop/data";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { LanguageSelector } from "./language-selector";
 import { useTranslation } from "@/lib/i18n";
@@ -92,15 +93,6 @@ export function getExternalRouteUrl(
 
 /* ---------- Weekly helpers ---------- */
 
-const WEEK_MS = 7 * 24 * 60 * 60_000;
-
-function startOfWeek(timestamp: number): number {
-  const date = new Date(timestamp);
-  date.setHours(0, 0, 0, 0);
-  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
-  return date.getTime();
-}
-
 /** Staged weekly challenge; small numbers so it can be tried in the demo. */
 export const RIDER_CHALLENGE_STAGES = [
   { deliveries: 3, omni: 20 },
@@ -119,6 +111,7 @@ export function RiderHubSheet({
   open,
   onOpenChange,
   view,
+  riderId,
   deliveredOrders,
   username,
 }: {
@@ -126,6 +119,7 @@ export function RiderHubSheet({
   onOpenChange: (open: boolean) => void;
   view: RiderHubView;
   /** Orders this rider delivered. */
+  riderId: string;
   deliveredOrders: Order[];
   username: string;
 }) {
@@ -134,6 +128,7 @@ export function RiderHubSheet({
     shiftSessions,
     isOnline,
     connectedSince,
+    connectedRiderId,
     highDemand,
     preferences,
     updatePreferences,
@@ -158,47 +153,21 @@ export function RiderHubSheet({
   useEffect(() => {
     if (!open) return;
     setNow(Date.now());
-    const intervalId = window.setInterval(() => setNow(Date.now()), 1000);
+    const intervalId = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => window.clearInterval(intervalId);
   }, [open]);
 
-  const weekStart = startOfWeek(now);
-  const payout = (order: Order) =>
-    calculateOrderFinancials(order, config).riderFeePi + (order.riderPerformanceBonusPi ?? 0);
-  const deliveredAt = (order: Order) => order.deliveredAt ?? order.createdAt;
-  const weekOrders = deliveredOrders
-    .filter((order) => deliveredAt(order) >= weekStart)
-    .sort((a, b) => deliveredAt(b) - deliveredAt(a));
-  const weekEarnings = weekOrders.reduce((sum, order) => sum + payout(order), 0);
-
-  // Connected time this week (the demo's shared shift).
-  const sessions =
-    isOnline && connectedSince !== null
-      ? [...shiftSessions, { startedAt: connectedSince, endedAt: now }]
+  const { activity, current, closedWeeks, weekHours, incomplete, perHour } = useMemo(() => {
+    const sessions = isOnline && connectedSince !== null
+      ? [...shiftSessions, { startedAt: connectedSince, endedAt: now, riderId: connectedRiderId }]
       : shiftSessions;
-  const weekConnectedMs = sessions.reduce(
-    (sum, session) =>
-      sum + Math.max(0, session.endedAt - Math.max(weekStart, session.startedAt)),
-    0,
-  );
-  const weekHours = weekConnectedMs / 3_600_000;
-  const perHour = weekHours >= 0.01 ? weekEarnings / weekHours : null;
-
-  // Closed weeks with real deliveries (up to 4).
-  const closedWeeks = Array.from({ length: 4 }, (_, index) => {
-    const start = weekStart - (index + 1) * WEEK_MS;
-    const orders = deliveredOrders.filter(
-      (order) => deliveredAt(order) >= start && deliveredAt(order) < start + WEEK_MS,
+    return riderEarnings(
+      open ? deliveredOrders : [], order => calculateOrderFinancials(order, config).riderFeePi, sessions, riderId, now,
     );
-    return {
-      start,
-      count: orders.length,
-      earnings: orders.reduce((sum, order) => sum + payout(order), 0),
-    };
-  }).filter((week) => week.count > 0);
-
+  }, [open, isOnline, connectedSince, connectedRiderId, now, shiftSessions, deliveredOrders, config, riderId]);
+  const { start: weekStart, earnings: weekEarnings } = current;
   const formatDay = (at: number) =>
-    new Date(at).toLocaleDateString(es ? "es-AR" : locale, { day: "2-digit", month: "short" });
+    new Date(at).toLocaleDateString(es ? "es-AR" : locale, { day: "2-digit", month: "short", year: "numeric" });
   const formatDateTime = (at: number) =>
     new Date(at).toLocaleString(es ? "es-AR" : locale, { dateStyle: "short", timeStyle: "short" });
 
@@ -253,11 +222,11 @@ export function RiderHubSheet({
               <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-xl bg-white/10 p-2">
                   <dt className="text-xs text-white/70">{t("ui.riderHubSheets.deliveries")}</dt>
-                  <dd className="text-sm font-bold tabular-nums">{weekOrders.length}</dd>
+                  <dd className="text-sm font-bold tabular-nums">{current.count}</dd>
                 </div>
                 <div className="rounded-xl bg-white/10 p-2">
                   <dt className="text-xs text-white/70">{t("ui.riderHubSheets.connected")}</dt>
-                  <dd className="text-sm font-bold tabular-nums">{weekHours.toFixed(1)} h</dd>
+                  <dd className="text-sm font-bold tabular-nums">{incomplete ? "—" : weekHours.toFixed(2) + " h"}</dd>
                 </div>
                 <div className="rounded-xl bg-white/10 p-2">
                   <dt className="text-xs text-white/70">{t("ui.riderHubSheets.perHour")}</dt>
@@ -268,32 +237,32 @@ export function RiderHubSheet({
               </dl>
             </section>
             <p className="text-xs text-muted-foreground">
-              {t("ui.riderHubSheets.localCalculationFromYourDeliveredOrdersFee")}
+              {es ? "Estimación local de tarifa y bono. El promedio usa las horas registradas en este dispositivo." : "Estimated fee and bonus. Hourly average uses connected time recorded on this device."}
+              {incomplete && (es ? " Hay turnos sin repartidor identificado." : " Some shifts have no recorded rider.")}
             </p>
             <h3 className="text-sm font-bold">{t("ui.riderHubSheets.completedDeliveries")}</h3>
-            {weekOrders.length === 0 ? (
+            {activity.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                {t("ui.riderHubSheets.noDeliveriesCompletedThisWeekYet")}
+                {t("admin.noOrders")}
               </p>
             ) : (
               <ul className="flex flex-col gap-2">
-                {weekOrders.map((order) => {
-                  const financials = calculateOrderFinancials(order, config);
-                  const bonus = order.riderPerformanceBonusPi ?? 0;
+                {activity.map(({ order, at, base, bonus, total }) => {
                   return (
                     <li key={order.id} className="rounded-2xl border border-border bg-card p-3">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <p className="text-sm font-semibold">{order.id}</p>
+                          <p className="text-sm font-semibold">{order.isCourier ? t("ui.riderView.expressErrand") : getStore(order.storeId)?.name ?? order.storeId}</p>
+                          <p className="text-xs">{t("orders.orderLabel").replace("{id}", order.id)}</p>
                           <p className="text-xs text-muted-foreground">
-                            {formatDateTime(deliveredAt(order))} · {financials.distanceKm} km
+                            {at === null ? "—" : formatDateTime(at)}
                           </p>
                         </div>
-                        <Price amount={payout(order)} />
+                        <Price amount={total} />
                       </div>
                       <dl className="mt-2 grid grid-cols-2 gap-1 border-t border-border pt-2 text-xs">
                         <dt className="text-muted-foreground">{t("ui.riderHubSheets.deliveryFee")}</dt>
-                        <dd className="text-right tabular-nums">π {formatPi(financials.riderFeePi)}</dd>
+                        <dd className="text-right tabular-nums">π {formatPi(base)}</dd>
                         <dt className="text-muted-foreground">{t("ui.riderHubSheets.performanceBonus")}</dt>
                         <dd className="text-right tabular-nums">π {formatPi(bonus)}</dd>
                       </dl>
@@ -311,7 +280,7 @@ export function RiderHubSheet({
                   {t("ui.riderHubSheets.weekOf")} {formatDay(weekStart)}
                 </p>
                 <p className="text-xs font-semibold text-pi-violet-700">
-                  {t("ui.riderHubSheets.inProgress")} · {weekOrders.length} {t("ui.riderHubSheets.deliveries2")}
+                  {t("ui.riderHubSheets.inProgress")} · {current.count} {t("ui.riderHubSheets.deliveries2")}
                 </p>
               </div>
               <Price amount={weekEarnings} />
@@ -338,9 +307,6 @@ export function RiderHubSheet({
                 </li>
               ))
             )}
-            <li className="text-xs text-muted-foreground">
-              {t("ui.riderHubSheets.weeksCalculatedFromDeliveriesSavedInThis")}
-            </li>
           </ul>
         )}
       </div>
@@ -348,7 +314,7 @@ export function RiderHubSheet({
   }
 
   function renderOpportunities() {
-    const count = weekOrders.length;
+    const count = current.count;
     const nextStage = RIDER_CHALLENGE_STAGES.find((stage) => count < stage.deliveries) ?? null;
     const maxDeliveries = RIDER_CHALLENGE_STAGES[RIDER_CHALLENGE_STAGES.length - 1].deliveries;
     const progress = Math.min(100, (count / maxDeliveries) * 100);

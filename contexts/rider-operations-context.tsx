@@ -174,6 +174,7 @@ export interface ShiftBooking {
 
 /** One finished connection, optionally tied to the booked shift it covered. */
 export interface ShiftSession {
+  riderId?: string;
   startedAt: number;
   endedAt: number;
   bookingId?: string;
@@ -581,6 +582,7 @@ export interface RiderDocumentRecord {
 }
 
 interface RiderOperationsState {
+  connectedRiderId?: string;
   isOnline: boolean;
   connectedSince: number | null;
   totalConnectedMs: number;
@@ -658,7 +660,7 @@ interface RiderOperationsContextValue extends RiderOperationsState {
    * Returns false, without changes, when that way of starting is not allowed.
    * Without a source, either allowed way is accepted.
    */
-  startShift: (source?: ShiftStartSource) => boolean;
+  startShift: (source?: ShiftStartSource, riderId?: string) => boolean;
   /**
    * F6.2: `endedAt` (real time) records an automatic close at the shift's end
    * even when the app was closed then; it is kept between the start and now.
@@ -862,6 +864,7 @@ function parseOperations(serialized: string): RiderOperationsState {
         continue;
       }
       shiftSessions.push({
+        riderId: typeof entry.riderId === "string" ? entry.riderId : undefined,
         startedAt,
         endedAt,
         ...(typeof bookingId === "string" ? { bookingId } : {}),
@@ -1035,6 +1038,7 @@ function parseOperations(serialized: string): RiderOperationsState {
 
   return {
     isOnline,
+    connectedRiderId: isOnline && typeof parsed.connectedRiderId === "string" ? parsed.connectedRiderId : undefined,
     connectedSince: isOnline ? connectedSince : null,
     totalConnectedMs,
     bookings,
@@ -1635,7 +1639,7 @@ export function RiderOperationsProvider({
     [],
   );
 
-  const startShift = useCallback((source?: ShiftStartSource) => {
+  const startShift = useCallback((source?: ShiftStartSource, riderId?: string) => {
     if (stateRef.current.isOnline) return true;
     const status = getShiftStatus(Date.now());
     const allowed =
@@ -1654,6 +1658,7 @@ export function RiderOperationsProvider({
       ...current,
       isOnline: true,
       connectedSince: Date.now(),
+      connectedRiderId: riderId,
       pausedUntil: null,
       pauseReason: null,
       activeBooking:
@@ -1678,6 +1683,7 @@ export function RiderOperationsProvider({
           : Date.now();
       const session: ShiftSession = {
         startedAt: latest.connectedSince,
+        riderId: latest.connectedRiderId,
         endedAt: Math.max(latest.connectedSince, now),
         ...(latest.activeBooking
           ? {
@@ -1690,6 +1696,7 @@ export function RiderOperationsProvider({
         ...latest,
         isOnline: false,
         connectedSince: null,
+        connectedRiderId: undefined,
         totalConnectedMs:
           latest.totalConnectedMs + Math.max(0, now - latest.connectedSince),
         shiftSessions: [...latest.shiftSessions, session].slice(-MAX_SHIFT_SESSIONS),
@@ -1771,6 +1778,7 @@ export function RiderOperationsProvider({
       ...current,
       isOnline: DEFAULT_STATE.isOnline,
       connectedSince: DEFAULT_STATE.connectedSince,
+      connectedRiderId: undefined,
       bookings: DEFAULT_STATE.bookings,
       takenByOthers: DEFAULT_STATE.takenByOthers,
       capacityOverrides: DEFAULT_STATE.capacityOverrides,
