@@ -488,7 +488,9 @@ export function shiftActive(
   const reportedAt = typeof shift.updatedAt === "number" ? shift.updatedAt : Number.NaN;
   if (!Number.isFinite(reportedAt) || now - reportedAt > SHIFT_MAX_SILENCE_MS) return { active: false, pausedUntil: null };
   const endsAt = typeof shift.endsAt === "number" ? shift.endsAt : Number.NaN;
-  if (Number.isFinite(endsAt) && now >= endsAt + SHIFT_END_GRACE_MS && !hasOpenOrder) {
+  // A break through closing must never wake GPS during the normal end grace period.
+  const grace = shift.pausedUntil === endsAt ? 0 : SHIFT_END_GRACE_MS;
+  if (Number.isFinite(endsAt) && now >= endsAt + grace && !hasOpenOrder) {
     return { active: false, pausedUntil: null };
   }
   const until = typeof shift.pausedUntil === "number" && shift.pausedUntil > now ? shift.pausedUntil : null;

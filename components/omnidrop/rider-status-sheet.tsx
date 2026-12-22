@@ -27,7 +27,7 @@ import {
   AUTO_PAUSE_REASON,
   RIDER_GROUP_BOOKING_OPENINGS,
   useRiderOperations,
-  type PauseMinutes,
+  type PauseChoice,
   type RiderGroup,
 } from "@/contexts/rider-operations-context";
 import { SHIFT_BANDS, formatShiftRange, getRiderZoneName } from "@/lib/omnidrop/data";
@@ -65,6 +65,8 @@ export function RiderStatusSheet({
   isPaused,
   pauseCountdown,
   hasActiveOrders,
+  pausePending,
+  canPauseUntilEnd,
   onPause,
   onResume,
   onEndShift,
@@ -81,7 +83,9 @@ export function RiderStatusSheet({
   isPaused: boolean;
   pauseCountdown: string;
   hasActiveOrders: boolean;
-  onPause: (minutes: PauseMinutes) => void;
+  pausePending: boolean;
+  canPauseUntilEnd: boolean;
+  onPause: (minutes: PauseChoice) => void;
   onResume: () => void;
   onEndShift: () => void;
   onOpenSchedule: () => void;
@@ -301,10 +305,14 @@ export function RiderStatusSheet({
               </p>
             )}
 
-            {isPaused ? (
-              <Button type="button" variant="outline" onClick={onResume} className="rounded-xl">
+            {pausePending ? (
+              <Button type="button" variant="outline" onClick={onResume} className="min-h-11 rounded-xl">
+                {es ? "Cancelar pausa programada" : "Cancel scheduled break"}
+              </Button>
+            ) : isPaused ? (
+              <Button type="button" variant="outline" onClick={onResume} className="min-h-11 rounded-xl">
                 <Play className="size-4" aria-hidden="true" />
-                {t("ui.riderStatusSheet.resume")} ({pauseCountdown})
+                {es ? "Reanudar turno" : language === "en" ? "Resume shift" : t("ui.riderStatusSheet.resume")} ({pauseCountdown})
               </Button>
             ) : (
               <div className="grid grid-cols-3 gap-2">
@@ -314,7 +322,7 @@ export function RiderStatusSheet({
                     type="button"
                     variant="outline"
                     onClick={() => onPause(minutes)}
-                    className="rounded-xl"
+                    className="min-h-11 rounded-xl"
                   >
                     <Pause className="size-4 text-pi-violet-700" aria-hidden="true" />
                     {minutes} min
@@ -322,11 +330,24 @@ export function RiderStatusSheet({
                 ))}
               </div>
             )}
+            {hasActiveOrders && !isPaused && (
+              <p role="status" className="text-xs text-muted-foreground">
+                {es ? "La pausa comienza al terminar las entregas pendientes." : "Your break starts after your current deliveries."}
+              </p>
+            )}
+            {!isPaused && !pausePending && canPauseUntilEnd && (
+              <Button type="button" variant="outline" onClick={() => onPause("end")}
+                className="h-auto min-h-11 whitespace-normal rounded-xl">
+                <Pause className="size-4" aria-hidden="true" />
+                {es ? "Pausar hasta el final del turno" : "Pause until shift ends"}
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
+              disabled={hasActiveOrders}
               onClick={onEndShift}
-              className="rounded-xl border-destructive/40 text-destructive hover:bg-destructive/10"
+              className="min-h-11 rounded-xl border-destructive/40 text-destructive hover:bg-destructive/10"
             >
               <X className="size-4" aria-hidden="true" />
               {t("ui.riderStatusSheet.endShift")}
@@ -538,7 +559,7 @@ export function RiderStatusSheet({
       <SheetContent
         side="bottom"
         closeLabel={t("ui.riderStatusSheet.close")}
-        className="mx-auto h-[90dvh] w-full max-w-md gap-0 overflow-y-auto rounded-t-3xl p-0"
+        className="mx-auto h-[90dvh] w-full max-w-md gap-0 overflow-y-auto rounded-t-3xl p-0 pb-[var(--omni-bottom-safe)]"
       >
         <SheetHeader className="border-b border-border p-4 pr-14 text-left">
           {/* NAV-2: back to the previous screen (Status, the menu...) */}

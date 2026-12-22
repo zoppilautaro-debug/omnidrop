@@ -215,8 +215,21 @@
   /* Floating elements that sit above the app's bottom tab bar (~69px). */
   --omni-nav-offset: calc(5rem + var(--omni-bottom-safe));
 }
-@media (max-width: 767px) and (pointer: coarse) {
+@media (max-width: 767px), (pointer: coarse) {
   :root {
     --omni-bottom-safe: max(env(safe-area-inset-bottom, 0px), 52px);
   }
+}
+
+/* Keep centered dialogs inside the usable viewport, including with the keyboard open. */
+[data-slot="dialog-content"], [data-slot="alert-dialog-content"] {
+  top: calc((100dvh - var(--omni-bottom-safe)) / 2);
+  max-height: calc(100dvh - var(--omni-bottom-safe) - 2rem);
+  overscroll-behavior: contain;
+}
+[data-slot="dialog-content"]:not(.overflow-hidden), [data-slot="alert-dialog-content"] {
+  overflow-y: auto;
+}
+[data-slot="sheet-content"] {
+  scroll-padding-bottom: calc(1rem + var(--omni-bottom-safe));
 }

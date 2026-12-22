@@ -186,7 +186,11 @@ export async function POST(request: Request) {
     Math.abs(body.endsAt - reportedAt) <= 24 * 60 * 60 * 1000
       ? body.endsAt
       : null;
-  const shift = { online: body.online, pausedUntil, endsAt, riderId: scope.riderId, updatedAt: reportedAt };
+  const shift = {
+    online: body.online, pausedUntil, endsAt,
+    ...(body.online && body.pausePending === true ? { pausePending: true } : {}),
+    riderId: scope.riderId, updatedAt: reportedAt,
+  };
 
   const { error, status } = await client
     .from(USERS_TABLE)

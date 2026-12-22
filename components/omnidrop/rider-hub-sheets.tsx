@@ -604,7 +604,7 @@ export function RiderHubSheet({
       <SheetContent
         side="bottom"
         closeLabel={t("ui.riderHubSheets.close")}
-        className="mx-auto h-[90dvh] w-full max-w-md gap-0 overflow-y-auto rounded-t-3xl p-0"
+        className="mx-auto h-[90dvh] w-full max-w-md gap-0 overflow-y-auto rounded-t-3xl p-0 pb-[var(--omni-bottom-safe)]"
       >
         <SheetHeader className="border-b border-border p-4 pr-14 text-start">
           <OmniBackButton />

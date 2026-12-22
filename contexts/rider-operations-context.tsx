@@ -142,6 +142,7 @@ export const MAX_SLOT_CAPACITY = 20;
 /** A scheduled shift can be started from this long before it begins. */
 export const SHIFT_EARLY_START_MS = 30 * 60_000;
 export type PauseMinutes = 10 | 20 | 30;
+export type PauseChoice = PauseMinutes | "end";
 
 export type IncidentType =
   | "cancellation"
@@ -602,6 +603,7 @@ interface RiderOperationsState {
   riderDocuments: Record<string, RiderDocumentRecord>;
   preferences: RiderPreferences;
   /** While set and in the future, the rider is on shift but takes no new orders. */
+  queuedPause?: { choice: PauseChoice; orderIds: string[] };
   pausedUntil: number | null;
   /** Why the current pause started, e.g. the automatic pause after rejections. */
   pauseReason: string | null;
@@ -672,7 +674,7 @@ interface RiderOperationsContextValue extends RiderOperationsState {
    */
   activeShiftEndsAt: number | null;
   /** Returns false unless the rider is on shift. */
-  pauseShift: (minutes: PauseMinutes) => boolean;
+  pauseShift: (choice: PauseChoice, orderIds?: string[]) => boolean;
   resumeShift: () => void;
   /** Demo only: jumps the shift clock to the start of the next scheduled shift. */
   simulateShiftStart: () => boolean;
@@ -1022,6 +1024,7 @@ function parseOperations(serialized: string): RiderOperationsState {
     };
   }
 
+  const pending = parsed.queuedPause;
   const pausedUntil =
     isOnline &&
     typeof parsed.pausedUntil === "number" &&
@@ -1050,6 +1053,10 @@ function parseOperations(serialized: string): RiderOperationsState {
     riderProfiles,
     riderDocuments,
     preferences,
+    queuedPause: isOnline && isRecord(pending) &&
+      (pending.choice === "end" || pending.choice === 10 || pending.choice === 20 || pending.choice === 30) &&
+      Array.isArray(pending.orderIds) && pending.orderIds.length && pending.orderIds.every(id => typeof id === "string")
+      ? { choice: pending.choice, orderIds: pending.orderIds } : undefined,
     pausedUntil,
     pauseReason:
       pausedUntil !== null && typeof parsed.pauseReason === "string"
@@ -1659,6 +1666,7 @@ export function RiderOperationsProvider({
       isOnline: true,
       connectedSince: Date.now(),
       connectedRiderId: riderId,
+      queuedPause: undefined,
       pausedUntil: null,
       pauseReason: null,
       activeBooking:
@@ -1697,6 +1705,7 @@ export function RiderOperationsProvider({
         isOnline: false,
         connectedSince: null,
         connectedRiderId: undefined,
+        queuedPause: undefined,
         totalConnectedMs:
           latest.totalConnectedMs + Math.max(0, now - latest.connectedSince),
         shiftSessions: [...latest.shiftSessions, session].slice(-MAX_SHIFT_SESSIONS),
@@ -1709,12 +1718,18 @@ export function RiderOperationsProvider({
   }, [commit]);
 
   const pauseShift = useCallback(
-    (minutes: PauseMinutes) => {
-      if (minutes !== 10 && minutes !== 20 && minutes !== 30) return false;
-      if (!stateRef.current.isOnline) return false;
-      return commit((current) => ({
+    (choice: PauseChoice, orderIds: string[] = []) => {
+      const state = stateRef.current;
+      if (!state.isOnline) return false;
+      const now = Date.now();
+      const end = activeShiftEnd(state);
+      const deadline = end === null ? Infinity : end - (previewModeRef.current ? state.simulatedClockOffsetMs : 0);
+      if (deadline <= now || (choice === "end" && end === null)) return false;
+      const until = choice === "end" ? deadline : Math.min(deadline, now + choice * 60_000);
+      return commit(current => ({
         ...current,
-        pausedUntil: Date.now() + minutes * 60_000,
+        queuedPause: orderIds.length ? { choice, orderIds } : undefined,
+        pausedUntil: orderIds.length ? null : until,
         pauseReason: null,
       }));
     },
@@ -1722,8 +1737,8 @@ export function RiderOperationsProvider({
   );
 
   const resumeShift = useCallback(() => {
-    if (stateRef.current.pausedUntil === null) return;
-    commit((current) => ({ ...current, pausedUntil: null, pauseReason: null }));
+    if (stateRef.current.pausedUntil === null && !stateRef.current.queuedPause) return;
+    commit((current) => ({ ...current, queuedPause: undefined, pausedUntil: null, pauseReason: null }));
   }, [commit]);
 
   // A pause ends by itself: clear it when its time is up.
@@ -1778,6 +1793,7 @@ export function RiderOperationsProvider({
       ...current,
       isOnline: DEFAULT_STATE.isOnline,
       connectedSince: DEFAULT_STATE.connectedSince,
+      queuedPause: undefined,
       connectedRiderId: undefined,
       bookings: DEFAULT_STATE.bookings,
       takenByOthers: DEFAULT_STATE.takenByOthers,

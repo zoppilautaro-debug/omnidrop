@@ -81,11 +81,15 @@ export async function GET(request: Request) {
     .map((row) => ({ id: row.id, createdAt: Date.parse(row.created_at) }));
   const assigned = (mine.data as { id: string; status: string }[]).map((row) => ({ id: row.id, status: row.status }));
   const endsAt = shift && typeof shift === "object" ? (shift as JsonRecord).endsAt : null;
-  const takesOrders = shiftEndPhase(typeof endsAt === "number" ? endsAt : null, Date.now()) === "open";
+  const now = Date.now();
+  const state = shiftActive(shift, now, assigned.length > 0);
+  const pending = (shift as JsonRecord | null)?.pausePending === true;
+  const takesOrders = !pending && state.pausedUntil === null &&
+    shiftEndPhase(typeof endsAt === "number" ? endsAt : null, now) === "open";
   return reply(200, {
     ok: true,
     riderId,
-    shift: shiftActive(shift, Date.now(), assigned.length > 0),
+    shift: state,
     available: takesOrders ? available : [],
     assigned,
   });

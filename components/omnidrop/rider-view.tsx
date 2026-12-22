@@ -82,7 +82,7 @@ import {
   AUTO_PAUSE_MINUTES,
   AUTO_PAUSE_REJECTION_LIMIT,
   DEFAULT_RIDER_PROFILE,
-  type PauseMinutes,
+  type PauseChoice,
   type ShiftStartSource,
   type RiderVehicle,
 } from "@/contexts/rider-operations-context";
@@ -628,6 +628,7 @@ export function RiderView() {
     riderProfiles,
     preferences,
     pausedUntil,
+    queuedPause,
     pauseReason,
     riderMetrics,
     metricsStorageError,
@@ -836,6 +837,8 @@ export function RiderView() {
   // Bloque 7D: Pi sessions that can link a phone (the profile card) report their shift.
   const reportsShift =
     !previewMode && isTestnetEnv() && (operatorRole === "rider" || operatorRole === "admin");
+  const pausePending = !!queuedPause;
+  const shiftExpired = activeShiftEndsAt !== null && getShiftStatus(clockNow).shiftNow >= activeShiftEndsAt;
   const shiftRunning = isOnline && !(pausedUntil !== null && pausedUntil > clockNow);
   const [shiftSync, setShiftSync] = useState<"saving" | "saved" | "failed">("saving");
   const [gpsStart, setGpsStart] = useState({ rider: selectedRiderId, at: 0, until: Date.now() + 15_000 });
@@ -852,8 +855,8 @@ export function RiderView() {
     let cancelled = false;
     const previous = previousShift.current;
     const same = previous.rider === selectedRiderId;
-    const start = same && !previous.running && shiftRunning;
-    const stop = same && previous.online && !isOnline;
+    const start = same && !previous.running && shiftRunning && !shiftExpired;
+    const stop = same && ((previous.online && !isOnline) || (previous.running && !shiftRunning));
     setShiftSync("saving");
     // Serialize writes so a delayed start cannot overwrite a later stop.
     const save = () => {
@@ -865,7 +868,7 @@ export function RiderView() {
             headers: { "content-type": "application/json", ...sessionAuthHeaders() },
             credentials: "include",
             signal: AbortSignal.timeout(12_000),
-            body: JSON.stringify({ riderId: selectedRiderId, online: isOnline, pausedUntil, endsAt: activeShiftEndsAt }),
+            body: JSON.stringify({ riderId: selectedRiderId, online: isOnline, pausedUntil, pausePending, endsAt: activeShiftEndsAt }),
           });
           const result = await response.json();
           if (!response.ok || !result.ok) throw new Error();
@@ -879,9 +882,9 @@ export function RiderView() {
         }
       });
     };
-    const timer = window.setTimeout(save, start || stop ? 0 : 800);
+    const timer = window.setTimeout(save, start || stop || pausePending || pausedUntil !== null ? 0 : 800);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [reportsShift, selectedRiderId, isOnline, shiftRunning, pausedUntil, activeShiftEndsAt, retryShift]);
+  }, [reportsShift, selectedRiderId, isOnline, shiftRunning, pausedUntil, pausePending, shiftExpired, activeShiftEndsAt, retryShift]);
   useEffect(() => {
     if (!reportsShift) return;
     const controller = new AbortController();
@@ -951,7 +954,7 @@ export function RiderView() {
     available.map((o) => o.id),
     alertSound.enabled &&
       isOnline &&
-      !hornPaused &&
+      !hornPaused && !pausePending &&
       shiftEndPhase(activeShiftEndsAt, hornShiftNow) === "open",
     3,
   );
@@ -1034,7 +1037,7 @@ export function RiderView() {
   const shiftStatus = getShiftStatus(clockNow);
   const isPaused = isOnline && pausedUntil !== null && clockNow < pausedUntil;
   const riderMetricsError = metricsStorageError !== null;
-  const isDelivering = isOnline && !isPaused;
+  const isDelivering = isOnline && !isPaused && !pausePending;
   const pauseRemainingSeconds = isPaused
     ? Math.max(0, Math.ceil(((pausedUntil ?? clockNow) - clockNow) / 1000))
     : 0;
@@ -1063,6 +1066,13 @@ export function RiderView() {
   // course ("Finalizando al entregar"), as soon as no order is left.
   const finishingOnDelivery = useRef(false);
   const deliveriesLeft = myDeliveries.length;
+  useEffect(() => {
+    if (!queuedPause || deliveriesLeft || shiftExpired || !isOnline) return;
+    // A temporarily empty sync result is not proof that a delivery finished.
+    if (!queuedPause.orderIds.every(id => orders.some(order => order.id === id &&
+      (order.status === "delivered" || order.status === "cancelled" || !order.claimed)))) return;
+    pauseShift(queuedPause.choice);
+  }, [queuedPause, deliveriesLeft, shiftExpired, isOnline, orders, pauseShift]);
   // NAV-2: with a shift or a delivery in course, Android Back on the map asks
   // before leaving. Leaving never ends the shift or cancels the delivery.
   const guardExit = isOnline || deliveriesLeft > 0;
@@ -1334,10 +1344,10 @@ export function RiderView() {
     nav.open(view === "group" ? "status/group" : "status");
   }
 
-  function requestPause(minutes: PauseMinutes) {
+  function requestPause(choice: PauseChoice) {
     nav.closeAll();
     setClockNow(Date.now());
-    if (!pauseShift(minutes)) {
+    if (!pauseShift(choice, myDeliveries.map(order => order.id))) {
       setActionNotice(
         t("ui.riderView.couldNotPauseYourShiftHasNot"),
       );
@@ -3136,6 +3146,11 @@ export function RiderView() {
               </section>
             )}
 
+            {pausePending && (
+              <p role="status" className="rounded-xl bg-secondary p-3 text-sm">
+                {language === "es" ? "Pausa programada al terminar las entregas." : "Break scheduled after your deliveries."}
+              </p>
+            )}
             {isPaused && (
               <p role="status" className="rounded-xl border border-pi-gold-400/60 bg-pi-gold-100 p-3 text-xs text-pi-violet-700">
                 {pauseReason && (
@@ -3409,8 +3424,8 @@ export function RiderView() {
           closeLabel={t("rider.close")}
           className={
             menuPage === "performance"
-              ? "mx-auto h-[90dvh] w-full max-w-md gap-0 overflow-y-auto rounded-t-3xl p-0"
-              : "w-[88vw] max-w-sm gap-0 overflow-y-auto p-0"
+              ? "mx-auto h-[90dvh] w-full max-w-md gap-0 overflow-y-auto rounded-t-3xl p-0 pb-[var(--omni-bottom-safe)]"
+              : "w-[88vw] max-w-sm gap-0 overflow-y-auto p-0 pb-[var(--omni-bottom-safe)]"
           }
         >
           {menuPage === "home" ? (
@@ -3484,27 +3499,16 @@ export function RiderView() {
                     ))}
                   </ul>
                 </nav>
-                <Button
-                  type="button"
-                  variant={isOnline ? "outline" : "default"}
-                  onClick={() => {
-                    if (isOnline) {
-                      requestEndShift();
-                    } else {
-                      if (needsCompanion) void startWithCompanion(shiftReady ? "scheduled" : "high_demand");
-                      else beginShift();
-                    }
+                {!isOnline && (
+                  <Button type="button" className="min-h-11 w-full" onClick={() => {
+                    if (needsCompanion) void startWithCompanion(shiftReady ? "scheduled" : "high_demand");
+                    else beginShift();
                     nav.closeAll();
-                  }}
-                  className="w-full"
-                >
-                  {isOnline ? (
-                    <X className="size-4" aria-hidden="true" />
-                  ) : (
+                  }}>
                     <Zap className="size-4" aria-hidden="true" />
-                  )}
-                  {isOnline ? t("rider.endShift") : t("rider.startShift")}
-                </Button>
+                    {t("rider.startShift")}
+                  </Button>
+                )}
               </div>
             </>
           ) : (
@@ -3609,6 +3613,8 @@ export function RiderView() {
         isPaused={isPaused}
         pauseCountdown={pauseCountdown}
         hasActiveOrders={myDeliveries.length > 0}
+        pausePending={pausePending}
+        canPauseUntilEnd={activeShiftEndsAt !== null && !shiftExpired}
         onPause={requestPause}
         onResume={requestResume}
         onEndShift={requestEndShift}
@@ -3619,7 +3625,7 @@ export function RiderView() {
         <SheetContent
           side="bottom"
           closeLabel={t("rider.close")}
-          className="rounded-t-3xl p-4 pb-[calc(1rem+var(--omni-bottom-safe))]"
+          className="max-h-[90dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1rem+var(--omni-bottom-safe))]"
         >
           <SheetHeader className="p-0 pr-8 text-left">
             <OmniBackButton />
