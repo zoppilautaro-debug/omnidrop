@@ -313,20 +313,52 @@ export function getRiderZoneName(id: RiderZoneId): string {
   return RIDER_ZONES.find((zone) => zone.id === id)?.name ?? id;
 }
 
-/** Daily shift bands offered to riders. They never overlap. */
+/** Daily shift bands offered to riders. Adjacent bands share a 30-minute handoff. */
 export type ShiftBandId = "morning" | "midday" | "afternoon" | "night";
 
 export const SHIFT_BANDS: {
   id: ShiftBandId;
   name: string;
   startTime: string;
-  durationHours: 3 | 4;
+  durationHours: 4.5;
 }[] = [
-  { id: "morning", name: "Mañana", startTime: "08:00", durationHours: 3 },
-  { id: "midday", name: "Mediodía", startTime: "12:00", durationHours: 3 },
-  { id: "afternoon", name: "Tarde", startTime: "16:00", durationHours: 3 },
-  { id: "night", name: "Noche", startTime: "20:00", durationHours: 4 },
+  { id: "morning", name: "Mañana", startTime: "08:00", durationHours: 4.5 },
+  { id: "midday", name: "Mediodía", startTime: "12:00", durationHours: 4.5 },
+  { id: "afternoon", name: "Tarde", startTime: "16:00", durationHours: 4.5 },
+  { id: "night", name: "Noche", startTime: "20:00", durationHours: 4.5 },
 ];
+
+type BandReservation = { dayOfWeek: number; band: ShiftBandId };
+
+/** The handoff belongs to both bands. Only repeating a band (even across zones) conflicts. */
+export function hasBandBooking(bookings: readonly BandReservation[], dayOfWeek: number, band: ShiftBandId) {
+  return bookings.some((item) => item.dayOfWeek === dayOfWeek && item.band === band);
+}
+
+function shiftMinutes(startTime: string) {
+  const [hour, minute] = startTime.split(":").map(Number);
+  return hour * 60 + minute;
+}
+
+export function formatShiftRange(startTime: string, durationHours: number) {
+  const end = (shiftMinutes(startTime) + Math.round(durationHours * 60)) % 1440;
+  const hh = String(Math.floor(end / 60)).padStart(2, "0");
+  const mm = String(end % 60).padStart(2, "0");
+  return `${startTime} – ${hh}:${mm}`;
+}
+
+/** F6.2 applies at the final booked handoff. Keep the original day even after midnight. */
+export function bookedShiftEnd(bookings: readonly BandReservation[], first: BandReservation, startsAt: number) {
+  const index = SHIFT_BANDS.findIndex(({ id }) => id === first.band);
+  const start = shiftMinutes(SHIFT_BANDS[index].startTime);
+  let end = start + SHIFT_BANDS[index].durationHours * 60;
+  for (const next of SHIFT_BANDS.slice(index + 1)) {
+    const nextStart = shiftMinutes(next.startTime);
+    if (nextStart > end || !hasBandBooking(bookings, first.dayOfWeek, next.id)) break;
+    end = nextStart + next.durationHours * 60;
+  }
+  return startsAt + (end - start) * 60_000;
+}
 
 /** Week shown Monday first. Values are JavaScript day numbers (0 = Sunday). */
 export const SHIFT_WEEK_DAYS: { dayOfWeek: number; short: string; name: string }[] = [

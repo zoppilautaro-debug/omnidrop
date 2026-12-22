@@ -30,7 +30,7 @@ import {
   type PauseMinutes,
   type RiderGroup,
 } from "@/contexts/rider-operations-context";
-import { SHIFT_BANDS, getRiderZoneName } from "@/lib/omnidrop/data";
+import { SHIFT_BANDS, formatShiftRange, getRiderZoneName } from "@/lib/omnidrop/data";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 
 export type RiderStatusView = "status" | "group";
@@ -45,12 +45,6 @@ function formatDuration(ms: number): string {
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
-}
-
-function formatShiftRange(startTime: string, durationHours: number): string {
-  const [hour, minute] = startTime.split(":").map(Number);
-  const end = (hour + durationHours) % 24;
-  return `${startTime} – ${String(end).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
 /**
@@ -96,6 +90,7 @@ export function RiderStatusSheet({
     isOnline,
     connectedSince,
     activeBooking,
+    getShiftStatus,
     bookings,
     pauseReason,
     riderMetrics,
@@ -158,8 +153,10 @@ export function RiderStatusSheet({
       timeStyle: "short",
     });
 
+  const { window: current, shiftNow } = getShiftStatus(now);
+  const currentId = current && current.startsAt <= shiftNow ? current.shift.bookingId : null;
   const booking = activeBooking
-    ? bookings.find((item) => item.id === activeBooking.bookingId)
+    ? bookings.find((item) => item.id === (currentId ?? activeBooking.bookingId))
     : undefined;
   const band = booking ? SHIFT_BANDS.find((item) => item.id === booking.band) : undefined;
   const autoPaused = isPaused && pauseReason === AUTO_PAUSE_REASON;

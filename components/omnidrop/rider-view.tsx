@@ -63,6 +63,8 @@ import {
   RIDER_QUICK_MESSAGES,
   RIDER_ZONES,
   SHIFT_BANDS,
+  formatShiftRange,
+  hasBandBooking,
   SHIFT_WEEK_DAYS,
   customerWhatsAppUrl,
   formatPi,
@@ -209,13 +211,6 @@ const WEEKDAYS = [
   "friday",
   "saturday",
 ] as const;
-
-/** "20:00 – 00:00" for a band start time and its duration. */
-function formatShiftRange(startTime: string, durationHours: number): string {
-  const [hour, minute] = startTime.split(":").map(Number);
-  const endHour = (hour + durationHours) % 24;
-  return `${startTime} – ${String(endHour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-}
 
 function formatDurationShort(milliseconds: number): string {
   const totalMinutes = Math.floor(Math.max(0, milliseconds) / 60_000);
@@ -1608,7 +1603,7 @@ export function RiderView() {
   const shiftWindow = shiftStatus.window;
   const shiftWindowLabel = shiftWindow
     ? `${t(`rider.weekdays.${WEEKDAYS[shiftWindow.shift.dayOfWeek]}`)} · ${
-        shiftWindow.shift.startTime
+        formatShiftRange(shiftWindow.shift.startTime, shiftWindow.shift.durationHours)
       } · ${shiftWindow.shift.durationHours} ${t("rider.hours")}`
     : null;
   const shiftZoneName = shiftWindow ? getRiderZoneName(shiftWindow.shift.zone) : null;
@@ -2215,12 +2210,7 @@ export function RiderView() {
                 <ul className="flex flex-col gap-2">
                   {daySlots.map((slot) => {
                     const mine = slot.bookingId !== null;
-                    const bandTaken =
-                      !mine &&
-                      bookings.some(
-                        (booking) =>
-                          booking.dayOfWeek === slot.dayOfWeek && booking.band === slot.band,
-                      );
+                    const bandTaken = !mine && hasBandBooking(bookings, slot.dayOfWeek, slot.band);
                     const full = slot.availableSlots <= 0;
                     return (
                       <li

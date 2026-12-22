@@ -244,5 +244,29 @@ ok("F6.2 endsAt saved only while on shift and within 24 h of now");
 account("uid-r1").rider_shift = null;
 db.omnidrop_orders.splice(0);
 
+const grid = await import(`${ROOT}lib/omnidrop/data.ts`);
+const bands = grid.SHIFT_BANDS;
+assert.deepEqual(bands.map(b => grid.formatShiftRange(b.startTime, b.durationHours)),
+  ["08:00 – 12:30", "12:00 – 16:30", "16:00 – 20:30", "20:00 – 00:30"]);
+for (const { dayOfWeek } of grid.SHIFT_WEEK_DAYS) {
+  for (const band of bands) {
+    assert.equal(band.durationHours, 4.5);
+    assert.ok(grid.RIDER_ZONES.some(z => grid.getBaseShiftCapacity(dayOfWeek, band.id, z.id) > 0));
+  }
+}
+ok("All seven days have four 270-minute bands with coverage through 00:30");
+
+const noon = { dayOfWeek: 1, band: "midday", zone: "centro" };
+const afternoon = { ...noon, band: "afternoon" };
+const night = { ...noon, band: "night" };
+assert.ok(grid.hasBandBooking([noon], 1, "midday"));
+assert.ok(!grid.hasBandBooking([noon], 2, "midday"));
+assert.ok(!grid.hasBandBooking([noon], 1, "afternoon"));
+assert.equal(grid.bookedShiftEnd([afternoon, noon], noon, 12 * HOUR), 20.5 * HOUR);
+assert.equal(grid.bookedShiftEnd([night, noon], noon, 12 * HOUR), 16.5 * HOUR);
+assert.equal(grid.bookedShiftEnd([afternoon, night], afternoon, 16 * HOUR), 24.5 * HOUR);
+assert.equal(grid.bookedShiftEnd([noon, { ...afternoon, dayOfWeek: 2 }], noon, 12 * HOUR), 16.5 * HOUR);
+ok("Duplicate day/band blocked across zones, consecutive bookings share the handoff, gaps end the shift");
+
 console.log(results.join("\n"));
 console.log(`\n${results.length} checks passed`);

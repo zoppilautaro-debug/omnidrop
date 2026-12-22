@@ -13,6 +13,8 @@ import {
 import {
   RIDER_ZONES,
   SHIFT_BANDS,
+  bookedShiftEnd,
+  hasBandBooking,
   SHIFT_WEEK_DAYS,
   STORES,
   getBaseShiftCapacity,
@@ -151,7 +153,7 @@ export type IncidentType =
 export interface ScheduledShift {
   dayOfWeek: number;
   startTime: string;
-  durationHours: 3 | 4;
+  durationHours: (typeof SHIFT_BANDS)[number]["durationHours"];
   zone: RiderZoneId;
   bookingId?: string;
 }
@@ -185,7 +187,7 @@ export interface ShiftSlot {
   band: ShiftBandId;
   zone: RiderZoneId;
   startTime: string;
-  durationHours: 3 | 4;
+  durationHours: (typeof SHIFT_BANDS)[number]["durationHours"];
   demand: ShiftDemandLevel;
   /** Demand-based default before any Owner adjustment. */
   baseSlots: number;
@@ -414,7 +416,7 @@ function isRiderZoneId(value: unknown): value is RiderZoneId {
   return RIDER_ZONES.some((zone) => zone.id === value);
 }
 
-/** Earliest shift occurrence that has not ended yet at `now`. */
+/** Prefer the latest started shift during handoff, otherwise the nearest upcoming one. */
 export function getShiftWindow(
   shifts: ScheduledShift[],
   now: number,
@@ -434,7 +436,9 @@ export function getShiftWindow(
       const startsAt = occurrence.getTime();
       const endsAt = startsAt + shift.durationHours * 60 * 60_000;
       if (endsAt <= now) continue;
-      if (!best || startsAt < best.startsAt) best = { shift, startsAt, endsAt };
+      if (!best || (startsAt <= now
+        ? best.startsAt > now || startsAt > best.startsAt
+        : startsAt < best.startsAt)) best = { shift, startsAt, endsAt };
     }
   }
   return best;
@@ -446,7 +450,7 @@ function activeShiftEnd(state: Pick<RiderOperationsState, "isOnline" | "activeBo
   const { bookingId, occurrenceStartsAt } = state.activeBooking;
   const booking = state.bookings.find((item) => item.id === bookingId);
   if (!booking) return null;
-  return occurrenceStartsAt + getBand(booking.band).durationHours * 60 * 60_000;
+  return bookedShiftEnd(state.bookings, booking, occurrenceStartsAt);
 }
 
 function evaluateShiftStart(
@@ -806,7 +810,7 @@ function parseOperations(serialized: string): RiderOperationsState {
     const slotId = getShiftSlotId(dayOfWeek, band, zone);
     // One booking per day and band; duplicates and closed slots are dropped.
     if (getSlotCapacity(dayOfWeek, band, zone, capacityOverrides) <= 0) return;
-    if (bookings.some((item) => item.dayOfWeek === dayOfWeek && item.band === band)) {
+    if (hasBandBooking(bookings, dayOfWeek, band)) {
       return;
     }
     bookings.push({ id, slotId, dayOfWeek, band, zone, bookedAt, offeredForSwap });
@@ -1288,12 +1292,15 @@ function buildRiderGroupSummary(
     decisions > 0 ? Math.round((metric.accepted / decisions) * 100) : null;
 
   // Past booked occurrences in the window, and the time covered by sessions.
+  // Count the shared handoff once, regardless of reservation order.
+  const ordered = [...bookings].sort((a, b) => getBand(a.band).startTime.localeCompare(getBand(b.band).startTime));
   let plannedMs = 0;
   let workedMs = 0;
   const day = new Date(from);
   day.setHours(0, 0, 0, 0);
   for (; day.getTime() <= now; day.setDate(day.getDate() + 1)) {
-    for (const booking of bookings) {
+    let countedUntil = 0;
+    for (const booking of ordered) {
       if (booking.dayOfWeek !== day.getDay()) continue;
       const band = getBand(booking.band);
       const [hour, minute] = band.startTime.split(":").map(Number);
@@ -1302,11 +1309,13 @@ function buildRiderGroupSummary(
       const start = startsAt.getTime();
       const end = start + band.durationHours * 60 * 60_000;
       if (start < from || end > now || start < booking.bookedAt) continue;
-      plannedMs += end - start;
+      const uncoveredStart = Math.max(start, countedUntil);
+      countedUntil = end;
+      plannedMs += end - uncoveredStart;
       for (const session of allSessions) {
         workedMs += Math.max(
           0,
-          Math.min(end, session.endedAt) - Math.max(start, session.startedAt),
+          Math.min(end, session.endedAt) - Math.max(uncoveredStart, session.startedAt),
         );
       }
     }
@@ -1794,11 +1803,7 @@ export function RiderOperationsProvider({
       if (!slot) return { ok: false, message: "Ese horario no está disponible." };
       if (slot.bookingId) return { ok: false, message: "Ya tenés este horario agendado." };
       if (slot.availableSlots <= 0) return { ok: false, message: "Sin cupos en este horario." };
-      if (
-        current.bookings.some(
-          (item) => item.dayOfWeek === slot.dayOfWeek && item.band === slot.band,
-        )
-      ) {
+      if (hasBandBooking(current.bookings, slot.dayOfWeek, slot.band)) {
         return {
           ok: false,
           message: "Ya tenés un horario en esa franja ese día (en otra zona).",

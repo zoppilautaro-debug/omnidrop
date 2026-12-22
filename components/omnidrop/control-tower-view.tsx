@@ -52,6 +52,7 @@ import {
   RIDER_ZONES,
   RIDER_ZONE_CENTERS,
   SHIFT_BANDS,
+  formatShiftRange,
   SHIFT_WEEK_DAYS,
   STORES,
   type Coordinates,
@@ -140,18 +141,12 @@ type AdminSection =
 const WEEKEND_NIGHT_DAYS = [5, 6, 0];
 const WEEKEND_NIGHT_BOOST = 2;
 
-function formatBandRange(startTime: string, durationHours: number) {
-  const [hour, minute] = startTime.split(":").map(Number);
-  const endHour = (hour + durationHours) % 24;
-  return `${startTime}–${String(endHour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-}
-
 /**
  * Owner only: slots offered to riders per day, band and zone. Changes apply
  * at once to "Horarios disponibles" in Rider (same browser; demo data).
  */
 function ShiftCapacityPanel() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const {
     shiftSlotGrid,
     capacityOverrides,
@@ -182,7 +177,9 @@ function ShiftCapacityPanel() {
   const adjustedCount = Object.keys(capacityOverrides).length;
   const dayName = (dayOfWeek: number) =>
     SHIFT_WEEK_DAYS.find((item) => item.dayOfWeek === dayOfWeek)?.name ?? "";
-  const bandName = (band: string) => SHIFT_BANDS.find((item) => item.id === band)?.name ?? band;
+  const bandName = (band: string) => language === "es"
+    ? SHIFT_BANDS.find((item) => item.id === band)?.name ?? band
+    : band.charAt(0).toUpperCase() + band.slice(1);
 
   function report(result: ShiftActionResult, okText: string) {
     setNotice(
@@ -340,7 +337,7 @@ function ShiftCapacityPanel() {
                 <p className="text-sm font-bold">
                   {bandName(slot.band)}{" "}
                   <span className="font-medium tabular-nums text-muted-foreground">
-                    {formatBandRange(slot.startTime, slot.durationHours)}
+                    {formatShiftRange(slot.startTime, slot.durationHours)}
                   </span>
                 </p>
                 <p className="text-xs text-muted-foreground">
