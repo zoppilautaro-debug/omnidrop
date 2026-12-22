@@ -231,6 +231,8 @@ r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-ri
 assert.equal(r.body.online, true);
 assert.ok(typeof r.body.lastSeenAt === "number" && Math.abs(Date.now() - r.body.lastSeenAt) < 5000);
 ok("(f) after a device position -> online true, lastSeenAt ms");
+// The stale GPS fix still belongs to this link.
+riderRow.rider_device_linked_at = new Date(Date.now() - 180e3).toISOString();
 db.omnidrop_rider_locations.find((l) => l.rider_id === "rider-demo-001").updated_at = new Date(Date.now() - 121e3).toISOString();
 r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });
 assert.deepEqual([typeof r.body.lastSeenAt, r.body.online], ["number", false]);
@@ -424,6 +426,22 @@ userRow("uid-rider").rider_device_seen_at = new Date(Date.now() - 121e3).toISOSt
 r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });
 assert.equal(r.body.appAlive, false);
 ok("(h) status appAlive follows the heartbeat only (true without any GPS; false after 120 s)");
+
+const { riderApkAction } = await import("../../lib/i18n/rider-apk.ts");
+assert.equal(riderApkAction(null), "download");
+assert.equal(riderApkAction({ linked: true, lastSeenAt: null }), "download");
+assert.equal(riderApkAction({ linked: true, lastSeenAt: 1 }), "update");
+for (const code of [4, 5, 6]) {
+  r = await call(poll.GET, "/api/rider-device/poll?versionCode=" + code + "&versionName=1.2.2", { headers: device(riderDevice2) });
+  assert.equal(r.status, 200);
+  r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });
+  assert.equal(r.body.versionCode, code);
+  assert.equal(riderApkAction(r.body), code < 5 ? "update" : "current");
+}
+riderRow.rider_device_id = "replacement";
+r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });
+assert.equal(r.body.versionCode, undefined);
+ok("APK download, legacy update, current/future versions and link isolation");
 
 console.log(out.join("\n"));
 console.log(`\n${out.length} checks passed`);

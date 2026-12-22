@@ -42,7 +42,11 @@ export async function GET(request: Request) {
   if (!client) return reply(503, { ok: false, reason: "supabase_not_configured" });
   const auth = await resolveRiderDevice(request, client);
   if ("response" in auth) return auth.response;
-  const { riderId, uid, shift } = auth.device;
+  const { riderId, uid, shift, did } = auth.device;
+  const params = new URL(request.url).searchParams;
+  const versionCode = Number(params.get("versionCode"));
+  const versionName = params.get("versionName") ?? "";
+  const reportsVersion = Number.isSafeInteger(versionCode) && versionCode > 0;
 
   const [pool, mine] = await Promise.all([
     client
@@ -60,7 +64,13 @@ export async function GET(request: Request) {
       .order("updated_at", { ascending: false })
       .limit(20),
     // Bloque 7D: heartbeat; a failure here never blocks the poll.
-    client.from(USERS_TABLE).update({ rider_device_seen_at: new Date().toISOString() }).eq("pi_uid", uid),
+    client.from(USERS_TABLE).update({ rider_device_seen_at: new Date().toISOString() })
+      .eq("pi_uid", uid).eq("rider_device_id", did),
+    // Private metadata outside the public shared-state allowlist. WebView link checks omit it.
+    reportsVersion ? client.from("omnidrop_shared_state").upsert({
+      key: `rider_version:${uid}`,
+      value: { did, versionCode, versionName: /^\d+\.\d+\.\d+$/.test(versionName) ? versionName : null },
+    }, { onConflict: "key" }) : null,
   ]);
   if (pool.error) return supabaseFailure(pool.status, pool.error.code);
   if (mine.error) return supabaseFailure(mine.status, mine.error.code);

@@ -91,10 +91,11 @@ export async function GET(request: Request) {
   const own = actor.kind === "pi" ? actor.uid : "";
   const uid = actor.kind === "pi" && actor.role === "admin" ? ((await riderAccount(client, riderId)) ?? own) : own;
 
-  const [device, location, open] = await Promise.all([
+  const [version, device, location, open] = await Promise.all([
+    client.from("omnidrop_shared_state").select("value").eq("key", `rider_version:${uid}`).maybeSingle(),
     client
       .from(USERS_TABLE)
-      .select("rider_device_id,rider_device_seen_at,rider_shift")
+      .select("rider_device_id,rider_device_seen_at,rider_device_linked_at,rider_shift")
       .eq("pi_uid", uid)
       .maybeSingle(),
     client
@@ -116,6 +117,7 @@ export async function GET(request: Request) {
 
   const user = device.data as {
     rider_device_id: string | null;
+    rider_device_linked_at: string | null;
     rider_device_seen_at: string | null;
     rider_shift: unknown;
   } | null;
@@ -124,7 +126,9 @@ export async function GET(request: Request) {
   // R8: only a position sent by this account's phone counts.
   const gps = row?.updated_by === `device:${uid}` ? Date.parse(row.updated_at) : NaN;
   const beat = user?.rider_device_seen_at ? Date.parse(user.rider_device_seen_at) : NaN;
-  const seen = [gps, beat].filter(Number.isFinite);
+  const linkedAt = Date.parse(user?.rider_device_linked_at ?? "");
+  const seen = [gps, beat].filter((at) => Number.isFinite(at) && (!Number.isFinite(linkedAt) || at >= linkedAt));
+  const info = version.data?.value;
   const lastSeenAt = seen.length > 0 ? Math.max(...seen) : null;
   const gpsFresh = Number.isFinite(gps) && now - gps <= ONLINE_WINDOW_MS;
   const delivering = !open.error && Array.isArray(open.data) && open.data.length > 0;
@@ -149,6 +153,8 @@ export async function GET(request: Request) {
     ok: true,
     riderId,
     linked: Boolean(user?.rider_device_id),
+    ...(user?.rider_device_id && isRecord(info) && info.did === user.rider_device_id
+      ? { versionCode: info.versionCode, versionName: info.versionName } : {}),
     lastSeenAt,
     online: alive && (!shift.active || gpsFresh || starting),
     gpsFresh,

@@ -221,7 +221,8 @@ public class RiderTrackingService extends Service {
     /** Network thread. */
     private void poll(String current) {
         try {
-            HttpResult result = http("GET", "/api/rider-device/poll", current, null);
+            HttpResult result = http("GET", "/api/rider-device/poll?versionCode=" + BuildConfig.VERSION_CODE
+                    + "&versionName=" + android.net.Uri.encode(BuildConfig.VERSION_NAME), current, null);
             lastPollAt = SystemClock.elapsedRealtime();
             status("lastPollAt", String.valueOf(System.currentTimeMillis()));
             if (result.status == 401 || result.status == 403) {

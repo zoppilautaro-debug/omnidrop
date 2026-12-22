@@ -90,6 +90,7 @@ import {
 } from "@/contexts/platform-config-context";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { useTranslation } from "@/lib/i18n";
+import { riderApkAction, riderApkLabel } from "@/lib/i18n/rider-apk";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { isTestnetEnv } from "@/lib/system-config";
@@ -117,6 +118,8 @@ import { shiftEndPhase } from "@/lib/omnidrop/shift-end";
 
 // Bloque 7C: companion app status and download link.
 type CompanionStatus = {
+  riderId?: string;
+  versionCode?: number;
   ok?: boolean;
   linked?: boolean;
   lastSeenAt?: number | null;
@@ -710,11 +713,39 @@ export function RiderView() {
   // Bloque 7C: real riders need the companion app; admin and demo are exempt.
   const needsCompanion = !previewMode && isTestnetEnv() && operatorRole === "rider";
   const [companion, setCompanion] = useState<CompanionStatus | null>(null);
+  const downloadUntil = useRef(0);
+  const [downloading, setDownloading] = useState(false);
+  useEffect(() => {
+    if (!downloading) return;
+    const timer = window.setTimeout(() => setDownloading(false), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [downloading]);
+
+  const apkButton = (guided = false) => {
+    const disabled = downloading || (!guided && apkAction === "current");
+    return (
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => {
+          if (disabled || Date.now() < downloadUntil.current) return;
+          downloadUntil.current = Date.now() + 10_000;
+          setDownloading(true);
+          window.open(COMPANION_APK_URL, "_blank", "noopener,noreferrer");
+          if (guided) setDownloadStep("started");
+        }}
+        className={`min-h-11 rounded-lg border px-3 py-2 text-center text-sm font-semibold disabled:cursor-not-allowed disabled:border-stone-300 disabled:bg-stone-100 disabled:text-stone-500 ${guided ? "bg-pi-violet-700 text-white" : "border-pi-violet-700 bg-white text-pi-violet-900"}`}
+      >
+        {guided && !downloading ? t("ui.riderView.yesDownload") : riderApkLabel(language, apkAction, downloading)}
+      </button>
+    );
+  };
   const [companionGate, setCompanionGate] = useState<"idle" | "checking" | "missing">("idle");
   /** Start blocked: the rider is this many km outside the operating area (null = not blocked). */
   const [outsideZoneKm, setOutsideZoneKm] = useState<number | null>(null);
   const [companionKind, setCompanionKind] = useState<ShiftStartSource>("high_demand");
   const [selectedRiderId, setSelectedRiderId] = useState(lockedRiderId ?? DEMO_RIDERS[0].id);
+  const apkAction = riderApkAction(companion?.riderId === selectedRiderId ? companion : null);
   useEffect(() => {
     if (lockedRiderId && selectedRiderId !== lockedRiderId) setSelectedRiderId(lockedRiderId);
   }, [lockedRiderId, selectedRiderId]);
@@ -2624,25 +2655,11 @@ export function RiderView() {
                         {t("ui.riderView.deletedTheAppReactivate")}
                       </button>
                     )}
-                    <a
-                      href={COMPANION_APK_URL}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-4 flex min-h-11 items-center justify-center rounded-lg border border-dashed border-stone-400 px-3 py-2 text-center text-xs font-semibold text-stone-700"
-                    >
-                      ⬇️ {t("ui.riderView.downloadUpdateAppV122")}
-                    </a>
+                    {apkButton()}
                   </>
                 ) : (
                   <>
-                    <a
-                      href={COMPANION_APK_URL}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-lg border border-pi-violet-700 bg-white px-3 py-2 text-center text-sm font-semibold text-pi-violet-900"
-                    >
-                      {t("ui.riderView.1DownloadTheApp")}
-                    </a>
+                    {apkButton()}
                     <p className="text-xs">
                       {t("ui.riderView.oneTimeSetupPasteTheCredentialIn")}
                     </p>
@@ -3011,14 +3028,7 @@ export function RiderView() {
                         ? t("ui.riderView.openTheOmniDropRiderAppOnYour2")
                         : t("ui.riderView.weDidNotDetectTheOmniDropRider")}
                     </p>
-                    <a
-                      href={COMPANION_APK_URL}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-lg bg-white px-3 py-2 text-center text-sm font-bold text-red-900"
-                    >
-                      {t("ui.riderView.downloadTheApp")}
-                    </a>
+                    {apkButton()}
                     <button
                       type="button"
                       onClick={() => void startWithCompanion(companionKind)}
@@ -3881,15 +3891,7 @@ export function RiderView() {
                   <p className="text-sm font-semibold">
                     {t("ui.riderView.downloadOmniDropRiderNowTapOnceAnd")}
                   </p>
-                  <a
-                    href={COMPANION_APK_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => setDownloadStep("started")}
-                    className="flex min-h-11 items-center justify-center rounded-lg bg-pi-violet-700 px-3 py-2 text-sm font-semibold text-white"
-                  >
-                    {t("ui.riderView.yesDownload")}
-                  </a>
+                  {apkButton(true)}
                   <button
                     type="button"
                     onClick={() => setDownloadStep("idle")}

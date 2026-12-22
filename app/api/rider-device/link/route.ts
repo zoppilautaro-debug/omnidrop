@@ -51,7 +51,7 @@ export async function POST(request: Request) {
   // Bloque 7C: replacing the stored did revokes any phone linked before.
   const { error, status } = await client
     .from(USERS_TABLE)
-    .update({ rider_device_id: did, rider_device_linked_at: new Date().toISOString() })
+    .update({ rider_device_id: did, rider_device_linked_at: new Date().toISOString(), rider_device_seen_at: null })
     .eq("pi_uid", actor.uid);
   if (isMissingColumn(error?.code)) return reply(503, { ok: false, reason: "schema_update_required" });
   if (error) return supabaseFailure(status, error.code);

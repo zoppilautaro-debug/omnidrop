@@ -527,7 +527,7 @@ export function verifyRiderDevice(value: string | null): RiderDeviceClaims | nul
 export async function resolveRiderDevice(
   request: Request,
   client: AdminClient,
-): Promise<{ device: { uid: string; riderId: string; shift: unknown } } | { response: Response }> {
+): Promise<{ device: { uid: string; riderId: string; did: string; shift: unknown } } | { response: Response }> {
   const claims = verifyRiderDevice(request.headers.get(RIDER_DEVICE_HEADER));
   if (!claims) return { response: reply(401, { ok: false, reason: "invalid_device_token" }) };
   // Bloque 7C/7D: rider_device_id and rider_shift are read here, not in USER_COLUMNS, so other routes work before the 7C SQL.
@@ -545,7 +545,7 @@ export async function resolveRiderDevice(
   if (!allowed) return { response: reply(403, { ok: false, reason: "role_forbidden" }) };
   if (user.rider_device_id !== claims.did) return { response: reply(401, { ok: false, reason: "device_revoked" }) };
   // Bloque 7D: rider_shift (set by Pi Browser) tells the companion when to send GPS.
-  return { device: { uid: claims.uid, riderId: claims.riderId, shift: user.rider_shift } };
+  return { device: { uid: claims.uid, riderId: claims.riderId, did: claims.did, shift: user.rider_shift } };
 }
 
 export function readSessionCookie(request: Request): string | null {
