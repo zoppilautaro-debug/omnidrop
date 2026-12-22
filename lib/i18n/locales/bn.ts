@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "হ্যাঁ, একটি নতুন শংসাপত্র তৈরি করুন৷",
       "cancel": "বাতিল করুন",
       "deletedTheAppReactivate": "অ্যাপটি মুছে ফেলেছেন? পুনরায় সক্রিয় করুন",
-      "downloadUpdateAppV123": "অ্যাপ ডাউনলোড / আপডেট করুন (v1.2.3)",
+      "downloadUpdateAppV124": "অ্যাপ ডাউনলোড / আপডেট করুন (v1.2.4)",
       "1DownloadTheApp": "1. অ্যাপটি ডাউনলোড করুন",
       "oneTimeSetupPasteTheCredentialIn": "এক-কালীন সেটআপ: অ্যাপে শংসাপত্র পেস্ট করুন এবং এটি সংযুক্ত থাকে।",
       "2LinkThisPhone": "2. এই ফোন লিঙ্ক করুন",

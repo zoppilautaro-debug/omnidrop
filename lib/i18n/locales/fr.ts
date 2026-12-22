@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Oui, générer un nouvel identifiant",
       "cancel": "Annuler",
       "deletedTheAppReactivate": "Vous avez supprimé l'application ? Réactiver",
-      "downloadUpdateAppV123": "Télécharger/mettre à jour l'application (v1.2.3)",
+      "downloadUpdateAppV124": "Télécharger/mettre à jour l'application (v1.2.4)",
       "1DownloadTheApp": "1. Téléchargez l'application",
       "oneTimeSetupPasteTheCredentialIn": "Configuration unique : collez les informations d'identification dans l'application et elles restent liées.",
       "2LinkThisPhone": "2. Associez ce téléphone",

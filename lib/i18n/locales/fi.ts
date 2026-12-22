@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Kyllä, luo uusi tunniste",
       "cancel": "Peruuta",
       "deletedTheAppReactivate": "Poistitko sovelluksen? Aktivoi uudelleen",
-      "downloadUpdateAppV123": "Lataa/päivitä sovellus (v1.2.3)",
+      "downloadUpdateAppV124": "Lataa/päivitä sovellus (v1.2.4)",
       "1DownloadTheApp": "1. Lataa sovellus",
       "oneTimeSetupPasteTheCredentialIn": "Kertakäyttöinen: liitä kirjautumistiedot sovellukseen, niin se pysyy linkitettynä.",
       "2LinkThisPhone": "2. Yhdistä tämä puhelin",

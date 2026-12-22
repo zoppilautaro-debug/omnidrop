@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Tak, wygeneruj nowe dane uwierzytelniające",
       "cancel": "Anuluj",
       "deletedTheAppReactivate": "Usunąłeś aplikację? Aktywuj ponownie",
-      "downloadUpdateAppV123": "Pobierz/zaktualizuj aplikację (v1.2.3)",
+      "downloadUpdateAppV124": "Pobierz/zaktualizuj aplikację (v1.2.4)",
       "1DownloadTheApp": "1. Pobierz aplikację",
       "oneTimeSetupPasteTheCredentialIn": "Jednorazowa konfiguracja: wklej dane uwierzytelniające w aplikacji, a połączenie pozostanie połączone.",
       "2LinkThisPhone": "2. Połącz ten telefon",

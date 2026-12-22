@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Ya, buat kredensial baru",
       "cancel": "Batalkan",
       "deletedTheAppReactivate": "Menghapus aplikasi? Aktifkan kembali",
-      "downloadUpdateAppV123": "Unduh / perbarui aplikasi (v1.2.3)",
+      "downloadUpdateAppV124": "Unduh / perbarui aplikasi (v1.2.4)",
       "1DownloadTheApp": "1. Unduh aplikasinya",
       "oneTimeSetupPasteTheCredentialIn": "Penyiapan satu kali: tempelkan kredensial di aplikasi dan tetap tertaut.",
       "2LinkThisPhone": "2. Tautkan telepon ini",

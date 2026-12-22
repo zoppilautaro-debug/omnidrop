@@ -130,7 +130,7 @@ export async function GET(request: Request) {
   const seen = [gps, beat].filter((at) => Number.isFinite(at) && (!Number.isFinite(linkedAt) || at >= linkedAt));
   const info = version.data?.value;
   const lastSeenAt = seen.length > 0 ? Math.max(...seen) : null;
-  const gpsFresh = Number.isFinite(gps) && now - gps <= ONLINE_WINDOW_MS;
+  const gpsFresh = seen.includes(gps) && now - gps <= ONLINE_WINDOW_MS;
   const delivering = !open.error && Array.isArray(open.data) && open.data.length > 0;
   const shift = shiftActive(user?.rider_shift, now, delivering);
   const reported = user?.rider_shift;
@@ -158,6 +158,7 @@ export async function GET(request: Request) {
     lastSeenAt,
     online: alive && (!shift.active || gpsFresh || starting),
     gpsFresh,
+    ...(gpsFresh ? { gpsAt: gps } : {}),
     shiftActive: shift.active,
     appAlive,
     shiftState,

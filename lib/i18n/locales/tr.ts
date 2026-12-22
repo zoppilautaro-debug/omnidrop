@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Evet, yeni bir kimlik bilgisi oluştur",
       "cancel": "İptal",
       "deletedTheAppReactivate": "Uygulamayı mı sildiniz? Yeniden etkinleştir",
-      "downloadUpdateAppV123": "Uygulamayı indirin / güncelleyin (v1.2.3)",
+      "downloadUpdateAppV124": "Uygulamayı indirin / güncelleyin (v1.2.4)",
       "1DownloadTheApp": "1. Uygulamayı indirin",
       "oneTimeSetupPasteTheCredentialIn": "Tek seferlik kurulum: Kimlik bilgilerini uygulamaya yapıştırın ve bağlantılı kalır.",
       "2LinkThisPhone": "2. Bu telefonu bağlayın",

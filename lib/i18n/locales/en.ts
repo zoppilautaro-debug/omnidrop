@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Yes, generate a new credential",
       "cancel": "Cancel",
       "deletedTheAppReactivate": "Uninstalled the app? Reset phone link",
-      "downloadUpdateAppV123": "Download / update app (v1.2.3)",
+      "downloadUpdateAppV124": "Download / update app (v1.2.4)",
       "1DownloadTheApp": "1. Download the app",
       "oneTimeSetupPasteTheCredentialIn": "One-time setup: paste the credential in the app and it stays linked.",
       "2LinkThisPhone": "2. Link this phone",

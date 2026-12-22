@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Ja, genereer een nieuwe referentie",
       "cancel": "Annuleer",
       "deletedTheAppReactivate": "De app verwijderd? Opnieuw activeren",
-      "downloadUpdateAppV123": "App downloaden/updaten (v1.2.3)",
+      "downloadUpdateAppV124": "App downloaden/updaten (v1.2.4)",
       "1DownloadTheApp": "1. Download de app",
       "oneTimeSetupPasteTheCredentialIn": "Eenmalig instellen: plak de inloggegevens in de app en deze blijft gekoppeld.",
       "2LinkThisPhone": "2. Koppel deze telefoon",

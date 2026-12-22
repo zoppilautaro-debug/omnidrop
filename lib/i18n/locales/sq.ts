@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Po, krijoni një kredencial të ri",
       "cancel": "Anulo",
       "deletedTheAppReactivate": "E fshive aplikacionin? Riaktivizoni",
-      "downloadUpdateAppV123": "Shkarko/përditëso aplikacionin (v1.2.3)",
+      "downloadUpdateAppV124": "Shkarko/përditëso aplikacionin (v1.2.4)",
       "1DownloadTheApp": "1. Shkarkoni aplikacionin",
       "oneTimeSetupPasteTheCredentialIn": "Konfigurimi një herë: ngjitni kredencialin në aplikacion dhe ai qëndron i lidhur.",
       "2LinkThisPhone": "2. Lidhni këtë telefon",

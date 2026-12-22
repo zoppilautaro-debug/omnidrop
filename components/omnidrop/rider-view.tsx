@@ -110,10 +110,8 @@ import type { Coordinates } from "@/lib/omnidrop/data";
 import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
 import {
   WEAK_MAX_MS,
-  freshnessLabel,
   isLowAccuracy,
   locationAgeMs,
-  lowAccuracyNotice,
   usableForArrival,
 } from "@/lib/omnidrop/location-freshness";
 import { shiftEndPhase } from "@/lib/omnidrop/shift-end";
@@ -127,6 +125,7 @@ type CompanionStatus = {
   lastSeenAt?: number | null;
   online?: boolean;
   /** Bloque 2a: the phone's heartbeat is recent, whatever its GPS does. */
+  gpsAt?: number;
   appAlive?: boolean;
   shiftState?: "offline" | "starting" | "available" | "on_delivery" | "paused" | "degraded";
   schemaUpdateRequired?: boolean;
@@ -809,9 +808,15 @@ export function RiderView() {
   const reportsShift =
     !previewMode && isTestnetEnv() && (operatorRole === "rider" || operatorRole === "admin");
   const shiftRunning = isOnline && !(pausedUntil !== null && pausedUntil > clockNow);
+  const [shiftSync, setShiftSync] = useState<"saving" | "saved" | "failed">("saving");
+  const [gpsStart, setGpsStart] = useState({ rider: selectedRiderId, at: 0, until: Date.now() + 15_000 });
+  const gpsReady = companion?.riderId === selectedRiderId && companion?.linked && companion.gpsAt !== undefined &&
+    companion.gpsAt >= (gpsStart.rider === selectedRiderId ? gpsStart.at : 0) &&
+    clockNow + serverClockOffsetMs - companion.gpsAt <= 120_000;
+  const connectingGps = shiftSync === "saving" || clockNow < gpsStart.until;
+  const statusInterval = shiftRunning && !gpsReady ? (connectingGps ? 2500 : 8000) : 30_000;
   const previousShift = useRef({ rider: selectedRiderId, running: shiftRunning, online: isOnline });
   const shiftWrites = useRef(Promise.resolve());
-  const [shiftSync, setShiftSync] = useState<"saving" | "saved" | "failed">("saving");
   const [retryShift, setRetryShift] = useState(0);
   useEffect(() => {
     if (!reportsShift) return;
@@ -833,9 +838,11 @@ export function RiderView() {
             signal: AbortSignal.timeout(12_000),
             body: JSON.stringify({ riderId: selectedRiderId, online: isOnline, pausedUntil, endsAt: activeShiftEndsAt }),
           });
-          if (!response.ok || !(await response.json()).ok) throw new Error();
+          const result = await response.json();
+          if (!response.ok || !result.ok) throw new Error();
           if (cancelled) return;
           previousShift.current = { rider: selectedRiderId, running: shiftRunning, online: isOnline };
+          if (start) setGpsStart({ rider: selectedRiderId, at: result.shift.updatedAt, until: Date.now() + 15_000 });
           setShiftSync("saved");
           if (start || stop) openCompanionApp(start ? "start" : "stop");
         } catch {
@@ -848,20 +855,26 @@ export function RiderView() {
   }, [reportsShift, selectedRiderId, isOnline, shiftRunning, pausedUntil, activeShiftEndsAt, retryShift]);
   useEffect(() => {
     if (!reportsShift) return;
-    // Bloque 7C: load companion status for the profile card.
-    // Bloque 7E-1: refreshed every 30 s so the "open the app" notice clears by itself.
-    const load = () =>
-      fetch(`/api/rider-device/status?riderId=${encodeURIComponent(selectedRiderId)}`, {
-        headers: sessionAuthHeaders(),
-        credentials: "include",
-      })
-        .then((response) => response.json())
-        .then((data: CompanionStatus) => setCompanion(data))
-        .catch(() => undefined);
+    const controller = new AbortController();
+    let timer: number;
+    const load = async () => {
+      try {
+        const response = await fetch(`/api/rider-device/status?riderId=${encodeURIComponent(selectedRiderId)}`, {
+          headers: sessionAuthHeaders(), credentials: "include", cache: "no-store", signal: controller.signal,
+        });
+        if (response.ok) {
+          const data: CompanionStatus = await response.json();
+          if (!controller.signal.aborted) setCompanion(data);
+        }
+      } catch {
+        // Retain the last fix until it expires.
+      } finally {
+        if (!controller.signal.aborted) timer = window.setTimeout(load, statusInterval);
+      }
+    };
     void load();
-    const timer = window.setInterval(() => void load(), 30_000);
-    return () => window.clearInterval(timer);
-  }, [reportsShift, selectedRiderId]);
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [reportsShift, selectedRiderId, statusInterval]);
   useEffect(() => {
     // R1: bring back a credential generated before a reload of this tab.
     const pending = readPendingLink();
@@ -2887,7 +2900,6 @@ export function RiderView() {
               : riderLocation
           }
           riderStale={riderStale}
-          recenterClassName="right-3 top-[4.25rem]"
         />
 
         {reportsShift && shiftSync === "failed" && (
@@ -2896,35 +2908,16 @@ export function RiderView() {
             {tx("Turno sin confirmar · Reintentar sincronización", "Shift not confirmed · Retry sync")}
           </button>
         )}
-        {reportsShift && shiftRunning && shiftSync === "saved" && (
+        {reportsShift && shiftRunning && !gpsReady && shiftSync !== "failed" && connectingGps && (
+          <p role="status" className="pointer-events-none absolute inset-x-0 top-16 z-[1200] mx-auto w-fit rounded-full bg-card/95 px-3 py-1 text-xs font-semibold shadow-sm">
+            {tx("Conectando GPS...", "Connecting GPS...")}
+          </p>
+        )}
+        {reportsShift && shiftRunning && !gpsReady && shiftSync === "saved" && !connectingGps && (
           <a href="omnidrop-rider://shift/start"
             className="absolute left-3 top-28 z-[1200] flex min-h-11 max-w-[75%] items-center rounded-xl bg-pi-violet-900 px-3 text-xs font-semibold text-white shadow-lg">
             {tx("Activar OmniDrop GPS en Android", "Activate OmniDrop GPS on Android")}
           </a>
-        )}
-
-        {/* Bloque 1: how fresh the rider's own position is (never invented). */}
-        {(ownFix || (isOnline && !previewMode)) && (
-          <p
-            role="status"
-            className="pointer-events-none absolute left-3 top-[4.25rem] z-[1100] max-w-[62%] rounded-2xl border border-border/70 bg-card/95 px-3 py-1 text-[11px] font-semibold text-pi-violet-900 shadow-lg backdrop-blur"
-          >
-            {ownFix ? (
-              <>
-                📍{" "}
-                {ownFix.ageMs === null
-                  ? t("ui.riderView.locationWithoutTime")
-                  : freshnessLabel(ownFix.ageMs, language)}
-                {isLowAccuracy(ownFix.accuracyM) && (
-                  <span className="mt-0.5 block font-normal">{lowAccuracyNotice(language)}</span>
-                )}
-              </>
-            ) : needsCompanion ? (
-              t("ui.riderView.waitingForTheOmniDropRiderAppLocation")
-            ) : (
-              t("ui.riderView.lookingForGPS")
-            )}
-          </p>
         )}
 
         <header className="absolute inset-x-3 top-3 z-[1250] flex items-center justify-between gap-3">

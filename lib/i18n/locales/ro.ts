@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Da, generează o nouă acreditare",
       "cancel": "Anulează",
       "deletedTheAppReactivate": "Ați șters aplicația? Reactivați",
-      "downloadUpdateAppV123": "Descărcați/actualizați aplicația (v1.2.3)",
+      "downloadUpdateAppV124": "Descărcați/actualizați aplicația (v1.2.4)",
       "1DownloadTheApp": "1. Descărcați aplicația",
       "oneTimeSetupPasteTheCredentialIn": "Configurare unică: inserați acreditările în aplicație și rămâne conectată.",
       "2LinkThisPhone": "2. Conectați acest telefon",

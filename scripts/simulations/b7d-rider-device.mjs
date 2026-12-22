@@ -229,6 +229,7 @@ assert.equal(r.status, 200);
 db.omnidrop_rider_locations.find((l) => l.rider_id === "rider-demo-001").updated_at = fresh2();
 r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });
 assert.equal(r.body.online, true);
+assert.equal(r.body.gpsAt, r.body.lastSeenAt);
 assert.ok(typeof r.body.lastSeenAt === "number" && Math.abs(Date.now() - r.body.lastSeenAt) < 5000);
 ok("(f) after a device position -> online true, lastSeenAt ms");
 // The stale GPS fix still belongs to this link.
@@ -421,6 +422,7 @@ ok("(h) GET: source device / pi / demo and serverTime; no account id ever leaves
 userRow("uid-rider").rider_device_seen_at = fresh2();
 rows().splice(0);
 r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });
+assert.equal(r.body.gpsAt, undefined);
 assert.deepEqual([r.body.appAlive, r.body.gpsFresh], [true, false]);
 userRow("uid-rider").rider_device_seen_at = new Date(Date.now() - 121e3).toISOString();
 r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });
@@ -430,20 +432,20 @@ ok("(h) status appAlive follows the heartbeat only (true without any GPS; false 
 const { riderApkAction, riderApkLabel } = await import("../../lib/i18n/rider-apk.ts");
 assert.equal(riderApkAction(null), "download");
 assert.equal(riderApkAction({ linked: false, versionCode: 5 }), "download");
-assert.equal(riderApkAction({ linked: true, lastSeenAt: null, versionCode: 6 }), "current");
-assert.equal(riderApkAction({ linked: true, lastSeenAt: null, versionCode: 5 }), "update");
+assert.equal(riderApkAction({ linked: true, lastSeenAt: null, versionCode: 7 }), "current");
+assert.equal(riderApkAction({ linked: true, lastSeenAt: null, versionCode: 6 }), "update");
 ok("Off shift: APK status uses the linked version even without a live heartbeat");
 assert.equal(riderApkAction({ linked: true, lastSeenAt: null }), "download");
 assert.equal(riderApkAction({ linked: true, lastSeenAt: 1 }), "update");
-assert.equal(riderApkLabel("es", "update", false), "Actualizar app · OmniDrop GPS (v1.2.3)");
-assert.equal(riderApkLabel("en", "current", false), "App up to date · OmniDrop GPS (v1.2.3)");
-for (const [code, version] of [[5, "1.2.2"], [6, "1.2.3"], [7, "1.2.4"]]) {
+assert.equal(riderApkLabel("es", "update", false), "Actualizar app · OmniDrop GPS (v1.2.4)");
+assert.equal(riderApkLabel("en", "current", false), "App up to date · OmniDrop GPS (v1.2.4)");
+for (const [code, version] of [[5, "1.2.2"], [6, "1.2.3"], [7, "1.2.4"], [8, "1.2.5"]]) {
   r = await call(poll.GET, "/api/rider-device/poll?versionCode=" + code + "&versionName=" + version, { headers: device(riderDevice2) });
   assert.equal(r.status, 200);
   r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });
   assert.equal(r.body.versionCode, code);
   assert.equal(r.body.versionName, version);
-  assert.equal(riderApkAction(r.body), code < 6 ? "update" : "current");
+  assert.equal(riderApkAction(r.body), code < 7 ? "update" : "current");
 }
 riderRow.rider_device_id = "replacement";
 r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });

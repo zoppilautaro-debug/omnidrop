@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Ano, vygenerovat nové přihlašovací údaje",
       "cancel": "Zrušit",
       "deletedTheAppReactivate": "Smazali jste aplikaci? Znovu aktivujte",
-      "downloadUpdateAppV123": "Stáhnout/aktualizovat aplikaci (v1.2.3)",
+      "downloadUpdateAppV124": "Stáhnout/aktualizovat aplikaci (v1.2.4)",
       "1DownloadTheApp": "1. Stáhněte si aplikaci",
       "oneTimeSetupPasteTheCredentialIn": "Jednorázové nastavení: vložte přihlašovací údaje do aplikace a zůstane propojená.",
       "2LinkThisPhone": "2. Propojte tento telefon",

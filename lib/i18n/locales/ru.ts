@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Да, создать новые учетные данные",
       "cancel": "Отмена",
       "deletedTheAppReactivate": "Удалили приложение? Повторно активировать",
-      "downloadUpdateAppV123": "Скачать/обновить приложение (v1.2.3)",
+      "downloadUpdateAppV124": "Скачать/обновить приложение (v1.2.4)",
       "1DownloadTheApp": "1. Загрузите приложение",
       "oneTimeSetupPasteTheCredentialIn": "Одноразовая настройка: вставьте учетные данные в приложение, и оно останется связанным.",
       "2LinkThisPhone": "2. Привяжите этот телефон",

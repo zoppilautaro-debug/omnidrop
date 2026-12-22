@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Erê, pêbaweriyek nû çêbikin",
       "cancel": "Betal bike",
       "deletedTheAppReactivate": "Serlêdan jêbirin? Ji nû ve çalak bikin",
-      "downloadUpdateAppV123": "Serlêdana dakêşin / nûvekirin (v1.2.3)",
+      "downloadUpdateAppV124": "Serlêdana dakêşin / nûvekirin (v1.2.4)",
       "1DownloadTheApp": "1. Daxistina sepanê",
       "oneTimeSetupPasteTheCredentialIn": "Sazkirina yek carî: pêbaweriyê li serîlêdanê bixin û ew girêdayî dimîne.",
       "2LinkThisPhone": "2. Vê telefonê girêdin",

@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Jah, loo uus mandaat",
       "cancel": "Tühista",
       "deletedTheAppReactivate": "Kas kustutasite rakenduse? Aktiveerige uuesti",
-      "downloadUpdateAppV123": "Laadige alla / värskendage rakendus (v1.2.3)",
+      "downloadUpdateAppV124": "Laadige alla / värskendage rakendus (v1.2.4)",
       "1DownloadTheApp": "1. Laadige rakendus alla",
       "oneTimeSetupPasteTheCredentialIn": "Ühekordne seadistamine: kleepige mandaat rakendusse ja see jääb lingitud.",
       "2LinkThisPhone": "2. Linkige see telefon",

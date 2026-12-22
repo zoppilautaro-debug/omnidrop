@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Ja, generera en ny referens",
       "cancel": "Avbryt",
       "deletedTheAppReactivate": "Har du tagit bort appen? Återaktivera",
-      "downloadUpdateAppV123": "Ladda ner/uppdatera app (v1.2.3)",
+      "downloadUpdateAppV124": "Ladda ner/uppdatera app (v1.2.4)",
       "1DownloadTheApp": "1. Ladda ner appen",
       "oneTimeSetupPasteTheCredentialIn": "Engångskonfiguration: klistra in autentiseringsuppgifterna i appen och den förblir länkad.",
       "2LinkThisPhone": "2. Länka den här telefonen",

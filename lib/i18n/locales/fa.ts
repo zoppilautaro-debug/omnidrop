@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "بله، یک اعتبارنامه جدید ایجاد کنید",
       "cancel": "لغو کنید",
       "deletedTheAppReactivate": "برنامه را حذف کردید؟ دوباره فعال کنید",
-      "downloadUpdateAppV123": "دانلود / به روز رسانی برنامه (نسخه 1.2.3)",
+      "downloadUpdateAppV124": "دانلود / به روز رسانی برنامه (نسخه 1.2.4)",
       "1DownloadTheApp": "1. برنامه را دانلود کنید",
       "oneTimeSetupPasteTheCredentialIn": "راه‌اندازی یک‌باره: اعتبارنامه را در برنامه جای‌گذاری کنید و پیوند باقی می‌ماند.",
       "2LinkThisPhone": "2. این گوشی را لینک کنید",

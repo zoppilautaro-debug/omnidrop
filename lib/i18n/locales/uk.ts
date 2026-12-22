@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Так, створити новий обліковий запис",
       "cancel": "Скасувати",
       "deletedTheAppReactivate": "Видалили додаток? Повторно активувати",
-      "downloadUpdateAppV123": "Завантажити/оновити програму (версія 1.2.3)",
+      "downloadUpdateAppV124": "Завантажити/оновити програму (версія 1.2.4)",
       "1DownloadTheApp": "1. Завантажте програму",
       "oneTimeSetupPasteTheCredentialIn": "Одноразове налаштування: вставте облікові дані в програму, і вона залишиться зв’язаною.",
       "2LinkThisPhone": "2. Підключити цей телефон",

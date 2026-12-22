@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Da, generiraj novu vjerodajnicu",
       "cancel": "Odustani",
       "deletedTheAppReactivate": "Izbrisali ste aplikaciju? Ponovno aktiviranje",
-      "downloadUpdateAppV123": "Preuzmite/ažurirajte aplikaciju (v1.2.3)",
+      "downloadUpdateAppV124": "Preuzmite/ažurirajte aplikaciju (v1.2.4)",
       "1DownloadTheApp": "1. Preuzmite aplikaciju",
       "oneTimeSetupPasteTheCredentialIn": "Jednokratno postavljanje: zalijepite vjerodajnicu u aplikaciju i ona će ostati povezana.",
       "2LinkThisPhone": "2. Povežite ovaj telefon",

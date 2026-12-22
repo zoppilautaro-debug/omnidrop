@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Ndiyo, toa kitambulisho kipya",
       "cancel": "Ghairi",
       "deletedTheAppReactivate": "Umefuta programu? Anzisha tena",
-      "downloadUpdateAppV123": "Pakua / sasisha programu (v1.2.3)",
+      "downloadUpdateAppV124": "Pakua / sasisha programu (v1.2.4)",
       "1DownloadTheApp": "1. Pakua programu",
       "oneTimeSetupPasteTheCredentialIn": "Usanidi wa mara moja: bandika kitambulisho katika programu na ibaki imeunganishwa.",
       "2LinkThisPhone": "2. Unganisha simu hii",

@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "დიახ, შექმენით ახალი რწმუნებათა სიგელები",
       "cancel": "გაუქმება",
       "deletedTheAppReactivate": "წაშალე აპი? ხელახლა გააქტიურება",
-      "downloadUpdateAppV123": "აპლიკაციის ჩამოტვირთვა/განახლება (v1.2.3)",
+      "downloadUpdateAppV124": "აპლიკაციის ჩამოტვირთვა/განახლება (v1.2.4)",
       "1DownloadTheApp": "1. ჩამოტვირთეთ აპლიკაცია",
       "oneTimeSetupPasteTheCredentialIn": "ერთჯერადი დაყენება: ჩასვით რწმუნებათა სიგელები აპში და ის დარჩება დაკავშირებული.",
       "2LinkThisPhone": "2. დააკავშირეთ ეს ტელეფონი",

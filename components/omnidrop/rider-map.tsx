@@ -184,7 +184,17 @@ export function RiderMap({
     : null;
   const [follow, setFollow] = useState(true);
   const [recenterTick, setRecenterTick] = useState(0);
-  const stopFollowing = useCallback(() => setFollow(false), []);
+  const resumeTimer = useRef<number | undefined>(undefined);
+  const stopFollowing = useCallback(() => {
+    setFollow(false);
+    if (showOverlay) return;
+    window.clearTimeout(resumeTimer.current);
+    resumeTimer.current = window.setTimeout(() => {
+      setFollow(true);
+      setRecenterTick((tick) => tick + 1);
+    }, 20_000);
+  }, [showOverlay]);
+  useEffect(() => () => window.clearTimeout(resumeTimer.current), []);
   // Another order on screen: show it again, even after the user moved the map.
   useEffect(() => setFollow(true), [order?.id]);
   const routePoints = useMemo<LatLngTuple[]>(
@@ -349,7 +359,7 @@ export function RiderMap({
         )}
       </MapContainer>
 
-      {!follow && (
+      {showOverlay && !follow && (
         <button
           type="button"
           onClick={() => {

@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Jā, ģenerējiet jaunu akreditācijas datus",
       "cancel": "Atcelt",
       "deletedTheAppReactivate": "Vai izdzēsāt lietotni? Atkārtoti aktivizēt",
-      "downloadUpdateAppV123": "Lejupielādēt/atjaunināt lietotni (v1.2.3)",
+      "downloadUpdateAppV124": "Lejupielādēt/atjaunināt lietotni (v1.2.4)",
       "1DownloadTheApp": "1. Lejupielādējiet lietotni",
       "oneTimeSetupPasteTheCredentialIn": "Vienreizēja iestatīšana: ielīmējiet akreditācijas datus lietotnē, un tā paliks saistīta.",
       "2LinkThisPhone": "2. Saistiet šo tālruni",

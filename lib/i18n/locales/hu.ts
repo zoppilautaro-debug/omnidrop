@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Igen, hozzon létre egy új hitelesítő adatot",
       "cancel": "Mégse",
       "deletedTheAppReactivate": "Törölte az alkalmazást? Aktiválja újra",
-      "downloadUpdateAppV123": "Alkalmazás letöltése/frissítése (v1.2.3)",
+      "downloadUpdateAppV124": "Alkalmazás letöltése/frissítése (v1.2.4)",
       "1DownloadTheApp": "1. Töltse le az alkalmazást",
       "oneTimeSetupPasteTheCredentialIn": "Egyszeri beállítás: illessze be a hitelesítő adatokat az alkalmazásba, és az összekapcsolva marad.",
       "2LinkThisPhone": "2. Kapcsolja össze ezt a telefont",

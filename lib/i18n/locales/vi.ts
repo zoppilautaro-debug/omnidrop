@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Có, tạo thông tin xác thực mới",
       "cancel": "Hủy bỏ",
       "deletedTheAppReactivate": "Đã xóa ứng dụng? Kích hoạt lại",
-      "downloadUpdateAppV123": "Tải xuống/cập nhật ứng dụng (v1.2.3)",
+      "downloadUpdateAppV124": "Tải xuống/cập nhật ứng dụng (v1.2.4)",
       "1DownloadTheApp": "1. Tải ứng dụng",
       "oneTimeSetupPasteTheCredentialIn": "Thiết lập một lần: dán thông tin xác thực vào ứng dụng và nó vẫn được liên kết.",
       "2LinkThisPhone": "2. Liên kết điện thoại này",

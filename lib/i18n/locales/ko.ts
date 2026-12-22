@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "예, 새 자격증명을 생성하세요",
       "cancel": "취소",
       "deletedTheAppReactivate": "앱을 삭제했나요? 재활성화",
-      "downloadUpdateAppV123": "앱 다운로드/업데이트(v1.2.3)",
+      "downloadUpdateAppV124": "앱 다운로드/업데이트(v1.2.4)",
       "1DownloadTheApp": "1. 앱 다운로드",
       "oneTimeSetupPasteTheCredentialIn": "일회성 설정: 자격 증명을 앱에 붙여넣으면 연결이 유지됩니다.",
       "2LinkThisPhone": "2. 이 전화를 연결하세요",

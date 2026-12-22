@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Taip, sugeneruokite naują kredencialą",
       "cancel": "Atšaukti",
       "deletedTheAppReactivate": "Ištrynėte programą? Iš naujo suaktyvinkite",
-      "downloadUpdateAppV123": "Atsisiųsti / atnaujinti programą (v1.2.3)",
+      "downloadUpdateAppV124": "Atsisiųsti / atnaujinti programą (v1.2.4)",
       "1DownloadTheApp": "1. Atsisiųskite programą",
       "oneTimeSetupPasteTheCredentialIn": "Vienkartinė sąranka: įklijuokite kredencialą programoje ir ji liks susieta.",
       "2LinkThisPhone": "2. Susiekite šį telefoną",

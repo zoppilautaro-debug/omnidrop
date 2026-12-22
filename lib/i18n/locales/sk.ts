@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Áno, vygenerovať nové poverenia",
       "cancel": "Zrušiť",
       "deletedTheAppReactivate": "Odstránili ste aplikáciu? Znova aktivovať",
-      "downloadUpdateAppV123": "Stiahnuť/aktualizovať aplikáciu (v1.2.3)",
+      "downloadUpdateAppV124": "Stiahnuť/aktualizovať aplikáciu (v1.2.4)",
       "1DownloadTheApp": "1. Stiahnite si aplikáciu",
       "oneTimeSetupPasteTheCredentialIn": "Jednorazové nastavenie: vložte poverenie do aplikácie a zostane prepojené.",
       "2LinkThisPhone": "2. Prepojte tento telefón",

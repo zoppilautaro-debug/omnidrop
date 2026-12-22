@@ -30,6 +30,12 @@
                 <data android:scheme="omnidrop-rider" android:host="start" />
             </intent-filter>
 
+        </activity>
+
+        <activity android:name=".ShiftDispatchActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity="" android:excludeFromRecents="true"
+            android:exported="true" android:noHistory="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

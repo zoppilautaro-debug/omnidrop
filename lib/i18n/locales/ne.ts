@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "हो, नयाँ प्रमाण उत्पन्न गर्नुहोस्",
       "cancel": "रद्द गर्नुहोस्",
       "deletedTheAppReactivate": "एप मेटाउनुभयो? पुन: सक्रिय गर्नुहोस्",
-      "downloadUpdateAppV123": "डाउनलोड/अपडेट एप (v1.2.3)",
+      "downloadUpdateAppV124": "डाउनलोड/अपडेट एप (v1.2.4)",
       "1DownloadTheApp": "1. एप डाउनलोड गर्नुहोस्",
       "oneTimeSetupPasteTheCredentialIn": "एक पटक सेटअप: एपमा प्रमाणहरू टाँस्नुहोस् र यो लिङ्क रहन्छ।",
       "2LinkThisPhone": "2. यो फोन लिङ्क गर्नुहोस्",

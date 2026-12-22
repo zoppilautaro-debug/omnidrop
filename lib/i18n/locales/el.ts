@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Ναι, δημιουργήστε ένα νέο διαπιστευτήριο",
       "cancel": "Ακύρωση",
       "deletedTheAppReactivate": "Διαγράψατε την εφαρμογή; Επανενεργοποίηση",
-      "downloadUpdateAppV123": "Λήψη / ενημέρωση εφαρμογής (v1.2.3)",
+      "downloadUpdateAppV124": "Λήψη / ενημέρωση εφαρμογής (v1.2.4)",
       "1DownloadTheApp": "1. Κατεβάστε την εφαρμογή",
       "oneTimeSetupPasteTheCredentialIn": "Εφάπαξ εγκατάσταση: επικολλήστε τα διαπιστευτήρια στην εφαρμογή και θα παραμείνει συνδεδεμένη.",
       "2LinkThisPhone": "2. Συνδέστε αυτό το τηλέφωνο",

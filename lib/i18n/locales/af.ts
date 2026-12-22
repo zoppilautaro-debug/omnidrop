@@ -1565,7 +1565,7 @@ const messages: TranslationMap = {
       "yesGenerateANewCredential": "Ja, genereer 'n nuwe geloofsbriewe",
       "cancel": "Kanselleer",
       "deletedTheAppReactivate": "Het die toepassing uitgevee? Heraktiveer",
-      "downloadUpdateAppV123": "Laai die toepassing af / werk op (v1.2.3)",
+      "downloadUpdateAppV124": "Laai die toepassing af / werk op (v1.2.4)",
       "1DownloadTheApp": "1. Laai die toepassing af",
       "oneTimeSetupPasteTheCredentialIn": "Eenmalige opstelling: plak die geloofsbriewe in die toepassing en dit bly gekoppel.",
       "2LinkThisPhone": "2. Koppel hierdie foon",

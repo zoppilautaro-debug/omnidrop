@@ -1,4 +1,4 @@
-const target = { code: 6, name: "1.2.3" };
+const target = { code: 7, name: "1.2.4" };
 
 export function riderApkAction(device?: {
   linked?: boolean;
