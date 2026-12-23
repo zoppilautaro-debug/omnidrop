@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Ditt pass är fortfarande aktivt. Att lämna appen avslutar det inte.",
     "exitDelivery": "Du har en pågående leverans. Att lämna appen avbryter den inte och avslutar inte ditt pass.",
     "exitStay": "Stanna i OmniDrop",
-    "exitLeave": "Lämna"
+    "exitLeave": "Lämna",
+    "exitOrder": "Du har en pågående beställning. Att lämna appen avbryter den inte.",
+    "exitStore": "Du har beställningar att förbereda. Att lämna appen avbryter dem inte.",
+    "payingHold": "Betalning pågår. Vänta tills den är klar.",
+    "unsavedTitle": "Kasta osparade ändringar?",
+    "unsavedKeep": "Fortsätt redigera",
+    "unsavedDiscard": "Kasta ändringar"
   },
   "header": {
     "connected": "Ansluten",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Stäng",
     "empty": "Inga språk hittades",
     "failure": "Språket är inte tillgängligt. Försök igen",
-    "loading": "Laddar språk..."
+    "loading": "Laddar språk...",
+    "welcomeTitle": "Välj ditt språk",
+    "welcomeContinue": "Fortsätt på {language}"
   },
   "ui": {
     "appHeader": {

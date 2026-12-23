@@ -19,7 +19,9 @@ import {
   getProduct,
 } from "@/lib/omnidrop/data";
 import { useOmnidrop, type PiCheckoutResult } from "@/lib/omnidrop/store";
+import { OmniBackButton } from "@/components/omnidrop/omni-back-button";
 import { Price } from "@/components/omnidrop/price";
+import { useOmniNavigation } from "@/contexts/omnidrop-navigation-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { calculateRiderFee } from "@/lib/omnidrop/financials";
 import { StoreStatus } from "./store-hours";
@@ -96,6 +98,7 @@ export function CartSheet({
 
   /** Bloque 6B: a real Pi payment in progress (one at a time). */
   const payingRef = useRef(false);
+  const { setHold, holdPrompt } = useOmniNavigation();
   const [rateLock, setRateLock] = useState<RateLock | null>(null);
   const [clockNow, setClockNow] = useState(() => Date.now());
   const configRef = useRef(config);
@@ -253,27 +256,37 @@ export function CartSheet({
     if (submitting || payingRef.current) return;
     // R9: locked from the first tap (before the quote), so a double tap starts one payment.
     payingRef.current = true;
+    // NAV-3: Back, × and the backdrop wait too. A payment always ends
+    // (completed, cancelled, error or timeout), and that frees the cart.
+    setHold("cart", "block");
+    let placed = false;
     try {
-      await runCheckout();
+      placed = await runCheckout();
     } finally {
       payingRef.current = false;
+      setHold("cart", null);
     }
+    if (!placed) return;
+    // Orders takes the cart's place in the history: no entry added without a tap.
+    onPlaced();
+    onOpenChange(false);
   }
 
-  async function runCheckout() {
+  /** True when the orders were placed. */
+  async function runCheckout(): Promise<boolean> {
     if (!deliveryAddress.trim()) {
       setError(t("cart.addressRequired"));
-      return;
+      return false;
     }
     if (customerPhone === null) {
       setError(
         t("ui.cartSheet.checkThePhoneOnlyTheNumber6"),
       );
-      return;
+      return false;
     }
     if (!configReady) {
       setError(t("cart.rateLoading"));
-      return;
+      return false;
     }
 
     // Bloque 4C: with cloud sync the server prices the cart first (catalog,
@@ -291,7 +304,7 @@ export function CartSheet({
     }
     if (quote.status === "rejected") {
       setError(quoteRefusal(quote.reason));
-      return;
+      return false;
     }
 
     // Bloque 6B: on the Pi Testnet deploy the cart is paid with real Pi,
@@ -301,7 +314,7 @@ export function CartSheet({
         setError(
           t("ui.cartSheet.theServerCouldNotQuoteTheOrder"),
         );
-        return;
+        return false;
       }
       setRateLock({ rate: quote.piExchangeRate, expiresAt: quote.expiresAt });
       setClockNow(Date.now());
@@ -320,11 +333,9 @@ export function CartSheet({
       }
       if (!paid.ok) {
         setError(piPaymentMessage(paid));
-        return;
+        return false;
       }
-      onOpenChange(false);
-      onPlaced();
-      return;
+      return true;
     }
 
     const currentTime = Date.now();
@@ -356,11 +367,10 @@ export function CartSheet({
           ? t("cart.splitCheckoutFailed")
           : result.message ?? t("cart.splitCheckoutFailed"),
       );
-      return;
+      return false;
     }
     setError(null);
-    onOpenChange(false);
-    onPlaced();
+    return true;
   }
 
   return (
@@ -370,13 +380,19 @@ export function CartSheet({
         side="bottom"
         className="mx-auto flex max-h-[90dvh] max-w-md flex-col gap-0 rounded-t-3xl p-0"
       >
-        <SheetHeader className="shrink-0 border-b border-border px-4 py-3 text-left">
-          <SheetTitle>{t("cart.title")}</SheetTitle>
-          <SheetDescription>
-            {storeIds.length > 1
-              ? t("cart.separateOrders").replace("{count}", String(storeIds.length))
-              : t("cart.review")}
-          </SheetDescription>
+        <SheetHeader className="shrink-0 flex-row items-center gap-3 border-b border-border px-4 py-3 pr-12 text-left">
+          <OmniBackButton />
+          <div className="min-w-0">
+            <SheetTitle>{t("cart.title")}</SheetTitle>
+            <SheetDescription>
+              {storeIds.length > 1
+                ? t("cart.separateOrders").replace("{count}", String(storeIds.length))
+                : t("cart.review")}
+            </SheetDescription>
+            {holdPrompt === "block" && (
+              <p role="alert" className="mt-1 text-sm font-semibold text-pi-violet-700">{t("nav.payingHold")}</p>
+            )}
+          </div>
         </SheetHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">

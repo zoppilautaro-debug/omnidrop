@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   BadgeCheck,
-  ArrowLeft,
   Bell,
   Bike,
   Check,
@@ -38,6 +37,9 @@ import { OrderCard } from "@/components/omnidrop/order-card";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
 import { CustomerPreferences } from "@/components/omnidrop/customer-preferences";
+import { LanguageSelector } from "@/components/omnidrop/language-selector";
+import { NavigationPrompts } from "@/components/omnidrop/navigation-prompts";
+import { OmniBackButton } from "@/components/omnidrop/omni-back-button";
 import { StoreIcon } from "@/components/omnidrop/store-icon";
 import { FoodPhoto, StoreMenu } from "@/components/omnidrop/store-menu";
 import {
@@ -61,6 +63,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useOmniNavigation, usePageScroll } from "@/contexts/omnidrop-navigation-context";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import {
@@ -188,6 +191,9 @@ const DEMO_PROMOTION_TITLE_KEYS: Record<string, string> = {
   "demo-promo-merienda": "customer.promotions.demoPromotions.merienda",
   "demo-promo-gelato": "customer.promotions.demoPromotions.gelato",
 };
+
+/** Sheets and dialogs over a page: they never change which page is behind. */
+const CUSTOMER_OVERLAYS: readonly string[] = ["cart", "errands", "language"];
 
 const CUSTOMER_TABS: {
   id: CustomerTab;
@@ -320,17 +326,26 @@ export function CustomerView() {
     getLivePlacements,
     getProductImage,
   } = useMerchantOperations();
-  const [tab, setTab] = useState<CustomerTab>("home");
-  const [activeStore, setActiveStore] = useState<Store | null>(null);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [courierOpen, setCourierOpen] = useState(false);
+  // NAV-3: what is open comes from the navigation stack, so Android Back, the
+  // back button and × all close the same thing. Home is the root (not listed).
+  const nav = useOmniNavigation();
+  const pages = nav.screens.filter((screen) => !CUSTOMER_OVERLAYS.includes(screen));
+  const page = pages[pages.length - 1] ?? "home";
+  const tab =
+    [...pages]
+      .reverse()
+      .map((screen) => CUSTOMER_TABS.find(({ id }) => id === screen.split("/")[0])?.id)
+      .find((id) => id !== undefined) ?? "home";
+  const profilePage = page.startsWith("profile/") ? (page.slice("profile/".length) as ProfilePage) : null;
+  usePageScroll(pages);
+  const [openedStore, setOpenedStore] = useState<Store | null>(null);
+  const activeStore = page === "store" ? openedStore : null;
   const [justPlaced, setJustPlaced] = useState(false);
   const [homeQuery, setHomeQuery] = useState("");
   const [superQuery, setSuperQuery] = useState("");
   const [superCategory, setSuperCategory] = useState<SuperCategory>("all");
   const [homeCategory, setHomeCategory] = useState<HomeCategory | null>(null);
   const [orderFilter, setOrderFilter] = useState<OrderFilter>("active");
-  const [profilePage, setProfilePage] = useState<ProfilePage | null>(null);
   const [deliveryAddress, setDeliveryAddress] = useState(DEFAULT_ADDRESS);
   const [selectedPromotionId, setSelectedPromotionId] = useState<string | null>(null);
   // "auto": applied by the cart itself; "manual": chosen by the customer (carousel, list or cart).
@@ -615,18 +630,41 @@ export function CustomerView() {
   );
 
   function chooseTab(nextTab: CustomerTab) {
-    setTab(nextTab);
-    setActiveStore(null);
-    setProfilePage(null);
-    setHomeCategory(null);
+    nav.reset(nextTab === "home" ? null : nextTab);
     if (nextTab === "orders") setJustPlaced(false);
   }
 
   function openProfilePage(page: ProfilePage) {
-    setTab("profile");
-    setActiveStore(null);
-    setProfilePage(page);
+    nav.open(`profile/${page}`);
   }
+
+  function openStore(store: Store) {
+    setOpenedStore(store);
+    nav.open("store");
+  }
+
+  function openErrands() {
+    setCourierError(null);
+    nav.open("errands");
+  }
+
+  // Leaving the category or the search (any way of going back) clears it.
+  const browsing = nav.screens.includes("browse");
+  const wasBrowsing = useRef(false);
+  useEffect(() => {
+    if (wasBrowsing.current && !browsing) {
+      setHomeCategory(null);
+      setHomeQuery("");
+    }
+    wasBrowsing.current = browsing;
+  }, [browsing]);
+
+  // Android Back on Home asks before leaving OmniDrop with an order on its way.
+  const { setExitGuard } = nav;
+  const orderInProgress = myOrders.some(
+    (order) => order.status !== "delivered" && order.status !== "cancelled",
+  );
+  useEffect(() => setExitGuard(orderInProgress), [orderInProgress, setExitGuard]);
 
   function toggleFavorite(storeId: string) {
     setFavorites((current) =>
@@ -712,11 +750,13 @@ export function CustomerView() {
     // Bloque 5: with cloud sync the server prices the mandado (distance-tier
     // fee, 15-minute Rate Lock); without it, or if it cannot, the local fee stays.
     setCourierQuoting(true);
+    nav.setHold("errands", "block"); // Not closed halfway: the order would still be created.
     let quote: Awaited<ReturnType<typeof requestCourierQuote>>;
     try {
       quote = await requestCourierQuote(parsedCourierDistance);
     } finally {
       setCourierQuoting(false);
+      nav.setHold("errands", null);
     }
     if (quote.status === "rejected") {
       setCourierError(t("customer.courier.invalid"));
@@ -740,12 +780,9 @@ export function CustomerView() {
       return;
     }
     setCourierError(null);
-    setCourierOpen(false);
     setJustPlaced(true);
-    setTab("orders");
     setOrderFilter("active");
-    setActiveStore(null);
-    setProfilePage(null);
+    nav.reset("orders");
   }
 
   async function copyReferralLink() {
@@ -1020,11 +1057,12 @@ export function CustomerView() {
   function openCategory(category: HomeCategory) {
     // Mandados is a flow, not a store list: open the existing errand form.
     if (category === "errands") {
-      setCourierOpen(true);
+      openErrands();
       return;
     }
     setHomeCategory(category);
     setHomeQuery("");
+    nav.open("browse");
   }
 
   function renderStoreList(stores: Store[], showDeliveryFee = false) {
@@ -1115,7 +1153,7 @@ export function CustomerView() {
               </div>
               <button
                 type="button"
-                onClick={() => setActiveStore(store)}
+                onClick={() => openStore(store)}
                 aria-label={t("customer.browse.openStore").replace("{name}", store.name)}
                 className="flex w-full items-start gap-3 px-3 pb-3 pt-3 text-left focus-visible:outline-2 focus-visible:outline-pi-violet-700"
               >
@@ -1176,12 +1214,7 @@ export function CustomerView() {
               <button
                 type="button"
                 disabled={isStorePaused(store.id)}
-                onClick={() => {
-                  setTab("home");
-                  setHomeCategory(null);
-                  setHomeQuery("");
-                  setActiveStore(store);
-                }}
+                onClick={() => openStore(store)}
                 className="flex w-full items-center gap-3 rounded-2xl border border-pi-gold-400/70 bg-pi-gold-100 p-3 text-left disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-pi-violet-700"
               >
                 <StoreIcon icon={store.icon} className="size-11 rounded-xl" />
@@ -1250,10 +1283,7 @@ export function CustomerView() {
                     aria-pressed={isSelected}
                     onClick={() => {
                       choosePromotion(promotion.id);
-                      setTab("home");
-                      setHomeCategory(null);
-                      setHomeQuery("");
-                      setActiveStore(store);
+                      openStore(store);
                     }}
                     className="mt-3 w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
                   >
@@ -1562,11 +1592,14 @@ export function CustomerView() {
 
     return (
       <section aria-labelledby="customer-orders-title" className="flex flex-col gap-4">
-        <div>
-          <h2 id="customer-orders-title" className="text-2xl font-bold text-pi-violet-700">
-            {t("customer.ordersTitle")}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">{t("customer.orders.subtitle")}</p>
+        <div className="flex items-center gap-3">
+          <OmniBackButton />
+          <div className="min-w-0">
+            <h2 id="customer-orders-title" className="text-2xl font-bold text-pi-violet-700">
+              {t("customer.ordersTitle")}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">{t("customer.orders.subtitle")}</p>
+          </div>
         </div>
         <div className="grid grid-cols-3 gap-1 rounded-xl bg-pi-violet-100 p-1" role="group" aria-label={t("customer.orders.filtersLabel")}>
           {filterOptions.map((filter) => (
@@ -1676,18 +1709,12 @@ export function CustomerView() {
     if (profilePage) {
       return (
         <section className="flex flex-col gap-4">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setProfilePage(null)}
-            className="-ml-2 w-fit gap-1 text-pi-violet-700"
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            {t("customer.profile.back")}
-          </Button>
-          <h2 className="text-2xl font-bold text-pi-violet-700">
-            {t(`customer.profile.pages.${profilePage}`)}
-          </h2>
+          <div className="flex items-center gap-3">
+            <OmniBackButton />
+            <h2 className="min-w-0 text-2xl font-bold text-pi-violet-700">
+              {t(`customer.profile.pages.${profilePage}`)}
+            </h2>
+          </div>
           {storageError && (
             <p role="status" className="rounded-xl bg-pi-gold-100 p-3 text-sm text-pi-gold-700">
               {t("customer.profile.storageError")}
@@ -1700,11 +1727,14 @@ export function CustomerView() {
 
     return (
       <section className="flex flex-col gap-5">
-        <div>
-          <h2 className="text-2xl font-bold text-pi-violet-700">
-            {t("customer.profile.greeting").replace("{username}", username)}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">{t("customer.profile.subtitle")}</p>
+        <div className="flex items-center gap-3">
+          <OmniBackButton />
+          <div className="min-w-0">
+            <h2 className="text-2xl font-bold text-pi-violet-700">
+              {t("customer.profile.greeting").replace("{username}", username)}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">{t("customer.profile.subtitle")}</p>
+          </div>
         </div>
         {/* CAB-1: language and reference currency live here, not in the header. */}
         <CustomerPreferences />
@@ -1804,7 +1834,7 @@ export function CustomerView() {
 
   return (
     <div className="flex flex-col gap-5">
-      {tab === "home" && (
+      {tab === "home" && !activeStore && (
         <header className="-mx-4 -mt-5 rounded-b-[24px] border-b-2 border-pi-gold-400/50 bg-linear-to-b from-pi-violet-900 via-pi-violet-900 to-pi-violet-700 px-4 pb-3 pt-2 text-white shadow-lg">
           {/* CAB: one 44 px row, destination and cart. Help and notifications
               stay in My Profile (with the updates dot); coverage is in Addresses. */}
@@ -1821,9 +1851,10 @@ export function CustomerView() {
               </span>
               <ChevronRight className="size-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
             </button>
+            <LanguageSelector compact screen="language" />
             <button
               type="button"
-              onClick={() => setCartOpen(true)}
+              onClick={() => nav.open("cart")}
               aria-label={t("customer.home.openCart")}
               className="relative flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
             >
@@ -1842,6 +1873,8 @@ export function CustomerView() {
               onChange={(event) => {
                 setHomeQuery(event.target.value);
                 setHomeCategory(null);
+                if (event.target.value.trim()) nav.open("browse");
+                else nav.close("browse");
               }}
               placeholder={t("customer.home.searchPlaceholder")}
               aria-label={t("customer.home.searchPlaceholder")}
@@ -1855,10 +1888,7 @@ export function CustomerView() {
             type="button"
             aria-haspopup="dialog"
             className="relative mt-2.5 block w-full overflow-hidden rounded-xl border border-[#FCE6BC] bg-[linear-gradient(135deg,#F3D49B_0%,#D49642_48%,#B57324_100%)] px-3 py-2 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.5),inset_0_-1px_0_rgba(90,58,18,0.25),0_4px_12px_-3px_rgba(90,58,18,0.4)] transition-[filter] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            onClick={() => {
-              setCourierError(null);
-              setCourierOpen(true);
-            }}
+            onClick={openErrands}
           >
             {/* Diagonal satin reflection (static, no animation). */}
             <span
@@ -1911,32 +1941,20 @@ export function CustomerView() {
         </header>
       )}
 
-      {tab === "home" && (
-        activeStore ? (
-          <StoreMenu
-            store={activeStore}
-            deliveryAddress={deliveryAddress}
-            onBack={() => setActiveStore(null)}
-          />
-        ) : homeQuery.trim() || homeCategory ? (
+      {/* A store opens over the page it came from, and Back returns there. */}
+      {activeStore && <StoreMenu store={activeStore} deliveryAddress={deliveryAddress} />}
+
+      {tab === "home" && !activeStore && (
+        browsing ? (
           <section className="flex flex-col gap-3">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setHomeQuery("");
-                setHomeCategory(null);
-              }}
-              className="-ml-2 w-fit gap-1 text-pi-violet-700"
-            >
-              <ArrowLeft className="size-4" aria-hidden="true" />
-              {t("customer.browse.back")}
-            </Button>
-            <h2 className="text-xl font-bold text-pi-violet-700">
-              {homeQuery.trim()
-                ? t("customer.browse.searchResults")
-                : selectedHomeCategory}
-            </h2>
+            <div className="flex items-center gap-3">
+              <OmniBackButton />
+              <h2 className="min-w-0 text-xl font-bold text-pi-violet-700">
+                {homeQuery.trim()
+                  ? t("customer.browse.searchResults")
+                  : selectedHomeCategory}
+              </h2>
+            </div>
             {renderStoreList(homeStores)}
           </section>
         ) : (
@@ -2019,9 +2037,7 @@ export function CustomerView() {
                             if (offerPromotionId && approvedPromotions.some((promotion) => promotion.id === offerPromotionId)) {
                               choosePromotion(offerPromotionId);
                             }
-                            setHomeCategory(null);
-                            setHomeQuery("");
-                            setActiveStore(heroStore);
+                            openStore(heroStore);
                           },
                         })}
                       </li>
@@ -2042,11 +2058,7 @@ export function CustomerView() {
                           title: t("ui.customerView.coffeeCroissant"),
                           subtitle: bakery.name,
                           disabled: !isActorActive(bakery.id) || isStorePaused(bakery.id),
-                          onClick: () => {
-                            setHomeCategory(null);
-                            setHomeQuery("");
-                            setActiveStore(bakery);
-                          },
+                          onClick: () => openStore(bakery),
                         })}
                       </li>
                     );
@@ -2162,18 +2174,14 @@ export function CustomerView() {
         )
       )}
 
-      {tab === "super" && (
-        activeStore ? (
-          <StoreMenu
-            store={activeStore}
-            deliveryAddress={deliveryAddress}
-            onBack={() => setActiveStore(null)}
-          />
-        ) : (
+      {tab === "super" && !activeStore && (
           <section className="flex flex-col gap-4">
-            <div>
-              <h2 className="text-2xl font-bold text-pi-violet-700">{t("customer.super.title")}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{t("customer.super.subtitle")}</p>
+            <div className="flex items-center gap-3">
+              <OmniBackButton />
+              <div className="min-w-0">
+                <h2 className="text-2xl font-bold text-pi-violet-700">{t("customer.super.title")}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{t("customer.super.subtitle")}</p>
+              </div>
             </div>
             <label className="flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-pi-violet-700">
               <Search className="size-5 shrink-0" aria-hidden="true" />
@@ -2204,22 +2212,24 @@ export function CustomerView() {
             </div>
             {renderStoreList(superStores, true)}
           </section>
-        )
       )}
 
-      {tab === "promotions" && (
+      {tab === "promotions" && !activeStore && (
         <section className="flex flex-col gap-4">
-          <div className="rounded-2xl bg-pi-violet-700 p-5 text-white">
-            <p className="text-sm text-white/75">{t("customer.promotions.eyebrow")}</p>
-            <h2 className="mt-1 text-2xl font-bold">{t("customer.promotions.title")}</h2>
-            <p className="mt-2 text-sm text-white/85">{t("customer.promotions.subtitle")}</p>
+          <div className="flex items-start gap-3">
+            <OmniBackButton />
+            <div className="min-w-0 flex-1 rounded-2xl bg-pi-violet-700 p-5 text-white">
+              <p className="text-sm text-white/75">{t("customer.promotions.eyebrow")}</p>
+              <h2 className="mt-1 text-2xl font-bold">{t("customer.promotions.title")}</h2>
+              <p className="mt-2 text-sm text-white/85">{t("customer.promotions.subtitle")}</p>
+            </div>
           </div>
           {renderFeaturedPromoStores()}
           {renderPromotions()}
         </section>
       )}
 
-      {tab === "orders" && (
+      {tab === "orders" && !activeStore && (
         <>
           {justPlaced && (
             <p role="status" className="rounded-xl bg-pi-violet-100 px-4 py-3 text-sm text-pi-violet-700">
@@ -2231,13 +2241,13 @@ export function CustomerView() {
         </>
       )}
 
-      {tab === "profile" && renderProfile()}
+      {tab === "profile" && !activeStore && renderProfile()}
 
       {cartCount > 0 && (
         <div className="fixed inset-x-0 bottom-[var(--omni-nav-offset)] z-30 px-4">
           <Button
             type="button"
-            onClick={() => setCartOpen(true)}
+            onClick={() => nav.open("cart")}
             className="mx-auto flex h-14 w-full max-w-md items-center justify-between rounded-2xl bg-pi-violet-700 px-5 text-white shadow-lg hover:bg-pi-violet-600"
           >
             <span className="flex items-center gap-2">
@@ -2250,8 +2260,8 @@ export function CustomerView() {
       )}
 
       <CartSheet
-        open={cartOpen}
-        onOpenChange={setCartOpen}
+        open={nav.top === "cart"}
+        onOpenChange={(open) => !open && nav.close("cart")}
         deliveryAddress={deliveryAddress}
         onDeliveryAddressChange={setDeliveryAddress}
         customerPhone={customerPhone}
@@ -2274,9 +2284,8 @@ export function CustomerView() {
         }}
         onPlaced={() => {
           setJustPlaced(true);
-          setTab("orders");
+          nav.reset("orders");
           setOrderFilter("active");
-          setActiveStore(null);
           setSelectedPromotionId(null);
           setPromotionSource("manual");
           setPromotionDismissedFor(null);
@@ -2284,22 +2293,22 @@ export function CustomerView() {
       />
 
       <Sheet
-        open={courierOpen}
-        onOpenChange={(open) => {
-          setCourierOpen(open);
-          if (!open) setCourierError(null);
-        }}
+        open={nav.top === "errands"}
+        onOpenChange={(open) => !open && nav.close("errands")}
       >
         <SheetContent
           side="bottom"
           className="mx-auto max-h-[88dvh] max-w-md overflow-y-auto rounded-t-3xl p-4 pb-[calc(1rem+var(--omni-bottom-safe))]"
         >
-          <SheetHeader className="p-0 pr-8 text-left">
-            <SheetTitle className="flex items-center gap-2 text-pi-violet-700">
-              <Package className="size-5" aria-hidden="true" />
-              {t("customer.courier.title")}
-            </SheetTitle>
-            <SheetDescription>{t("customer.courier.description")}</SheetDescription>
+          <SheetHeader className="flex-row items-center gap-3 p-0 pr-8 text-left">
+            <OmniBackButton />
+            <div className="min-w-0">
+              <SheetTitle className="flex items-center gap-2 text-pi-violet-700">
+                <Package className="size-5" aria-hidden="true" />
+                {t("customer.courier.title")}
+              </SheetTitle>
+              <SheetDescription>{t("customer.courier.description")}</SheetDescription>
+            </div>
           </SheetHeader>
           <div className="mt-4 flex flex-col gap-3">
             <label className="text-sm font-medium">
@@ -2395,6 +2404,8 @@ export function CustomerView() {
           </div>
         </SheetContent>
       </Sheet>
+
+      <NavigationPrompts exitText={t("nav.exitOrder")} />
 
       <nav
         aria-label={t("customer.navLabel")}

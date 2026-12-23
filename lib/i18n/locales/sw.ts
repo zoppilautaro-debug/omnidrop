@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Zamu yako bado inaendelea. Kuondoka kwenye programu hakuimalizi.",
     "exitDelivery": "Una usafirishaji unaoendelea. Kuondoka kwenye programu hakuughairi wala hakumalizi zamu yako.",
     "exitStay": "Baki kwenye OmniDrop",
-    "exitLeave": "Ondoka"
+    "exitLeave": "Ondoka",
+    "exitOrder": "Una oda inayoendelea. Kuondoka kwenye programu hakuighairi.",
+    "exitStore": "Una oda za kuandaa. Kuondoka kwenye programu hakuzighairi.",
+    "payingHold": "Malipo yanaendelea. Subiri yakamilike.",
+    "unsavedTitle": "Utupe mabadiliko ambayo hayajahifadhiwa?",
+    "unsavedKeep": "Endelea kuhariri",
+    "unsavedDiscard": "Tupa mabadiliko"
   },
   "header": {
     "connected": "Imeunganishwa",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Funga",
     "empty": "Hakuna lugha zilizopatikana",
     "failure": "Lugha haipatikani. Jaribu tena",
-    "loading": "Inapakia lugha..."
+    "loading": "Inapakia lugha...",
+    "welcomeTitle": "Chagua lugha yako",
+    "welcomeContinue": "Endelea kwa {language}"
   },
   "ui": {
     "appHeader": {

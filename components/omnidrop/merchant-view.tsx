@@ -8,9 +8,11 @@ import {
   Check,
   ChefHat,
   ChevronDown,
+  ChevronRight,
   CircleDollarSign,
   CircleHelp,
   Clock3,
+  Globe,
   LayoutDashboard,
   MapPin,
   Megaphone,
@@ -47,6 +49,8 @@ import { SupportTicketList } from "@/components/omnidrop/support-ticket-list";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
 import { LanguageSelector } from "@/components/omnidrop/language-selector";
+import { NavigationPrompts } from "@/components/omnidrop/navigation-prompts";
+import { OmniBackButton } from "@/components/omnidrop/omni-back-button";
 import { StatusBadge } from "@/components/omnidrop/status-badge";
 import {
   AD_SLOTS,
@@ -61,8 +65,9 @@ import {
   type MerchantPromotionKind,
   type PlacementDays,
 } from "@/contexts/merchant-operations-context";
+import { useOmniNavigation, usePageScroll } from "@/contexts/omnidrop-navigation-context";
 import { usePiAuth } from "@/contexts/pi-auth-context";
-import { StoreHoursPanel } from "./store-hours";
+import { StoreHoursEditor, StoreHoursPanel } from "./store-hours";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useRiderOperations } from "@/contexts/rider-operations-context";
 import { useSubAccounts } from "@/contexts/subaccount-context";
@@ -100,6 +105,30 @@ const MERCHANT_TABS: {
   { id: "dashboard", labelKey: "merchant.tabs.dashboard", Icon: LayoutDashboard },
   { id: "store", labelKey: "merchant.tabs.store", Icon: Store },
 ];
+
+/** NAV-4: pages over a section. "orders/detail" is the only one of the counter. */
+type MerchantPage = "orders/detail" | "menu/new" | "store/hours" | "store/team" | "store/account" | "help";
+const MERCHANT_PAGES: readonly MerchantPage[] = [
+  "orders/detail",
+  "menu/new",
+  "store/hours",
+  "store/team",
+  "store/account",
+  "help",
+];
+
+/** Title of a section or page, with the back button when there is a way back. */
+function SectionHeader({ title, description }: { title: ReactNode; description?: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <OmniBackButton />
+      <div className="min-w-0">
+        <h2 className="break-words text-xl font-bold">{title}</h2>
+        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+      </div>
+    </div>
+  );
+}
 
 /** Store help categories; each becomes a ticket in /admin. */
 type MerchantHelpCategoryId = "order" | "rider" | "payments" | "app";
@@ -160,6 +189,7 @@ function MerchantOrderCard({
   onMarkReady,
   onAddDelay,
   onCancel,
+  onOpen,
   counterMode,
   language,
   t,
@@ -172,6 +202,8 @@ function MerchantOrderCard({
   /** Reports a +10 min kitchen delay; returns an error text or null. */
   onAddDelay: () => string | null;
   onCancel: (reason: string) => string | null;
+  /** Opens the order on its own page; absent when it is already there. */
+  onOpen?: () => void;
   counterMode: boolean;
   language: "es" | "en";
   t: ReturnType<typeof useTranslation>["t"];
@@ -240,7 +272,18 @@ function MerchantOrderCard({
             {t("merchant.orderNumber")}
           </p>
           <h4 className="mt-1 break-all font-mono text-2xl font-black tracking-tight">
-            #{order.id}
+            {onOpen ? (
+              <button
+                type="button"
+                onClick={onOpen}
+                className="flex min-h-11 items-center gap-1 text-start focus-visible:outline-2 focus-visible:outline-pi-violet-700"
+              >
+                #{order.id}
+                <ChevronRight className="size-5 shrink-0 text-pi-violet-700 rtl:-scale-x-100" aria-hidden="true" />
+              </button>
+            ) : (
+              `#${order.id}`
+            )}
           </h4>
           <p className="mt-1 truncate text-sm text-muted-foreground">{store.name}</p>
         </div>
@@ -263,7 +306,7 @@ function MerchantOrderCard({
 
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <MapPin className="size-4 shrink-0" aria-hidden="true" />
-        <span className="truncate">{order.address}</span>
+        <span className={onOpen ? "truncate" : "min-w-0 break-words"}>{order.address}</span>
       </p>
 
       {(storeReports.length > 0 || order.delayed === true || releasedByRider) && (
@@ -661,6 +704,7 @@ export function MerchantView() {
     setStoreId(id);
   };
   const closeCodeStore = () => {
+    nav.reset(null);
     try {
       window.sessionStorage.removeItem(CODE_STORE_KEY);
     } catch {
@@ -668,7 +712,22 @@ export function MerchantView() {
     }
     setCodeStoreId(null);
   };
-  const [tab, setTab] = useState<MerchantTab>(employee ? "orders" : "dashboard");
+  // NAV-4: the open section and page come from the navigation stack. The root
+  // is the dashboard for the owner and the orders for the counter.
+  const nav = useOmniNavigation();
+  const counter = merchantView === "counter";
+  const rootTab: MerchantTab = counter ? "orders" : "dashboard";
+  const pages = nav.screens.filter((screen) => screen !== "store/account/language");
+  const topPage = MERCHANT_PAGES.find((id) => id === pages[pages.length - 1]);
+  const page = counter && topPage !== "orders/detail" ? undefined : topPage;
+  const tab = counter
+    ? rootTab
+    : [...pages]
+        .reverse()
+        .map((screen) => MERCHANT_TABS.find(({ id }) => id === screen.split("/")[0])?.id)
+        .find((id) => id !== undefined) ?? rootTab;
+  usePageScroll(pages);
+  const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
   const [productName, setProductName] = useState("");
   const [productUnit, setProductUnit] = useState("");
   const [productPrice, setProductPrice] = useState("");
@@ -692,7 +751,6 @@ export function MerchantView() {
   const [storeFormError, setStoreFormError] = useState(false);
   const [storeSaved, setStoreSaved] = useState(false);
   const [helpResult, setHelpResult] = useState<"sent" | "failed" | null>(null);
-  const [merchantHelpOpen, setMerchantHelpOpen] = useState(false);
   const [merchantHelpOrderId, setMerchantHelpOrderId] = useState("");
   const [merchantHelpDetails, setMerchantHelpDetails] = useState("");
   const [clockNow, setClockNow] = useState(() => Date.now());
@@ -868,9 +926,31 @@ export function MerchantView() {
     return () => window.clearInterval(intervalId);
   }, []);
 
-  useEffect(() => {
-    setTab(merchantView === "counter" ? "orders" : "dashboard");
-  }, [merchantView]);
+  // Back from a product with something typed asks first; an empty form just closes.
+  const { setHold, setExitGuard } = nav;
+  const productDraft =
+    page === "menu/new" && Boolean(productName.trim() || productUnit.trim() || productPrice || productImage);
+  useEffect(() => setHold("menu/new", productDraft ? "ask" : null), [productDraft, setHold]);
+
+  // Android Back on the first section asks before leaving with orders to prepare.
+  const ordersToPrepare =
+    !(codeAccess && !codeStoreId) && newOrders.length + preparingOrders.length > 0;
+  useEffect(() => setExitGuard(ordersToPrepare), [ordersToPrepare, setExitGuard]);
+
+  function openNewProduct() {
+    setProductName("");
+    setProductUnit("");
+    setProductPrice("");
+    setProductImage("");
+    setProductImageError(null);
+    setProductFormError(false);
+    nav.open("menu/new");
+  }
+
+  function openHelp() {
+    setHelpResult(null);
+    nav.open("help");
+  }
 
   useEffect(() => {
     if (subAccountsReady) {
@@ -895,12 +975,8 @@ export function MerchantView() {
         },
         productImage || undefined,
       );
-      setProductName("");
-      setProductUnit("");
-      setProductPrice("");
-      setProductImage("");
-      setProductImageError(null);
-      setProductFormError(false);
+      setHold("menu/new", null);
+      nav.close("menu/new");
     } catch (error) {
       console.error("Could not add merchant product:", error);
       setProductFormError(true);
@@ -1029,7 +1105,7 @@ export function MerchantView() {
   function switchMerchantView(view: "owner" | "counter") {
     if (isEmployeeAccount && view === "owner") return;
     setMerchantPreviewMode(view);
-    setTab(view === "counter" ? "orders" : "dashboard");
+    nav.reset(null);
   }
 
   function reportKitchenDelay(orderId: string) {
@@ -1038,6 +1114,44 @@ export function MerchantView() {
     return language === "es"
       ? "No se pudo registrar la demora (solo mientras se prepara, hasta 60 min)."
       : result.message ?? "Could not record the delay.";
+  }
+
+  function renderOrderCard(order: Order, detail = false) {
+    if (!activeStore) return null;
+    return (
+      <MerchantOrderCard
+        key={order.id}
+        order={order}
+        products={products}
+        store={activeStore}
+        onAccept={(minutes) => acceptOrder(order.id, minutes)}
+        onAddDelay={() => reportKitchenDelay(order.id)}
+        onMarkReady={() => markReady(order.id)}
+        onOpen={
+          detail
+            ? undefined
+            : () => {
+                setDetailOrderId(order.id);
+                nav.open("orders/detail");
+              }
+        }
+        onCancel={(reason) => {
+          const result = cancelOrder(
+            order.id,
+            reason,
+            `merchant_${storeId}`,
+          );
+          return result.ok
+            ? null
+            : language === "es"
+              ? "No se pudo cancelar el pedido."
+              : result.message ?? "Could not cancel order.";
+        }}
+        counterMode={counter}
+        language={language}
+        t={t}
+      />
+    );
   }
 
   function renderOrderSection(
@@ -1056,36 +1170,13 @@ export function MerchantView() {
             {t(emptyKey)}
           </p>
         ) : (
-          sectionOrders.map((order) => (
-            <MerchantOrderCard
-              key={order.id}
-              order={order}
-              products={products}
-              store={activeStore}
-              onAccept={(minutes) => acceptOrder(order.id, minutes)}
-              onAddDelay={() => reportKitchenDelay(order.id)}
-              onMarkReady={() => markReady(order.id)}
-              onCancel={(reason) => {
-                const result = cancelOrder(
-                  order.id,
-                  reason,
-                  `merchant_${storeId}`,
-                );
-                return result.ok
-                  ? null
-                  : language === "es"
-                    ? "No se pudo cancelar el pedido."
-                    : result.message ?? "Could not cancel order.";
-              }}
-              counterMode={merchantView === "counter"}
-              language={language}
-              t={t}
-            />
-          ))
+          sectionOrders.map((order) => renderOrderCard(order))
         )}
       </section>
     );
   }
+
+  const hoursTitle = language === "es" ? "Horarios de atención" : "Opening hours";
 
   if (codeAccess && !codeStoreId) return <StoreCodeAccess onOpen={openCodeStore} />;
 
@@ -1111,7 +1202,7 @@ export function MerchantView() {
         </div>
       )}
 
-      {canSwitchStore && otherStoresWithNewOrders.length > 0 && (
+      {!page && canSwitchStore && otherStoresWithNewOrders.length > 0 && (
         <div
           role="status"
           aria-live="polite"
@@ -1144,7 +1235,7 @@ export function MerchantView() {
         </div>
       )}
 
-      <header className="flex flex-col gap-3">
+      {!page && <header className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <Store className="size-5 text-pi-violet-700" aria-hidden="true" />
           <label className="sr-only" htmlFor="merchant-store-select">{t("merchant.activeStore")}</label>
@@ -1206,11 +1297,7 @@ export function MerchantView() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => {
-                setMerchantHelpOpen((open) => !open);
-                setHelpResult(null);
-              }}
-              aria-expanded={merchantHelpOpen}
+              onClick={openHelp}
               className="shrink-0 gap-1.5 rounded-xl px-2.5"
             >
               <CircleHelp className="size-4 text-pi-violet-700" aria-hidden="true" />
@@ -1261,24 +1348,201 @@ export function MerchantView() {
             </Button>
           </div>
         )}
-        <StoreHoursPanel key={storeId} storeId={storeId} owner={merchantView === "owner"} preview={previewMode} />
-        {merchantView === "owner" && merchantHelpOpen && (
+        <StoreHoursPanel
+          key={storeId}
+          storeId={storeId}
+          owner={merchantView === "owner"}
+          preview={previewMode}
+          onEditHours={() => nav.open("store/hours")}
+        />
+      </header>}
+
+      {page === "orders/detail" && (
+        <section className="flex flex-col gap-4">
+          <SectionHeader title={`${t("merchant.orderNumber")} #${detailOrderId ?? ""}`} />
+          {inStoreOrders.filter((order) => order.id === detailOrderId).map((order) => renderOrderCard(order, true))}
+        </section>
+      )}
+
+      {page === "menu/new" && (
+        <section className="flex flex-col gap-4">
+          <SectionHeader title={t("merchant.addProduct")} />
+          <form onSubmit={submitProduct} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              {t("merchant.productName")}
+              <input
+                required
+                maxLength={80}
+                value={productName}
+                onChange={(event) => setProductName(event.target.value)}
+                className="rounded-lg border border-border bg-background px-3 py-2"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1 text-sm font-medium">
+                {t("merchant.productUnit")}
+                <input
+                  required
+                  maxLength={30}
+                  value={productUnit}
+                  onChange={(event) => setProductUnit(event.target.value)}
+                  className="rounded-lg border border-border bg-background px-3 py-2"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm font-medium">
+                {t("merchant.productPrice")}
+                <input
+                  required
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={productPrice}
+                  onChange={(event) => setProductPrice(event.target.value)}
+                  className="rounded-lg border border-border bg-background px-3 py-2"
+                />
+              </label>
+            </div>
+            <div className="flex flex-col gap-2">
+              <p className="text-sm font-medium">
+                {t("ui.merchantView.productPhoto")}{" "}
+                <span className="text-xs font-normal text-muted-foreground">
+                  {t("ui.merchantView.recommendedHighResolutionSharpPhotoWithA")}
+                </span>
+              </p>
+              <div className="flex items-start gap-3">
+                <span className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-border bg-pi-violet-50 text-[11px] text-muted-foreground">
+                  {productImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen photo
+                    <img src={productImage} alt="" className="size-full object-cover" />
+                  ) : (
+                    <span className="px-2 text-center">{t("ui.merchantView.preview")}</span>
+                  )}
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    aria-label={t("ui.merchantView.uploadProductPhoto")}
+                    onChange={(event) => loadProductImage(event.target.files?.[0])}
+                    className="w-full text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-pi-violet-700 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+                  />
+                  <input
+                    type="url"
+                    inputMode="url"
+                    placeholder={t("ui.merchantView.orPasteAnHttpsPhotoLink")}
+                    value={productImage.startsWith("data:") ? "" : productImage}
+                    onChange={(event) => {
+                      setProductImageError(null);
+                      setProductImage(event.target.value.trim());
+                    }}
+                    className="w-full rounded-lg border border-border bg-background px-2 py-1.5 text-xs"
+                  />
+                  {productImage && (
+                    <button
+                      type="button"
+                      onClick={() => setProductImage("")}
+                      className="w-fit text-xs font-medium text-destructive"
+                    >
+                      {t("ui.merchantView.removePhoto")}
+                    </button>
+                  )}
+                </div>
+              </div>
+              {productImageError && (
+                <p role="alert" className="text-xs text-destructive">
+                  {productImageError}
+                </p>
+              )}
+            </div>
+            {productFormError && <p role="alert" className="text-sm text-destructive">{t("merchant.invalidProduct")}</p>}
+            <Button type="submit" disabled={!operationsReady}>
+              <Plus className="size-4" aria-hidden="true" />
+              {t("merchant.addProduct")}
+            </Button>
+          </form>
+        </section>
+      )}
+
+      {page === "store/hours" && (
+        <section className="flex flex-col gap-4">
+          <SectionHeader title={hoursTitle} />
+          <StoreHoursEditor key={storeId} storeId={storeId} preview={previewMode} />
+        </section>
+      )}
+
+      {page === "store/team" && (
+        <section className="flex flex-col gap-4">
+          <SectionHeader title={t("merchant.teamTitle")} description={t("merchant.teamDescription")} />
+          <section aria-label={t("merchant.teamTitle")} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <form onSubmit={saveMerchantEmployeeAccount} className="flex flex-col gap-3">
+              <label className="flex flex-col gap-1 text-sm font-medium">
+                {t("merchant.piUsername")}
+                <input
+                  required
+                  type="text"
+                  autoComplete="off"
+                  maxLength={31}
+                  pattern="@?[A-Za-z0-9_]{3,30}"
+                  value={employeeUsername}
+                  onChange={(event) => {
+                    setEmployeeUsername(event.target.value);
+                    setEmployeeSaveResult(null);
+                  }}
+                  placeholder="@mostrador"
+                  className="rounded-lg border border-border bg-background px-3 py-2"
+                />
+              </label>
+              <p className="rounded-lg bg-secondary px-3 py-2 text-sm">
+                {t("merchant.counterRole")}
+              </p>
+              {employeeSaveResult === "failed" && (
+                <p role="alert" className="text-sm text-destructive">
+                  {t("merchant.accountSaveError")}
+                </p>
+              )}
+              {employeeSaveResult === "saved" && merchantEmployeeUsername && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  {t("merchant.accountSaved").replace(
+                    "{username}",
+                    merchantEmployeeUsername,
+                  )}
+                </p>
+              )}
+              {subAccountError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {t("merchant.accountSaveError")}
+                </p>
+              )}
+              <Button type="submit" disabled={!subAccountsReady}>
+                <Users className="size-4" aria-hidden="true" />
+                {t("merchant.saveTeamAccount")}
+              </Button>
+            </form>
+          </section>
+        </section>
+      )}
+
+      {page === "store/account" && (
+        <section className="flex flex-col gap-4">
+          <SectionHeader title={t("merchant.personalPreferences")} />
+          {/* CAB-2: the owner's language (employees use Account in the header). */}
           <section
-            aria-labelledby="merchant-help-title"
+            aria-label={t("merchant.personalPreferences")}
+            className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4 shadow-sm"
+          >
+            <p className="text-sm font-medium">{t("header.language")}</p>
+            <LanguageSelector screen="store/account/language" />
+          </section>
+        </section>
+      )}
+
+      {page === "help" && (
+        <section className="flex flex-col gap-4">
+          <SectionHeader title={t("ui.merchantView.helpForYourStore")} />
+          <section
+            aria-label={t("ui.merchantView.helpForYourStore")}
             className="flex flex-col gap-3 rounded-2xl border border-pi-violet-700/30 bg-card p-4"
           >
-            <div className="flex items-start justify-between gap-2">
-              <h3 id="merchant-help-title" className="text-sm font-bold text-pi-violet-700">
-                {t("ui.merchantView.helpForYourStore")}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setMerchantHelpOpen(false)}
-                className="text-xs font-semibold text-muted-foreground underline underline-offset-2"
-              >
-                {t("ui.merchantView.close")}
-              </button>
-            </div>
             {inStoreOrders.length > 0 && (
               <label className="flex flex-col gap-1 text-xs font-semibold">
                 {t("ui.merchantView.relatedOrderOptional")}
@@ -1343,10 +1607,10 @@ export function MerchantView() {
               <SupportTicketList tickets={merchantTickets} />
             </div>
           </section>
-        )}
-      </header>
+        </section>
+      )}
 
-      {tab === "orders" && (
+      {tab === "orders" && !page && (
         merchantView === "counter" ? (
           <div className="flex flex-col gap-3">
             {(
@@ -1426,32 +1690,7 @@ export function MerchantView() {
                           {t(emptyKey)}
                         </p>
                       ) : (
-                        ordersList.map((order) => (
-                          <MerchantOrderCard
-                            key={order.id}
-                            order={order}
-                            products={products}
-                            store={activeStore}
-                            onAccept={(minutes) => acceptOrder(order.id, minutes)}
-                            onAddDelay={() => reportKitchenDelay(order.id)}
-                            onMarkReady={() => markReady(order.id)}
-                            onCancel={(reason) => {
-                              const result = cancelOrder(
-                                order.id,
-                                reason,
-                                `merchant_${storeId}`,
-                              );
-                              return result.ok
-                                ? null
-                                : language === "es"
-                                  ? "No se pudo cancelar el pedido."
-                                  : result.message ?? "Could not cancel order.";
-                            }}
-                            counterMode={true}
-                            language={language}
-                            t={t}
-                          />
-                        ))
+                        ordersList.map((order) => renderOrderCard(order))
                       )}
                     </div>
                   )}
@@ -1461,6 +1700,7 @@ export function MerchantView() {
           </div>
         ) : (
           <div className="flex flex-col gap-5">
+            <SectionHeader title={t("merchant.tabs.orders")} />
             {renderOrderSection("merchant.sections.new", newOrders, "merchant.sections.emptyNew")}
             {renderOrderSection("merchant.sections.preparing", preparingOrders, "merchant.sections.emptyPreparing")}
             {renderOrderSection("merchant.sections.ready", readyOrders, "merchant.sections.emptyReady")}
@@ -1470,12 +1710,13 @@ export function MerchantView() {
         )
       )}
 
-      {tab === "menu" && (
+      {tab === "menu" && !page && (
         <section className="flex flex-col gap-4">
-          <div>
-            <h2 className="text-xl font-bold">{t("merchant.menuTitle")}</h2>
-            <p className="text-sm text-muted-foreground">{t("merchant.menuDescription")}</p>
-          </div>
+          <SectionHeader title={t("merchant.menuTitle")} description={t("merchant.menuDescription")} />
+          <Button type="button" className="min-h-11" disabled={!operationsReady} onClick={openNewProduct}>
+            <Plus className="size-4" aria-hidden="true" />
+            {t("merchant.addProduct")}
+          </Button>
           {menuProducts.length === 0 ? (
             <Empty className="rounded-2xl border border-dashed border-border">
               <EmptyHeader>
@@ -1588,109 +1829,12 @@ export function MerchantView() {
               </button>
             </p>
           )}
-          <form onSubmit={submitProduct} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
-            <h3 className="font-bold">{t("merchant.addProduct")}</h3>
-            <label className="flex flex-col gap-1 text-sm font-medium">
-              {t("merchant.productName")}
-              <input
-                required
-                maxLength={80}
-                value={productName}
-                onChange={(event) => setProductName(event.target.value)}
-                className="rounded-lg border border-border bg-background px-3 py-2"
-              />
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="flex flex-col gap-1 text-sm font-medium">
-                {t("merchant.productUnit")}
-                <input
-                  required
-                  maxLength={30}
-                  value={productUnit}
-                  onChange={(event) => setProductUnit(event.target.value)}
-                  className="rounded-lg border border-border bg-background px-3 py-2"
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-sm font-medium">
-                {t("merchant.productPrice")}
-                <input
-                  required
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={productPrice}
-                  onChange={(event) => setProductPrice(event.target.value)}
-                  className="rounded-lg border border-border bg-background px-3 py-2"
-                />
-              </label>
-            </div>
-            <div className="flex flex-col gap-2">
-              <p className="text-sm font-medium">
-                {t("ui.merchantView.productPhoto")}{" "}
-                <span className="text-xs font-normal text-muted-foreground">
-                  {t("ui.merchantView.recommendedHighResolutionSharpPhotoWithA")}
-                </span>
-              </p>
-              <div className="flex items-start gap-3">
-                <span className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-border bg-pi-violet-50 text-[11px] text-muted-foreground">
-                  {productImage ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen photo
-                    <img src={productImage} alt="" className="size-full object-cover" />
-                  ) : (
-                    <span className="px-2 text-center">{t("ui.merchantView.preview")}</span>
-                  )}
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    aria-label={t("ui.merchantView.uploadProductPhoto")}
-                    onChange={(event) => loadProductImage(event.target.files?.[0])}
-                    className="w-full text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-pi-violet-700 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
-                  />
-                  <input
-                    type="url"
-                    inputMode="url"
-                    placeholder={t("ui.merchantView.orPasteAnHttpsPhotoLink")}
-                    value={productImage.startsWith("data:") ? "" : productImage}
-                    onChange={(event) => {
-                      setProductImageError(null);
-                      setProductImage(event.target.value.trim());
-                    }}
-                    className="w-full rounded-lg border border-border bg-background px-2 py-1.5 text-xs"
-                  />
-                  {productImage && (
-                    <button
-                      type="button"
-                      onClick={() => setProductImage("")}
-                      className="w-fit text-xs font-medium text-destructive"
-                    >
-                      {t("ui.merchantView.removePhoto")}
-                    </button>
-                  )}
-                </div>
-              </div>
-              {productImageError && (
-                <p role="alert" className="text-xs text-destructive">
-                  {productImageError}
-                </p>
-              )}
-            </div>
-            {productFormError && <p role="alert" className="text-sm text-destructive">{t("merchant.invalidProduct")}</p>}
-            <Button type="submit" disabled={!operationsReady}>
-              <Plus className="size-4" aria-hidden="true" />
-              {t("merchant.addProduct")}
-            </Button>
-          </form>
         </section>
       )}
 
-      {tab === "promos" && (
+      {tab === "promos" && !page && (
         <section className="flex flex-col gap-4">
-          <div>
-            <h2 className="text-xl font-bold">{t("merchant.promosTitle")}</h2>
-            <p className="text-sm text-muted-foreground">{t("merchant.promosDescription")}</p>
-          </div>
+          <SectionHeader title={t("merchant.promosTitle")} description={t("merchant.promosDescription")} />
           <form onSubmit={submitPromotion} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
             <label className="flex flex-col gap-1 text-sm font-medium">
               {t("merchant.promoTitle")}
@@ -1763,7 +1907,7 @@ export function MerchantView() {
         </section>
       )}
 
-      {tab === "dashboard" && (
+      {tab === "dashboard" && !page && (
         <section className="flex flex-col gap-4">
           <div>
             <h2 className="text-xl font-bold text-pi-violet-700">{t("merchant.salesTitle")}</h2>
@@ -2461,7 +2605,7 @@ export function MerchantView() {
                   </p>
                   <button
                     type="button"
-                    onClick={() => setMerchantHelpOpen(true)}
+                    onClick={openHelp}
                     className="w-fit text-left text-xs font-medium text-pi-violet-700 underline-offset-2 hover:underline"
                   >
                     {t("ui.merchantView.operationalQuestionAboutYourCampaignWriteTo")}
@@ -2574,12 +2718,9 @@ export function MerchantView() {
         </section>
       )}
 
-      {tab === "store" && (
+      {tab === "store" && !page && (
         <section className="flex flex-col gap-4">
-          <div>
-            <h2 className="text-xl font-bold">{t("merchant.storeTabTitle")}</h2>
-            <p className="text-sm text-muted-foreground">{t("merchant.storeTabDescription")}</p>
-          </div>
+          <SectionHeader title={t("merchant.storeTabTitle")} description={t("merchant.storeTabDescription")} />
           <form onSubmit={saveStoreDetails} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
             <h3 className="font-bold">{t("merchant.storeDetails")}</h3>
             <label className="flex flex-col gap-1 text-sm font-medium">
@@ -2635,74 +2776,31 @@ export function MerchantView() {
               {t("merchant.saveStoreDetails")}
             </Button>
           </form>
-          <section aria-labelledby="merchant-team" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
-            <div>
-              <h3 id="merchant-team" className="flex items-center gap-2 font-bold">
-                <Users className="size-4 text-pi-violet-700" aria-hidden="true" />
-                {t("merchant.teamTitle")}
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t("merchant.teamDescription")}
-              </p>
-            </div>
-            <form onSubmit={saveMerchantEmployeeAccount} className="flex flex-col gap-3">
-              <label className="flex flex-col gap-1 text-sm font-medium">
-                {t("merchant.piUsername")}
-                <input
-                  required
-                  type="text"
-                  autoComplete="off"
-                  maxLength={31}
-                  pattern="@?[A-Za-z0-9_]{3,30}"
-                  value={employeeUsername}
-                  onChange={(event) => {
-                    setEmployeeUsername(event.target.value);
-                    setEmployeeSaveResult(null);
-                  }}
-                  placeholder="@mostrador"
-                  className="rounded-lg border border-border bg-background px-3 py-2"
-                />
-              </label>
-              <p className="rounded-lg bg-secondary px-3 py-2 text-sm">
-                {t("merchant.counterRole")}
-              </p>
-              {employeeSaveResult === "failed" && (
-                <p role="alert" className="text-sm text-destructive">
-                  {t("merchant.accountSaveError")}
-                </p>
-              )}
-              {employeeSaveResult === "saved" && merchantEmployeeUsername && (
-                <p role="status" className="text-sm text-muted-foreground">
-                  {t("merchant.accountSaved").replace(
-                    "{username}",
-                    merchantEmployeeUsername,
-                  )}
-                </p>
-              )}
-              {subAccountError && (
-                <p role="alert" className="text-sm text-destructive">
-                  {t("merchant.accountSaveError")}
-                </p>
-              )}
-              <Button type="submit" disabled={!subAccountsReady}>
-                <Users className="size-4" aria-hidden="true" />
-                {t("merchant.saveTeamAccount")}
-              </Button>
-            </form>
-          </section>
-          {/* CAB-2: the owner's language (employees use Account in the header). */}
-          <section
-            aria-labelledby="merchant-preferences"
-            className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4 shadow-sm"
-          >
-            <h3 id="merchant-preferences" className="font-bold">
-              {t("merchant.personalPreferences")}
-            </h3>
-            <p className="text-sm font-medium">{t("header.language")}</p>
-            <LanguageSelector />
-          </section>
+          <ul className="overflow-hidden rounded-2xl border border-border bg-card">
+            {(
+              [
+                ["store/hours", hoursTitle, Clock3],
+                ["store/team", t("merchant.teamTitle"), Users],
+                ["store/account", t("merchant.personalPreferences"), Globe],
+              ] as const
+            ).map(([id, label, Icon]) => (
+              <li key={id} className="border-b border-border last:border-0">
+                <button
+                  type="button"
+                  onClick={() => nav.open(id)}
+                  className="flex min-h-14 w-full items-center gap-3 px-4 text-start font-medium hover:bg-pi-violet-50"
+                >
+                  <Icon className="size-5 shrink-0 text-pi-violet-700" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">{label}</span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:-scale-x-100" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
+
+      <NavigationPrompts exitText={t("nav.exitStore")} />
 
       <nav
         aria-label={t("merchant.navigation")}
@@ -2715,7 +2813,7 @@ export function MerchantView() {
             <li key={id}>
               <button
                 type="button"
-                onClick={() => setTab(id)}
+                onClick={() => nav.reset(id === rootTab ? null : id)}
                 aria-current={tab === id ? "page" : undefined}
                 className={`flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${
                   tab === id ? "bg-pi-violet-700 text-white" : "text-muted-foreground hover:bg-pi-violet-100"

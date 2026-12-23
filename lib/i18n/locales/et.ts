@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Teie vahetus on endiselt aktiivne. Rakendusest lahkumine ei lõpeta seda.",
     "exitDelivery": "Teil on pooleli tarne. Rakendusest lahkumine ei tühista seda ega lõpeta teie vahetust.",
     "exitStay": "Jää OmniDropi",
-    "exitLeave": "Lahku"
+    "exitLeave": "Lahku",
+    "exitOrder": "Teil on pooleli tellimus. Rakendusest lahkumine ei tühista seda.",
+    "exitStore": "Teil on tellimusi, mis vajavad ettevalmistamist. Rakendusest lahkumine ei tühista neid.",
+    "payingHold": "Makse on pooleli. Oodake, kuni see lõpeb.",
+    "unsavedTitle": "Kas loobuda salvestamata muudatustest?",
+    "unsavedKeep": "Jätka muutmist",
+    "unsavedDiscard": "Loobu muudatustest"
   },
   "header": {
     "connected": "Ühendatud",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Sule",
     "empty": "Keeli ei leitud",
     "failure": "Keel pole saadaval. Proovi uuesti",
-    "loading": "Keele laadimine…"
+    "loading": "Keele laadimine…",
+    "welcomeTitle": "Valige keel",
+    "welcomeContinue": "Jätka keeles {language}"
   },
   "ui": {
     "appHeader": {

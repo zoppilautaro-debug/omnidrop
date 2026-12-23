@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Turni yt është ende aktiv. Dalja nga aplikacioni nuk e përfundon.",
     "exitDelivery": "Ke një dorëzim në vazhdim. Dalja nga aplikacioni nuk e anulon dhe nuk e përfundon turnin tënd.",
     "exitStay": "Qëndro në OmniDrop",
-    "exitLeave": "Dil"
+    "exitLeave": "Dil",
+    "exitOrder": "Ke një porosi në vazhdim. Dalja nga aplikacioni nuk e anulon.",
+    "exitStore": "Ke porosi për të përgatitur. Dalja nga aplikacioni nuk i anulon.",
+    "payingHold": "Pagesa në vazhdim. Prit derisa të përfundojë.",
+    "unsavedTitle": "Të hidhen poshtë ndryshimet e paruajtura?",
+    "unsavedKeep": "Vazhdo redaktimin",
+    "unsavedDiscard": "Hidh poshtë ndryshimet"
   },
   "header": {
     "connected": "Lidhur",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Mbylle",
     "empty": "Nuk u gjet asnjë gjuhë",
     "failure": "Gjuha e padisponueshme. Provo sërish",
-    "loading": "Gjuha po ngarkohet…"
+    "loading": "Gjuha po ngarkohet…",
+    "welcomeTitle": "Zgjidh gjuhën tënde",
+    "welcomeContinue": "Vazhdo në {language}"
   },
   "ui": {
     "appHeader": {

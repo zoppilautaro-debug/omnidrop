@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "근무가 아직 진행 중입니다. 앱을 나가도 근무는 종료되지 않습니다.",
     "exitDelivery": "진행 중인 배달이 있습니다. 앱을 나가도 배달은 취소되지 않고 근무도 종료되지 않습니다.",
     "exitStay": "OmniDrop에 머무르기",
-    "exitLeave": "나가기"
+    "exitLeave": "나가기",
+    "exitOrder": "진행 중인 주문이 있습니다. 앱을 나가도 주문은 취소되지 않습니다.",
+    "exitStore": "준비할 주문이 있습니다. 앱을 나가도 주문은 취소되지 않습니다.",
+    "payingHold": "결제가 진행 중입니다. 완료될 때까지 기다려 주세요.",
+    "unsavedTitle": "저장하지 않은 변경사항을 버릴까요?",
+    "unsavedKeep": "계속 편집",
+    "unsavedDiscard": "변경사항 버리기"
   },
   "header": {
     "connected": "연결됨",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "닫기",
     "empty": "언어를 찾을 수 없습니다.",
     "failure": "언어를 사용할 수 없습니다. 재시도",
-    "loading": "언어 로드 중…"
+    "loading": "언어 로드 중…",
+    "welcomeTitle": "언어를 선택하세요",
+    "welcomeContinue": "{language}로 계속"
   },
   "ui": {
     "appHeader": {

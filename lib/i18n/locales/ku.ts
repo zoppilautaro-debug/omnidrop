@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Dewra te hîn çalak e. Derketina ji sepanê wê naqedîne.",
     "exitDelivery": "Radestkirineke te ya berdewam heye. Derketina ji sepanê wê betal nake û dewra te jî naqedîne.",
     "exitStay": "Li OmniDrop bimîne",
-    "exitLeave": "Derkeve"
+    "exitLeave": "Derkeve",
+    "exitOrder": "Siparîşeke te ya berdewam heye. Derketina ji sepanê wê betal nake.",
+    "exitStore": "Siparîşên te yên ji bo amadekirinê hene. Derketina ji sepanê wan betal nake.",
+    "payingHold": "Dayîn berdewam e. Li benda qedandina wê bimîne.",
+    "unsavedTitle": "Guhertinên netomarkirî bên avêtin?",
+    "unsavedKeep": "Guherandinê bidomîne",
+    "unsavedDiscard": "Guhertinan bavêje"
   },
   "header": {
     "connected": "Girêdayî",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Close",
     "empty": "Ziman nehatin dîtin",
     "failure": "Ziman tune. Ji nû ve biceribîne",
-    "loading": "Ziman tê barkirin…"
+    "loading": "Ziman tê barkirin…",
+    "welcomeTitle": "Zimanê xwe hilbijêre",
+    "welcomeContinue": "Bi {language} bidomîne"
   },
   "ui": {
     "appHeader": {

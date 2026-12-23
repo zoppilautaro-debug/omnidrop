@@ -11,21 +11,33 @@
  * dots, spaces or capitals are refused, so a PIN, token, coordinate or order
  * number can never end up in the history.
  *
- * Guard: while a shift or delivery is active, an invisible entry sits under
- * the map, so Android Back on the map asks before leaving. Chromium-based
- * browsers skip on Back an entry added without a fresh tap, so the guard is
- * added only after a tap that opened no screen.
+ * Guard: while a shift, delivery or order is active, an invisible entry sits
+ * under the screens, so Android Back on the root asks before leaving.
+ *
+ * Holds (NAV-3/NAV-4): a screen with a Pi payment in progress ("block") or
+ * unsaved changes ("ask") is not left by accident. Invisible spare entries sit
+ * over it: each Android Back takes one and the screen stays. "ask" then waits
+ * for keep() or discard().
+ *
+ * After an Android Back, Chromium-based browsers skip on the next one whatever
+ * was added with no tap in between, and leave the app. One tap is enough for
+ * any number of entries, so the invisible ones are only added after a tap.
  *
  * Plain logic over a small History interface: window.history in the app, a
  * fake in scripts/simulations/nav1-navigation-stack.mjs.
  */
 
 export const NAV_STATE_KEY = "__omnidropNav";
-/** Invisible first entry while a shift or delivery is active. */
+/** Invisible first entry while a shift, delivery or order is active. */
 export const GUARD = "@guard";
+/** Invisible entry over a held screen. */
+export const SPARE = "@spare";
+/** Android Backs in a row, with no tap between them, that only take spares. */
+const SPARES = 3;
 /** A back with nothing to return to fires no popstate: stop waiting after this. */
 export const TRAVERSE_TIMEOUT_MS = 1000;
-const MAX_ENTRIES = 8;
+const MAX_SCREENS = 8;
+const MAX_ENTRIES = 1 + MAX_SCREENS + SPARES;
 const SCREEN_ID = /^[a-z][a-z-]{0,23}(\/[a-z][a-z-]{0,23}){0,3}$/;
 
 export interface HistoryLike {
@@ -40,11 +52,16 @@ export interface Timers {
   clear(handle: unknown): void;
 }
 
+/** Why a screen may not be left: payment in progress, or unsaved changes. */
+export type HoldMode = "block" | "ask";
+
 export interface NavSnapshot {
   /** Open screens, oldest first. The map (root) is not listed. */
   readonly screens: readonly string[];
-  /** Android Back on the map while a shift or delivery is active. */
+  /** Android Back on the root while a shift, delivery or order is active. */
   readonly exitPrompt: boolean;
+  /** Someone tried to leave a held screen: say why, or ask about the changes. */
+  readonly holdPrompt: HoldMode | null;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -64,13 +81,12 @@ export function readEntries(state: unknown): string[] {
   const nav = isRecord(state) ? state[NAV_STATE_KEY] : undefined;
   if (!isRecord(nav) || !Array.isArray(nav.s) || nav.s.length > MAX_ENTRIES) return [];
   const entries: unknown[] = nav.s;
-  return entries.every((id, index) => (id === GUARD ? index === 0 : isScreenId(id)))
+  return entries.every((id, index) => (id === GUARD ? index === 0 : id === SPARE ? index > 0 : isScreenId(id)))
     ? (entries as string[]).slice()
     : [];
 }
 
-const visibleOf = (entries: readonly string[]) =>
-  entries[0] === GUARD ? entries.slice(1) : entries.slice();
+const visibleOf = (entries: readonly string[]) => entries.filter((id) => id !== GUARD && id !== SPARE);
 
 export function createNavigationStack(history: HistoryLike, timers: Timers) {
   let entries: string[] = [];
@@ -83,17 +99,22 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
   let prompt = false;
   let started = false;
   let unwindTimer: unknown = null;
-  let snapshot: NavSnapshot = { screens: [], exitPrompt: false };
+  let owner: unknown;
+  let holdPrompt: HoldMode | null = null;
+  let afterDiscard: (() => void) | null = null;
+  const holds = new Map<string, HoldMode>();
+  let snapshot: NavSnapshot = { screens: [], exitPrompt: false, holdPrompt: null };
   const listeners = new Set<() => void>();
 
   function emit() {
     const screens = visibleOf(entries);
     const same =
       prompt === snapshot.exitPrompt &&
+      holdPrompt === snapshot.holdPrompt &&
       screens.length === snapshot.screens.length &&
       screens.every((screen, index) => screen === snapshot.screens[index]);
     if (same) return;
-    snapshot = { screens, exitPrompt: prompt };
+    snapshot = { screens, exitPrompt: prompt, holdPrompt };
     listeners.forEach((listener) => listener());
   }
 
@@ -105,7 +126,21 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
   function push(next: string[]) {
     history.pushState(stateWith(next), "");
     entries = next;
-    activated = false;
+  }
+
+  function replace(next: string[]) {
+    history.replaceState(stateWith(next), "");
+    entries = next;
+  }
+
+  /** First entry over the root (over the guard, when it is there). */
+  const base = () => (entries[0] === GUARD ? 1 : 0);
+
+  /** The open screen's entry: the spares over it do not count. */
+  function topIndex() {
+    let index = entries.length - 1;
+    while (entries[index] === SPARE) index -= 1;
+    return index;
   }
 
   /** Back by -delta entries. The screens close at once; popstate confirms. */
@@ -115,6 +150,39 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
     history.go(delta);
     timers.clear(waitTimer);
     waitTimer = timers.set(() => land(history.state), TRAVERSE_TIMEOUT_MS);
+  }
+
+  /** `screen` takes the entry at `at`, and whatever was over it goes. Shown at once. */
+  function put(at: number, screen: string) {
+    const next = [...entries.slice(0, at), screen];
+    const over = entries.length - next.length;
+    if (over < 0) push(next);
+    else if (over === 0) replace(next);
+    else {
+      traverse(-over);
+      entries = next;
+      queue.push(() => put(at, screen)); // Its entry is renamed when the back lands.
+    }
+  }
+
+  /** The hold that keeps `leaving` open, a payment first. */
+  function holdOf(leaving: readonly string[]): HoldMode | null {
+    const modes = leaving.map((id) => holds.get(id));
+    return modes.includes("block") ? "block" : modes.includes("ask") ? "ask" : null;
+  }
+
+  /** True when the entries from `keep` up may close; otherwise says why, or asks and then retries. */
+  function mayLeave(keep: number, retry: () => void): boolean {
+    const mode = holdOf(entries.slice(keep));
+    if (mode === null) return true;
+    holdPrompt = mode;
+    afterDiscard = mode === "ask" ? retry : null;
+    return false;
+  }
+
+  function clearHoldPrompt() {
+    holdPrompt = null;
+    afterDiscard = null;
   }
 
   /** Runs now or, while a back is in flight, right after it lands. */
@@ -127,10 +195,34 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
     emit();
   }
 
-  function ensureGuard() {
-    if (waiting || prompt) return;
-    if (guardWanted && activated && !leaving && entries.length === 0) push([GUARD]);
+  /** The guard goes under what is open: the first entry becomes the guard's and the screens go over it again. */
+  function addGuard() {
+    const open = entries;
+    const rebuild = () => {
+      if (entries.length !== 1) return; // The person went back meanwhile: the next tap adds it.
+      replace([GUARD]);
+      open.forEach((_, index) => push([GUARD, ...open.slice(0, index + 1)]));
+    };
+    if (open.length === 0) push([GUARD]);
+    else if (open.length === 1) rebuild();
+    else {
+      traverse(1 - open.length);
+      entries = open; // Nothing closes meanwhile.
+      queue.push(rebuild);
+    }
+  }
+
+  /** Adds (only after a tap) or removes the invisible entries: the guard and the spares. */
+  function settle() {
+    if (!started || unwindTimer !== null || waiting || prompt) return;
+    const top = topIndex();
+    const held = holds.has(entries[top]);
+    if (!held && top < entries.length - 1) traverse(top + 1 - entries.length);
     else if (!guardWanted && entries.length === 1 && entries[0] === GUARD) traverse(-1);
+    else if (activated && !leaving) {
+      if (guardWanted && entries[0] !== GUARD) addGuard();
+      if (held && !waiting) while (entries.length - 1 - topIndex() < SPARES) push([...entries, SPARE]);
+    }
   }
 
   /** popstate (or the traversal timeout): the history entry we stand on now. */
@@ -139,9 +231,23 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
     timers.clear(waitTimer);
     waitTimer = null;
     waiting = false;
+    if (byUser) activated = false;
     const before = entries;
+    const top = topIndex();
     entries = readEntries(state);
-    // Android Back on the map took the guard away during a shift or delivery.
+    // What Android Back left: taking a spare counts as leaving the screen under it.
+    let left = entries.length;
+    while (before[left] === SPARE) left -= 1;
+    const mode =
+      byUser && entries.every((id, index) => id === before[index]) ? holdOf(before.slice(left)) : null;
+    if (mode !== null) {
+      // With no spare left, the held screen's own entries go back, one by one.
+      while (entries.length <= top) push(before.slice(0, entries.length + 1));
+      // Back over the open question means "keep editing".
+      if (mode === "ask" && holdPrompt === "ask") clearHoldPrompt();
+      else mayLeave(left, () => traverse(left - entries.length));
+    }
+    // Android Back on the root took the guard away while it is wanted.
     if (byUser && guardWanted && before.length === 1 && before[0] === GUARD && entries.length === 0) {
       prompt = true;
     }
@@ -151,7 +257,7 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
       if (waiting) queue.push(operation);
       else operation();
     }
-    ensureGuard();
+    settle();
     emit();
   }
 
@@ -163,26 +269,45 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
       };
     },
     getSnapshot: (): NavSnapshot => snapshot,
-    /** On mount. Screens left open before a reload are closed (their entries dropped). */
-    start(userActive: boolean) {
+    /** The view the open screens belong to (the last one that started). */
+    getModule: (): unknown => owner,
+    /**
+     * On mount. Screens left open before a reload are closed (their entries
+     * dropped). `module` tells a role switch from a remount of the same view.
+     */
+    start(userActive: boolean, module?: unknown) {
       if (unwindTimer !== null) {
-        // React StrictMode (development) remounted at once: nothing was unmounted.
         timers.clear(unwindTimer);
         unwindTimer = null;
+        // React StrictMode (development) remounted at once: nothing was unmounted.
+        if (module === owner) return;
+        // Role switch: the previous module's entries go in one step, never twice.
+        owner = module;
+        activated = activated || userActive;
+        run(() => {
+          if (entries.length > 0) traverse(-entries.length);
+          else settle();
+        });
         return;
       }
       if (started) return;
       started = true;
+      owner = module;
       entries = readEntries(history.state);
       activated = userActive;
-      const stale = visibleOf(entries).length;
+      const stale = entries.length - base();
       if (stale > 0) traverse(-stale);
       // The view's guard wish arrives first (child effects run before ours).
-      ensureGuard();
+      settle();
       emit();
     },
     /** On unmount: no entry of a closed module stays behind. */
     stop() {
+      queue = [];
+      prompt = false;
+      guardWanted = false;
+      holds.clear();
+      clearHoldPrompt();
       unwindTimer = timers.set(() => {
         unwindTimer = null;
         started = false;
@@ -191,8 +316,6 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
         entries = [];
         waiting = false;
         queue = [];
-        prompt = false;
-        guardWanted = false;
         activated = false;
         if (depth > 0) history.go(-depth);
       }, 0);
@@ -201,69 +324,101 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
     /** Opens a screen on top. Already open: back to it, never a duplicate. */
     open(screen: string) {
       if (!isScreenId(screen)) return;
-      run(() => {
+      const move = () => {
         const index = entries.indexOf(screen);
         if (index >= 0) {
-          if (index < entries.length - 1) traverse(index + 1 - entries.length);
+          if (index < topIndex() && mayLeave(index + 1, move)) traverse(index + 1 - entries.length);
           return;
         }
-        if (entries.length < MAX_ENTRIES) push([...entries, screen]);
-      });
+        if (entries.length < MAX_SCREENS) push([...entries, screen]);
+      };
+      run(move);
+    },
+    /** Bottom bar: `screen` alone over the root (null: the root), whatever was open. */
+    reset(screen: string | null) {
+      if (screen !== null && !isScreenId(screen)) return;
+      const move = () => {
+        const root = base();
+        const there = screen === null ? entries.length === root : entries.length === root + 1 && entries[root] === screen;
+        if (there || !mayLeave(root, move)) return;
+        if (screen === null) traverse(root - entries.length);
+        else put(root, screen);
+      };
+      run(move);
     },
     /** Tabs of the open screen: replaces its entry, adds none. */
     switchTo(screen: string) {
       if (!isScreenId(screen)) return;
-      run(() => {
-        const top = entries.length - 1;
-        if (top < 0 || entries[top] === GUARD || entries[top] === screen) return;
-        const next = [...entries.slice(0, top), screen];
-        history.replaceState(stateWith(next), "");
-        entries = next;
-      });
+      const move = () => {
+        const top = topIndex();
+        if (top >= base() && entries[top] !== screen && mayLeave(top, move)) put(top, screen);
+      };
+      run(move);
     },
     /** One screen back. A second tap while that back is on its way is ignored. */
     back() {
       if (waiting) return;
-      run(() => {
-        const top = entries.length - 1;
-        if (top >= 0 && entries[top] !== GUARD) traverse(-1);
-      });
+      const move = () => {
+        const top = topIndex();
+        if (top >= base() && mayLeave(top, move)) traverse(top - entries.length);
+      };
+      run(move);
     },
     /** Closes `screen` (or its page) and every screen above it. */
     close(screen: string) {
-      run(() => {
+      const move = () => {
         const index = entries.findIndex((entry) => isScreen(entry, screen));
-        if (index >= 0 && entries[index] !== GUARD) traverse(index - entries.length);
-      });
+        if (index >= 0 && entries[index] !== GUARD && mayLeave(index, move)) traverse(index - entries.length);
+      };
+      run(move);
     },
     /** Back to the map in one step (×, Escape, backdrop, finished actions). */
     closeAll() {
-      run(() => {
-        const open = visibleOf(entries).length;
-        if (open > 0) traverse(-open);
-      });
+      const move = () => {
+        if (entries.length > base() && mayLeave(base(), move)) traverse(base() - entries.length);
+      };
+      run(move);
+    },
+    /** Holds `screen` open while it pays ("block") or has unsaved changes ("ask"); null frees it. */
+    setHold(screen: string, mode: HoldMode | null) {
+      if (mode !== null) holds.set(screen, mode);
+      else if (holds.delete(screen) && holdOf(entries) === null) clearHoldPrompt();
+      run(settle);
+    },
+    /** Unsaved changes: keep editing. Nothing closes. */
+    keep() {
+      clearHoldPrompt();
+      emit();
+    },
+    /** Unsaved changes: drop them and go where the person was going. */
+    discard() {
+      const proceed = afterDiscard;
+      clearHoldPrompt();
+      if (!proceed) return emit();
+      for (const [screen, mode] of holds) if (mode === "ask") holds.delete(screen);
+      run(proceed);
     },
     setExitGuard(on: boolean) {
       run(() => {
         guardWanted = on;
         if (!on) prompt = false;
-        ensureGuard();
+        settle();
       });
     },
-    /** A tap (click, capture phase): the next entry will not be skipped. */
+    /** A tap (click, capture phase): entries added until the next Android Back are not skipped. */
     noteActivation() {
       activated = true;
       leaving = false;
     },
-    /** After the tap's own handlers (click, bubble phase): guard if the tap opened nothing. */
+    /** After the tap's own handlers (click, bubble phase). */
     afterActivation() {
-      run(ensureGuard);
+      run(settle);
     },
     /** Exit prompt: stay in OmniDrop (the guard comes back). */
     stay() {
       run(() => {
         prompt = false;
-        ensureGuard();
+        settle();
       });
     },
     /** Exit prompt: leave on purpose. Nothing about the shift or delivery changes. */

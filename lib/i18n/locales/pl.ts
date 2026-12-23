@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Twoja zmiana jest nadal aktywna. Opuszczenie aplikacji jej nie kończy.",
     "exitDelivery": "Masz dostawę w toku. Opuszczenie aplikacji jej nie anuluje ani nie kończy twojej zmiany.",
     "exitStay": "Zostań w OmniDrop",
-    "exitLeave": "Wyjdź"
+    "exitLeave": "Wyjdź",
+    "exitOrder": "Masz zamówienie w toku. Opuszczenie aplikacji go nie anuluje.",
+    "exitStore": "Masz zamówienia do przygotowania. Opuszczenie aplikacji ich nie anuluje.",
+    "payingHold": "Płatność w toku. Poczekaj na jej zakończenie.",
+    "unsavedTitle": "Odrzucić niezapisane zmiany?",
+    "unsavedKeep": "Kontynuuj edycję",
+    "unsavedDiscard": "Odrzuć zmiany"
   },
   "header": {
     "connected": "Połączono",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Zamknij",
     "empty": "Nie znaleziono języków",
     "failure": "Język niedostępny. Spróbuj ponownie",
-    "loading": "Ładowanie języka…"
+    "loading": "Ładowanie języka…",
+    "welcomeTitle": "Wybierz język",
+    "welcomeContinue": "Kontynuuj w języku {language}"
   },
   "ui": {
     "appHeader": {

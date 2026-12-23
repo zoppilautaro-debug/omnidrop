@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Jou skof is steeds aktief. Om die app te verlaat, beëindig dit nie.",
     "exitDelivery": "Jy het 'n aflewering aan die gang. Om die app te verlaat, kanselleer dit nie en beëindig nie jou skof nie.",
     "exitStay": "Bly in OmniDrop",
-    "exitLeave": "Verlaat"
+    "exitLeave": "Verlaat",
+    "exitOrder": "Jy het 'n bestelling aan die gang. Om die app te verlaat, kanselleer dit nie.",
+    "exitStore": "Jy het bestellings om voor te berei. Om die app te verlaat, kanselleer dit nie.",
+    "payingHold": "Betaling aan die gang. Wag tot dit klaar is.",
+    "unsavedTitle": "Gooi ongestoorde veranderinge weg?",
+    "unsavedKeep": "Hou aan redigeer",
+    "unsavedDiscard": "Gooi veranderinge weg"
   },
   "header": {
     "connected": "Gekoppel",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Maak toe",
     "empty": "Geen tale gevind nie",
     "failure": "Taal nie beskikbaar nie. Probeer weer",
-    "loading": "Laai tans taal …"
+    "loading": "Laai tans taal …",
+    "welcomeTitle": "Kies jou taal",
+    "welcomeContinue": "Gaan voort in {language}"
   },
   "ui": {
     "appHeader": {

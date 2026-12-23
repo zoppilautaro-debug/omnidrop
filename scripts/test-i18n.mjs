@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { LANGUAGE_OPTIONS, isLanguage, attributes } from "../lib/i18n/languages.ts";
+import { LANGUAGE_OPTIONS, isLanguage, attributes, detectLanguage } from "../lib/i18n/languages.ts";
 import { registerHooks } from "node:module";
 registerHooks({
   resolve(specifier, context, next) {
     return next(specifier === "./languages" ? "./languages.ts" : specifier, context);
   },
 });
-const { translate, createLoader, readPreference, persistPreference } = await import("../lib/i18n/resolve.ts");
+const { translate, createLoader, readPreference, persistPreference, isFirstVisit } = await import("../lib/i18n/resolve.ts");
 
 test("51 unique choices, distinct Chinese scripts and RTL reset", () => {
   assert.equal(new Set(LANGUAGE_OPTIONS.map(o => o.id)).size, 51);
@@ -27,6 +27,32 @@ test("preferences survive reload and blocked storage is safe", () => {
   const blocked = {getItem(){throw Error()},setItem(){throw Error()}};
   assert.equal(readPreference(blocked), "en");
   persistPreference(blocked, "ar");
+});
+test("first visit: asked once, never with blocked storage", () => {
+  let value = null;
+  const storage = { getItem: () => value, setItem: (_, v) => { value = v; } };
+  assert.equal(isFirstVisit(storage), true);
+  persistPreference(storage, "en");
+  assert.equal(isFirstVisit(storage), false);
+  assert.equal(isFirstVisit({ getItem() { throw Error(); } }), false);
+});
+test("the browser's language maps to one of the 51", () => {
+  for (const { id } of LANGUAGE_OPTIONS) assert.equal(detectLanguage([id]), id);
+  for (const [tags, id] of [
+    [["es-AR", "en"], "es"], [["pt-BR"], "pt"], [["zh-CN"], "zh"], [["zh"], "zh"], [["zh-Hans-HK"], "zh"],
+    [["zh-HK"], "zh-TW"], [["zh-Hant"], "zh-TW"], [["tl-PH"], "fil"], [["nb-NO"], "no"], [["iw-IL"], "he"],
+    [["in"], "id"], [["xx", "fr-CA"], "fr"], [["xx"], null], [[], null],
+  ]) assert.equal(detectLanguage(tags), id, tags.join());
+});
+test("welcome and Back texts (NAV-3, NAV-4) in all 51 languages", async () => {
+  for (const { id } of LANGUAGE_OPTIONS) {
+    const { nav, picker } = (await import(`../lib/i18n/locales/${id}.ts`)).default;
+    for (const key of ["exitOrder", "exitStore", "payingHold", "unsavedTitle", "unsavedKeep", "unsavedDiscard"]) {
+      assert.ok(nav[key]?.trim(), `${id} nav.${key}`);
+    }
+    assert.ok(picker.welcomeTitle?.trim(), id);
+    assert.equal(picker.welcomeContinue.split("{language}").length, 2, id);
+  }
 });
 test("compact header texts (CAB-5) in all 51 languages", async () => {
   const keys = ["header.account", "header.cityNotSaved", "customer.home.chooseAddress",

@@ -60,6 +60,25 @@ export function isLanguage(value: unknown): value is Language {
   return LANGUAGE_OPTIONS.some((option) => option.id === value);
 }
 
+/** Browser codes that name one of our languages differently (tl and nb are the usual ones). */
+const BROWSER_ALIASES: Readonly<Record<string, Language>> = {
+  tl: "fil", nb: "no", nn: "no", iw: "he", in: "id", kmr: "ku",
+};
+
+/** First of the browser's languages that OmniDrop speaks ("es-AR" → es, "zh-HK" → zh-TW); null if none. */
+export function detectLanguage(browser: readonly string[]): Language | null {
+  for (const tag of browser) {
+    const parts = tag.toLowerCase().split(/[-_]/);
+    if (parts[0] === "zh") {
+      const traditional = parts.includes("hant") || (!parts.includes("hans") && parts.some((part) => /^(tw|hk|mo)$/.test(part)));
+      return traditional ? "zh-TW" : "zh";
+    }
+    const id = BROWSER_ALIASES[parts[0]] ?? parts[0];
+    if (isLanguage(id)) return id;
+  }
+  return null;
+}
+
 export function attributes(locale: Language) {
   const dir = LANGUAGE_OPTIONS.find((option) => option.id === locale)?.dir ?? "ltr";
   const lang = locale === "zh" ? "zh-Hans" : locale === "zh-TW" ? "zh-Hant-TW" : locale;

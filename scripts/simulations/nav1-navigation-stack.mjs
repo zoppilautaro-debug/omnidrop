@@ -1,4 +1,4 @@
-// NAV-1 checks: the navigation stack over a fake browser history (no DOM, no
+// NAV-1 (Rider), NAV-3 (Customer) and NAV-4 (Merchant) checks: the navigation stack over a fake browser history (no DOM, no
 // network). Android Back, the back button, ×/Escape/backdrop and tabs must
 // leave one history entry per open screen, never a stale entry or a double
 // back; the map guard asks before leaving during a shift or delivery; the
@@ -18,19 +18,28 @@ const ok = (label) => results.push(`ok  ${label}`);
 
 const NEXT_STATE = { __NA: true, __PRIVATE_NEXTJS_INTERNALS_TREE: ["", { children: ["rider", {}] }] };
 
-/** Browser history: go() lands later (flush), like a real popstate. */
+/**
+ * Browser history: go() lands later (flush), like a real popstate. Android
+ * Back follows Chromium's rule (measured in Edge, 22/12/2026): after a Back,
+ * whatever is added with no tap in between is skipped by the next one, down to
+ * the page before OmniDrop. One tap is enough for any number of entries, and
+ * the app's own go() neither skips nor resets anything.
+ */
 function fakeBrowser(initial = [NEXT_STATE], current = initial.length - 1) {
   const entries = initial.map((state) => structuredClone(state));
   let index = current;
   const queued = [];
   const timers = [];
   const calls = { push: 0, replace: 0, go: [] };
+  const skipped = new Set();
+  let tapped = false;
   let stack;
   const history = {
     get state() {
       return structuredClone(entries[index]);
     },
     pushState(data) {
+      if (!tapped) for (let at = 0; at <= index; at += 1) skipped.add(at);
       entries.splice(index + 1);
       entries.push(structuredClone(data));
       index += 1;
@@ -61,10 +70,13 @@ function fakeBrowser(initial = [NEXT_STATE], current = initial.length - 1) {
         stack.land(structuredClone(entries[index]));
       }
     },
-    /** Android Back pressed by the rider (not the app's own go()). */
+    /** Android Back pressed by the person (not the app's own go()). False: it left OmniDrop. */
     androidBack() {
-      if (index === 0) return false;
-      index -= 1;
+      tapped = false;
+      let target = index - 1;
+      while (skipped.has(target)) target -= 1;
+      if (target < 0) return false;
+      index = target;
       stack.land(structuredClone(entries[index]));
       return true;
     },
@@ -73,6 +85,8 @@ function fakeBrowser(initial = [NEXT_STATE], current = initial.length - 1) {
     },
     /** One tap: capture, the app's handler, bubble. */
     tap(handler = () => undefined) {
+      tapped = true;
+      skipped.clear();
       stack.noteActivation();
       handler();
       stack.afterActivation();
@@ -234,17 +248,21 @@ const navOf = (state) => state[nav.NAV_STATE_KEY];
   ok("if the browser could not leave (first page), a later tap protects the map again");
 }
 
-// 8. One tap = one entry, and the guard leaves quietly when the shift ends.
+// 8. The guard goes under what is open, and leaves quietly when the shift ends.
 {
   const b = fakeBrowser();
   b.stack.start(false);
   b.stack.setExitGuard(true);
   b.tap(() => b.stack.open("menu"));
-  assert.equal(b.calls.push, 1);
-  assert.deepEqual(navOf(b.entries[b.index]), { s: ["menu"] });
-  ok("a tap that opens a screen adds only that screen (never screen + guard at once)");
-  b.tap(() => b.stack.closeAll());
-  b.flush();
+  assert.deepEqual(navOf(b.entries[b.index]), { s: [nav.GUARD, "menu"] });
+  assert.deepEqual(b.screens(), ["menu"]);
+  b.androidBack();
+  assert.deepEqual(b.screens(), []);
+  assert.equal(b.androidBack(), true);
+  assert.equal(b.stack.getSnapshot().exitPrompt, true);
+  assert.equal(b.androidBack(), false);
+  ok("first tap opens a screen: Back closes it, Back again asks (no tap on the map needed), and insisting leaves");
+  b.tap(() => b.stack.stay());
   assert.deepEqual(navOf(b.entries[b.index]), { s: [nav.GUARD] });
   b.stack.setExitGuard(false);
   b.flush();
@@ -269,7 +287,8 @@ const navOf = (state) => state[nav.NAV_STATE_KEY];
     { [nav.NAV_STATE_KEY]: { s: ["menu", "1234"] } },
     { [nav.NAV_STATE_KEY]: { s: ["menu", nav.GUARD] } },
     { [nav.NAV_STATE_KEY]: { s: "menu" } },
-    { [nav.NAV_STATE_KEY]: { s: Array(9).fill("menu") } },
+    { [nav.NAV_STATE_KEY]: { s: [nav.SPARE, "menu"] } },
+    { [nav.NAV_STATE_KEY]: { s: Array(13).fill("menu") } },
     null,
     "menu",
   ];
@@ -337,7 +356,7 @@ const navOf = (state) => state[nav.NAV_STATE_KEY];
   ok("StrictMode stop/start in development changes nothing");
   b.stack.stop();
   b.runTimers();
-  assert.deepEqual(b.calls.go, [-1]);
+  assert.deepEqual(b.calls.go, [-2]);
   b.flush();
   assert.equal(b.index, 0);
   ok("leaving the Rider module (role switch) removes its entries: no stale Back elsewhere");
@@ -396,6 +415,210 @@ const navOf = (state) => state[nav.NAV_STATE_KEY];
   access.rememberOperator(blocked, "uid-1", "rider", granted, now);
   assert.equal(access.recallOperator(blocked, "uid-1", "rider", now), null);
   ok("a changed or broken saved copy is ignored, and blocked storage is safe");
+}
+
+// 15. NAV-3: Home -> store -> cart; Back returns one step at a time.
+{
+  const b = fakeBrowser();
+  b.stack.start(false, "customer");
+  b.tap(() => b.stack.open("browse"));
+  b.tap(() => b.stack.open("store"));
+  b.tap(() => b.stack.open("cart"));
+  b.androidBack();
+  assert.deepEqual(b.screens(), ["browse", "store"]);
+  b.tap(() => b.stack.back());
+  b.flush();
+  assert.deepEqual(b.screens(), ["browse"]);
+  b.androidBack();
+  assert.deepEqual(b.screens(), []);
+  assert.equal(b.index, 0);
+  ok("Customer: cart -> store -> category -> Home, one step per Back");
+}
+
+// 16. NAV-3: a Pi payment in progress keeps the cart open whatever the way out.
+{
+  const b = fakeBrowser();
+  b.stack.start(false, "customer");
+  b.tap(() => b.stack.open("store"));
+  b.tap(() => b.stack.open("cart"));
+  b.tap(() => b.stack.setHold("cart", "block"));
+  for (let press = 1; press <= 4; press += 1) {
+    assert.equal(b.androidBack(), true);
+    assert.deepEqual(b.screens(), ["store", "cart"]);
+    assert.equal(b.stack.getSnapshot().holdPrompt, "block");
+  }
+  assert.deepEqual(navOf(b.entries[1]), { s: ["store"] });
+  assert.equal(b.index, 2);
+  ok("paying: Android Back four times in a row, with no tap between, leaves the cart open");
+  const moves = b.calls.go.length;
+  for (const way of [() => b.stack.back(), () => b.stack.close("cart"), () => b.stack.closeAll(), () => b.stack.reset("orders"), () => b.stack.reset(null), () => b.stack.open("store"), () => b.stack.switchTo("orders"), () => b.stack.discard()]) b.tap(way);
+  assert.equal(b.calls.go.length, moves);
+  assert.deepEqual(b.screens(), ["store", "cart"]);
+  ok("paying: the back button, ×, the backdrop and the bottom bar leave the cart open");
+  b.stack.setHold("cart", null);
+  b.stack.close("cart");
+  b.stack.reset("orders");
+  b.flush();
+  assert.equal(b.stack.getSnapshot().holdPrompt, null);
+  assert.deepEqual(b.screens(), ["orders"]);
+  assert.equal(b.index, 1);
+  b.androidBack();
+  assert.equal(b.index, 0);
+  ok("paid: the cart closes, Orders opens over Home and one Back returns there");
+  b.tap(() => b.stack.open("cart"));
+  b.tap(() => b.stack.setHold("cart", "block"));
+  b.stack.setHold("cart", null);
+  b.stack.reset("orders");
+  b.stack.close("cart");
+  b.flush();
+  assert.equal(b.index, 1);
+  b.stack.setExitGuard(true);
+  assert.deepEqual(b.screens(), ["orders"]);
+  assert.equal(b.androidBack(), true);
+  assert.deepEqual(b.screens(), []);
+  assert.equal(b.androidBack(), true);
+  assert.equal(b.stack.getSnapshot().exitPrompt, true);
+  ok("bought: Back goes from Orders to Home and Back again asks before leaving, with no tap between");
+  b.tap(() => b.stack.stay());
+  b.tap(() => b.stack.open("cart"));
+  b.tap(() => b.stack.setHold("cart", "block"));
+  b.androidBack();
+  b.stack.setHold("cart", null); // Cancelled or error: the spares go, the cart stays.
+  b.flush();
+  assert.deepEqual(navOf(b.entries[b.index]), { s: [nav.GUARD, "cart"] });
+  assert.equal(b.stack.getSnapshot().holdPrompt, null);
+  b.androidBack();
+  assert.deepEqual(b.screens(), []);
+  ok("payment cancelled: the cart stays open and one Back closes it");
+}
+
+// 17. NAV-4: unsaved product or hours: asked once, kept or discarded.
+{
+  const b = fakeBrowser();
+  b.stack.start(false, "merchant");
+  b.tap(() => b.stack.reset("menu"));
+  b.tap(() => b.stack.open("menu/new"));
+  b.androidBack();
+  assert.deepEqual(b.screens(), ["menu"]);
+  assert.equal(b.stack.getSnapshot().holdPrompt, null);
+  ok("no changes: Back closes the product page without asking");
+  b.tap(() => b.stack.open("menu/new"));
+  b.stack.setHold("menu/new", "ask");
+  assert.deepEqual(b.screens(), ["menu", "menu/new"]);
+  b.androidBack();
+  assert.equal(b.stack.getSnapshot().holdPrompt, "ask");
+  assert.deepEqual(b.screens(), ["menu", "menu/new"]);
+  b.tap(() => b.stack.keep());
+  assert.equal(b.stack.getSnapshot().holdPrompt, null);
+  assert.deepEqual(b.screens(), ["menu", "menu/new"]);
+  assert.equal(b.androidBack() && b.androidBack(), true);
+  assert.equal(b.stack.getSnapshot().holdPrompt, null);
+  assert.deepEqual(b.screens(), ["menu", "menu/new"]);
+  ok("unsaved changes: Back asks; Keep editing, or Back again, changes nothing");
+  b.tap(); // Any tap renews the spares.
+  assert.equal(b.androidBack() && b.androidBack() && b.androidBack(), true);
+  assert.equal(b.stack.getSnapshot().holdPrompt, "ask");
+  // A new order arrives now, two pages deep: the guard goes under them and nothing closes.
+  b.tap(() => b.stack.keep());
+  b.stack.setExitGuard(true);
+  assert.deepEqual(b.screens(), ["menu", "menu/new"]);
+  b.flush();
+  assert.deepEqual(b.screens(), ["menu", "menu/new"]);
+  assert.deepEqual(b.entries.slice(0, 4).map((state) => navOf(state)?.s), [undefined, [nav.GUARD], [nav.GUARD, "menu"], [nav.GUARD, "menu", "menu/new"]]);
+  b.stack.setHold("menu/new", null); // Saved.
+  b.flush();
+  b.androidBack();
+  b.androidBack();
+  assert.deepEqual(b.screens(), []);
+  assert.equal(b.androidBack(), true);
+  assert.equal(b.stack.getSnapshot().exitPrompt, true);
+  ok("an order that arrives two pages deep: nothing closes, and Back on the first section asks before leaving");
+  b.tap(() => b.stack.stay());
+  b.stack.setExitGuard(false);
+  b.flush();
+  b.tap(() => b.stack.reset("menu"));
+  b.tap(() => b.stack.open("menu/new"));
+  b.stack.setHold("menu/new", "ask");
+  b.androidBack();
+  b.tap(() => b.stack.discard());
+  b.flush();
+  assert.deepEqual(b.screens(), ["menu"]);
+  assert.equal(b.index, 1);
+  ok("Discard changes finishes the Back that was asked");
+  b.tap(() => b.stack.open("store/hours"));
+  b.stack.setHold("store/hours", "ask");
+  b.tap(() => b.stack.reset("promos"));
+  assert.equal(b.stack.getSnapshot().holdPrompt, "ask");
+  assert.deepEqual(b.screens(), ["menu", "store/hours"]);
+  b.tap(() => b.stack.discard());
+  assert.deepEqual(b.screens(), ["promos"]);
+  b.flush();
+  assert.deepEqual(b.screens(), ["promos"]);
+  assert.deepEqual(navOf(b.entries[b.index]), { s: ["promos"] });
+  assert.equal(b.index, 1);
+  ok("the bottom bar asks too, and Discard goes to the section that was tapped");
+}
+
+// 18. Bottom bar: one entry over the root, whatever was open.
+{
+  const b = fakeBrowser();
+  b.stack.start(false, "customer");
+  b.stack.setExitGuard(true);
+  b.tap();
+  b.tap(() => b.stack.reset("profile"));
+  b.tap(() => b.stack.open("profile/help"));
+  b.tap(() => b.stack.open("profile/notifications"));
+  b.tap(() => b.stack.reset("orders"));
+  b.flush();
+  assert.deepEqual(navOf(b.entries[b.index]), { s: [nav.GUARD, "orders"] });
+  b.tap(() => b.stack.reset("super"));
+  assert.equal(b.index, 2);
+  b.tap(() => b.stack.reset(null));
+  b.flush();
+  assert.deepEqual(b.screens(), []);
+  assert.equal(b.stack.getSnapshot().exitPrompt, false);
+  b.androidBack();
+  assert.equal(b.stack.getSnapshot().exitPrompt, true);
+  ok("sections replace each other; from Home with an order in progress, Back asks before leaving");
+}
+
+// 19. Role switch: the next view takes the history over, never a double back.
+{
+  const b = fakeBrowser();
+  b.stack.start(false, "customer");
+  b.tap(() => b.stack.open("profile"));
+  b.stack.setHold("profile", "ask");
+  b.stack.noteActivation();
+  assert.equal(b.stack.getModule(), "customer"); // Rider's first draw still ignores these screens.
+  b.stack.stop(); // Customer unmounts...
+  b.stack.setExitGuard(true); // ...the Rider view's effect...
+  b.stack.start(true, "rider"); // ...then its provider's.
+  b.stack.afterActivation();
+  b.flush();
+  b.runTimers();
+  assert.equal(b.stack.getModule(), "rider");
+  assert.deepEqual(b.calls.go, [-4]); // The page and its three spares.
+  assert.deepEqual(b.screens(), []);
+  assert.deepEqual(navOf(b.entries[b.index]), { s: [nav.GUARD] });
+  assert.equal(b.index, 1);
+  ok("Customer profile -> Rider: one step back, then the Rider guard; nothing of Customer stays");
+}
+
+// 20. The views use the stack; only the provider listens to popstate.
+{
+  const customer = readFileSync("components/omnidrop/customer-view.tsx", "utf8");
+  const merchant = readFileSync("components/omnidrop/merchant-view.tsx", "utf8");
+  const cart = readFileSync("components/omnidrop/cart-sheet.tsx", "utf8");
+  const ids = [...(customer + merchant).matchAll(/nav\.(?:open|reset|close)\("([^"]+)"\)/g)].map((match) => match[1]);
+  assert.ok(ids.length > 10);
+  for (const id of [...ids, "store/hours", "store/team", "store/account", "store/account/language"]) assert.ok(nav.isScreenId(id), id);
+  for (const page of ["personal", "coupons", "plus", "help", "addresses", "favorites", "wallet", "notifications", "legal"]) {
+    assert.ok(nav.isScreenId(`profile/${page}`), page);
+  }
+  ok("every Customer and Merchant screen id is valid for the history");
+  assert.ok(cart.indexOf('setHold("cart", "block")') < cart.indexOf("await runCheckout()"));
+  assert.match(cart, /finally \{\s*payingRef\.current = false;\s*setHold\("cart", null\);/);
+  ok("the cart is held from the first tap on Pay and always freed at the end");
 }
 
 console.log(results.join("\n"));

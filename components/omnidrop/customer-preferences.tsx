@@ -116,7 +116,7 @@ export function CustomerPreferences() {
 
       <div className="flex flex-col gap-1.5">
         <p className="text-sm font-semibold">{t("header.language")}</p>
-        <LanguageSelector />
+        <LanguageSelector screen="language" />
       </div>
 
       <div className="flex flex-col gap-1.5">

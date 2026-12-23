@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Vaša izmena je še vedno aktivna. Zapustitev aplikacije je ne konča.",
     "exitDelivery": "Imate dostavo v teku. Zapustitev aplikacije je ne prekliče in ne konča vaše izmene.",
     "exitStay": "Ostani v OmniDrop",
-    "exitLeave": "Zapusti"
+    "exitLeave": "Zapusti",
+    "exitOrder": "Imate naročilo v teku. Zapustitev aplikacije ga ne prekliče.",
+    "exitStore": "Imate naročila za pripravo. Zapustitev aplikacije jih ne prekliče.",
+    "payingHold": "Plačilo poteka. Počakajte, da se konča.",
+    "unsavedTitle": "Želite zavreči neshranjene spremembe?",
+    "unsavedKeep": "Nadaljuj urejanje",
+    "unsavedDiscard": "Zavrzi spremembe"
   },
   "header": {
     "connected": "Povezan",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Zapri",
     "empty": "Ni jezikov",
     "failure": "Jezik ni na voljo. Poskusite znova",
-    "loading": "Nalaganje jezika …"
+    "loading": "Nalaganje jezika …",
+    "welcomeTitle": "Izberite jezik",
+    "welcomeContinue": "Nadaljuj v jeziku {language}"
   },
   "ui": {
     "appHeader": {

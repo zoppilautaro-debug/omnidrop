@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { OmnidropProvider, useOmnidrop } from "@/lib/omnidrop/store";
 import { AppHeader } from "@/components/omnidrop/app-header";
 import { CustomerView } from "@/components/omnidrop/customer-view";
+import { LanguageWelcome } from "@/components/omnidrop/language-welcome";
 import { MerchantView } from "@/components/omnidrop/merchant-view";
 import { RiderView } from "@/components/omnidrop/rider-view";
 import { ControlTowerView } from "@/components/omnidrop/control-tower-view";
@@ -34,14 +35,21 @@ function Shell({ initialRole }: { initialRole?: "merchant" | "rider" }) {
           </p>
         ) : (
           role === "customer" ? (
-            <CustomerView />
+            // NAV-3: Customer pages, cart and errands follow the browser history.
+            <OmniNavigationProvider module="customer" backFromRoot>
+              <CustomerView />
+              <LanguageWelcome />
+            </OmniNavigationProvider>
           ) : (
             <PreviewAccessGate module={role}>
               {role === "merchant" ? (
-                <MerchantView />
+                // NAV-4: Merchant sections follow the browser history.
+                <OmniNavigationProvider module="merchant" backFromRoot>
+                  <MerchantView />
+                </OmniNavigationProvider>
               ) : role === "rider" ? (
                 // NAV-2: Rider screens follow the browser history (Android Back).
-                <OmniNavigationProvider>
+                <OmniNavigationProvider module="rider">
                   <RiderView />
                 </OmniNavigationProvider>
               ) : (

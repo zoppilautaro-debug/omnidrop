@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Tura dvs. este încă activă. Ieșirea din aplicație nu o încheie.",
     "exitDelivery": "Aveți o livrare în curs. Ieșirea din aplicație nu o anulează și nu vă încheie tura.",
     "exitStay": "Rămâneți în OmniDrop",
-    "exitLeave": "Ieșiți"
+    "exitLeave": "Ieșiți",
+    "exitOrder": "Aveți o comandă în curs. Ieșirea din aplicație nu o anulează.",
+    "exitStore": "Aveți comenzi de pregătit. Ieșirea din aplicație nu le anulează.",
+    "payingHold": "Plată în curs. Așteptați să se finalizeze.",
+    "unsavedTitle": "Renunțați la modificările nesalvate?",
+    "unsavedKeep": "Continuați editarea",
+    "unsavedDiscard": "Renunțați la modificări"
   },
   "header": {
     "connected": "Conectat",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Închide",
     "empty": "Nu s-au găsit limbi",
     "failure": "Limbă indisponibilă. Reîncercați",
-    "loading": "Se încarcă limba..."
+    "loading": "Se încarcă limba...",
+    "welcomeTitle": "Alegeți limba",
+    "welcomeContinue": "Continuați în {language}"
   },
   "ui": {
     "appHeader": {

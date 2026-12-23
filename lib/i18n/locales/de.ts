@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Ihre Schicht ist noch aktiv. Das Verlassen der App beendet sie nicht.",
     "exitDelivery": "Sie haben eine laufende Lieferung. Das Verlassen der App storniert sie nicht und beendet Ihre Schicht nicht.",
     "exitStay": "In OmniDrop bleiben",
-    "exitLeave": "Verlassen"
+    "exitLeave": "Verlassen",
+    "exitOrder": "Sie haben eine laufende Bestellung. Das Verlassen der App storniert sie nicht.",
+    "exitStore": "Sie haben Bestellungen zuzubereiten. Das Verlassen der App storniert sie nicht.",
+    "payingHold": "Zahlung läuft. Bitte warten, bis sie abgeschlossen ist.",
+    "unsavedTitle": "Nicht gespeicherte Änderungen verwerfen?",
+    "unsavedKeep": "Weiter bearbeiten",
+    "unsavedDiscard": "Änderungen verwerfen"
   },
   "header": {
     "connected": "Verbunden",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Schließen",
     "empty": "Keine Sprachen gefunden",
     "failure": "Sprache nicht verfügbar. Versuchen Sie es noch einmal",
-    "loading": "Sprache wird geladen…"
+    "loading": "Sprache wird geladen…",
+    "welcomeTitle": "Sprache wählen",
+    "welcomeContinue": "Weiter auf {language}"
   },
   "ui": {
     "appHeader": {

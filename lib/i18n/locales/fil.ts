@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Aktibo pa rin ang shift mo. Hindi ito matatapos kapag umalis ka sa app.",
     "exitDelivery": "May delivery kang ginagawa. Hindi ito makakansela at hindi matatapos ang shift mo kapag umalis ka sa app.",
     "exitStay": "Manatili sa OmniDrop",
-    "exitLeave": "Umalis"
+    "exitLeave": "Umalis",
+    "exitOrder": "May order kang kasalukuyang pinoproseso. Hindi ito makakansela kapag umalis ka sa app.",
+    "exitStore": "May mga order kang ihahanda. Hindi makakansela ang mga ito kapag umalis ka sa app.",
+    "payingHold": "May ginagawang pagbabayad. Hintaying matapos ito.",
+    "unsavedTitle": "Itapon ang mga hindi na-save na pagbabago?",
+    "unsavedKeep": "Magpatuloy sa pag-edit",
+    "unsavedDiscard": "Itapon ang mga pagbabago"
   },
   "header": {
     "connected": "Nakakonekta",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Isara",
     "empty": "Walang nahanap na mga wika",
     "failure": "Hindi magagamit ang wika. Subukan muli",
-    "loading": "Nilo-load ang wika…"
+    "loading": "Nilo-load ang wika…",
+    "welcomeTitle": "Piliin ang iyong wika",
+    "welcomeContinue": "Magpatuloy sa {language}"
   },
   "ui": {
     "appHeader": {

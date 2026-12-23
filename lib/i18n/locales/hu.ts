@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "A műszakja még aktív. Az alkalmazásból való kilépés nem fejezi be.",
     "exitDelivery": "Folyamatban lévő kiszállítása van. Az alkalmazásból való kilépés nem törli, és a műszakját sem fejezi be.",
     "exitStay": "Maradás az OmniDropban",
-    "exitLeave": "Kilépés"
+    "exitLeave": "Kilépés",
+    "exitOrder": "Folyamatban lévő rendelése van. Az alkalmazásból való kilépés nem törli.",
+    "exitStore": "Elkészítendő rendelései vannak. Az alkalmazásból való kilépés nem törli őket.",
+    "payingHold": "Fizetés folyamatban. Várja meg, amíg befejeződik.",
+    "unsavedTitle": "Elveti a nem mentett módosításokat?",
+    "unsavedKeep": "Szerkesztés folytatása",
+    "unsavedDiscard": "Módosítások elvetése"
   },
   "header": {
     "connected": "Csatlakozva",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Bezárás",
     "empty": "Nem található nyelv",
     "failure": "A nyelv nem érhető el. Próbálja újra",
-    "loading": "Nyelv betöltése…"
+    "loading": "Nyelv betöltése…",
+    "welcomeTitle": "Válasszon nyelvet",
+    "welcomeContinue": "Folytatás ezen a nyelven: {language}"
   },
   "ui": {
     "appHeader": {

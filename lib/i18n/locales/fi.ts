@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Vuorosi on yhä käynnissä. Sovelluksesta poistuminen ei päätä sitä.",
     "exitDelivery": "Sinulla on toimitus kesken. Sovelluksesta poistuminen ei peru sitä eikä päätä vuoroasi.",
     "exitStay": "Pysy OmniDropissa",
-    "exitLeave": "Poistu"
+    "exitLeave": "Poistu",
+    "exitOrder": "Sinulla on tilaus kesken. Sovelluksesta poistuminen ei peru sitä.",
+    "exitStore": "Sinulla on valmisteltavia tilauksia. Sovelluksesta poistuminen ei peru niitä.",
+    "payingHold": "Maksu on kesken. Odota, että se valmistuu.",
+    "unsavedTitle": "Hylätäänkö tallentamattomat muutokset?",
+    "unsavedKeep": "Jatka muokkaamista",
+    "unsavedDiscard": "Hylkää muutokset"
   },
   "header": {
     "connected": "Yhdistetty",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Sulje",
     "empty": "Kieliä ei löytynyt",
     "failure": "Kieli ei ole käytettävissä. Yritä uudelleen",
-    "loading": "Ladataan kieltä…"
+    "loading": "Ladataan kieltä…",
+    "welcomeTitle": "Valitse kieli",
+    "welcomeContinue": "Jatka kielellä {language}"
   },
   "ui": {
     "appHeader": {

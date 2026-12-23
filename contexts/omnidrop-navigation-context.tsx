@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -14,14 +15,16 @@ import {
 import {
   createNavigationStack,
   isScreen,
+  type HoldMode,
   type NavSnapshot,
   type NavigationStack,
 } from "@/lib/omnidrop/navigation-stack";
 
 /**
- * NAV-1: one navigation stack per module (Rider first), kept in the browser
- * history by lib/omnidrop/navigation-stack.ts. Going back only changes which
- * screen is visible: it never ends, pauses or changes a shift or a delivery.
+ * NAV-1: the navigation stack of the open module (Rider, Customer, Merchant),
+ * kept in the browser history by lib/omnidrop/navigation-stack.ts. Going back
+ * only changes which screen is visible: it never ends, pauses or changes a
+ * shift, a delivery or an order.
  */
 export interface OmniNavigation {
   /** Open screens, oldest first ("menu", "menu/profile"). The map is not listed. */
@@ -29,11 +32,15 @@ export interface OmniNavigation {
   top: string | null;
   /** The open screen has a previous screen in its flow (the back button shows). */
   canGoBack: boolean;
-  /** Android Back on the map while a shift or delivery is active. */
+  /** Android Back on the root while a shift, delivery or order is active. */
   exitPrompt: boolean;
+  /** Someone tried to leave a screen that is paying ("block") or has unsaved changes ("ask"). */
+  holdPrompt: HoldMode | null;
   /** A header back button is on screen (the bottom one then stays hidden). */
   headerBackVisible: boolean;
   open(screen: string): void;
+  /** Bottom bar: only `screen` over the root, or the root itself (null). */
+  reset(screen: string | null): void;
   switchTo(screen: string): void;
   close(screen: string): void;
   closeAll(): void;
@@ -41,10 +48,13 @@ export interface OmniNavigation {
   setExitGuard(on: boolean): void;
   stay(): void;
   leave(): void;
+  setHold(screen: string, mode: HoldMode | null): void;
+  keep(): void;
+  discard(): void;
   trackHeaderBack(delta: 1 | -1): void;
 }
 
-const EMPTY: NavSnapshot = { screens: [], exitPrompt: false };
+const EMPTY: NavSnapshot = { screens: [], exitPrompt: false, holdPrompt: null };
 const emptySnapshot = () => EMPTY;
 const subscribeNone = () => () => undefined;
 const noop = () => undefined;
@@ -54,8 +64,10 @@ const NavigationContext = createContext<OmniNavigation>({
   top: null,
   canGoBack: false,
   exitPrompt: false,
+  holdPrompt: null,
   headerBackVisible: false,
   open: noop,
+  reset: noop,
   switchTo: noop,
   close: noop,
   closeAll: noop,
@@ -63,6 +75,9 @@ const NavigationContext = createContext<OmniNavigation>({
   setExitGuard: noop,
   stay: noop,
   leave: noop,
+  setHold: noop,
+  keep: noop,
+  discard: noop,
   trackHeaderBack: noop,
 });
 
@@ -71,17 +86,34 @@ const browserTimers = {
   clear: (handle: unknown) => window.clearTimeout(handle as number),
 };
 
-export function OmniNavigationProvider({ children }: { children: ReactNode }) {
-  const stackRef = useRef<NavigationStack | null>(null);
-  if (stackRef.current === null && typeof window !== "undefined") {
-    stackRef.current = createNavigationStack(window.history, browserTimers);
+/** One stack per tab, so a role switch hands the history over instead of unwinding it twice. */
+let tabStack: NavigationStack | null = null;
+
+/**
+ * `module` names the view. `backFromRoot`: the back button also shows on the
+ * first screen over the root (Customer and Merchant pages), unlike over the
+ * Rider map.
+ */
+export function OmniNavigationProvider({
+  module,
+  backFromRoot = false,
+  children,
+}: {
+  module: string;
+  backFromRoot?: boolean;
+  children: ReactNode;
+}) {
+  if (tabStack === null && typeof window !== "undefined") {
+    tabStack = createNavigationStack(window.history, browserTimers);
   }
-  const stack = stackRef.current;
-  const snapshot = useSyncExternalStore(
+  const stack = tabStack;
+  const current = useSyncExternalStore(
     stack ? stack.subscribe : subscribeNone,
     stack ? stack.getSnapshot : emptySnapshot,
     emptySnapshot,
   );
+  // Role switch: the previous module's screens are never drawn as this one's.
+  const snapshot = stack?.getModule() === module ? current : EMPTY;
   const [headerButtons, setHeaderButtons] = useState(0);
   const trackHeaderBack = useCallback(
     (delta: 1 | -1) => setHeaderButtons((count) => Math.max(0, count + delta)),
@@ -99,23 +131,25 @@ export function OmniNavigationProvider({ children }: { children: ReactNode }) {
     window.addEventListener("click", afterTap);
     const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } })
       .userActivation;
-    stack.start(activation?.isActive === true);
+    stack.start(activation?.isActive === true, module);
     return () => {
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("click", onTap, true);
       window.removeEventListener("click", afterTap);
       stack.stop();
     };
-  }, [stack]);
+  }, [stack, module]);
 
   const value = useMemo<OmniNavigation>(
     () => ({
       screens: snapshot.screens,
       top: snapshot.screens[snapshot.screens.length - 1] ?? null,
-      canGoBack: snapshot.screens.length > 1,
+      canGoBack: snapshot.screens.length > (backFromRoot ? 0 : 1),
       exitPrompt: snapshot.exitPrompt,
+      holdPrompt: snapshot.holdPrompt,
       headerBackVisible: headerButtons > 0,
       open: stack ? stack.open : noop,
+      reset: stack ? stack.reset : noop,
       switchTo: stack ? stack.switchTo : noop,
       close: stack ? stack.close : noop,
       closeAll: stack ? stack.closeAll : noop,
@@ -123,9 +157,12 @@ export function OmniNavigationProvider({ children }: { children: ReactNode }) {
       setExitGuard: stack ? stack.setExitGuard : noop,
       stay: stack ? stack.stay : noop,
       leave: stack ? stack.leave : noop,
+      setHold: stack ? stack.setHold : noop,
+      keep: stack ? stack.keep : noop,
+      discard: stack ? stack.discard : noop,
       trackHeaderBack,
     }),
-    [snapshot, headerButtons, stack, trackHeaderBack],
+    [snapshot, headerButtons, stack, backFromRoot, trackHeaderBack],
   );
 
   return <NavigationContext.Provider value={value}>{children}</NavigationContext.Provider>;
@@ -149,4 +186,37 @@ export function useScreen(id: string): { open: boolean; screen: string } {
   const last = useRef(id);
   if (current !== null) last.current = current;
   return { open: isScreen(top, id), screen: current ?? last.current };
+}
+
+/**
+ * Scroll of full pages (Customer, Merchant): a page opens at its top, and
+ * going back returns to where the previous page was. `pages` are the open
+ * pages, oldest first, without the sheets and dialogs over them.
+ */
+export function usePageScroll(pages: readonly string[]) {
+  const positions = useRef<number[]>([]);
+  const shown = useRef({ depth: 0, key: "" });
+  const depth = pages.length;
+  const key = pages.join(" ");
+
+  useEffect(() => {
+    // The app restores the scroll itself, after the page is drawn.
+    const previous = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    const onScroll = () => {
+      positions.current[shown.current.depth] = window.scrollY;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.history.scrollRestoration = previous;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const before = shown.current;
+    if (before.key === key) return;
+    shown.current = { depth, key };
+    window.scrollTo(0, depth < before.depth ? positions.current[depth] ?? 0 : 0);
+  }, [depth, key]);
 }

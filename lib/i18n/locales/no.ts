@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Skiftet ditt er fortsatt aktivt. Å forlate appen avslutter det ikke.",
     "exitDelivery": "Du har en levering i gang. Å forlate appen kansellerer den ikke og avslutter ikke skiftet ditt.",
     "exitStay": "Bli i OmniDrop",
-    "exitLeave": "Forlat"
+    "exitLeave": "Forlat",
+    "exitOrder": "Du har en bestilling i gang. Å forlate appen kansellerer den ikke.",
+    "exitStore": "Du har bestillinger å klargjøre. Å forlate appen kansellerer dem ikke.",
+    "payingHold": "Betaling pågår. Vent til den er ferdig.",
+    "unsavedTitle": "Forkaste ulagrede endringer?",
+    "unsavedKeep": "Fortsett å redigere",
+    "unsavedDiscard": "Forkast endringer"
   },
   "header": {
     "connected": "Tilkoblet",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Lukk",
     "empty": "Ingen språk funnet",
     "failure": "Språket er ikke tilgjengelig. Prøv på nytt",
-    "loading": "Laster inn språk …"
+    "loading": "Laster inn språk …",
+    "welcomeTitle": "Velg språk",
+    "welcomeContinue": "Fortsett på {language}"
   },
   "ui": {
     "appHeader": {

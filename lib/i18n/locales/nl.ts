@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Uw dienst is nog actief. De app verlaten beëindigt die niet.",
     "exitDelivery": "U heeft een bezorging onderweg. De app verlaten annuleert die niet en beëindigt uw dienst niet.",
     "exitStay": "In OmniDrop blijven",
-    "exitLeave": "Verlaten"
+    "exitLeave": "Verlaten",
+    "exitOrder": "U heeft een lopende bestelling. De app verlaten annuleert die niet.",
+    "exitStore": "U heeft bestellingen om te bereiden. De app verlaten annuleert ze niet.",
+    "payingHold": "Betaling bezig. Wacht tot die klaar is.",
+    "unsavedTitle": "Niet-opgeslagen wijzigingen verwerpen?",
+    "unsavedKeep": "Verder bewerken",
+    "unsavedDiscard": "Wijzigingen verwerpen"
   },
   "header": {
     "connected": "Verbonden",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Sluiten",
     "empty": "Geen talen gevonden",
     "failure": "Taal niet beschikbaar. Opnieuw proberen",
-    "loading": "Taal laden…"
+    "loading": "Taal laden…",
+    "welcomeTitle": "Kies uw taal",
+    "welcomeContinue": "Doorgaan in het {language}"
   },
   "ui": {
     "appHeader": {

@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Din vagt er stadig aktiv. At forlade appen afslutter den ikke.",
     "exitDelivery": "Du har en levering i gang. At forlade appen annullerer den ikke og afslutter ikke din vagt.",
     "exitStay": "Bliv i OmniDrop",
-    "exitLeave": "Forlad"
+    "exitLeave": "Forlad",
+    "exitOrder": "Du har en ordre i gang. At forlade appen annullerer den ikke.",
+    "exitStore": "Du har ordrer, der skal forberedes. At forlade appen annullerer dem ikke.",
+    "payingHold": "Betaling i gang. Vent, til den er færdig.",
+    "unsavedTitle": "Kassér ændringer, der ikke er gemt?",
+    "unsavedKeep": "Fortsæt redigering",
+    "unsavedDiscard": "Kassér ændringer"
   },
   "header": {
     "connected": "Forbundet",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Luk",
     "empty": "Ingen sprog fundet",
     "failure": "Sprog er ikke tilgængeligt. Prøv igen",
-    "loading": "Indlæser sprog..."
+    "loading": "Indlæser sprog...",
+    "welcomeTitle": "Vælg dit sprog",
+    "welcomeContinue": "Fortsæt på {language}"
   },
   "ui": {
     "appHeader": {

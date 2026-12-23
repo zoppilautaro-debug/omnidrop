@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Shift Anda masih aktif. Keluar dari aplikasi tidak mengakhirinya.",
     "exitDelivery": "Anda sedang melakukan pengantaran. Keluar dari aplikasi tidak membatalkannya dan tidak mengakhiri shift Anda.",
     "exitStay": "Tetap di OmniDrop",
-    "exitLeave": "Keluar"
+    "exitLeave": "Keluar",
+    "exitOrder": "Anda memiliki pesanan yang sedang berjalan. Keluar dari aplikasi tidak membatalkannya.",
+    "exitStore": "Ada pesanan yang harus disiapkan. Keluar dari aplikasi tidak membatalkannya.",
+    "payingHold": "Pembayaran sedang berlangsung. Tunggu hingga selesai.",
+    "unsavedTitle": "Buang perubahan yang belum disimpan?",
+    "unsavedKeep": "Lanjut mengedit",
+    "unsavedDiscard": "Buang perubahan"
   },
   "header": {
     "connected": "Terhubung",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Tutup",
     "empty": "Tidak ada bahasa yang ditemukan",
     "failure": "Bahasa tidak tersedia. Coba lagi",
-    "loading": "Memuat bahasa…"
+    "loading": "Memuat bahasa…",
+    "welcomeTitle": "Pilih bahasa Anda",
+    "welcomeContinue": "Lanjutkan dalam {language}"
   },
   "ui": {
     "appHeader": {

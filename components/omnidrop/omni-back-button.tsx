@@ -7,10 +7,11 @@ import { useTranslation } from "@/lib/i18n";
 
 /**
  * NAV-1: the app's back button (48 px, #154036, white arrow). It renders only
- * when the open screen has a previous screen in its flow: never on the map or
- * over Start shift. "header" goes in a sub-screen's header; "floating" goes
- * last in a long sheet and shows bottom-left only while the header button is
- * scrolled out of view, so the two are never on screen together.
+ * when the open screen has a previous screen in its flow: never on the map,
+ * over Start shift, on Customer Home or on the Merchant's first section.
+ * "header" goes in a sub-screen's header; "floating" goes last in a long sheet
+ * and shows bottom-left only while the header button is scrolled out of view,
+ * so the two are never on screen together.
  */
 export function OmniBackButton({ variant = "header" }: { variant?: "header" | "floating" }) {
   const { canGoBack, back, headerBackVisible, trackHeaderBack } = useOmniNavigation();

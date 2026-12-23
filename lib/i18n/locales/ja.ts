@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "シフトはまだ有効です。アプリを終了してもシフトは終わりません。",
     "exitDelivery": "配達中の注文があります。アプリを終了しても配達はキャンセルされず、シフトも終わりません。",
     "exitStay": "OmniDropを続ける",
-    "exitLeave": "終了する"
+    "exitLeave": "終了する",
+    "exitOrder": "進行中の注文があります。アプリを終了しても注文はキャンセルされません。",
+    "exitStore": "準備が必要な注文があります。アプリを終了しても注文はキャンセルされません。",
+    "payingHold": "支払い処理中です。完了するまでお待ちください。",
+    "unsavedTitle": "保存していない変更を破棄しますか？",
+    "unsavedKeep": "編集を続ける",
+    "unsavedDiscard": "変更を破棄"
   },
   "header": {
     "connected": "接続済み",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "閉じる",
     "empty": "言語が見つかりません",
     "failure": "言語が利用できません。再試行",
-    "loading": "言語を読み込み中…"
+    "loading": "言語を読み込み中…",
+    "welcomeTitle": "言語を選択",
+    "welcomeContinue": "{language}で続ける"
   },
   "ui": {
     "appHeader": {

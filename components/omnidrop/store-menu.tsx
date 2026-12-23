@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, Clock, MapPin, Minus, Plus } from "lucide-react";
+import { Clock, MapPin, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getDeliveryEstimate, type Store } from "@/lib/omnidrop/data";
 import { useOmnidrop } from "@/lib/omnidrop/store";
+import { OmniBackButton } from "@/components/omnidrop/omni-back-button";
 import { Price } from "@/components/omnidrop/price";
 import { StoreIcon } from "@/components/omnidrop/store-icon";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
@@ -68,12 +69,10 @@ export function FoodPhoto({
 export function StoreMenu({
   store,
   deliveryAddress = "",
-  onBack,
 }: {
   store: Store;
   /** Saved delivery address, for the distance-based delivery estimate. */
   deliveryAddress?: string;
-  onBack: () => void;
 }) {
   const estimate = getDeliveryEstimate(store, "bike", deliveryAddress);
   const { cart, setQty } = useOmnidrop();
@@ -92,10 +91,7 @@ export function StoreMenu({
 
   return (
     <section aria-labelledby="store-title" className="flex flex-col gap-4">
-      <Button variant="ghost" size="sm" onClick={onBack} className="-ml-2 w-fit gap-1">
-        <ChevronLeft className="size-4" aria-hidden="true" />
-        {t("customer.browse.back")}
-      </Button>
+      <OmniBackButton />
 
       {/* Photo banner with a violet overlay, store identity and chips. */}
       <header className={`relative overflow-hidden rounded-3xl border shadow-sm ${look.border}`}>

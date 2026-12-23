@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "El teu torn continua actiu. Sortir de l'app no el finalitza.",
     "exitDelivery": "Tens un lliurament en curs. Sortir de l'app no el cancel·la ni finalitza el teu torn.",
     "exitStay": "Continuar a OmniDrop",
-    "exitLeave": "Sortir"
+    "exitLeave": "Sortir",
+    "exitOrder": "Tens una comanda en curs. Sortir de l'app no la cancel·la.",
+    "exitStore": "Tens comandes per preparar. Sortir de l'app no les cancel·la.",
+    "payingHold": "Pagament en curs. Espera que acabi.",
+    "unsavedTitle": "Vols descartar els canvis sense desar?",
+    "unsavedKeep": "Continuar editant",
+    "unsavedDiscard": "Descartar els canvis"
   },
   "header": {
     "connected": "Connectat",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Tancar",
     "empty": "No s'han trobat llengües",
     "failure": "Idioma no disponible. Torna-ho a provar",
-    "loading": "S'està carregant l'idioma..."
+    "loading": "S'està carregant l'idioma...",
+    "welcomeTitle": "Tria el teu idioma",
+    "welcomeContinue": "Continuar en {language}"
   },
   "ui": {
     "appHeader": {

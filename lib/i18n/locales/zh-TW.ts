@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "你的班次仍在進行中。離開應用程式不會結束班次。",
     "exitDelivery": "你有一筆外送正在進行。離開應用程式不會取消外送，也不會結束你的班次。",
     "exitStay": "留在 OmniDrop",
-    "exitLeave": "離開"
+    "exitLeave": "離開",
+    "exitOrder": "你有一筆進行中的訂單。離開應用程式不會取消訂單。",
+    "exitStore": "你有待準備的訂單。離開應用程式不會取消這些訂單。",
+    "payingHold": "付款進行中，請等待完成。",
+    "unsavedTitle": "要捨棄未儲存的變更嗎？",
+    "unsavedKeep": "繼續編輯",
+    "unsavedDiscard": "捨棄變更"
   },
   "header": {
     "connected": "已連接",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "關閉",
     "empty": "未找到語言",
     "failure": "語言不可用。重試",
-    "loading": "正在載入語言..."
+    "loading": "正在載入語言...",
+    "welcomeTitle": "選擇你的語言",
+    "welcomeContinue": "使用{language}繼續"
   },
   "ui": {
     "appHeader": {

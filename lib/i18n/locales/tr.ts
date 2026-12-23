@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Vardiyanız hâlâ aktif. Uygulamadan çıkmak vardiyanızı bitirmez.",
     "exitDelivery": "Devam eden bir teslimatınız var. Uygulamadan çıkmak teslimatı iptal etmez ve vardiyanızı bitirmez.",
     "exitStay": "OmniDrop'ta kalın",
-    "exitLeave": "Çıkış"
+    "exitLeave": "Çıkış",
+    "exitOrder": "Devam eden bir siparişiniz var. Uygulamadan çıkmak siparişi iptal etmez.",
+    "exitStore": "Hazırlanacak siparişleriniz var. Uygulamadan çıkmak siparişleri iptal etmez.",
+    "payingHold": "Ödeme sürüyor. Tamamlanmasını bekleyin.",
+    "unsavedTitle": "Kaydedilmemiş değişiklikler silinsin mi?",
+    "unsavedKeep": "Düzenlemeye devam et",
+    "unsavedDiscard": "Değişiklikleri sil"
   },
   "header": {
     "connected": "Bağlı",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Kapat",
     "empty": "Dil bulunamadı",
     "failure": "Dil kullanılamıyor. Yeniden dene",
-    "loading": "Dil yükleniyor…"
+    "loading": "Dil yükleniyor…",
+    "welcomeTitle": "Dilinizi seçin",
+    "welcomeContinue": "{language} ile devam et"
   },
   "ui": {
     "appHeader": {

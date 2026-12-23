@@ -25,6 +25,15 @@ export function readPreference(storage?: Pick<Storage, "getItem">): Language {
   return "en";
 }
 
+/** No language chosen yet in this browser. Blocked storage: false, or it would ask on every visit. */
+export function isFirstVisit(storage?: Pick<Storage, "getItem">): boolean {
+  try {
+    return !isLanguage((storage ?? window.localStorage).getItem(LANGUAGE_STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
+
 export function persistPreference(storage: Pick<Storage, "setItem"> | undefined, id: Language) {
   try {
     (storage ?? window.localStorage).setItem(LANGUAGE_STORAGE_KEY, id);

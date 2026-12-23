@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Jūsų pamaina vis dar aktyvi. Išėjimas iš programėlės jos nebaigia.",
     "exitDelivery": "Turite vykdomą pristatymą. Išėjimas iš programėlės jo neatšaukia ir nebaigia jūsų pamainos.",
     "exitStay": "Likti OmniDrop",
-    "exitLeave": "Išeiti"
+    "exitLeave": "Išeiti",
+    "exitOrder": "Turite vykdomą užsakymą. Išėjimas iš programėlės jo neatšaukia.",
+    "exitStore": "Turite ruoštinų užsakymų. Išėjimas iš programėlės jų neatšaukia.",
+    "payingHold": "Vyksta mokėjimas. Palaukite, kol jis baigsis.",
+    "unsavedTitle": "Atmesti neišsaugotus pakeitimus?",
+    "unsavedKeep": "Tęsti redagavimą",
+    "unsavedDiscard": "Atmesti pakeitimus"
   },
   "header": {
     "connected": "Prisijungta",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Uždaryti",
     "empty": "Kalbų nerasta",
     "failure": "Kalba nepasiekiama. Bandykite dar kartą",
-    "loading": "Įkeliama kalba…"
+    "loading": "Įkeliama kalba…",
+    "welcomeTitle": "Pasirinkite kalbą",
+    "welcomeContinue": "Tęsti: {language}"
   },
   "ui": {
     "appHeader": {

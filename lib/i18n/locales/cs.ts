@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Vaše směna je stále aktivní. Opuštěním aplikace se neukončí.",
     "exitDelivery": "Máte rozpracované doručení. Opuštěním aplikace se nezruší ani se neukončí vaše směna.",
     "exitStay": "Zůstat v OmniDrop",
-    "exitLeave": "Odejít"
+    "exitLeave": "Odejít",
+    "exitOrder": "Máte rozpracovanou objednávku. Opuštěním aplikace se nezruší.",
+    "exitStore": "Máte objednávky k přípravě. Opuštěním aplikace se nezruší.",
+    "payingHold": "Platba probíhá. Počkejte na dokončení.",
+    "unsavedTitle": "Zahodit neuložené změny?",
+    "unsavedKeep": "Pokračovat v úpravách",
+    "unsavedDiscard": "Zahodit změny"
   },
   "header": {
     "connected": "Připojeno",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Zavřít",
     "empty": "Nebyly nalezeny žádné jazyky",
     "failure": "Jazyk nedostupný. Zkuste to znovu",
-    "loading": "Načítání jazyka…"
+    "loading": "Načítání jazyka…",
+    "welcomeTitle": "Vyberte jazyk",
+    "welcomeContinue": "Pokračovat v jazyce {language}"
   },
   "ui": {
     "appHeader": {

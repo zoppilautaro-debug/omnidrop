@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "המשמרת שלך עדיין פעילה. יציאה מהאפליקציה לא מסיימת אותה.",
     "exitDelivery": "יש לך משלוח בביצוע. יציאה מהאפליקציה לא מבטלת אותו ולא מסיימת את המשמרת שלך.",
     "exitStay": "להישאר ב-OmniDrop",
-    "exitLeave": "יציאה"
+    "exitLeave": "יציאה",
+    "exitOrder": "יש לך הזמנה בתהליך. יציאה מהאפליקציה לא מבטלת אותה.",
+    "exitStore": "יש לך הזמנות להכנה. יציאה מהאפליקציה לא מבטלת אותן.",
+    "payingHold": "התשלום מתבצע. יש להמתין לסיומו.",
+    "unsavedTitle": "לבטל את השינויים שלא נשמרו?",
+    "unsavedKeep": "המשך עריכה",
+    "unsavedDiscard": "ביטול השינויים"
   },
   "header": {
     "connected": "מחובר",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "סגור",
     "empty": "לא נמצאו שפות",
     "failure": "השפה לא זמינה. נסה שוב",
-    "loading": "טוען שפה..."
+    "loading": "טוען שפה...",
+    "welcomeTitle": "בחירת שפה",
+    "welcomeContinue": "להמשיך ב{language}"
   },
   "ui": {
     "appHeader": {

@@ -408,6 +408,12 @@ test("language dialog: in Rider it is a screen of the stack; elsewhere it keeps 
   assert.ok(open.includes('aria-expanded="true"') && open.includes('data-state="open"'));
   assert.ok(render(h(LanguageSelector)).includes('aria-expanded="false"'));
 
+  // Customer Home: globe and code in a 44 px pill, following the stack.
+  globalThis.__test.nav = navStub("language");
+  const pill = render(h(LanguageSelector, { compact: true, screen: "language" }));
+  assert.ok(pill.includes("lucide-globe") && pill.includes(">EN</bdi>") && pill.includes("min-h-[44px] min-w-[44px]"));
+  assert.ok(pill.includes('data-state="open"'));
+
   // Radix calls onOpenChange for the trigger, ×, Escape and the backdrop.
   const rider = navStub("hub/settings");
   globalThis.__test.nav = rider;
@@ -421,10 +427,10 @@ test("language dialog: in Rider it is a screen of the stack; elsewhere it keeps 
   render(h(SpiedSelector));
   globalThis.__test.dialog.onOpenChange(true);
   globalThis.__test.dialog.onOpenChange(false);
-  assert.deepEqual(elsewhere.calls, [], "Customer, Merchant, Account and Demo add no history entry");
+  assert.deepEqual(elsewhere.calls, [], "Account and Demo add no history entry");
   globalThis.__test.nav = navStub(null);
   // Choosing a language closes the dialog the same way.
-  assert.match(read("components/omnidrop/language-selector.tsx"), /setLanguage\(option\.id\); setOpen\(false\);/);
+  assert.match(read("components/omnidrop/language-selector.tsx"), /setLanguage\(id\); setOpen\(false\);/);
   assert.match(read("components/omnidrop/rider-hub-sheets.tsx"), /<LanguageSelector screen="hub\/settings\/language" \/>/);
 });
 
@@ -533,10 +539,14 @@ test("Rider: picking a language, ×, Escape or the backdrop close only the dialo
 
 test("placement: Customer Home row, Preferences after the greeting, Merchant owner and employees", () => {
   const customer = read("components/omnidrop/customer-view.tsx");
-  const start = customer.indexOf('{tab === "home" && (');
+  const start = customer.indexOf('{tab === "home" && !activeStore && (');
+  assert.ok(start > 0);
   const home = customer.slice(start, customer.indexOf("customer.home.searchPlaceholder", start));
   assert.ok(home.includes('openProfilePage("addresses")') && home.includes("customer.home.deliveryTo"));
   assert.ok(home.includes("customer.home.openCart"), "the cart and its count stay on Home");
+  const pill = home.indexOf('<LanguageSelector compact screen="language" />');
+  assert.ok(home.indexOf("customer.home.deliveryTo") < pill && pill < home.indexOf("customer.home.openCart"),
+    "the language pill sits between the destination and the cart, in the same row");
   assert.doesNotMatch(home, /Headphones|<Bell/, "help and notifications live in My Profile");
   const greeting = customer.indexOf('t("customer.profile.greeting")');
   const preferences = customer.indexOf("<CustomerPreferences />");
@@ -547,8 +557,8 @@ test("placement: Customer Home row, Preferences after the greeting, Merchant own
   assert.match(customer, /page === "notifications" && hasUpdates/);
 
   const merchant = read("components/omnidrop/merchant-view.tsx");
-  const store = merchant.slice(merchant.indexOf('{tab === "store" && ('));
-  assert.match(store, /merchant\.personalPreferences[\s\S]*?<LanguageSelector \/>/);
+  const account = merchant.slice(merchant.indexOf('{page === "store/account" && ('));
+  assert.match(account, /merchant\.personalPreferences[\s\S]*?<LanguageSelector screen="store\/account\/language" \/>/);
   assert.match(merchant, /merchantView === "counter"\s*\? MERCHANT_TABS\.filter\(\(\{ id \}\) => id === "orders"\)/);
 
   // One global language and currency: no remount keys, no extra history listener.

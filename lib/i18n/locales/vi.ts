@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Ca làm của bạn vẫn đang hoạt động. Thoát ứng dụng không kết thúc ca.",
     "exitDelivery": "Bạn có một đơn giao đang thực hiện. Thoát ứng dụng không hủy đơn và không kết thúc ca của bạn.",
     "exitStay": "Ở lại OmniDrop",
-    "exitLeave": "Thoát"
+    "exitLeave": "Thoát",
+    "exitOrder": "Bạn có một đơn hàng đang xử lý. Thoát ứng dụng không hủy đơn.",
+    "exitStore": "Bạn có đơn hàng cần chuẩn bị. Thoát ứng dụng không hủy các đơn đó.",
+    "payingHold": "Đang thanh toán. Vui lòng chờ hoàn tất.",
+    "unsavedTitle": "Bỏ các thay đổi chưa lưu?",
+    "unsavedKeep": "Tiếp tục chỉnh sửa",
+    "unsavedDiscard": "Bỏ thay đổi"
   },
   "header": {
     "connected": "Đã kết nối",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Đóng",
     "empty": "Không tìm thấy ngôn ngữ nào",
     "failure": "Ngôn ngữ không có sẵn. Thử lại",
-    "loading": "Đang tải ngôn ngữ…"
+    "loading": "Đang tải ngôn ngữ…",
+    "welcomeTitle": "Chọn ngôn ngữ của bạn",
+    "welcomeContinue": "Tiếp tục bằng {language}"
   },
   "ui": {
     "appHeader": {

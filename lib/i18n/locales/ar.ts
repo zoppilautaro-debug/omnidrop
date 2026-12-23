@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "لا تزال نوبتك نشطة. مغادرة التطبيق لا تنهيها.",
     "exitDelivery": "لديك توصيل قيد التنفيذ. مغادرة التطبيق لا تلغيه ولا تنهي نوبتك.",
     "exitStay": "البقاء في OmniDrop",
-    "exitLeave": "مغادرة"
+    "exitLeave": "مغادرة",
+    "exitOrder": "لديك طلب قيد التنفيذ. مغادرة التطبيق لا تلغيه.",
+    "exitStore": "لديك طلبات بانتظار التحضير. مغادرة التطبيق لا تلغيها.",
+    "payingHold": "الدفع قيد التنفيذ. انتظر حتى يكتمل.",
+    "unsavedTitle": "هل تريد تجاهل التغييرات غير المحفوظة؟",
+    "unsavedKeep": "متابعة التعديل",
+    "unsavedDiscard": "تجاهل التغييرات"
   },
   "header": {
     "connected": "متصل",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "إغلاق",
     "empty": "لم يتم العثور على لغات",
     "failure": "اللغة غير متوفرة. أعد المحاولة",
-    "loading": "جارٍ تحميل اللغة…"
+    "loading": "جارٍ تحميل اللغة…",
+    "welcomeTitle": "اختر لغتك",
+    "welcomeContinue": "المتابعة باللغة {language}"
   },
   "ui": {
     "appHeader": {

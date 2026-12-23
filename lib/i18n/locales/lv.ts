@@ -16,7 +16,13 @@ const messages: TranslationMap = {
     "exitShift": "Jūsu maiņa joprojām ir aktīva. Iziešana no lietotnes to nebeidz.",
     "exitDelivery": "Jums ir piegāde procesā. Iziešana no lietotnes to neatceļ un nebeidz jūsu maiņu.",
     "exitStay": "Palikt OmniDrop",
-    "exitLeave": "Iziet"
+    "exitLeave": "Iziet",
+    "exitOrder": "Jums ir pasūtījums procesā. Iziešana no lietotnes to neatceļ.",
+    "exitStore": "Jums ir sagatavojami pasūtījumi. Iziešana no lietotnes tos neatceļ.",
+    "payingHold": "Notiek maksājums. Uzgaidiet, līdz tas pabeigts.",
+    "unsavedTitle": "Vai atmest nesaglabātās izmaiņas?",
+    "unsavedKeep": "Turpināt rediģēt",
+    "unsavedDiscard": "Atmest izmaiņas"
   },
   "header": {
     "connected": "Savienots",
@@ -899,7 +905,9 @@ const messages: TranslationMap = {
     "close": "Aizvērt",
     "empty": "Nav atrasta neviena valoda",
     "failure": "Valoda nav pieejama. Mēģiniet vēlreiz",
-    "loading": "Notiek valodas ielāde…"
+    "loading": "Notiek valodas ielāde…",
+    "welcomeTitle": "Izvēlieties valodu",
+    "welcomeContinue": "Turpināt: {language}"
   },
   "ui": {
     "appHeader": {
