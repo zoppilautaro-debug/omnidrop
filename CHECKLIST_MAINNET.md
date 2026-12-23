@@ -78,18 +78,17 @@ El piloto y la preparación de Mainnet pueden convivir sin costo adicional en Ve
 | URL activa objetivo | `https://omnidrop-git-testnet-...vercel.app` (copiar la URL real de rama) | `https://omnidrop-iota.vercel.app` |
 | Registro en develop.pi | App Testnet existente, pruebas con Test-Pi | App Mainnet separada, R6 activo |
 | Selector efectivo del build | `NEXT_PUBLIC_OMNIDROP_ENV=pi_testnet` | `NEXT_PUBLIC_OMNIDROP_ENV=pi_mainnet` |
-| Etiqueta operativa | `OMNIDROP_NETWORK=pi_testnet` | `OMNIDROP_NETWORK=pi_mainnet` |
 | `PI_API_KEY` del servidor | App Testnet | App Mainnet, solo cuando se autorice según §4.2 |
-| `/validation-key.txt` | Texto del registro Testnet | Texto del registro Mainnet |
+| `PI_VALIDATION_KEY` para `/validation-key.txt` | Texto del registro Testnet | Texto del registro Mainnet |
 | Supabase y sesiones | Proyecto y secretos del piloto | Proyecto, claves y secreto de sesión independientes |
 
-**La red se fija al compilar.** En esta base, `lib/system-config.ts` lee `NEXT_PUBLIC_OMNIDROP_ENV`. La etiqueta `OMNIDROP_NETWORK` por sí sola no cambia la red. Verificar que ambas coincidan y reconstruir cada destino después de cambiar variables.
+**La red se fija al compilar.** En esta base, `lib/system-config.ts` lee `NEXT_PUBLIC_OMNIDROP_ENV`. Volver a desplegar el entorno después de modificar sus variables en Vercel.
 
 ### 3.3. Migrar primero el piloto y después reservar Production
 
 1. [ ] Registrar la URL Testnet actual, el despliegue recuperable y las referencias privadas de configuración. Mantenerlo operativo. Confirmar que la rama de Production es `main` y que Vercel despliega `testnet` en Preview.
 2. [ ] En Settings → Environment Variables, cargar §4.1 en Preview seleccionando solo `testnet`. Revisar valores heredados de todos los entornos y de otras ramas. No retirar todavía la configuración del piloto anterior.
-3. [ ] Verificar el archivo de Testnet antes de reconstruir Preview. El repositorio incluye un único `public/validation-key.txt` estático. Para separar los textos, preparar un paso de build que escriba ese archivo antes de compilar con el valor público del registro correspondiente (por ejemplo, `PI_VALIDATION_KEY` limitado al ámbito de cada columna). Hacer fallar el build si falta el valor esperado. Crear la variable sin ese paso no modifica el archivo. Nunca escribir allí `PI_API_KEY`.
+3. [ ] Asignar a `PI_VALIDATION_KEY` el texto público de validación de Testnet en Preview para `testnet`. El handler `app/validation-key.txt/route.ts` elimina los espacios exteriores. Si la variable falta o queda vacía, sirve la clave pública histórica de Testnet en cualquier entorno para preservar la verificación vigente. Nunca usar `PI_API_KEY` como texto de validación.
 4. [ ] Copiar desde Deployments la [URL estable de rama](https://vercel.com/docs/deployments/generated-urls), que sigue los nuevos despliegues de `testnet`. Desde una sesión sin credenciales de Vercel comprobar HTTPS, portada, `/privacy`, `/terms` y `/validation-key.txt` con HTTP 200 y texto exacto. Si [Deployment Protection](https://vercel.com/docs/deployment-protection) exige login y no se puede habilitar el acceso sin exponer otros previews, detener la migración y conservar el piloto actual.
 5. [ ] En develop.pi abrir la **app Testnet existente**, registrar y verificar la URL estable como activa y actualizar los enlaces legales. Probar en Pi Browser el inicio de sesión, un pedido con Test-Pi y su persistencia en Supabase Testnet. Si falla, restaurar la URL anterior y verificarla de nuevo. No reutilizar Production hasta confirmar el piloto y actualizar los enlaces del jurado.
 6. [ ] Una vez liberada la URL anterior, reservar `https://omnidrop-iota.vercel.app` para la app Mainnet (§8). Retirar de Production todos los valores Testnet. Configurar exclusivamente en Production el Supabase aislado (§6), las variables de §4.2 y la validación Mainnet. Compilar desde `main` con R6 activo. No promover el build de Preview.
@@ -113,6 +112,7 @@ Referencias del repo: `.env.example`, `lib/system-config.ts`, `lib/supabase/clie
 
 | Variable | Testnet público | Mainnet preparatorio | Alcance |
 |---|---|---|---|
+| `PI_VALIDATION_KEY` | Texto de validación Testnet | Texto de validación Mainnet | Servidor, contenido público |
 | `NEXT_PUBLIC_OMNIDROP_ENV` | `pi_testnet` | `pi_mainnet` | Build público |
 | `NEXT_PUBLIC_PI_SANDBOX` | `false` | `false` | Build público |
 | `PI_API_KEY` | Clave de la app Testnet | Reservar la clave de la app Mainnet fuera del deploy bloqueado | Solo servidor |
@@ -130,7 +130,7 @@ Referencias del repo: `.env.example`, `lib/system-config.ts`, `lib/supabase/clie
 
 ```dotenv
 NEXT_PUBLIC_OMNIDROP_ENV=pi_testnet
-OMNIDROP_NETWORK=pi_testnet
+PI_VALIDATION_KEY=<TEXTO_PUBLICO_TESTNET>
 NEXT_PUBLIC_PI_SANDBOX=false
 PI_API_KEY=<API_KEY_APP_TESTNET>
 PI_PLATFORM_API_URL=https://api.minepi.com
@@ -146,7 +146,7 @@ NEXT_PUBLIC_APP_NAME=OmniDrop
 
 ```dotenv
 NEXT_PUBLIC_OMNIDROP_ENV=pi_mainnet
-OMNIDROP_NETWORK=pi_mainnet
+PI_VALIDATION_KEY=<TEXTO_PUBLICO_MAINNET>
 NEXT_PUBLIC_PI_SANDBOX=false
 PI_PLATFORM_API_URL=https://api.minepi.com
 NEXT_PUBLIC_SUPABASE_URL=https://<PROYECTO_MAINNET>.supabase.co
@@ -306,8 +306,8 @@ Referencia: [Lanzamiento en Pi Mainnet](https://developers.minepi.com/docs/build
 
 1. [ ] Obtener el archivo o valor exacto que entrega el registro Mainnet.
 2. [ ] Identificar el despliegue que sirve exclusivamente ese dominio.
-3. [ ] Si se solicita `validation-key.txt`, planificar la entrega en la raíz pública. En el repositorio ya existe `public/validation-key.txt`. Conservar la validación del piloto.
-4. [ ] Publicar el contenido exacto por entorno mediante un cambio futuro autorizado. Evitar compartir una clave estática equivocada entre los dos builds.
+3. [ ] Configurar `PI_VALIDATION_KEY` en Production con el texto de Mainnet y confirmar `NEXT_PUBLIC_OMNIDROP_ENV=pi_mainnet`.
+4. [ ] Volver a desplegar Production y comprobar que `/validation-key.txt` coincide con el registro Mainnet. Si aparece el respaldo Testnet, detener la verificación y corregir la variable.
 5. [ ] Abrir la dirección desde fuera de Vercel, confirmar HTTP 200, texto exacto y ausencia de HTML de login o redirecciones.
 6. [ ] Ejecutar la verificación desde el portal y registrar el resultado de ambos dominios.
 7. [ ] Guardar la API Key de la nueva aplicación en el gestor de secretos cuando el portal la genere. No confundirla con la validación pública.
