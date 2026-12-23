@@ -49,6 +49,24 @@ export function rememberOperator(
   }
 }
 
+export function forgetOperator(store: SessionStore | null, module: "merchant" | "rider"): void {
+  try {
+    store?.removeItem(KEY_PREFIX + module);
+  } catch {
+    // Storage blocked: there was nothing kept.
+  }
+}
+
+/** Whether the account still has on the server the access its open screen was given. */
+export function stillApproved(
+  access: Pick<ApprovedOperator, "role" | "lockedStoreId" | "lockedRiderId">,
+  server: { role: string; actorId: string | null },
+): boolean {
+  if (server.role !== access.role) return false;
+  // The Propietario's own test access opens any store or rider without being linked to it.
+  return server.role === "admin" || server.actorId === (access.lockedStoreId ?? access.lockedRiderId);
+}
+
 export function recallOperator(
   store: SessionStore | null,
   uid: string | undefined,

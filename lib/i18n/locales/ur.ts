@@ -47,7 +47,7 @@ const messages: TranslationMap = {
     "username": "Pi صارف نام (@username)",
     "pin": "PIN / رسائی کلید",
     "invalid": "غلط ڈیمو صارف نام یا PIN۔",
-    "enter": "ماڈیول درج کریں۔",
+    "enter": "ماڈیول میں داخل ہوں",
     "changeAccount": "اکاؤنٹ سوئچ کریں۔",
     "demoPin": "ڈیمو PIN: {pin}"
   },
@@ -446,7 +446,7 @@ const messages: TranslationMap = {
     "handedOff": "حوالے کر دیا۔",
     "navigation": "مرچنٹ نیویگیشن",
     "tabs": {
-      "orders": "احکامات",
+      "orders": "آرڈرز",
       "menu": "میرا مینو",
       "promos": "پروموز",
       "dashboard": "سیلز ڈیش بورڈ",
@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "اس براؤزر میں اسپلٹ بل اسٹیٹ کو محفوظ نہیں کیا جا سکا۔"
   },
   "orders": {
-    "splitTitle": "3 طرفہ تقسیم کا حساب کتاب (معلوماتی)",
-    "splitMerchant": "مرچنٹ شیئر",
-    "splitRider": "ترسیل کورئیر کا حصہ",
+    "splitTitle": "3 فریقوں کے درمیان تقسیم کا حساب (معلومات کے لیے)",
+    "splitMerchant": "مرچنٹ کا حصہ",
+    "splitRider": "ڈیلیوری رائیڈر کا حصہ",
     "splitAdmin": "OmniDrop کمیشن",
-    "rateLocked": "مقفل Pi شرح",
+    "rateLocked": "Pi کا مقررہ نرخ",
     "referenceValue": "حوالہ قدر",
     "orderLabel": "آرڈر {id}",
     "storeFallback": "دکان",
@@ -807,8 +807,8 @@ const messages: TranslationMap = {
     "backToDashboard": "ایڈمن ڈیش بورڈ پر واپس جائیں۔",
     "supportOrderAudit": "آپریشنل آرڈر آڈٹ",
     "noOrders": "ابھی تک دکھانے کے لیے کوئی آرڈر نہیں ہیں۔",
-    "approvePromo": "منظور کرو",
-    "rejectPromo": "رد کرنا",
+    "approvePromo": "منظور کریں",
+    "rejectPromo": "رد کریں",
     "promoReviewError": "پروموشن کا جائزہ محفوظ نہیں کیا جا سکا۔",
     "promoStatus": {
       "pending": "زیر التواء جائزہ",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "آپ کے آرڈرز لوڈ ہو رہے ہیں…",
     "save": "آپ کے Pi اکاؤنٹ میں محفوظ ہو گیا۔",
     "saving": "محفوظ کر رہا ہے…",
-    "offline": "ابھی تک محفوظ نہیں ہوا - دوبارہ کوشش کر رہا ہے۔"
+    "offline": "ابھی تک محفوظ نہیں ہوا - دوبارہ کوشش کر رہا ہے۔",
+    "wait": "لوڈ ہو رہا ہے…",
+    "loadFailed": "لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔"
   },
   "picker": {
     "search": "زبانیں تلاش کریں۔",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "نقلی بیڑا",
       "registrationByRegistration": "رجسٹریشن کے ذریعے رجسٹریشن:",
       "riderIncidents": "ترسیل کورئیر کے واقعات",
-      "orderAuditBreakdown": "آرڈر آڈٹ (بریک ڈاؤن)",
-      "orderAudit": "آڈٹ کا حکم دیں۔",
-      "breakdownOfProductCommissionPaymentToMerchant": "مصنوعات کی خرابی، کمیشن، مرچنٹ کو ادائیگی اور ترسیل کی شرح۔",
-      "searchIDCustomerBusinessOrState": "ID، گاہک، کاروبار یا ریاست تلاش کریں۔",
+      "orderAuditBreakdown": "آرڈر آڈٹ (تفصیل)",
+      "orderAudit": "آرڈر آڈٹ",
+      "breakdownOfProductCommissionPaymentToMerchant": "مصنوعات، کمیشن، مرچنٹ کو ادائیگی اور ڈیلیوری فیس کی تفصیل۔",
+      "searchIDCustomerBusinessOrState": "ID، گاہک، دکان یا حیثیت تلاش کریں",
       "noOrdersFound": "کوئی آرڈر نہیں ملا۔",
       "adminNavigation": "ایڈمن نیویگیشن"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC تصدیق شدہ",
       "youEarnWhenTheOrderIsDelivered": "آرڈر ڈیلیور ہونے پر آپ کماتے ہیں۔",
       "merchant": "مرچنٹ",
-      "omnidropCommissionValue1": "OmniDrop کمیشن ({value1}%)",
+      "omnidropCommissionValue1": "OmniDrop کا کمیشن ({value1}%)",
       "platformSubsidyFreeDelivery": "پلیٹ فارم سبسڈی (مفت ترسیل)",
-      "omnidropNet": "OmniDrop نیٹ",
+      "omnidropNet": "OmniDrop کا خالص کمیشن",
       "transparentReceiptPiReady": "شفاف رسید · Pi-تیار",
       "amountInLocalCurrency": "مقامی کرنسی میں رقم",
       "rateLockApplied": "ریٹ لاک لاگو ہو گیا۔",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "اس آرڈر نے کوئی $OMNI حاصل نہیں کیا۔"
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop کمیشن",
+      "omnidropCommission": "OmniDrop کا کمیشن",
       "platformSubsidyFreeDelivery": "پلیٹ فارم سبسڈی (مفت ترسیل)",
-      "omnidropNet": "OmniDrop نیٹ",
-      "grossChargeToTheCustomer": "گاہک کو مجموعی چارج",
+      "omnidropNet": "OmniDrop کا خالص کمیشن",
+      "grossChargeToTheCustomer": "گاہک کی ادا کردہ کل رقم",
       "freeDeliveryThePlatformCoversTheRider": "مفت ڈیلیوری: پلیٹ فارم ڈیلیوری کورئیر فیس کا احاطہ کرتا ہے۔ دکان سے کچھ بھی نہیں کاٹا جاتا ہے۔"
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "آزمائشی منصوبہ",
     "under_review": "مارکیٹ زیر غور ہے۔ قانونی جائزہ زیر التواء ہے۔"
+  },
+  "operators": {
+    "title": "آپریٹرز کی درخواستیں (مرچنٹ اور ڈیلیوری رائیڈر)",
+    "intro": "اصلی Pi اکاؤنٹ سے Testnet پائلٹ میں بھیجی گئی رجسٹریشنز۔ منظوری کے بعد وہ اکاؤنٹ آپ کی منتخب کردہ دکان یا ڈیلیوری رائیڈر چلاتا ہے اور گاہک کے طور پر خریداری بند کر دیتا ہے۔",
+    "refresh": "ریفریش کریں",
+    "nonePending": "کوئی درخواست زیر التواء نہیں ہے۔",
+    "withAccess": "آج رسائی حاصل ہے",
+    "withoutAccess": "جائزہ ہو چکا، رسائی نہیں",
+    "revoked": "منسوخ شدہ",
+    "requestedRole": "مطلوبہ کردار",
+    "storeAndAddress": "دکان اور پتہ",
+    "cityAndVehicle": "شہر اور گاڑی",
+    "date": "تاریخ",
+    "reviewedBy": "جائزہ لینے والا",
+    "linkedTo": "منسلک",
+    "noAccessNow": "درخواست منظور ہے، لیکن آج اکاؤنٹ کو رسائی حاصل نہیں: وہ منسلک نہیں ہے یا معطل ہے۔",
+    "linkAgain": "دوبارہ رسائی دیں",
+    "store": "وہ دکان جسے سنبھالنا ہے",
+    "rider": "وہ ڈیلیوری رائیڈر جسے استعمال کرنا ہے",
+    "choose": "منتخب کریں…",
+    "usedBy": "{users} کے زیر استعمال",
+    "noRiderLeft": "کوئی ڈیلیوری رائیڈر خالی نہیں: پائلٹ کے تمام {count} پہلے ہی دوسرے اکاؤنٹس کے ہیں۔",
+    "revoke": "رسائی منسوخ کریں",
+    "revokeAsk": "{user} ابھی سے {name} چلانا بند کر دے گا اور دوبارہ گاہک بن جائے گا۔ آپ بعد میں دوبارہ رسائی دے سکتے ہیں۔",
+    "revokeStore": "اگر کوئی اور {name} نہیں سنبھالتا تو دکان معطل کر دیں تاکہ اسے آرڈر نہ ملیں۔",
+    "revokeRider": "اس کی شفٹ ختم ہو جائے گی، فون کا ربط ختم ہو جائے گا اور جو آرڈر ابھی نہیں اٹھائے گئے وہ دوسرے رائیڈرز کے لیے کھل جائیں گے۔",
+    "revokeCarrying": "وہ پہلے سے اٹھائے گئے آرڈر لے جا رہا ہے ({orders})۔ بہتر ہے ان کے پہنچنے تک انتظار کریں۔",
+    "doneRejected": "{user} کی درخواست مسترد کر دی گئی۔",
+    "doneApproved": "{user} کو منظور کر کے {name} سے منسلک کر دیا گیا۔ اب وہ اپنی منتخب کردہ کلید سے داخل ہو سکتا ہے۔",
+    "doneRevoked": "{user} کو اب {name} تک رسائی حاصل نہیں۔",
+    "waiting": "آپ کی منظوری کی منتظر رجسٹریشنز: {count}",
+    "closed": "پلیٹ فارم نے اس ماڈیول تک آپ کی رسائی بند کر دی ہے۔",
+    "errors": {
+      "session": "آپ کا Pi سیشن ختم ہو گیا۔ OmniDrop بند کر کے دوبارہ کھولیں۔",
+      "forbidden": "صرف مالک ان اکاؤنٹس کا جائزہ لے سکتا ہے۔",
+      "changed": "درخواست پہلے ہی بدل چکی تھی۔ نیچے دیکھیں کہ اب کیا صورت حال ہے۔",
+      "account": "وہ اکاؤنٹ معطل ہے یا اب OmniDrop میں رجسٹرڈ نہیں ہے۔",
+      "otherRole": "اس Pi اکاؤنٹ کا پہلے ہی ایک اور کردار ہے اور صرف ایک ہو سکتا ہے۔ اس شخص کو دوسرے Pi اکاؤنٹ سے رجسٹر ہونا ہوگا۔",
+      "linked": "وہ اکاؤنٹ پہلے ہی کسی اور دکان یا ڈیلیوری رائیڈر سے منسلک ہے۔",
+      "riderTaken": "وہ ڈیلیوری رائیڈر پہلے ہی کسی اور اکاؤنٹ کا ہے۔ کوئی دوسرا منتخب کریں۔",
+      "tooMany": "لگاتار بہت زیادہ جائزے۔ ایک منٹ انتظار کریں۔",
+      "noAnswer": "سرور نے جواب نہیں دیا۔ دوبارہ کوشش سے پہلے نیچے درخواست کی حالت دیکھیں۔",
+      "notSaved": "محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔"
+    }
+  },
+  "audit": {
+    "addsUp": "حساب درست ہے: مرچنٹ + ڈیلیوری رائیڈر + OmniDrop = گاہک کا کل",
+    "doesNotAddUp": "حساب درست نہیں: {amount} کا فرق۔",
+    "estimate": "آرڈر نے اپنی تقسیم محفوظ نہیں کی: یہ موجودہ ترتیبات کے مطابق ایک تخمینہ ہے۔",
+    "promoDiscount": "پروموشن کی رعایت، مرچنٹ کے حصے سے پہلے ہی منہا",
+    "bonusApart": "گاہک کی ادائیگی کا حصہ نہیں",
+    "reconciliation": "Pi کے ساتھ موازنہ",
+    "paymentStatus": "ادائیگی کی حالت",
+    "completed": "مکمل",
+    "refundPending": "مکمل · دستی واپسی باقی ہے",
+    "paymentAmount": "ادائیگی کی رقم",
+    "cartOf": "{count} آرڈرز کی کارٹ",
+    "paymentMatches": "ادائیگی وصول شدہ رقم سے ملتی ہے",
+    "paymentDiffers": "ادائیگی اور اس کے آرڈرز میں {amount} کا فرق ہے: ممکن ہے کارٹ کا کوئی آرڈر غائب ہو۔",
+    "noPayment": "Pi ادائیگی نہیں: فرضی بیلنس والا آرڈر۔ اس کا paymentId یا txid نہیں ہے۔",
+    "gmv": "مصنوعات (GMV)"
+  },
+  "history": {
+    "older": "پرانے آرڈر لوڈ کریں",
+    "partial": "مجموعی رقم میں صرف اب تک لوڈ کیے گئے آرڈر شامل ہیں۔"
+  },
+  "tour": {
+    "title": "جائزہ لینے والوں کے لیے فوری ٹور: 2 منٹ سے کم",
+    "customer": "کوئی دکان کھولیں، ایک پروڈکٹ شامل کریں، کارٹ کھولیں اور ”{pay}“ پر ٹیپ کریں۔",
+    "merchant": "”{orders}“ میں ”{accept}“ اور پھر ”{ready}“ پر ٹیپ کریں۔",
+    "rider": "”{tools}“ میں ”{demand}“ آن کریں اور ”{start}“ پر ٹیپ کریں۔ آرڈر قبول کریں: ”{pin}“ پک اپ اور اس کے بعد ڈیلیوری کی تصدیق کا کوڈ بھر دیتا ہے۔",
+    "admin": "”{audit}“ اور پھر ”{breakdown}“ کھولیں اور دکان، ڈیلیوری رائیڈر اور پلیٹ فارم کے حصے کا حساب دیکھیں۔",
+    "tip": "اوپر والے ٹیبز سے کردار بدلیں۔ صارف نام اور PIN پہلے سے بھرے ہوئے ہیں: بس ”{enter}“ پر ٹیپ کریں۔"
   }
 };
 

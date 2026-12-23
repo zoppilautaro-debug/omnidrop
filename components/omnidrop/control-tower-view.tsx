@@ -44,8 +44,10 @@ import {
 } from "recharts";
 import { OrderCard } from "@/components/omnidrop/order-card";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
+import { OlderOrders, useOrderHistory } from "@/components/omnidrop/order-history";
 import {
   DEMO_RIDERS,
+  DEMO_RIDER_PROFILES,
   formatPi,
   getRiderZoneName,
   getStore,
@@ -458,7 +460,8 @@ function getCancelledAt(order: Order) {
 }
 
 function formatDateTime(timestamp: number, language: string) {
-  return new Date(timestamp).toLocaleString(language === "es" ? "es-AR" : "en-US", {
+  const locale = language === "es" ? "es-AR" : language === "en" ? "en-US" : language;
+  return new Date(timestamp).toLocaleString(locale, {
     dateStyle: "short",
     timeStyle: "short",
   });
@@ -4464,22 +4467,17 @@ function MetricCard({
   );
 }
 
-const ONBOARDING_STATUS_LABELS: Record<OnboardingStatus, string> = {
-  pending: "Pendiente de verificación",
-  approved: "Aprobada",
-  rejected: "Rechazada",
-};
-
-function OnboardingStatusBadge({ status }: { status: OnboardingStatus }) {
+function OnboardingStatusBadge({ status }: { status: OperatorRequest["status"] }) {
+  const { t } = useTranslation();
   const tone =
     status === "approved"
       ? "bg-pi-violet-100 text-pi-violet-700"
-      : status === "rejected"
-        ? "bg-destructive/10 text-destructive"
-        : "bg-pi-gold-100 text-pi-gold-700";
+      : status === "pending"
+        ? "bg-pi-gold-100 text-pi-gold-700"
+        : "bg-destructive/10 text-destructive";
   return (
-    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>
-      {ONBOARDING_STATUS_LABELS[status]}
+    <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>
+      {t(status === "revoked" ? "operators.revoked" : `admin.promoStatus.${status}`)}
     </span>
   );
 }
@@ -4667,7 +4665,7 @@ interface OperatorRequest {
   level: "owner" | "employee";
   name: string;
   detail: string;
-  status: OnboardingStatus;
+  status: OnboardingStatus | "revoked";
   submittedAt: string | null;
   actorId: string | null;
   reviewedAt: string | null;
@@ -4682,20 +4680,20 @@ interface OperatorLink {
   username: string;
 }
 
-/** Why the server refused a review, in the Propietario's words. */
+/** Why the server refused a review (keys of operators.errors). */
 const OPERATOR_REVIEW_PROBLEMS: Record<string, string> = {
-  unauthorized: "Tu sesión Pi venció. Cerrá y volvé a abrir OmniDrop.",
-  session_revoked: "Tu sesión Pi se cerró. Cerrá y volvé a abrir OmniDrop.",
-  role_forbidden: "Solo el Propietario puede aprobar o rechazar.",
-  request_not_found: "Esa solicitud ya no existe.",
-  already_reviewed: "Esa solicitud ya estaba revisada.",
-  conflict: "La solicitud cambió mientras la revisabas. Mirá cómo quedó.",
-  user_not_found: "Esa cuenta Pi ya no está registrada en OmniDrop.",
-  user_suspended: "La cuenta está suspendida: no se puede aprobar así.",
-  role_conflict: "Esa cuenta Pi ya tiene otro rol y solo puede tener uno. Tiene que pedir el alta con otra cuenta Pi.",
-  already_linked: "Esa cuenta ya está vinculada a otro comercio o rider.",
-  rider_taken: "Ese rider ya lo usa otra cuenta. Elegí otro.",
-  rate_limited: "Demasiadas revisiones seguidas. Esperá un minuto.",
+  unauthorized: "session",
+  session_revoked: "session",
+  role_forbidden: "forbidden",
+  request_not_found: "changed",
+  already_reviewed: "changed",
+  conflict: "changed",
+  user_not_found: "account",
+  user_suspended: "account",
+  role_conflict: "otherRole",
+  already_linked: "linked",
+  rider_taken: "riderTaken",
+  rate_limited: "tooMany",
 };
 
 /** The Testnet sign-ups as the server has them; read again on entering the board or the list. */
@@ -4725,47 +4723,69 @@ function useOperatorRequests(enabled: boolean, section: AdminSection) {
 }
 
 /**
- * Merchant and Rider sign-ups of the Testnet pilot: the Propietario links each
- * one to a store or rider of the app and approves it, or rejects it. The
- * server checks the role and every rule again; the list always shows what it
- * has, also after a failure or a lost answer.
+ * Merchant and Rider accounts of the Testnet pilot: the Propietario links each
+ * sign-up to a store or rider of the app and approves it, rejects it, or takes
+ * the access away later. The server checks the role and every rule again; the
+ * lists always show what it has, also after a failure or a lost answer.
  */
 function OperatorRequests({
   data,
   failed,
   reload,
-  language,
-}: ReturnType<typeof useOperatorRequests> & { language: string }) {
+}: ReturnType<typeof useOperatorRequests>) {
+  const { t, locale } = useTranslation();
+  const { orders } = useOmnidrop();
   const { getStoreDetails } = useMerchantOperations();
   const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [revoking, setRevoking] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const requests = data?.requests ?? [];
   const links = data?.links ?? [];
   const time = (value: string | null) => (value ? Date.parse(value) || 0 : 0);
+  const linkOf = ({ module, uid }: Pick<OperatorRequest, "module" | "uid">) =>
+    links.find((link) => link.uid === uid && link.module === module);
   // Who has waited longest goes first; the last one reviewed, too.
   const pending = requests
     .filter((request) => request.status === "pending")
     .sort((a, b) => time(a.submittedAt) - time(b.submittedAt));
   const reviewed = requests
-    .filter((request) => request.status !== "pending")
+    .filter((request) => request.status !== "pending" && !linkOf(request))
     .sort((a, b) => time(b.reviewedAt) - time(a.reviewedAt));
+  // The accounts that can operate today, also one linked by hand without a sign-up.
+  const operating = [...links]
+    .sort((a, b) => a.module.localeCompare(b.module) || a.actorId.localeCompare(b.actorId))
+    .map((link): OperatorRequest => ({
+      level: "owner",
+      name: `@${link.username}`,
+      detail: "",
+      submittedAt: null,
+      reviewedAt: null,
+      reviewedBy: null,
+      ...requests.find((item) => item.uid === link.uid && item.module === link.module),
+      ...link,
+      status: "approved",
+    }));
 
   const targetName = (module: OperatorModule, id: string) =>
     module === "merchant"
       ? getStoreDetails(id)?.name ?? id
       : DEMO_RIDERS.find((rider) => rider.id === id)?.name ?? id;
-  const usersOf = (module: OperatorModule, id: string, exceptUid: string) =>
-    links
-      .filter((link) => link.module === module && link.actorId === id && link.uid !== exceptUid)
-      .map((link) => `@${link.username}`)
-      .join(", ");
+  const usersOf = (module: OperatorModule, id: string, exceptUid: string) => {
+    // A rider keeps its slot after a revocation, with its history: the server gives it to nobody else.
+    const holders = module === "rider" ? [...links, ...requests] : links;
+    const names = holders
+      .filter((item) => item.module === module && item.actorId === id && item.uid !== exceptUid)
+      .map((item) => `@${item.username}`);
+    return [...new Set(names)].join(", ");
+  };
 
-  async function review(request: OperatorRequest, decision: "approve" | "reject", actorId?: string) {
+  async function review(request: OperatorRequest, decision: "approve" | "reject" | "revoke", actorId = "") {
     setBusy(`${request.module}:${request.uid}`);
     setNotice(null);
     let ok = false;
-    let text = "No hubo respuesta del servidor. Mirá cómo quedó la solicitud antes de repetir.";
+    // Until the server says otherwise: a lost answer. The lists below are the truth.
+    let text = t("operators.errors.noAnswer");
     try {
       const response = await fetch(OPERATOR_REQUESTS_URL, {
         method: "POST",
@@ -4776,35 +4796,159 @@ function OperatorRequests({
       });
       const answer = await response.json();
       ok = response.ok && answer.ok === true;
-      if (!ok) text = OPERATOR_REVIEW_PROBLEMS[answer.reason] ?? "No se pudo guardar. Probá de nuevo.";
-      else if (decision === "reject") text = `La solicitud de @${request.username} quedó rechazada.`;
-      else {
-        text = `@${request.username} quedó aprobada y vinculada a ${targetName(request.module, actorId ?? "")}. Ya puede entrar con la clave que eligió.`;
-      }
+      const done = { approve: "doneApproved", reject: "doneRejected", revoke: "doneRevoked" }[decision];
+      text = ok
+        ? t(`operators.${done}`, { user: `@${request.username}`, name: targetName(request.module, actorId) })
+        : t(`operators.errors.${OPERATOR_REVIEW_PROBLEMS[answer.reason] ?? "notSaved"}`);
     } catch {
-      // The text above: the answer was lost and the list below is the truth.
+      // The text above.
     }
     await reload();
     setNotice({ ok, text });
+    setRevoking(null);
     setBusy(null);
   }
 
-  function renderRequest(request: OperatorRequest) {
+  /** Two steps: what it does, and only then the button that does it. */
+  function renderRevoke(request: OperatorRequest, key: string) {
+    const { module, actorId } = request;
+    if (!actorId) return null;
+    if (revoking !== key) {
+      return (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy !== null}
+          className="min-h-11 border-destructive/40 text-destructive hover:bg-destructive/10"
+          onClick={() => setRevoking(key)}
+        >
+          {t("operators.revoke")}
+        </Button>
+      );
+    }
+    const name = targetName(module, actorId);
+    const carrying = module === "rider"
+      ? orders.filter((order) => order.status === "ready" && order.pickedUp && order.riderId === actorId)
+      : [];
+    return (
+      <div className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-xs">
+        <p className="font-semibold">{t("operators.revokeAsk", { user: `@${request.username}`, name })}</p>
+        <p>{t(module === "rider" ? "operators.revokeRider" : "operators.revokeStore", { name })}</p>
+        {carrying.length > 0 && (
+          <p role="alert" className="font-semibold text-destructive">
+            {t("operators.revokeCarrying", { orders: carrying.map((order) => order.id).join(", ") })}
+          </p>
+        )}
+        {/* Side by side, or one under the other in the languages whose words do not fit. */}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={busy !== null}
+            className="min-h-11 flex-auto"
+            onClick={() => void review(request, "revoke", actorId)}
+          >
+            {t(busy === key ? "common.saving" : "ui.appHeader.yesConfirm")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy !== null}
+            className="min-h-11 flex-auto"
+            onClick={() => setRevoking(null)}
+          >
+            {t("ui.appHeader.cancel")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  function renderApprove(request: OperatorRequest, key: string) {
+    const merchant = request.module === "merchant";
+    const { status } = request;
+    // It already has its place: an approval left halfway, or a rider that gets its own slot back.
+    const own = status === "approved" || (status === "revoked" && !merchant) ? request.actorId : null;
+    const options = own
+      ? []
+      : (merchant ? STORES : DEMO_RIDERS).map(({ id }) => ({
+          id,
+          name: targetName(request.module, id),
+          users: usersOf(request.module, id, request.uid),
+        }));
+    // Suggested: the next free rider. The first one is also the Propietario's own test access, so it goes last.
+    const free = options.filter((option) => !option.users);
+    const suggested = merchant
+      ? request.actorId
+      : (free.find((option) => option.id !== DEMO_RIDERS[0].id) ?? free[0])?.id;
+    const target = own ?? chosen[key] ?? suggested ?? "";
+    return (
+      <div className="flex flex-col gap-2">
+        {status === "approved" && (
+          <p className="rounded-lg bg-pi-gold-100 p-2 text-xs text-pi-violet-900">{t("operators.noAccessNow")}</p>
+        )}
+        {!own && (
+          <label className="flex flex-col gap-1 text-xs font-medium">
+            {t(merchant ? "operators.store" : "operators.rider")}
+            <select
+              value={target}
+              disabled={busy !== null}
+              onChange={(event) => setChosen((current) => ({ ...current, [key]: event.target.value }))}
+              className="min-h-11 w-full rounded-lg border border-border bg-background px-2 text-sm"
+            >
+              <option value="">{t("operators.choose")}</option>
+              {options.map((option) => (
+                // Two accounts on one rider would share orders and GPS; a store may have several.
+                <option key={option.id} value={option.id} disabled={!merchant && option.users !== ""}>
+                  {option.name}
+                  {option.users ? ` · ${t("operators.usedBy", { users: option.users })}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!own && !merchant && free.length === 0 && (
+          <p className="text-xs text-pi-gold-700">{t("operators.noRiderLeft", { count: DEMO_RIDERS.length })}</p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            disabled={busy !== null || !target}
+            className="min-h-11 flex-auto"
+            onClick={() => void review(request, "approve", target)}
+          >
+            <CheckCircle2 className="size-4" aria-hidden="true" />
+            {t(
+              busy === key
+                ? "common.saving"
+                : status === "approved" || status === "revoked"
+                  ? "operators.linkAgain"
+                  : "admin.approvePromo",
+            )}
+          </Button>
+          {status === "pending" && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy !== null}
+              className="min-h-11 flex-auto"
+              onClick={() => void review(request, "reject")}
+            >
+              <X className="size-4" aria-hidden="true" />
+              {t("admin.rejectPromo")}
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  function renderRequest(request: OperatorRequest, linked: boolean) {
     const key = `${request.module}:${request.uid}`;
     const merchant = request.module === "merchant";
     const Icon = merchant ? Building2 : Bike;
-    const linked = links.some(
-      (link) => link.uid === request.uid && link.module === request.module && link.actorId === request.actorId,
-    );
-    const target = chosen[key] ?? "";
-    const options = (merchant ? STORES : DEMO_RIDERS).map(({ id }) => ({
-      id,
-      name: targetName(request.module, id),
-      users: usersOf(request.module, id, request.uid),
-    }));
-    const noRiderLeft = !merchant && options.every((option) => option.users);
     return (
-      <li key={key} className="rounded-xl border border-border bg-card p-3">
+      <li key={key} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-sm font-semibold">
@@ -4815,120 +4959,73 @@ function OperatorRequests({
           </div>
           <OnboardingStatusBadge status={request.status} />
         </div>
-        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-          <dt className="text-muted-foreground">Rol pedido</dt>
-          <dd>{merchant ? `Comercio · ${request.level === "employee" ? "Empleado" : "Titular"}` : "Rider"}</dd>
-          <dt className="text-muted-foreground">{merchant ? "Comercio y dirección" : "Ciudad y vehículo"}</dt>
-          <dd className="break-words">{request.detail}</dd>
-          <dt className="text-muted-foreground">Fecha</dt>
-          <dd>{request.submittedAt ? formatDateTime(time(request.submittedAt), language) : "—"}</dd>
-          {request.reviewedAt && (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs [&>dt]:text-muted-foreground">
+          {request.actorId && (
             <>
-              <dt className="text-muted-foreground">Revisión</dt>
-              <dd>
-                @{request.reviewedBy} · {formatDateTime(time(request.reviewedAt), language)}
-              </dd>
-            </>
-          )}
-          {request.status === "approved" && request.actorId && (
-            <>
-              <dt className="text-muted-foreground">Vinculada a</dt>
+              <dt>{t("operators.linkedTo")}</dt>
               <dd className="font-semibold">{targetName(request.module, request.actorId)}</dd>
             </>
           )}
+          <dt>{t("operators.requestedRole")}</dt>
+          <dd>
+            {merchant
+              ? `${t("nav.merchant")} · ${t(request.level === "employee" ? "previewAccess.employeeAccount" : "previewAccess.ownerAccount")}`
+              : t("nav.rider")}
+          </dd>
+          {request.detail && (
+            <>
+              <dt>{t(merchant ? "operators.storeAndAddress" : "operators.cityAndVehicle")}</dt>
+              <dd className="break-words">{request.detail}</dd>
+            </>
+          )}
+          {request.submittedAt && (
+            <>
+              <dt>{t("operators.date")}</dt>
+              <dd>{formatDateTime(time(request.submittedAt), locale)}</dd>
+            </>
+          )}
+          {request.reviewedAt && (
+            <>
+              <dt>{t("operators.reviewedBy")}</dt>
+              <dd>
+                @{request.reviewedBy} · {formatDateTime(time(request.reviewedAt), locale)}
+              </dd>
+            </>
+          )}
         </dl>
-        {request.status === "approved" ? (
-          !linked && (
-            <div className="mt-3 flex flex-col gap-2 rounded-lg bg-pi-gold-100 p-2 text-xs text-pi-violet-900">
-              <p>La solicitud está aprobada, pero hoy la cuenta no tiene acceso: falta vincularla o está suspendida.</p>
-              <Button
-                type="button"
-                disabled={busy !== null}
-                className="min-h-11"
-                onClick={() => void review(request, "approve", request.actorId ?? undefined)}
-              >
-                Volver a vincular
-              </Button>
-            </div>
-          )
-        ) : (
-          <div className="mt-3 flex flex-col gap-2">
-            <label className="flex flex-col gap-1 text-xs font-medium">
-              {merchant ? "Comercio que va a manejar" : "Rider que va a usar"}
-              <select
-                value={target}
-                disabled={busy !== null}
-                onChange={(event) => setChosen((current) => ({ ...current, [key]: event.target.value }))}
-                className="min-h-11 w-full rounded-lg border border-border bg-background px-2 text-sm"
-              >
-                <option value="">{merchant ? "Elegí un comercio…" : "Elegí un rider…"}</option>
-                {options.map((option) => (
-                  // Two accounts on one rider would share orders and GPS; a store may have several.
-                  <option key={option.id} value={option.id} disabled={!merchant && option.users !== ""}>
-                    {option.name}
-                    {option.users ? ` · ya lo usa ${option.users}` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {noRiderLeft && (
-              <p className="text-xs text-pi-gold-700">
-                No queda un rider libre: el piloto tiene {DEMO_RIDERS.length} y ya los usan otras cuentas.
-              </p>
-            )}
-            <div className={`grid gap-2 ${request.status === "pending" ? "grid-cols-2" : "grid-cols-1"}`}>
-              <Button
-                type="button"
-                disabled={busy !== null || !target}
-                className="min-h-11"
-                onClick={() => void review(request, "approve", target)}
-              >
-                <CheckCircle2 className="size-4" aria-hidden="true" />
-                {busy === key ? "Guardando…" : request.status === "pending" ? "Aprobar" : "Aprobar igual"}
-              </Button>
-              {request.status === "pending" && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={busy !== null}
-                  className="min-h-11"
-                  onClick={() => void review(request, "reject")}
-                >
-                  <X className="size-4" aria-hidden="true" />
-                  Rechazar
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
+        {!linked && renderApprove(request, key)}
+        {(linked || request.status === "approved") && renderRevoke(request, key)}
       </li>
     );
   }
 
+  const group = (title: string, list: OperatorRequest[], linked: boolean) =>
+    list.length > 0 && (
+      <details>
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary">
+          {t(title)} ({list.length})
+        </summary>
+        <ul className="flex flex-col gap-2">{list.map((request) => renderRequest(request, linked))}</ul>
+      </details>
+    );
+
   return (
     <section aria-labelledby="admin-operator-requests" className="flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h3 id="admin-operator-requests" className="text-base font-bold">
-            Solicitudes de Operadores (Comercios y Riders)
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Altas pedidas en el Piloto Testnet con una cuenta Pi real. Al aprobar, esa cuenta pasa a operar el comercio
-            o rider que elijas y deja de comprar como Cliente.
-          </p>
-        </div>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={busy !== null}
-          className="min-h-11 shrink-0"
-          onClick={() => void reload()}
-        >
-          <RotateCcw className="size-4" aria-hidden="true" />
-          Actualizar
-        </Button>
+      <div>
+        <h3 id="admin-operator-requests" className="text-base font-bold">{t("operators.title")}</h3>
+        <p className="text-xs text-muted-foreground">{t("operators.intro")}</p>
       </div>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={busy !== null}
+        className="min-h-11 self-start"
+        onClick={() => void reload()}
+      >
+        <RotateCcw className="size-4" aria-hidden="true" />
+        {t("operators.refresh")}
+      </Button>
       {notice && (
         <p
           role={notice.ok ? "status" : "alert"}
@@ -4941,30 +5038,20 @@ function OperatorRequests({
       )}
       {failed && (
         <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
-          No se pudieron leer las solicitudes del servidor. Tocá Actualizar.
+          {t("common.loadFailed")}
         </p>
       )}
       {!data ? (
-        !failed && (
-          <p role="status" className="text-sm text-muted-foreground">
-            Leyendo las solicitudes…
-          </p>
-        )
+        !failed && <p role="status" className="text-sm text-muted-foreground">{t("common.wait")}</p>
       ) : pending.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-3 text-sm text-muted-foreground">
-          No hay solicitudes pendientes.
+          {t("operators.nonePending")}
         </p>
       ) : (
-        <ul className="flex flex-col gap-2">{pending.map(renderRequest)}</ul>
+        <ul className="flex flex-col gap-2">{pending.map((request) => renderRequest(request, false))}</ul>
       )}
-      {reviewed.length > 0 && (
-        <details>
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary">
-            Ya revisadas ({reviewed.length})
-          </summary>
-          <ul className="flex flex-col gap-2">{reviewed.map(renderRequest)}</ul>
-        </details>
-      )}
+      {group("operators.withAccess", operating, true)}
+      {group("operators.withoutAccess", reviewed, false)}
     </section>
   );
 }
@@ -5744,11 +5831,14 @@ export function ControlTowerView({
     sectionCards.find(({ id }) => id === activeSection)?.title ??
     t("admin.dashboardTitle");
 
-  const filteredOrders = orders.filter((order) => {
+  const matchesQuery = (order: Order) => {
     const storeName = getStoreDetails(order.storeId)?.name ?? "";
-    const haystack = `${order.id} ${order.customer} ${storeName} ${order.status}`;
+    const haystack = `${order.id} ${order.customer} ${storeName} ${order.status} ${t(`status.${order.status}`)}`;
     return haystack.toLowerCase().includes(query.trim().toLowerCase());
-  });
+  };
+  // With a search written, "older" goes on until it finds one that matches.
+  const history = useOrderHistory(matchesQuery, true);
+  const filteredOrders = history.orders.filter(matchesQuery);
 
   function updateNumber(
     field:
@@ -5765,6 +5855,13 @@ export function ControlTowerView({
     if (Number.isFinite(value)) updateConfig({ [field]: value });
   }
 
+  // Of the pilot's rider slots, the list shows the demo ones and those somebody uses or used.
+  const usedRiderIds = new Set<string | undefined>([
+    ...DEMO_RIDERS.slice(0, DEMO_RIDER_PROFILES).map((rider) => rider.id),
+    ...Object.keys(riderProfiles),
+    ...orders.map((order) => order.riderId),
+    ...(operatorRequests.data?.links ?? []).map((link) => link.actorId),
+  ]);
   const actors: SupportActor[] = [
     ...STORES.flatMap((baseStore) => {
       const store = getStoreDetails(baseStore.id);
@@ -5775,7 +5872,7 @@ export function ControlTowerView({
         Icon: Building2,
       }] : [];
     }),
-    ...DEMO_RIDERS.map((rider) => ({
+    ...DEMO_RIDERS.filter((rider) => usedRiderIds.has(rider.id)).map((rider) => ({
       id: rider.id,
       name: rider.name,
       type: "Repartidor" as const,
@@ -5893,8 +5990,9 @@ export function ControlTowerView({
         />
       ) : activeSection === "dashboard" ? (
         <>
-          <header className="flex items-start justify-between gap-3">
-            <div>
+          {/* The badge goes below when the title is one long word that leaves it no room. */}
+          <header className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex-1 basis-48">
               <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
                 <ShieldCheck className="size-4" aria-hidden="true" />
                 {t("ui.controlTowerView.controlTower")}
@@ -5995,10 +6093,8 @@ export function ControlTowerView({
               className="flex items-center justify-between gap-3 rounded-2xl border-2 border-pi-gold-400 bg-pi-gold-100 p-4 text-left text-pi-violet-900 focus-visible:outline-2 focus-visible:outline-ring"
             >
               <span>
-                <span className="block text-base font-bold">
-                  {pendingOperators === 1 ? "1 solicitud de alta pendiente" : `${pendingOperators} solicitudes de alta pendientes`}
-                </span>
-                <span className="block text-xs">Comercios y Riders del Piloto Testnet que esperan tu aprobación</span>
+                <span className="block text-base font-bold">{t("operators.waiting", { count: pendingOperators })}</span>
+                <span className="block text-xs">{t("operators.title")}</span>
               </span>
               <ArrowLeft className="size-5 shrink-0 rotate-180" aria-hidden="true" />
             </button>
@@ -6055,7 +6151,7 @@ export function ControlTowerView({
           <Button
             type="button"
             variant="outline"
-            className="w-fit"
+            className="h-auto min-h-9 w-fit max-w-full whitespace-normal py-1.5 text-start"
             onClick={() => setActiveSection("dashboard")}
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
@@ -6319,7 +6415,7 @@ export function ControlTowerView({
           {storageError}
         </p>
       )}
-      {reviewsOperators && <OperatorRequests {...operatorRequests} language={language} />}
+      {reviewsOperators && <OperatorRequests {...operatorRequests} />}
       {/* Demo sign-ups live in this browser: approving one there opens nothing on the server. */}
       {!allowedAdminModes && (
         <OnboardingRequests
@@ -6672,12 +6768,13 @@ export function ControlTowerView({
               <li key={order.id}>
                 <OrderCard
                   order={order}
-                  footer={<OrderSettlement order={order} role="admin" />}
+                  footer={<OrderSettlement order={order} role="admin" orders={history.orders} />}
                 />
               </li>
             ))}
           </ul>
         )}
+        <OlderOrders history={history} />
       </section>
           </CollapsibleSection>
           </div>

@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "לא ניתן לשמור את מצב חיוב מפוצל בדפדפן זה."
   },
   "orders": {
-    "splitTitle": "חישוב פיצול תלת כיווני (אינפורמטיבי)",
-    "splitMerchant": "נתח סוחר",
-    "splitRider": "נתח שליח משלוח",
+    "splitTitle": "חישוב החלוקה בין 3 צדדים (למידע בלבד)",
+    "splitMerchant": "חלק הסוחר",
+    "splitRider": "חלק השליח",
     "splitAdmin": "OmniDrop עמלה",
-    "rateLocked": "שיעור נעול Pi",
+    "rateLocked": "שער Pi קבוע",
     "referenceValue": "ערך התייחסות",
     "orderLabel": "סדר {id}",
     "storeFallback": "חנות",
@@ -807,7 +807,7 @@ const messages: TranslationMap = {
     "backToDashboard": "חזרה למרכז השליטה לניהול",
     "supportOrderAudit": "ביקורת סדר תפעולי",
     "noOrders": "אין עדיין פקודות להצגה.",
-    "approvePromo": "לאשר",
+    "approvePromo": "אשר",
     "rejectPromo": "דחה",
     "promoReviewError": "לא ניתן לשמור את סקירת הקידום.",
     "promoStatus": {
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "טוען את ההזמנות שלך...",
     "save": "נשמר בחשבון Pi שלך",
     "saving": "שומר...",
-    "offline": "עדיין לא נשמר - מנסה שוב"
+    "offline": "עדיין לא נשמר - מנסה שוב",
+    "wait": "טוען…",
+    "loadFailed": "הטעינה לא הצליחה. יש לנסות שוב."
   },
   "picker": {
     "search": "חיפוש שפות",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "צי מדומה",
       "registrationByRegistration": "הרשמה בהרשמה:",
       "riderIncidents": "תקריות שליחויות",
-      "orderAuditBreakdown": "ביקורת הזמנה (פירוט)",
-      "orderAudit": "הזמנת ביקורת",
-      "breakdownOfProductCommissionPaymentToMerchant": "פירוט מוצר, עמלה, תשלום לסוחר ושיעור משלוח.",
-      "searchIDCustomerBusinessOrState": "חפש ID, לקוח, עסק או מדינה",
+      "orderAuditBreakdown": "ביקורת הזמנות (פירוט)",
+      "orderAudit": "ביקורת הזמנות",
+      "breakdownOfProductCommissionPaymentToMerchant": "פירוט המוצרים, העמלה, התשלום לסוחר ודמי המשלוח.",
+      "searchIDCustomerBusinessOrState": "חיפוש ID, לקוח, חנות או סטטוס",
       "noOrdersFound": "לא נמצאו הזמנות.",
       "adminNavigation": "ניווט מנהל"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC מאומת",
       "youEarnWhenTheOrderIsDelivered": "אתה מרוויח כאשר ההזמנה נשלחת",
       "merchant": "סוחר",
-      "omnidropCommissionValue1": "OmniDrop עמלה ({value1}%)",
+      "omnidropCommissionValue1": "עמלת OmniDrop ({value1}%)",
       "platformSubsidyFreeDelivery": "סבסוד פלטפורמה (משלוח חינם)",
-      "omnidropNet": "OmniDrop נטו",
+      "omnidropNet": "עמלה נטו של OmniDrop",
       "transparentReceiptPiReady": "קבלה שקופה · Pi-מוכנה",
       "amountInLocalCurrency": "סכום במטבע מקומי",
       "rateLockApplied": "נעילת שיעור הוחל",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "הזמנה זו זכתה ללא $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop עמלה",
+      "omnidropCommission": "עמלת OmniDrop",
       "platformSubsidyFreeDelivery": "סבסוד פלטפורמה (משלוח חינם)",
-      "omnidropNet": "OmniDrop נטו",
-      "grossChargeToTheCustomer": "חיוב ברוטו ללקוח",
+      "omnidropNet": "עמלה נטו של OmniDrop",
+      "grossChargeToTheCustomer": "סך הכול ששילם הלקוח",
       "freeDeliveryThePlatformCoversTheRider": "משלוח חינם: הפלטפורמה מכסה את דמי שליח המשלוח; שום דבר לא נוכה מהחנות."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "מיזם ניסיוני",
     "under_review": "שוק בהערכה · בדיקה משפטית בהמתנה"
+  },
+  "operators": {
+    "title": "בקשות מפעילים (סוחרים ושליחים)",
+    "intro": "הרשמות שנשלחו מפיילוט ה-Testnet עם חשבון Pi אמיתי. לאחר האישור החשבון מפעיל את החנות או השליח שבחרת ומפסיק לקנות כלקוח.",
+    "refresh": "רענון",
+    "nonePending": "אין בקשות ממתינות.",
+    "withAccess": "עם גישה כעת",
+    "withoutAccess": "נבדקו, ללא גישה",
+    "revoked": "בוטלה",
+    "requestedRole": "התפקיד המבוקש",
+    "storeAndAddress": "חנות וכתובת",
+    "cityAndVehicle": "עיר וכלי רכב",
+    "date": "תאריך",
+    "reviewedBy": "נבדק על ידי",
+    "linkedTo": "מקושר אל",
+    "noAccessNow": "הבקשה אושרה, אבל כרגע אין לחשבון גישה: הוא עדיין לא מקושר או שהוא מושעה.",
+    "linkAgain": "מתן גישה מחדש",
+    "store": "החנות לניהול",
+    "rider": "השליח לשימוש",
+    "choose": "בחירה…",
+    "usedBy": "בשימוש {users}",
+    "noRiderLeft": "לא נשאר שליח פנוי: כל {count} השליחים של הפיילוט כבר שייכים לחשבונות אחרים.",
+    "revoke": "ביטול גישה",
+    "revokeAsk": "{user} מפסיק להפעיל את {name} מיד וחוזר להיות לקוח. אפשר לתת גישה מחדש מאוחר יותר.",
+    "revokeStore": "אם אף אחד אחר לא מטפל ב-{name}, יש להשעות את החנות כדי שלא תקבל הזמנות.",
+    "revokeRider": "המשמרת מסתיימת, קישור הטלפון מבוטל וההזמנות שעדיין לא נאספו מתפנות לשליחים אחרים.",
+    "revokeCarrying": "יש אצלו הזמנות שכבר נאספו ({orders}). עדיף להמתין עד שיימסרו.",
+    "doneRejected": "הבקשה של {user} נדחתה.",
+    "doneApproved": "{user} אושר וקושר אל {name}. עכשיו אפשר להיכנס עם המפתח שנבחר.",
+    "doneRevoked": "ל-{user} אין יותר גישה אל {name}.",
+    "waiting": "הרשמות שממתינות לאישורך: {count}",
+    "closed": "הפלטפורמה סגרה את הגישה שלך למודול הזה.",
+    "errors": {
+      "session": "הפעלת ה-Pi שלך הסתיימה. יש לסגור את OmniDrop ולפתוח שוב.",
+      "forbidden": "רק הבעלים יכול לבדוק את החשבונות האלה.",
+      "changed": "הבקשה כבר השתנתה. המצב הנוכחי מופיע למטה.",
+      "account": "החשבון הזה מושעה או שאינו רשום עוד ב-OmniDrop.",
+      "otherRole": "לחשבון ה-Pi הזה כבר יש תפקיד אחר ומותר רק תפקיד אחד. על האדם להירשם עם חשבון Pi אחר.",
+      "linked": "החשבון הזה כבר מקושר לחנות או לשליח אחרים.",
+      "riderTaken": "השליח הזה כבר שייך לחשבון אחר. יש לבחור אחר.",
+      "tooMany": "יותר מדי בדיקות ברצף. יש להמתין דקה.",
+      "noAnswer": "השרת לא השיב. כדאי לבדוק למטה את מצב הבקשה לפני שמנסים שוב.",
+      "notSaved": "השמירה לא הצליחה. יש לנסות שוב."
+    }
+  },
+  "audit": {
+    "addsUp": "החשבון מסתדר: סוחר + שליח + OmniDrop = סך הכול של הלקוח",
+    "doesNotAddUp": "החשבון לא מסתדר: הפרש של {amount}.",
+    "estimate": "ההזמנה לא שמרה את החלוקה שלה: זו הערכה לפי ההגדרות הנוכחיות.",
+    "promoDiscount": "הנחת מבצע, כבר נוכתה מהסוחר",
+    "bonusApart": "לא חלק מהתשלום של הלקוח",
+    "reconciliation": "התאמה מול Pi",
+    "paymentStatus": "מצב התשלום",
+    "completed": "הושלם",
+    "refundPending": "הושלם · החזר ידני ממתין",
+    "paymentAmount": "סכום התשלום",
+    "cartOf": "עגלה של {count} הזמנות",
+    "paymentMatches": "התשלום תואם לחיוב",
+    "paymentDiffers": "יש הפרש של {amount} בין התשלום להזמנות שלו: ייתכן שחסרה הזמנה מהעגלה.",
+    "noPayment": "אין תשלום Pi: הזמנה עם יתרה מדומה. אין לה paymentId או txid.",
+    "gmv": "מוצרים (GMV)"
+  },
+  "history": {
+    "older": "טעינת הזמנות קודמות",
+    "partial": "הסכומים כוללים רק את ההזמנות שנטענו עד כה."
+  },
+  "tour": {
+    "title": "סיור מהיר לבודקים: פחות מ-2 דקות",
+    "customer": "פותחים חנות, מוסיפים מוצר, פותחים את העגלה ולוחצים על ”{pay}”.",
+    "merchant": "תחת ”{orders}” לוחצים על ”{accept}” ואז על ”{ready}”.",
+    "rider": "תחת ”{tools}” מפעילים את ”{demand}” ולוחצים על ”{start}”. מקבלים את ההזמנה: ”{pin}” ממלא את הקוד לאישור האיסוף ואחר כך המסירה.",
+    "admin": "פותחים את ”{audit}” ואז את ”{breakdown}” כדי לראות את החישוב של חלק החנות, השליח והפלטפורמה.",
+    "tip": "מחליפים תפקיד בלשוניות שלמעלה. שם המשתמש וה-PIN כבר מלאים: פשוט לוחצים על ”{enter}”."
   }
 };
 

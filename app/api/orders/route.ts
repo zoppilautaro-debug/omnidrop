@@ -43,6 +43,9 @@ import {
  * /api/orders — shared orders for the multi-device test (Fase 5 + Bloque 2).
  *
  * GET   active and recent orders (last 24 h), without custody secrets.
+ *       With ?limit (1–150), ?offset or ?before, one page of the caller's whole
+ *       history instead, newest first, and nextBefore: the "before" of the
+ *       next page, or null when there is nothing older.
  * POST  { order, secrets }           creates an order (status "new"; a
  *                                    mandado may arrive "ready").
  * PATCH { order, baseUpdatedAt,      updates it only if nobody changed it
@@ -114,7 +117,32 @@ function moneyValue(value: unknown): unknown {
   return value ?? null;
 }
 const RECENT_MS = 24 * 60 * 60 * 1000;
+/** Orders in one answer, with or without pages. */
 const LIST_LIMIT = 150;
+
+interface OrdersPage {
+  limit: number;
+  offset: number;
+  /** Older than this time; orders of one cart share it, so the id breaks the tie. */
+  before: { at: string; id: string | undefined } | null;
+}
+/** "<created_at>" or "<created_at>_<order id>". It goes inside a filter: nothing else may pass. */
+const CURSOR = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2}))(?:_([A-Za-z0-9_-]{1,80}))?$/;
+
+/** The page a GET asks for, or null for the usual list (no parameter at all). */
+function readPage(request: Request): OrdersPage | "invalid" | null {
+  const params = new URL(request.url).searchParams;
+  const limit = params.get("limit");
+  const offset = params.get("offset");
+  const before = params.get("before");
+  if (limit === null && offset === null && before === null) return null;
+  const cursor = CURSOR.exec(before ?? "");
+  if (before !== null && (!cursor || Number.isNaN(Date.parse(cursor[1])))) return "invalid";
+  if (!/^\d{1,3}$/.test(limit ?? "1") || !/^\d{1,6}$/.test(offset ?? "0")) return "invalid";
+  const size = Number(limit ?? LIST_LIMIT);
+  if (size < 1 || size > LIST_LIMIT) return "invalid";
+  return { limit: size, offset: Number(offset ?? 0), before: cursor && { at: cursor[1], id: cursor[2] } };
+}
 
 /**
  * Server-side transition rules between the stored order and the update:
@@ -235,11 +263,13 @@ function approximate(value: unknown): JsonRecord | undefined {
  * R7: a rider that does not hold the order gets a summary: store, products,
  * amounts, distance and the approximate zone; never the customer, the exact
  * address, the phone, the errand details or the customer's name in the events.
+ * The paged history is for its earnings: a finished order comes as that summary too.
  */
-function forReader(actor: Actor, row: OrderRow): OrderRow {
+function forReader(actor: Actor, row: OrderRow, history = false): OrderRow {
   const order = row.payload;
   if (!order || actor.kind !== "pi" || actor.role !== "rider") return row;
-  if (actor.actorId && text(order.claimedByRiderId) === actor.actorId) return row;
+  const closed = history && (order.status === "delivered" || order.status === "cancelled");
+  if (!closed && actor.actorId && text(order.claimedByRiderId) === actor.actorId) return row;
   const summary: JsonRecord = { ...order, customer: "Cliente", address: "Dirección exacta al tomar el pedido" };
   delete summary.customerPhone;
   if (text(order.pickupAddress)) summary.pickupAddress = "Retiro exacto al tomar el pedido";
@@ -320,12 +350,19 @@ export async function GET(request: Request) {
     return reply(403, { ok: false, reason: "role_not_linked" });
   }
 
-  const since = new Date(Date.now() - RECENT_MS).toISOString();
-  let query = client
-    .from("omnidrop_orders")
-    .select(ROW_COLUMNS)
-    .not("payload", "is", null)
-    .or(`status.in.(new,preparing,ready),created_at.gte.${since}`);
+  const page = readPage(request);
+  if (page === "invalid") return reply(422, { ok: false, reason: "invalid_page" });
+
+  let query = client.from("omnidrop_orders").select(`${ROW_COLUMNS},created_at`).not("payload", "is", null);
+  if (!page) {
+    const since = new Date(Date.now() - RECENT_MS).toISOString();
+    query = query.or(`status.in.(new,preparing,ready),created_at.gte.${since}`);
+  } else if (page.before) {
+    const { at, id } = page.before;
+    query = id
+      ? query.or(`created_at.lt.${at},and(created_at.eq.${at},id.lt.${id})`)
+      : query.lt("created_at", at);
+  }
   // Narrow in the database where a column says it; visibleTo() checks every row.
   if (actor.kind === "pi" && actor.role === "customer") query = query.eq("customer_uid", actor.uid);
   if (actor.kind === "pi" && actor.role === "merchant" && actor.actorId) {
@@ -334,18 +371,28 @@ export async function GET(request: Request) {
   // R7: a rider's own orders and the free ready ones, filtered before the list limit.
   if (actor.kind === "pi" && actor.role === "rider" && actor.actorId) {
     if (!ID_PATTERN.test(actor.actorId)) return reply(403, { ok: false, reason: "role_not_linked" });
-    query = query.or(`claimed_by_rider_id.eq.${actor.actorId},and(status.eq.ready,claimed_by_rider_id.is.null)`);
+    query = page
+      ? query.eq("claimed_by_rider_id", actor.actorId)
+      : query.or(`claimed_by_rider_id.eq.${actor.actorId},and(status.eq.ready,claimed_by_rider_id.is.null)`);
   }
-  const { data, error, status } = await query.order("created_at", { ascending: false }).limit(LIST_LIMIT);
+  const newest = query.order("created_at", { ascending: false });
+  // A page asks for one order more than it returns, to know whether something older is left.
+  const { data, error, status } = await (page
+    ? newest.order("id", { ascending: false }).range(page.offset, page.offset + page.limit)
+    : newest.limit(LIST_LIMIT));
   if (error) return supabaseFailure(status, error.code);
-  const rows = (data as OrderRow[]).filter((row) => visibleTo(actor, row));
+  const found = data as (OrderRow & { created_at: string })[];
+  const last = page && found.length > page.limit ? found[page.limit - 1] : null;
+  const rows = (page ? found.slice(0, page.limit) : found).filter((row) => visibleTo(actor, row));
   const secrets = await fetchSecretRows(
     client,
     rows.map((row) => row.id),
   );
   return reply(200, {
     ok: true,
-    orders: rows.map((row) => toClientRow(forReader(actor, row), secrets.get(row.id) ?? null)),
+    orders: rows.map((row) => toClientRow(forReader(actor, row, page !== null), secrets.get(row.id) ?? null)),
+    // "Z" and not "+00:00": a "+" in an address would arrive as a space.
+    ...(page && { nextBefore: last && `${last.created_at.replace("+00:00", "Z")}_${last.id}` }),
   });
 }
 

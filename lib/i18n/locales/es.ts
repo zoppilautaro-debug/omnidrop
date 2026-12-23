@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Cargando tus pedidos…",
     "save": "Guardado en tu cuenta Pi",
     "saving": "Guardando…",
-    "offline": "Sin guardar aún - reintentando"
+    "offline": "Sin guardar aún - reintentando",
+    "wait": "Cargando…",
+    "loadFailed": "No se pudo cargar. Probá de nuevo."
   },
   "picker": {
     "search": "Buscar idioma",
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Piloto activo",
     "under_review": "Mercado en evaluación · revisión legal pendiente"
+  },
+  "operators": {
+    "title": "Solicitudes de Operadores (Comercios y Riders)",
+    "intro": "Altas pedidas en el Piloto Testnet con una cuenta Pi real. Al aprobar, esa cuenta pasa a operar el comercio o rider que elijas y deja de comprar como Cliente.",
+    "refresh": "Actualizar",
+    "nonePending": "No hay solicitudes pendientes.",
+    "withAccess": "Con acceso hoy",
+    "withoutAccess": "Revisadas, sin acceso",
+    "revoked": "Revocada",
+    "requestedRole": "Rol pedido",
+    "storeAndAddress": "Comercio y dirección",
+    "cityAndVehicle": "Ciudad y vehículo",
+    "date": "Fecha",
+    "reviewedBy": "Revisada por",
+    "linkedTo": "Vinculada a",
+    "noAccessNow": "La solicitud está aprobada, pero hoy la cuenta no tiene acceso: falta vincularla o está suspendida.",
+    "linkAgain": "Volver a dar acceso",
+    "store": "Comercio que va a manejar",
+    "rider": "Rider que va a usar",
+    "choose": "Elegí…",
+    "usedBy": "usado por {users}",
+    "noRiderLeft": "No queda un rider libre: los {count} del piloto ya son de otras cuentas.",
+    "revoke": "Revocar acceso",
+    "revokeAsk": "{user} deja de operar {name} ahora mismo y vuelve a ser Cliente. Después podés volver a darle acceso.",
+    "revokeStore": "Si nadie más atiende {name}, suspendé el comercio para que no reciba pedidos.",
+    "revokeRider": "Se corta su turno, se desvincula su teléfono y los pedidos que todavía no retiró quedan libres para otros riders.",
+    "revokeCarrying": "Lleva pedidos ya retirados ({orders}). Conviene esperar a que los entregue.",
+    "doneRejected": "La solicitud de {user} quedó rechazada.",
+    "doneApproved": "{user} quedó aprobada y vinculada a {name}. Ya puede entrar con la clave que eligió.",
+    "doneRevoked": "{user} ya no tiene acceso a {name}.",
+    "waiting": "Altas que esperan tu aprobación: {count}",
+    "closed": "La plataforma cerró tu acceso a este módulo.",
+    "errors": {
+      "session": "Tu sesión Pi se cerró. Cerrá OmniDrop y volvé a abrirla.",
+      "forbidden": "Solo el Propietario puede revisar estas cuentas.",
+      "changed": "La solicitud ya había cambiado. Mirá abajo cómo está ahora.",
+      "account": "Esa cuenta está suspendida o ya no está registrada en OmniDrop.",
+      "otherRole": "Esa cuenta Pi ya tiene otro rol y solo puede tener uno. La persona tiene que pedir el alta con otra cuenta Pi.",
+      "linked": "Esa cuenta ya está vinculada a otro comercio o rider.",
+      "riderTaken": "Ese rider ya es de otra cuenta. Elegí otro.",
+      "tooMany": "Demasiadas revisiones seguidas. Esperá un minuto.",
+      "noAnswer": "El servidor no respondió. Mirá abajo cómo está la solicitud antes de repetir.",
+      "notSaved": "No se pudo guardar. Probá de nuevo."
+    }
+  },
+  "audit": {
+    "addsUp": "Cierra: comercio + repartidor + OmniDrop = total del cliente",
+    "doesNotAddUp": "No cierra: diferencia de {amount}.",
+    "estimate": "El pedido no guardó su reparto: es una estimación con la configuración actual.",
+    "promoDiscount": "Descuento de promoción, ya restado al comercio",
+    "bonusApart": "aparte del pago del cliente",
+    "reconciliation": "Conciliación con Pi",
+    "paymentStatus": "Estado del pago",
+    "completed": "Completado",
+    "refundPending": "Completado · devolución manual pendiente",
+    "paymentAmount": "Importe del pago",
+    "cartOf": "carrito de {count} pedidos",
+    "paymentMatches": "El pago coincide con lo cobrado",
+    "paymentDiffers": "El pago y sus pedidos difieren en {amount}: puede faltar un pedido del carrito.",
+    "noPayment": "Sin pago Pi: pedido con saldo simulado. No tiene paymentId ni txid.",
+    "gmv": "Productos (GMV)"
+  },
+  "history": {
+    "older": "Cargar pedidos anteriores",
+    "partial": "Los totales incluyen solo los pedidos cargados hasta ahora."
+  },
+  "tour": {
+    "title": "Recorrido rápido para evaluadores: menos de 2 minutos",
+    "customer": "Abrí un comercio, agregá un producto, abrí el carrito y tocá “{pay}”.",
+    "merchant": "En “{orders}”, tocá “{accept}” y después “{ready}”.",
+    "rider": "En “{tools}”, activá “{demand}” y tocá “{start}”. Aceptá el pedido: “{pin}” completa el código para confirmar el retiro y, después, la entrega.",
+    "admin": "Abrí “{audit}” y después “{breakdown}” para ver el cálculo de lo que le toca al comercio, al rider y a la plataforma.",
+    "tip": "Cambiá de rol con las pestañas de arriba. El usuario y el PIN ya están completos: tocá “{enter}”."
   }
 };
 

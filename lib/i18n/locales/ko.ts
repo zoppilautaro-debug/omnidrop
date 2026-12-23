@@ -776,7 +776,7 @@ const messages: TranslationMap = {
   "orders": {
     "splitTitle": "3자 배분 계산 (참고용)",
     "splitMerchant": "매장 배분액",
-    "splitRider": "라이더 배분액",
+    "splitRider": "배달원 배분액",
     "splitAdmin": "OmniDrop 수수료",
     "rateLocked": "고정된 Pi 환율",
     "referenceValue": "참고 금액",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "주문을 불러오는 중…",
     "save": "Pi 계정에 저장됨",
     "saving": "저장 중…",
-    "offline": "아직 저장되지 않음 - 재시도 중"
+    "offline": "아직 저장되지 않음 - 재시도 중",
+    "wait": "불러오는 중…",
+    "loadFailed": "불러오지 못했습니다. 다시 시도하세요."
   },
   "picker": {
     "search": "언어 검색",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "시뮬레이션된 함대",
       "registrationByRegistration": "등록을 통한 등록:",
       "riderIncidents": "택배사고",
-      "orderAuditBreakdown": "주문 감사(분석)",
+      "orderAuditBreakdown": "주문 감사 (세부 내역)",
       "orderAudit": "주문 감사",
-      "breakdownOfProductCommissionPaymentToMerchant": "제품별, 수수료, 가맹점 결제, 배송료 등의 내역입니다.",
-      "searchIDCustomerBusinessOrState": "ID, 고객, 업체, 주 검색",
+      "breakdownOfProductCommissionPaymentToMerchant": "상품, 수수료, 매장 지급액, 배달료 내역입니다.",
+      "searchIDCustomerBusinessOrState": "ID, 고객, 매장, 상태 검색",
       "noOrdersFound": "주문을 찾을 수 없습니다.",
       "adminNavigation": "관리 탐색"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC 검증됨",
       "youEarnWhenTheOrderIsDelivered": "주문이 배송되면 적립됩니다",
       "merchant": "상인",
-      "omnidropCommissionValue1": "OmniDrop수수료({value1}%)",
+      "omnidropCommissionValue1": "OmniDrop 수수료({value1}%)",
       "platformSubsidyFreeDelivery": "플랫폼 보조금(무료배송)",
-      "omnidropNet": "OmniDrop 순",
+      "omnidropNet": "OmniDrop 순 수수료",
       "transparentReceiptPiReady": "투명영수증 · Pi준비",
       "amountInLocalCurrency": "현지 통화 금액",
       "rateLockApplied": "비율 잠금 적용됨",
@@ -1391,8 +1393,8 @@ const messages: TranslationMap = {
     "orderSettlement": {
       "omnidropCommission": "OmniDrop 수수료",
       "platformSubsidyFreeDelivery": "플랫폼 보조금(무료배송)",
-      "omnidropNet": "OmniDrop 순",
-      "grossChargeToTheCustomer": "고객에게 부과되는 총 요금",
+      "omnidropNet": "OmniDrop 순 수수료",
+      "grossChargeToTheCustomer": "고객 결제 총액",
       "freeDeliveryThePlatformCoversTheRider": "무료 배송: 플랫폼에서 배송 택배 비용을 부담합니다. 상점에서는 아무것도 차감되지 않습니다."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "시범 사업",
     "under_review": "평가 중인 시장 · 법적 검토 보류 중"
+  },
+  "operators": {
+    "title": "운영자 신청 (매장 및 배달원)",
+    "intro": "실제 Pi 계정으로 Testnet 파일럿에서 보낸 가입 신청입니다. 승인하면 해당 계정은 선택한 매장이나 배달원을 운영하고 더 이상 고객으로 구매하지 않습니다.",
+    "refresh": "새로고침",
+    "nonePending": "대기 중인 신청이 없습니다.",
+    "withAccess": "현재 접근 가능",
+    "withoutAccess": "검토됨, 접근 권한 없음",
+    "revoked": "취소됨",
+    "requestedRole": "신청한 역할",
+    "storeAndAddress": "매장 및 주소",
+    "cityAndVehicle": "도시 및 차량",
+    "date": "날짜",
+    "reviewedBy": "검토자",
+    "linkedTo": "연결 대상",
+    "noAccessNow": "신청은 승인되었지만 현재 계정에 접근 권한이 없습니다. 아직 연결되지 않았거나 계정이 정지된 상태입니다.",
+    "linkAgain": "접근 권한 다시 부여",
+    "store": "관리할 매장",
+    "rider": "사용할 배달원",
+    "choose": "선택…",
+    "usedBy": "{users} 사용",
+    "noRiderLeft": "남은 배달원 자리가 없습니다. 파일럿의 {count}개 자리가 이미 다른 계정에 배정되었습니다.",
+    "revoke": "접근 권한 취소",
+    "revokeAsk": "{user} 님은 지금 바로 {name} 운영을 중단하고 다시 고객이 됩니다. 나중에 접근 권한을 다시 부여할 수 있습니다.",
+    "revokeStore": "{name}을(를) 맡을 다른 사람이 없다면 주문이 들어오지 않도록 매장을 정지하세요.",
+    "revokeRider": "근무가 종료되고 휴대전화 연결이 해제되며, 아직 픽업하지 않은 주문은 다른 배달원이 받을 수 있습니다.",
+    "revokeCarrying": "이미 픽업한 주문을 배달 중입니다({orders}). 배달이 끝날 때까지 기다리는 것이 좋습니다.",
+    "doneRejected": "{user} 님의 신청이 거절되었습니다.",
+    "doneApproved": "{user} 님이 승인되어 {name}에 연결되었습니다. 이제 직접 정한 키로 들어올 수 있습니다.",
+    "doneRevoked": "{user} 님은 더 이상 {name}에 접근할 수 없습니다.",
+    "waiting": "승인을 기다리는 가입 신청: {count}",
+    "closed": "플랫폼에서 이 모듈에 대한 접근 권한을 종료했습니다.",
+    "errors": {
+      "session": "Pi 세션이 종료되었습니다. OmniDrop을 닫았다가 다시 여세요.",
+      "forbidden": "소유자만 이 계정들을 검토할 수 있습니다.",
+      "changed": "신청이 이미 변경되었습니다. 아래에서 현재 상태를 확인하세요.",
+      "account": "해당 계정은 정지되었거나 더 이상 OmniDrop에 등록되어 있지 않습니다.",
+      "otherRole": "해당 Pi 계정에는 이미 다른 역할이 있으며 역할은 하나만 가질 수 있습니다. 다른 Pi 계정으로 가입해야 합니다.",
+      "linked": "해당 계정은 이미 다른 매장이나 배달원에 연결되어 있습니다.",
+      "riderTaken": "해당 배달원은 이미 다른 계정의 것입니다. 다른 배달원을 선택하세요.",
+      "tooMany": "검토를 너무 많이 연속으로 했습니다. 1분만 기다리세요.",
+      "noAnswer": "서버가 응답하지 않았습니다. 다시 시도하기 전에 아래에서 신청 상태를 확인하세요.",
+      "notSaved": "저장하지 못했습니다. 다시 시도하세요."
+    }
+  },
+  "audit": {
+    "addsUp": "합계 일치: 매장 + 배달원 + OmniDrop = 고객 결제 총액",
+    "doesNotAddUp": "합계 불일치: 차이 {amount}.",
+    "estimate": "이 주문에는 배분 내역이 저장되지 않았습니다. 현재 설정으로 계산한 추정치입니다.",
+    "promoDiscount": "프로모션 할인, 이미 매장 몫에서 차감됨",
+    "bonusApart": "고객 결제에 포함되지 않음",
+    "reconciliation": "Pi 대사",
+    "paymentStatus": "결제 상태",
+    "completed": "완료",
+    "refundPending": "완료 · 수동 환불 대기",
+    "paymentAmount": "결제 금액",
+    "cartOf": "주문 {count}건의 장바구니",
+    "paymentMatches": "결제 금액이 청구 금액과 일치합니다",
+    "paymentDiffers": "결제와 주문의 차이가 {amount}입니다. 장바구니의 주문이 하나 빠졌을 수 있습니다.",
+    "noPayment": "Pi 결제 없음: 모의 잔액으로 한 주문입니다. paymentId와 txid가 없습니다.",
+    "gmv": "상품(GMV)"
+  },
+  "history": {
+    "older": "이전 주문 불러오기",
+    "partial": "합계에는 지금까지 불러온 주문만 포함됩니다."
+  },
+  "tour": {
+    "title": "심사위원용 빠른 둘러보기: 2분 이내",
+    "customer": "매장을 열고 상품을 추가한 다음 장바구니를 열어 “{pay}”을(를) 누르세요.",
+    "merchant": "“{orders}”에서 “{accept}”을(를) 누른 다음 “{ready}”을(를) 누르세요.",
+    "rider": "“{tools}”에서 “{demand}”을(를) 켜고 “{start}”을(를) 누르세요. 주문을 수락하면 “{pin}”이(가) 코드를 입력해 픽업과 이후 배달을 확인합니다.",
+    "admin": "“{audit}”을(를) 연 다음 “{breakdown}”을(를) 열면 매장, 배달원, 플랫폼의 몫이 어떻게 계산되는지 볼 수 있습니다.",
+    "tip": "위쪽 탭에서 역할을 바꾸세요. 사용자 이름과 PIN은 이미 입력되어 있으니 “{enter}”만 누르면 됩니다."
   }
 };
 

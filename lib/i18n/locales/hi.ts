@@ -776,7 +776,7 @@ const messages: TranslationMap = {
   "orders": {
     "splitTitle": "तीन-तरफ़ा बँटवारे की गणना (केवल जानकारी के लिए)",
     "splitMerchant": "दुकान का हिस्सा",
-    "splitRider": "राइडर का हिस्सा",
+    "splitRider": "डिलीवरी कर्मी का हिस्सा",
     "splitAdmin": "OmniDrop कमीशन",
     "rateLocked": "लॉक की गई Pi दर",
     "referenceValue": "संदर्भ मूल्य",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "आपके ऑर्डर लोड हो रहे हैं…",
     "save": "आपके Pi अकाउंट में सहेजा गया",
     "saving": "सहेजा जा रहा है…",
-    "offline": "अभी सहेजा नहीं गया - फिर से कोशिश हो रही है"
+    "offline": "अभी सहेजा नहीं गया - फिर से कोशिश हो रही है",
+    "wait": "लोड हो रहा है…",
+    "loadFailed": "लोड नहीं हो सका। फिर से कोशिश करें।"
   },
   "picker": {
     "search": "भाषाएँ खोजें",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "नकली बेड़ा",
       "registrationByRegistration": "पंजीकरण द्वारा पंजीकरण:",
       "riderIncidents": "डिलिवरी कूरियर घटनाएं",
-      "orderAuditBreakdown": "ऑर्डर ऑडिट (ब्रेकडाउन)",
-      "orderAudit": "आदेश लेखापरीक्षा",
-      "breakdownOfProductCommissionPaymentToMerchant": "उत्पाद, कमीशन, व्यापारी को भुगतान और वितरण दर का विवरण।",
-      "searchIDCustomerBusinessOrState": "खोजें ID, ग्राहक, व्यवसाय या राज्य",
+      "orderAuditBreakdown": "ऑर्डर ऑडिट (विवरण)",
+      "orderAudit": "ऑर्डर ऑडिट",
+      "breakdownOfProductCommissionPaymentToMerchant": "उत्पाद, कमीशन, दुकान को भुगतान और डिलीवरी शुल्क का विवरण।",
+      "searchIDCustomerBusinessOrState": "ID, ग्राहक, दुकान या स्थिति खोजें",
       "noOrdersFound": "कोई ऑर्डर नहीं मिला.",
       "adminNavigation": "व्यवस्थापक नेविगेशन"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC सत्यापित",
       "youEarnWhenTheOrderIsDelivered": "ऑर्डर डिलीवर होने पर आप कमाते हैं",
       "merchant": "व्यापारी",
-      "omnidropCommissionValue1": "OmniDrop कमीशन ({value1}%)",
+      "omnidropCommissionValue1": "OmniDrop का कमीशन ({value1}%)",
       "platformSubsidyFreeDelivery": "प्लेटफ़ॉर्म सब्सिडी (मुफ़्त डिलीवरी)",
-      "omnidropNet": "OmniDrop नेट",
+      "omnidropNet": "OmniDrop का शुद्ध कमीशन",
       "transparentReceiptPiReady": "पारदर्शी रसीद · Pi-तैयार",
       "amountInLocalCurrency": "स्थानीय मुद्रा में राशि",
       "rateLockApplied": "रेट लॉक लागू किया गया",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "इस ऑर्डर ने कोई $OMNI अर्जित नहीं किया।"
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop कमीशन",
+      "omnidropCommission": "OmniDrop का कमीशन",
       "platformSubsidyFreeDelivery": "प्लेटफ़ॉर्म सब्सिडी (मुफ़्त डिलीवरी)",
-      "omnidropNet": "OmniDrop नेट",
-      "grossChargeToTheCustomer": "ग्राहक से सकल शुल्क",
+      "omnidropNet": "OmniDrop का शुद्ध कमीशन",
+      "grossChargeToTheCustomer": "ग्राहक द्वारा चुकाया गया कुल",
       "freeDeliveryThePlatformCoversTheRider": "मुफ़्त डिलीवरी: प्लेटफ़ॉर्म डिलीवरी कूरियर शुल्क को कवर करता है; स्टोर से कुछ भी नहीं काटा जाता है."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "पायलट परियोजना",
     "under_review": "बाजार का मूल्यांकन चल रहा है · कानूनी समीक्षा लंबित है"
+  },
+  "operators": {
+    "title": "ऑपरेटर अनुरोध (दुकानें और डिलीवरी कर्मी)",
+    "intro": "असली Pi खाते से Testnet पायलट में भेजे गए पंजीकरण। स्वीकृति के बाद वह खाता आपकी चुनी हुई दुकान या डिलीवरी कर्मी को संभालता है और ग्राहक के रूप में खरीदारी बंद कर देता है।",
+    "refresh": "रीफ़्रेश करें",
+    "nonePending": "कोई अनुरोध लंबित नहीं है।",
+    "withAccess": "अभी पहुँच है",
+    "withoutAccess": "समीक्षा हो चुकी, पहुँच नहीं",
+    "revoked": "रद्द किया गया",
+    "requestedRole": "माँगी गई भूमिका",
+    "storeAndAddress": "दुकान और पता",
+    "cityAndVehicle": "शहर और वाहन",
+    "date": "तारीख",
+    "reviewedBy": "समीक्षाकर्ता",
+    "linkedTo": "इससे जुड़ा",
+    "noAccessNow": "अनुरोध स्वीकृत है, लेकिन अभी खाते के पास पहुँच नहीं है: वह जुड़ा नहीं है या निलंबित है।",
+    "linkAgain": "फिर से पहुँच दें",
+    "store": "जो दुकान संभालेंगे",
+    "rider": "जिस डिलीवरी कर्मी का उपयोग करेंगे",
+    "choose": "चुनें…",
+    "usedBy": "{users} द्वारा उपयोग में",
+    "noRiderLeft": "कोई डिलीवरी कर्मी खाली नहीं है: पायलट के सभी {count} पहले से दूसरे खातों के हैं।",
+    "revoke": "पहुँच रद्द करें",
+    "revokeAsk": "{user} अभी से {name} को संभालना बंद कर देंगे और फिर से ग्राहक बन जाएँगे। आप बाद में फिर से पहुँच दे सकते हैं।",
+    "revokeStore": "अगर {name} को कोई और नहीं संभालता, तो दुकान को निलंबित करें ताकि उसे ऑर्डर न मिलें।",
+    "revokeRider": "उनकी शिफ़्ट खत्म हो जाएगी, फ़ोन का जुड़ाव हट जाएगा और जो ऑर्डर अभी नहीं उठाए गए, वे दूसरे डिलीवरी कर्मियों के लिए खुल जाएँगे।",
+    "revokeCarrying": "वे पहले से उठाए गए ऑर्डर ले जा रहे हैं ({orders})। उनके पहुँचने तक इंतज़ार करना बेहतर है।",
+    "doneRejected": "{user} का अनुरोध अस्वीकार किया गया।",
+    "doneApproved": "{user} को स्वीकृत करके {name} से जोड़ दिया गया। अब वे अपनी चुनी हुई कुंजी से प्रवेश कर सकते हैं।",
+    "doneRevoked": "{user} के पास अब {name} की पहुँच नहीं है।",
+    "waiting": "आपकी स्वीकृति का इंतज़ार कर रहे पंजीकरण: {count}",
+    "closed": "प्लेटफ़ॉर्म ने इस मॉड्यूल तक आपकी पहुँच बंद कर दी है।",
+    "errors": {
+      "session": "आपका Pi सत्र समाप्त हो गया। OmniDrop बंद करके फिर से खोलें।",
+      "forbidden": "केवल मालिक इन खातों की समीक्षा कर सकता है।",
+      "changed": "अनुरोध पहले ही बदल चुका था। अब वह कैसा है, नीचे देखें।",
+      "account": "वह खाता निलंबित है या अब OmniDrop में पंजीकृत नहीं है।",
+      "otherRole": "उस Pi खाते की पहले से एक और भूमिका है और केवल एक ही हो सकती है। व्यक्ति को दूसरे Pi खाते से पंजीकरण करना होगा।",
+      "linked": "वह खाता पहले से किसी दूसरी दुकान या डिलीवरी कर्मी से जुड़ा है।",
+      "riderTaken": "वह डिलीवरी कर्मी पहले से किसी दूसरे खाते का है। कोई और चुनें।",
+      "tooMany": "लगातार बहुत अधिक समीक्षाएँ। एक मिनट रुकें।",
+      "noAnswer": "सर्वर ने जवाब नहीं दिया। फिर से कोशिश करने से पहले नीचे अनुरोध की स्थिति देखें।",
+      "notSaved": "सहेजा नहीं जा सका। फिर से कोशिश करें।"
+    }
+  },
+  "audit": {
+    "addsUp": "हिसाब मिलता है: दुकान + डिलीवरी कर्मी + OmniDrop = ग्राहक का कुल",
+    "doesNotAddUp": "हिसाब नहीं मिलता: {amount} का अंतर।",
+    "estimate": "ऑर्डर ने अपना बँटवारा सहेजा नहीं: यह मौजूदा सेटिंग के अनुसार एक अनुमान है।",
+    "promoDiscount": "प्रमोशन की छूट, दुकान के हिस्से से पहले ही घटाई गई",
+    "bonusApart": "ग्राहक के भुगतान का हिस्सा नहीं",
+    "reconciliation": "Pi से मिलान",
+    "paymentStatus": "भुगतान की स्थिति",
+    "completed": "पूरा हुआ",
+    "refundPending": "पूरा हुआ · मैनुअल रिफ़ंड लंबित",
+    "paymentAmount": "भुगतान राशि",
+    "cartOf": "{count} ऑर्डर का कार्ट",
+    "paymentMatches": "भुगतान ली गई राशि से मेल खाता है",
+    "paymentDiffers": "भुगतान और उसके ऑर्डर में {amount} का अंतर है: हो सकता है कार्ट का कोई ऑर्डर छूट गया हो।",
+    "noPayment": "कोई Pi भुगतान नहीं: सिम्युलेटेड बैलेंस वाला ऑर्डर। इसका paymentId या txid नहीं है।",
+    "gmv": "उत्पाद (GMV)"
+  },
+  "history": {
+    "older": "पुराने ऑर्डर लोड करें",
+    "partial": "कुल में केवल अब तक लोड किए गए ऑर्डर शामिल हैं।"
+  },
+  "tour": {
+    "title": "मूल्यांकनकर्ताओं के लिए त्वरित टूर: 2 मिनट से कम",
+    "customer": "कोई दुकान खोलें, एक उत्पाद जोड़ें, कार्ट खोलें और “{pay}” पर टैप करें।",
+    "merchant": "“{orders}” में “{accept}” और फिर “{ready}” पर टैप करें।",
+    "rider": "“{tools}” में “{demand}” चालू करें और “{start}” पर टैप करें। ऑर्डर स्वीकार करें: “{pin}” पिकअप और उसके बाद डिलीवरी की पुष्टि का कोड भर देता है।",
+    "admin": "“{audit}” और फिर “{breakdown}” खोलें और दुकान, डिलीवरी कर्मी और प्लेटफ़ॉर्म के हिस्से की गणना देखें।",
+    "tip": "ऊपर के टैब से भूमिका बदलें। उपयोगकर्ता नाम और PIN पहले से भरे हैं: बस “{enter}” पर टैप करें।"
   }
 };
 

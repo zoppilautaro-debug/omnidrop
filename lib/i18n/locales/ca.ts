@@ -774,9 +774,9 @@ const messages: TranslationMap = {
     "splitStorageError": "No s'ha pogut desar l'estat de la factura dividida en aquest navegador."
   },
   "orders": {
-    "splitTitle": "Càlcul dividit en 3 vies (informatiu)",
-    "splitMerchant": "Quota del comerciant",
-    "splitRider": "lliurament compartit de missatgeria",
+    "splitTitle": "Càlcul del repartiment entre 3 parts (informatiu)",
+    "splitMerchant": "Part del comerciant",
+    "splitRider": "Part del repartidor",
     "splitAdmin": "OmniDrop comissió",
     "rateLocked": "Taxa Pi bloquejada",
     "referenceValue": "Valor de referència",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Carregant les teves comandes...",
     "save": "Desat al vostre compte Pi",
     "saving": "S'està desant…",
-    "offline": "Encara no s'ha desat; s'està tornant a provar"
+    "offline": "Encara no s'ha desat; s'està tornant a provar",
+    "wait": "S'està carregant…",
+    "loadFailed": "No s'ha pogut carregar. Torna-ho a provar."
   },
   "picker": {
     "search": "Cerca idiomes",
@@ -1175,8 +1177,8 @@ const messages: TranslationMap = {
       "riderIncidents": "incidències de missatgeria de lliurament",
       "orderAuditBreakdown": "Auditoria de comandes (desglossament)",
       "orderAudit": "Auditoria de comandes",
-      "breakdownOfProductCommissionPaymentToMerchant": "Desglossament del producte, comissió, pagament al comerciant i taxa de lliurament.",
-      "searchIDCustomerBusinessOrState": "Cerca ID, client, empresa o estat",
+      "breakdownOfProductCommissionPaymentToMerchant": "Desglossament de productes, comissió, pagament al comerciant i tarifa de repartiment.",
+      "searchIDCustomerBusinessOrState": "Cerca ID, client, comerç o estat",
       "noOrdersFound": "No s'han trobat comandes.",
       "adminNavigation": "Navegació administrativa"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC verificat",
       "youEarnWhenTheOrderIsDelivered": "Guanyes quan es lliura la comanda",
       "merchant": "Comerciant",
-      "omnidropCommissionValue1": "OmniDrop comissió ({value1}%)",
+      "omnidropCommissionValue1": "Comissió d'OmniDrop ({value1}%)",
       "platformSubsidyFreeDelivery": "Subvenció de plataforma (entrega gratuïta)",
-      "omnidropNet": "OmniDrop net",
+      "omnidropNet": "Comissió neta d'OmniDrop",
       "transparentReceiptPiReady": "Rebut transparent · Pi-preparat",
       "amountInLocalCurrency": "Import en moneda local",
       "rateLockApplied": "Bloqueig de tarifa aplicat",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Aquesta comanda no ha obtingut cap $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop comissió",
+      "omnidropCommission": "Comissió d'OmniDrop",
       "platformSubsidyFreeDelivery": "Subvenció de plataforma (entrega gratuïta)",
-      "omnidropNet": "OmniDrop net",
-      "grossChargeToTheCustomer": "Càrrec brut al client",
+      "omnidropNet": "Comissió neta d'OmniDrop",
+      "grossChargeToTheCustomer": "Total pagat pel client",
       "freeDeliveryThePlatformCoversTheRider": "Lliurament gratuït: la plataforma cobreix la tarifa de missatgeria de lliurament; no es descompta res de la botiga."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Projecte pilot",
     "under_review": "Mercat en avaluació · revisió legal pendent"
+  },
+  "operators": {
+    "title": "Sol·licituds d'operadors (Comerciants i Repartidors)",
+    "intro": "Altes enviades des del pilot Testnet amb un compte Pi real. En aprovar-la, el compte passa a operar la botiga o el repartidor que triïs i deixa de comprar com a Client.",
+    "refresh": "Actualitza",
+    "nonePending": "No hi ha sol·licituds pendents.",
+    "withAccess": "Amb accés avui",
+    "withoutAccess": "Revisades, sense accés",
+    "revoked": "Revocada",
+    "requestedRole": "Rol sol·licitat",
+    "storeAndAddress": "Botiga i adreça",
+    "cityAndVehicle": "Ciutat i vehicle",
+    "date": "Data",
+    "reviewedBy": "Revisada per",
+    "linkedTo": "Vinculada a",
+    "noAccessNow": "La sol·licitud està aprovada, però avui el compte no té accés: falta vincular-lo o està suspès.",
+    "linkAgain": "Torna a donar accés",
+    "store": "Botiga que gestionarà",
+    "rider": "Repartidor que farà servir",
+    "choose": "Tria…",
+    "usedBy": "utilitzat per {users}",
+    "noRiderLeft": "No queda cap repartidor lliure: els {count} del pilot ja són d'altres comptes.",
+    "revoke": "Revoca l'accés",
+    "revokeAsk": "{user} deixa d'operar {name} ara mateix i torna a ser Client. Més endavant li pots tornar a donar accés.",
+    "revokeStore": "Si ningú més atén {name}, suspèn la botiga perquè no rebi comandes.",
+    "revokeRider": "S'acaba el seu torn, es desvincula el seu telèfon i les comandes que encara no ha recollit queden lliures per a altres repartidors.",
+    "revokeCarrying": "Porta comandes ja recollides ({orders}). És millor esperar que les lliuri.",
+    "doneRejected": "La sol·licitud de {user} ha estat rebutjada.",
+    "doneApproved": "{user} ha estat aprovat i vinculat a {name}. Ja pot entrar amb la clau que va triar.",
+    "doneRevoked": "{user} ja no té accés a {name}.",
+    "waiting": "Altes que esperen la teva aprovació: {count}",
+    "closed": "La plataforma ha tancat el teu accés a aquest mòdul.",
+    "errors": {
+      "session": "La teva sessió Pi s'ha tancat. Tanca OmniDrop i torna'l a obrir.",
+      "forbidden": "Només el Propietari pot revisar aquests comptes.",
+      "changed": "La sol·licitud ja havia canviat. Mira a sota com està ara.",
+      "account": "Aquest compte està suspès o ja no està registrat a OmniDrop.",
+      "otherRole": "Aquest compte Pi ja té un altre rol i només en pot tenir un. La persona ha de demanar l'alta amb un altre compte Pi.",
+      "linked": "Aquest compte ja està vinculat a una altra botiga o repartidor.",
+      "riderTaken": "Aquest repartidor ja és d'un altre compte. Tria'n un altre.",
+      "tooMany": "Massa revisions seguides. Espera un minut.",
+      "noAnswer": "El servidor no ha respost. Mira a sota com està la sol·licitud abans de tornar-ho a provar.",
+      "notSaved": "No s'ha pogut desar. Torna-ho a provar."
+    }
+  },
+  "audit": {
+    "addsUp": "Quadra: comerciant + repartidor + OmniDrop = total del client",
+    "doesNotAddUp": "No quadra: diferència de {amount}.",
+    "estimate": "La comanda no va desar el seu repartiment: és una estimació amb la configuració actual.",
+    "promoDiscount": "Descompte de promoció, ja restat al comerciant",
+    "bonusApart": "a part del pagament del client",
+    "reconciliation": "Conciliació amb Pi",
+    "paymentStatus": "Estat del pagament",
+    "completed": "Completat",
+    "refundPending": "Completat · devolució manual pendent",
+    "paymentAmount": "Import del pagament",
+    "cartOf": "carretó de {count} comandes",
+    "paymentMatches": "El pagament coincideix amb l'import cobrat",
+    "paymentDiffers": "El pagament i les seves comandes difereixen en {amount}: pot faltar una comanda del carretó.",
+    "noPayment": "Sense pagament Pi: comanda amb saldo simulat. No té paymentId ni txid.",
+    "gmv": "Productes (GMV)"
+  },
+  "history": {
+    "older": "Carrega comandes anteriors",
+    "partial": "Els totals només inclouen les comandes carregades fins ara."
+  },
+  "tour": {
+    "title": "Recorregut ràpid per a avaluadors: menys de 2 minuts",
+    "customer": "Obre una botiga, afegeix un producte, obre el carretó i toca «{pay}».",
+    "merchant": "A «{orders}», toca «{accept}» i després «{ready}».",
+    "rider": "A «{tools}», activa «{demand}» i toca «{start}». Accepta la comanda: «{pin}» omple el codi per confirmar la recollida i, després, el lliurament.",
+    "admin": "Obre «{audit}» i després «{breakdown}» per veure el càlcul de la part de la botiga, del repartidor i de la plataforma.",
+    "tip": "Canvia de rol amb les pestanyes de dalt. L'usuari i el PIN ja estan emplenats: només cal tocar «{enter}»."
   }
 };
 

@@ -90,6 +90,8 @@ export type CloudSyncState = "off" | "connecting" | "online" | "offline" | "reje
 const CLOUD_POLL_MS = 3500;
 const CLOUD_PUSH_DELAY_MS = 400;
 const CLOUD_REQUEST_TIMEOUT_MS = 8000;
+/** Orders in each page of the history. */
+const HISTORY_PAGE = 50;
 /** Rider this device last took an order as, so its GPS is tagged correctly. */
 const DEVICE_RIDER_STORAGE_KEY = "omnidrop_device_rider_id";
 
@@ -1815,6 +1817,12 @@ interface OmnidropContextValue {
   /** Shared orders through Supabase (Fase 5): "off" means local mode only. */
   cloudSync: CloudSyncState;
   retryCloudSync: () => void;
+  /**
+   * One page of this account's whole order history, newest first, and the
+   * `before` of the next one (null at the end). It never enters `orders`: what
+   * a page brings is only to look at (useOrderHistory).
+   */
+  loadOrderPage: (before: string | null) => Promise<{ orders: Order[]; before: string | null }>;
   recoverPickupCode: (orderId: string) => Promise<boolean>;
   cart: Record<string, number>;
   cartCount: number;
@@ -2104,6 +2112,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
   const cloudCustodyCall = useRef<CloudCustodyCall | null>(null);
   /** POST /api/quotes with this device's sync credentials; null when sync is off. */
   const cloudQuoteCall = useRef<((body: Record<string, unknown>) => Promise<Response>) | null>(null);
+  /** GET /api/orders by pages with this device's sync credentials; null when sync is off. */
+  const cloudHistoryCall = useRef<OmnidropContextValue["loadOrderPage"] | null>(null);
   /** Order → quote it was checked out with, sent on its first upload. */
   const orderQuotes = useRef(new Map<string, string>());
   const custodyInFlight = useRef(new Map<string, Promise<CloudCustodyResult>>());
@@ -2450,6 +2460,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             recoverCode.current = null;
             cloudCustodyCall.current = null;
             cloudQuoteCall.current = null;
+            cloudHistoryCall.current = null;
             return;
           }
           setCloudSync("offline");
@@ -2464,6 +2475,20 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
        * same lock so no sync round can interleave.
        */
       cloudQuoteCall.current = (body) => request("POST", body, CLOUD_QUOTES_PATH);
+
+      cloudHistoryCall.current = async (before) => {
+        const cursor = before ? `&before=${encodeURIComponent(before)}` : "";
+        const response = await request("GET", undefined, `/api/orders?limit=${HISTORY_PAGE}${cursor}`);
+        const data = (await response.json().catch(() => null)) as { orders?: unknown; nextBefore?: unknown } | null;
+        if (!response.ok || !data || !Array.isArray(data.orders)) {
+          throw new Error(`Order history failed (${response.status})`);
+        }
+        const payloads = data.orders.filter(isCloudOrderRow).map((row) => row.payload);
+        return {
+          orders: parseSaved({ orders: payloads }, productsRef.current)?.orders ?? [],
+          before: typeof data.nextBefore === "string" ? data.nextBefore : null,
+        };
+      };
 
       cloudCustodyCall.current = (body, commit) =>
         exclusive(async (): Promise<CloudCustodyResult> => {
@@ -2498,6 +2523,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         recoverCode.current = null;
         cloudCustodyCall.current = null;
         cloudQuoteCall.current = null;
+        cloudHistoryCall.current = null;
         if (timer) clearTimeout(timer);
       };
     }; // end of startCloudSync
@@ -3097,6 +3123,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         if (cloudKick.current) cloudKick.current();
         else setSyncAttempt((attempt) => attempt + 1);
       },
+      loadOrderPage: (before) =>
+        cloudHistoryCall.current?.(before) ?? Promise.reject(new Error("Cloud sync is off")),
       recoverPickupCode: (id) => recoverCode.current?.(id) ?? Promise.resolve(false),
       cart: state.cart,
       cartCount,

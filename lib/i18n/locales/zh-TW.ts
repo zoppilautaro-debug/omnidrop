@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "無法在此瀏覽器中儲存拆分帳單狀態。"
   },
   "orders": {
-    "splitTitle": "3路分割計算（參考）",
-    "splitMerchant": "商家分享",
-    "splitRider": "送貨快遞分享",
+    "splitTitle": "三方分潤計算（僅供參考）",
+    "splitMerchant": "商家分潤",
+    "splitRider": "外送員分潤",
     "splitAdmin": "OmniDrop佣金",
-    "rateLocked": "鎖定Pi率",
+    "rateLocked": "鎖定的 Pi 匯率",
     "referenceValue": "參考值",
     "orderLabel": "訂單{id}",
     "storeFallback": "商店",
@@ -800,7 +800,7 @@ const messages: TranslationMap = {
     "sectionFinanceDescription": "即時指標、佣金和費用。",
     "sectionActors": "商家和快递员",
     "sectionActorsDescription": "參與者狀態、協定和操作。",
-    "sectionAudit": "審計、爭議和晉升",
+    "sectionAudit": "審計、爭議和促銷",
     "sectionAuditDescription": "訂單、活動和促銷審核。",
     "sectionTeam": "行政團隊",
     "sectionTeamDescription": "配置操作員存取權限。",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "正在加載您的訂單...",
     "save": "已儲存至您的Pi帳戶",
     "saving": "正在儲存...",
-    "offline": "尚未儲存 - 重試"
+    "offline": "尚未儲存 - 重試",
+    "wait": "正在載入…",
+    "loadFailed": "無法載入。請重試。"
   },
   "picker": {
     "search": "搜尋語言",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "模擬車隊",
       "registrationByRegistration": "依報名方式報名：",
       "riderIncidents": "快遞事件",
-      "orderAuditBreakdown": "訂單審核（明細）",
-      "orderAudit": "訂單審核",
-      "breakdownOfProductCommissionPaymentToMerchant": "產品、佣金、向商家付款和交貨率的明細。",
-      "searchIDCustomerBusinessOrState": "搜尋ID、客戶、企業或狀態",
+      "orderAuditBreakdown": "訂單審計（明細）",
+      "orderAudit": "訂單審計",
+      "breakdownOfProductCommissionPaymentToMerchant": "商品、佣金、付給商家的款項和外送費的明細。",
+      "searchIDCustomerBusinessOrState": "搜尋 ID、客戶、商家或狀態",
       "noOrdersFound": "沒有找到訂單。",
       "adminNavigation": "管理導航"
     },
@@ -1376,7 +1378,7 @@ const messages: TranslationMap = {
       "merchant": "商人",
       "omnidropCommissionValue1": "OmniDrop 佣金（{value1}%）",
       "platformSubsidyFreeDelivery": "平台補貼（免費送貨）",
-      "omnidropNet": "OmniDrop 網",
+      "omnidropNet": "OmniDrop 淨佣金",
       "transparentReceiptPiReady": "透明收據·Pi-準備好",
       "amountInLocalCurrency": "當地貨幣金額",
       "rateLockApplied": "已應用利率鎖定",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "此訂單未獲得$OMNI。"
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop佣金",
+      "omnidropCommission": "OmniDrop 佣金",
       "platformSubsidyFreeDelivery": "平台補貼（免費送貨）",
-      "omnidropNet": "OmniDrop 網",
-      "grossChargeToTheCustomer": "向客戶收取的總費用",
+      "omnidropNet": "OmniDrop 淨佣金",
+      "grossChargeToTheCustomer": "客戶支付總額",
       "freeDeliveryThePlatformCoversTheRider": "免運費：平台承擔送貨快遞費；不會從商店中扣除任何內容。"
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "試點計畫",
     "under_review": "市場正在評估·等待法律審查"
+  },
+  "operators": {
+    "title": "營運者申請（商家和外送員）",
+    "intro": "使用真實 Pi 帳戶從 Testnet 試點送出的註冊申請。核准後，該帳戶將營運您選擇的商店或外送員，並不再以客戶身分購物。",
+    "refresh": "重新整理",
+    "nonePending": "沒有待處理的申請。",
+    "withAccess": "目前有權限",
+    "withoutAccess": "已審核，無權限",
+    "revoked": "已撤銷",
+    "requestedRole": "申請的角色",
+    "storeAndAddress": "商店和地址",
+    "cityAndVehicle": "城市和車輛",
+    "date": "日期",
+    "reviewedBy": "審核人",
+    "linkedTo": "已連結至",
+    "noAccessNow": "申請已核准，但該帳戶目前沒有權限：尚未連結或帳戶已被停用。",
+    "linkAgain": "重新授予權限",
+    "store": "將要管理的商店",
+    "rider": "將要使用的外送員",
+    "choose": "請選擇…",
+    "usedBy": "已由 {users} 使用",
+    "noRiderLeft": "沒有空閒的外送員了：試點的 {count} 個外送員都已屬於其他帳戶。",
+    "revoke": "撤銷權限",
+    "revokeAsk": "{user} 將立即停止營運 {name}，並重新成為客戶。之後您可以重新授予權限。",
+    "revokeStore": "如果沒有其他人負責 {name}，請暫停該商店，使其不再接收訂單。",
+    "revokeRider": "其班次將結束，手機將解除連結，尚未取貨的訂單將釋出給其他外送員。",
+    "revokeCarrying": "該外送員正在配送已取貨的訂單（{orders}）。最好等這些訂單送達後再操作。",
+    "doneRejected": "{user} 的申請已被拒絕。",
+    "doneApproved": "{user} 已獲核准並連結至 {name}。現在可以使用其選擇的金鑰進入。",
+    "doneRevoked": "{user} 不再擁有 {name} 的權限。",
+    "waiting": "等待您核准的註冊申請：{count}",
+    "closed": "平台已關閉您對此模組的存取權限。",
+    "errors": {
+      "session": "您的 Pi 工作階段已結束。請關閉 OmniDrop 並重新開啟。",
+      "forbidden": "只有擁有者可以審核這些帳戶。",
+      "changed": "該申請已發生變化。請在下方查看目前狀態。",
+      "account": "該帳戶已被停用，或已不在 OmniDrop 註冊。",
+      "otherRole": "該 Pi 帳戶已有其他角色，且只能擁有一個角色。此人必須使用另一個 Pi 帳戶註冊。",
+      "linked": "該帳戶已連結至其他商店或外送員。",
+      "riderTaken": "該外送員已屬於其他帳戶。請選擇另一個。",
+      "tooMany": "連續審核次數過多。請稍等一分鐘。",
+      "noAnswer": "伺服器沒有回應。重試前請在下方查看申請的狀態。",
+      "notSaved": "無法儲存。請重試。"
+    }
+  },
+  "audit": {
+    "addsUp": "帳目相符：商家 + 外送員 + OmniDrop = 客戶總額",
+    "doesNotAddUp": "帳目不符：相差 {amount}。",
+    "estimate": "該訂單未儲存分帳：這是依目前設定的估算。",
+    "promoDiscount": "促銷折扣，已從商家扣除",
+    "bonusApart": "不屬於客戶的付款",
+    "reconciliation": "Pi 對帳",
+    "paymentStatus": "付款狀態",
+    "completed": "已完成",
+    "refundPending": "已完成 · 待人工退款",
+    "paymentAmount": "付款金額",
+    "cartOf": "包含 {count} 筆訂單的購物車",
+    "paymentMatches": "付款與收費一致",
+    "paymentDiffers": "付款與其訂單相差 {amount}：購物車中可能缺少一筆訂單。",
+    "noPayment": "沒有 Pi 付款：使用模擬餘額的訂單。沒有 paymentId 或 txid。",
+    "gmv": "商品（GMV）"
+  },
+  "history": {
+    "older": "載入更早的訂單",
+    "partial": "總計僅包含目前已載入的訂單。"
+  },
+  "tour": {
+    "title": "評審快速導覽：不到 2 分鐘",
+    "customer": "開啟一家商店，加入一件商品，開啟購物車並點選「{pay}」。",
+    "merchant": "在「{orders}」中，點選「{accept}」，然後點選「{ready}」。",
+    "rider": "在「{tools}」中，開啟「{demand}」並點選「{start}」。接受訂單：「{pin}」會填入驗證碼以確認取貨，隨後確認送達。",
+    "admin": "開啟「{audit}」，然後開啟「{breakdown}」，查看系統計算出的商店、外送員和平台各自的份額。",
+    "tip": "使用頂部的分頁切換角色。使用者名稱和 PIN 已填好：只需點選「{enter}」。"
   }
 };
 

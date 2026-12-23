@@ -47,7 +47,7 @@ const messages: TranslationMap = {
     "username": "Pi korisničko ime (@username)",
     "pin": "PIN / Tipka za pristup",
     "invalid": "Netočno demo korisničko ime ili PIN.",
-    "enter": "Unesite modul",
+    "enter": "Uđi u modul",
     "changeAccount": "Promijeni račun",
     "demoPin": "Demo PIN: {pin}"
   },
@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Nije moguće spremiti stanje podijeljenog računa u ovom pregledniku."
   },
   "orders": {
-    "splitTitle": "3-smjerni split izračun (informativni)",
+    "splitTitle": "Izračun podjele između 3 strane (informativno)",
     "splitMerchant": "Udio trgovca",
-    "splitRider": "dostava kurirska udio",
+    "splitRider": "Udio dostavljača",
     "splitAdmin": "OmniDrop provizija",
-    "rateLocked": "Zaključana stopa Pi",
+    "rateLocked": "Fiksirani tečaj Pi",
     "referenceValue": "Referentna vrijednost",
     "orderLabel": "Red {id}",
     "storeFallback": "Trgovina",
@@ -800,15 +800,15 @@ const messages: TranslationMap = {
     "sectionFinanceDescription": "Živa metrika, provizije i naknade.",
     "sectionActors": "Trgovci i dostavljači",
     "sectionActorsDescription": "Status aktera, ugovori i poslovanje.",
-    "sectionAudit": "Revizija, sporovi i promaknuća",
+    "sectionAudit": "Revizija, sporovi i promocije",
     "sectionAuditDescription": "Narudžbe, incidenti i pregledi promocije.",
     "sectionTeam": "Administrativni tim",
     "sectionTeamDescription": "Konfigurirajte pristup operatera.",
     "backToDashboard": "Povratak na nadzornu ploču administratora",
     "supportOrderAudit": "Revizija operativnog reda",
     "noOrders": "Još nema narudžbi za prikaz.",
-    "approvePromo": "odobriti",
-    "rejectPromo": "Odbiti",
+    "approvePromo": "Odobri",
+    "rejectPromo": "Odbij",
     "promoReviewError": "Nije moguće spremiti recenziju promocije.",
     "promoStatus": {
       "pending": "Čeka pregled",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Učitavanje vaših narudžbi…",
     "save": "Spremljeno na vaš Pi račun",
     "saving": "Spremanje...",
-    "offline": "Još nije spremljeno - ponovni pokušaj"
+    "offline": "Još nije spremljeno - ponovni pokušaj",
+    "wait": "Učitavanje…",
+    "loadFailed": "Nije učitano. Pokušajte ponovno."
   },
   "picker": {
     "search": "Traži jezike",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Simulirana flota",
       "registrationByRegistration": "Prijava po prijavu:",
       "riderIncidents": "dostava kurirski incidenti",
-      "orderAuditBreakdown": "Revizija naloga (raščlanjivanje)",
-      "orderAudit": "Naručite reviziju",
-      "breakdownOfProductCommissionPaymentToMerchant": "Raščlamba proizvoda, provizije, plaćanja trgovcu i stope isporuke.",
-      "searchIDCustomerBusinessOrState": "Pretražite ID, kupca, tvrtku ili državu",
+      "orderAuditBreakdown": "Revizija narudžbi (raščlamba)",
+      "orderAudit": "Revizija narudžbi",
+      "breakdownOfProductCommissionPaymentToMerchant": "Raščlamba proizvoda, provizije, isplate trgovcu i naknade za dostavu.",
+      "searchIDCustomerBusinessOrState": "Traži ID, kupca, trgovinu ili status",
       "noOrdersFound": "Nisu pronađene narudžbe.",
       "adminNavigation": "Administratorska navigacija"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC potvrđeno",
       "youEarnWhenTheOrderIsDelivered": "Zarađujete kada je narudžba isporučena",
       "merchant": "Trgovac",
-      "omnidropCommissionValue1": "OmniDrop provizija ({value1}%)",
+      "omnidropCommissionValue1": "Provizija OmniDropa ({value1}%)",
       "platformSubsidyFreeDelivery": "Subvencija za platformu (besplatna dostava)",
-      "omnidropNet": "OmniDrop mreža",
+      "omnidropNet": "Neto provizija OmniDropa",
       "transparentReceiptPiReady": "Prozirni račun · Pi-spreman",
       "amountInLocalCurrency": "Iznos u lokalnoj valuti",
       "rateLockApplied": "Primijenjeno zaključavanje stope",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Ova narudžba nije dobila $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop provizija",
-      "platformSubsidyFreeDelivery": "Subvencija za platformu (besplatna dostava)",
-      "omnidropNet": "OmniDrop mreža",
-      "grossChargeToTheCustomer": "Bruto naknada za kupca",
+      "omnidropCommission": "Provizija OmniDropa",
+      "platformSubsidyFreeDelivery": "Subvencija platforme (besplatna dostava)",
+      "omnidropNet": "Neto provizija OmniDropa",
+      "grossChargeToTheCustomer": "Ukupno platio kupac",
       "freeDeliveryThePlatformCoversTheRider": "Besplatna dostava: platforma pokriva kurirske naknade za dostavu; u dućanu se ništa ne oduzima."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Pilot-projekt",
     "under_review": "Tržište u evaluaciji · pravni pregled u tijeku"
+  },
+  "operators": {
+    "title": "Zahtjevi operatera (Trgovci i Dostavljači)",
+    "intro": "Prijave poslane iz pilota Testnet s pravim Pi računom. Nakon odobrenja račun vodi trgovinu ili dostavljača kojeg odaberete i više ne kupuje kao Kupac.",
+    "refresh": "Osvježi",
+    "nonePending": "Nema zahtjeva na čekanju.",
+    "withAccess": "Trenutačno s pristupom",
+    "withoutAccess": "Pregledano, bez pristupa",
+    "revoked": "Opozvano",
+    "requestedRole": "Zatražena uloga",
+    "storeAndAddress": "Trgovina i adresa",
+    "cityAndVehicle": "Grad i vozilo",
+    "date": "Datum",
+    "reviewedBy": "Pregledano od",
+    "linkedTo": "Povezano s",
+    "noAccessNow": "Zahtjev je odobren, ali račun trenutačno nema pristup: još nije povezan ili je suspendiran.",
+    "linkAgain": "Ponovno daj pristup",
+    "store": "Trgovina kojom će upravljati",
+    "rider": "Dostavljač kojeg će koristiti",
+    "choose": "Odaberite…",
+    "usedBy": "koristi {users}",
+    "noRiderLeft": "Nema više slobodnih dostavljača: svih {count} iz pilota već pripada drugim računima.",
+    "revoke": "Opozovi pristup",
+    "revokeAsk": "{user} odmah prestaje voditi {name} i ponovno postaje Kupac. Kasnije možete ponovno dati pristup.",
+    "revokeStore": "Ako nitko drugi ne vodi {name}, suspendirajte trgovinu kako ne bi primala narudžbe.",
+    "revokeRider": "Smjena završava, telefon se odvezuje, a narudžbe koje još nisu preuzete postaju slobodne za druge dostavljače.",
+    "revokeCarrying": "U tijeku je dostava već preuzetih narudžbi ({orders}). Bolje je pričekati da budu isporučene.",
+    "doneRejected": "Zahtjev korisnika {user} je odbijen.",
+    "doneApproved": "Račun {user} je odobren i povezan s {name}. Sada može ući ključem koji je odabrao.",
+    "doneRevoked": "{user} više nema pristup za {name}.",
+    "waiting": "Prijave koje čekaju vaše odobrenje: {count}",
+    "closed": "Platforma je zatvorila vaš pristup ovom modulu.",
+    "errors": {
+      "session": "Vaša Pi sesija je završila. Zatvorite OmniDrop i ponovno ga otvorite.",
+      "forbidden": "Samo Vlasnik može pregledavati ove račune.",
+      "changed": "Zahtjev se već promijenio. Pogledajte ispod kakav je sada.",
+      "account": "Taj je račun suspendiran ili više nije registriran u aplikaciji OmniDrop.",
+      "otherRole": "Taj Pi račun već ima drugu ulogu, a može imati samo jednu. Osoba se mora prijaviti drugim Pi računom.",
+      "linked": "Taj je račun već povezan s drugom trgovinom ili dostavljačem.",
+      "riderTaken": "Taj dostavljač već pripada drugom računu. Odaberite drugog.",
+      "tooMany": "Previše pregleda zaredom. Pričekajte jednu minutu.",
+      "noAnswer": "Poslužitelj nije odgovorio. Prije ponovnog pokušaja pogledajte ispod stanje zahtjeva.",
+      "notSaved": "Nije spremljeno. Pokušajte ponovno."
+    }
+  },
+  "audit": {
+    "addsUp": "Zbroj se slaže: trgovac + dostavljač + OmniDrop = ukupno za kupca",
+    "doesNotAddUp": "Zbroj se ne slaže: razlika od {amount}.",
+    "estimate": "Narudžba nije spremila svoju raspodjelu: ovo je procjena s trenutačnim postavkama.",
+    "promoDiscount": "Promotivni popust, već oduzet od trgovca",
+    "bonusApart": "nije dio plaćanja kupca",
+    "reconciliation": "Usklađivanje s Pi",
+    "paymentStatus": "Status plaćanja",
+    "completed": "Završeno",
+    "refundPending": "Završeno · čeka se ručni povrat",
+    "paymentAmount": "Iznos plaćanja",
+    "cartOf": "košarica, broj narudžbi: {count}",
+    "paymentMatches": "Plaćanje se slaže s naplaćenim iznosom",
+    "paymentDiffers": "Plaćanje i njegove narudžbe razlikuju se za {amount}: možda nedostaje narudžba iz košarice.",
+    "noPayment": "Nema Pi plaćanja: narudžba sa simuliranim saldom. Nema paymentId ni txid.",
+    "gmv": "Proizvodi (GMV)"
+  },
+  "history": {
+    "older": "Učitaj starije narudžbe",
+    "partial": "Ukupni iznosi obuhvaćaju samo dosad učitane narudžbe."
+  },
+  "tour": {
+    "title": "Kratki obilazak za ocjenjivače: manje od 2 minute",
+    "customer": "Otvorite trgovinu, dodajte proizvod, otvorite košaricu i dodirnite „{pay}”.",
+    "merchant": "U odjeljku „{orders}” dodirnite „{accept}”, a zatim „{ready}”.",
+    "rider": "U odjeljku „{tools}” uključite „{demand}” i dodirnite „{start}”. Prihvatite narudžbu: „{pin}” popunjava kod za potvrdu preuzimanja, a zatim i dostave.",
+    "admin": "Otvorite „{audit}”, a zatim „{breakdown}” kako biste vidjeli izračun udjela trgovine, dostavljača i platforme.",
+    "tip": "Mijenjajte ulogu karticama na vrhu. Korisničko ime i PIN već su popunjeni: samo dodirnite „{enter}”."
   }
 };
 

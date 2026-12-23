@@ -415,6 +415,35 @@ const navOf = (state) => state[nav.NAV_STATE_KEY];
   access.rememberOperator(blocked, "uid-1", "rider", granted, now);
   assert.equal(access.recallOperator(blocked, "uid-1", "rider", now), null);
   ok("a changed or broken saved copy is ignored, and blocked storage is safe");
+  access.rememberOperator(tab, "uid-1", "rider", granted, now);
+  access.rememberOperator(tab, "uid-1", "merchant", { ...granted, role: "merchant" }, now);
+  access.forgetOperator(tab, "rider");
+  assert.equal(access.recallOperator(tab, "uid-1", "rider", now), null);
+  assert.notEqual(access.recallOperator(tab, "uid-1", "merchant", now), null);
+  access.forgetOperator(null, "rider");
+  access.forgetOperator({ removeItem: () => { throw new Error("blocked"); } }, "rider");
+  ok("a revoked access is forgotten in this tab, only the one of its module");
+}
+
+// 14b. An open Merchant or Rider screen against what the server says now.
+{
+  const rider = { role: "rider", lockedStoreId: null, lockedRiderId: "rider-demo-003" };
+  const store = { role: "merchant", lockedStoreId: "tienda-1", lockedRiderId: null };
+  assert.equal(access.stillApproved(rider, { role: "rider", actorId: "rider-demo-003" }), true);
+  assert.equal(access.stillApproved(store, { role: "merchant", actorId: "tienda-1" }), true);
+  for (const server of [
+    { role: "customer", actorId: null },
+    { role: "rider", actorId: null },
+    { role: "rider", actorId: "rider-demo-004" },
+    { role: "merchant", actorId: "rider-demo-003" },
+    { role: "admin", actorId: null },
+  ]) assert.equal(access.stillApproved(rider, server), false, JSON.stringify(server));
+  assert.equal(access.stillApproved(store, { role: "merchant", actorId: "tienda-2" }), false);
+  ok("revoked, or linked to another store or rider: the open screen closes");
+  const owner = { role: "admin", lockedStoreId: null, lockedRiderId: "rider-demo-001" };
+  assert.equal(access.stillApproved(owner, { role: "admin", actorId: null }), true);
+  assert.equal(access.stillApproved(owner, { role: "customer", actorId: null }), false);
+  ok("the Propietario's test access stays open without a link, only while it is admin");
 }
 
 // 15. NAV-3: Home -> store -> cart; Back returns one step at a time.

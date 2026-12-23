@@ -774,9 +774,9 @@ const messages: TranslationMap = {
     "splitStorageError": "Nem sikerült menteni a megosztott számla állapotát ebben a böngészőben."
   },
   "orders": {
-    "splitTitle": "3 irányú osztott számítás (tájékoztató jellegű)",
-    "splitMerchant": "Kereskedői részesedés",
-    "splitRider": "kézbesítő futár részesedése",
+    "splitTitle": "A 3 fél közötti megosztás számítása (tájékoztató)",
+    "splitMerchant": "A kereskedő része",
+    "splitRider": "A futár része",
     "splitAdmin": "OmniDrop jutalék",
     "rateLocked": "Zárolt Pi árfolyam",
     "referenceValue": "Referencia érték",
@@ -807,7 +807,7 @@ const messages: TranslationMap = {
     "backToDashboard": "Vissza a rendszergazdai irányítópultra",
     "supportOrderAudit": "Működési rend ellenőrzése",
     "noOrders": "Még nincsenek megjeleníthető rendelések.",
-    "approvePromo": "Jóváhagyni",
+    "approvePromo": "Jóváhagyás",
     "rejectPromo": "Elutasítás",
     "promoReviewError": "Nem sikerült menteni a promóciós véleményt.",
     "promoStatus": {
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Megrendeléseinek betöltése…",
     "save": "Mentve az Ön Pi fiókjába",
     "saving": "Mentés…",
-    "offline": "Még nincs mentve – újrapróbálkozás"
+    "offline": "Még nincs mentve – újrapróbálkozás",
+    "wait": "Betöltés…",
+    "loadFailed": "Nem sikerült betölteni. Próbálja újra."
   },
   "picker": {
     "search": "Nyelvek keresése",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Szimulált flotta",
       "registrationByRegistration": "Regisztráció regisztrációval:",
       "riderIncidents": "kézbesítési futár incidensek",
-      "orderAuditBreakdown": "Megrendelés ellenőrzése (bontás)",
-      "orderAudit": "Rendelési audit",
-      "breakdownOfProductCommissionPaymentToMerchant": "Termék bontása, jutalék, fizetés a kereskedőnek és szállítási díj.",
-      "searchIDCustomerBusinessOrState": "Keresés ID, ügyfél, vállalkozás vagy állam",
+      "orderAuditBreakdown": "Megrendelések ellenőrzése (részletezés)",
+      "orderAudit": "Megrendelések ellenőrzése",
+      "breakdownOfProductCommissionPaymentToMerchant": "A termékek, a jutalék, a kereskedőnek járó összeg és a szállítási díj részletezése.",
+      "searchIDCustomerBusinessOrState": "Keresés: ID, ügyfél, üzlet vagy állapot",
       "noOrdersFound": "Nem található megrendelés.",
       "adminNavigation": "Adminisztrátori navigáció"
     },
@@ -1376,7 +1378,7 @@ const messages: TranslationMap = {
       "merchant": "Kereskedő",
       "omnidropCommissionValue1": "OmniDrop jutalék ({value1}%)",
       "platformSubsidyFreeDelivery": "Platformtámogatás (ingyenes szállítás)",
-      "omnidropNet": "OmniDrop nettó",
+      "omnidropNet": "OmniDrop nettó jutalék",
       "transparentReceiptPiReady": "Átlátszó nyugta · Pi-kész",
       "amountInLocalCurrency": "Összeg helyi pénznemben",
       "rateLockApplied": "Rate Lock alkalmazva",
@@ -1391,8 +1393,8 @@ const messages: TranslationMap = {
     "orderSettlement": {
       "omnidropCommission": "OmniDrop jutalék",
       "platformSubsidyFreeDelivery": "Platformtámogatás (ingyenes szállítás)",
-      "omnidropNet": "OmniDrop nettó",
-      "grossChargeToTheCustomer": "Bruttó költség az ügyfél számára",
+      "omnidropNet": "OmniDrop nettó jutalék",
+      "grossChargeToTheCustomer": "Az ügyfél által fizetett összeg",
       "freeDeliveryThePlatformCoversTheRider": "Ingyenes kiszállítás: a platform fedezi a kézbesítési futár díját; semmit nem vonnak le a boltból."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Kísérleti projekt",
     "under_review": "Piac értékelés alatt · jogi felülvizsgálat függőben"
+  },
+  "operators": {
+    "title": "Üzemeltetői kérelmek (Kereskedők és Futárok)",
+    "intro": "A Testnet kísérleti programból, valódi Pi-fiókkal küldött regisztrációk. Jóváhagyás után a fiók az Ön által választott üzletet vagy futárt kezeli, és többé nem vásárol Ügyfélként.",
+    "refresh": "Frissítés",
+    "nonePending": "Nincs függőben lévő kérelem.",
+    "withAccess": "Jelenleg van hozzáférése",
+    "withoutAccess": "Elbírálva, hozzáférés nélkül",
+    "revoked": "Visszavonva",
+    "requestedRole": "Kért szerepkör",
+    "storeAndAddress": "Üzlet és cím",
+    "cityAndVehicle": "Város és jármű",
+    "date": "Dátum",
+    "reviewedBy": "Elbírálta",
+    "linkedTo": "Összekapcsolva ezzel",
+    "noAccessNow": "A kérelmet jóváhagyták, de a fióknak jelenleg nincs hozzáférése: még nincs összekapcsolva, vagy fel van függesztve.",
+    "linkAgain": "Hozzáférés megadása újra",
+    "store": "A kezelendő üzlet",
+    "rider": "A használandó futár",
+    "choose": "Válasszon…",
+    "usedBy": "{users} használja",
+    "noRiderLeft": "Nincs több szabad futár: a kísérleti program mind a(z) {count} futára már más fiókhoz tartozik.",
+    "revoke": "Hozzáférés visszavonása",
+    "revokeAsk": "{user} azonnal abbahagyja a(z) {name} kezelését, és újra Ügyfél lesz. Később újra megadhatja a hozzáférést.",
+    "revokeStore": "Ha a(z) {name} üzletet senki más nem kezeli, függessze fel, hogy ne kapjon rendeléseket.",
+    "revokeRider": "A műszakja véget ér, a telefonját leválasztjuk, a még át nem vett rendelések pedig más futárok számára szabadok lesznek.",
+    "revokeCarrying": "Már átvett rendeléseket szállít ({orders}). Jobb megvárni, amíg kézbesíti őket.",
+    "doneRejected": "{user} kérelmét elutasították.",
+    "doneApproved": "{user} jóváhagyva és összekapcsolva ezzel: {name}. Mostantól beléphet a választott kulccsal.",
+    "doneRevoked": "{user} már nem fér hozzá ehhez: {name}.",
+    "waiting": "Jóváhagyására váró regisztrációk: {count}",
+    "closed": "A platform lezárta a hozzáférését ehhez a modulhoz.",
+    "errors": {
+      "session": "A Pi-munkamenete véget ért. Zárja be, majd nyissa meg újra az OmniDrop alkalmazást.",
+      "forbidden": "Ezeket a fiókokat csak a Tulajdonos bírálhatja el.",
+      "changed": "A kérelem már megváltozott. Nézze meg alább, hogyan áll most.",
+      "account": "Ez a fiók fel van függesztve, vagy már nincs regisztrálva az OmniDrop rendszerében.",
+      "otherRole": "Ennek a Pi-fióknak már van másik szerepköre, és csak egy lehet. Az illetőnek másik Pi-fiókkal kell regisztrálnia.",
+      "linked": "Ez a fiók már össze van kapcsolva egy másik üzlettel vagy futárral.",
+      "riderTaken": "Ez a futár már egy másik fiókhoz tartozik. Válasszon másikat.",
+      "tooMany": "Túl sok elbírálás egymás után. Várjon egy percet.",
+      "noAnswer": "A szerver nem válaszolt. Mielőtt újra próbálja, nézze meg alább, hogyan áll a kérelem.",
+      "notSaved": "Nem sikerült menteni. Próbálja újra."
+    }
+  },
+  "audit": {
+    "addsUp": "Egyezik: kereskedő + futár + OmniDrop = az ügyfél végösszege",
+    "doesNotAddUp": "Nem egyezik: az eltérés {amount}.",
+    "estimate": "A rendelés nem mentette el a felosztását: ez a jelenlegi beállítások szerinti becslés.",
+    "promoDiscount": "Promóciós kedvezmény, a kereskedő részéből már levonva",
+    "bonusApart": "nem része az ügyfél fizetésének",
+    "reconciliation": "Egyeztetés a Pi-vel",
+    "paymentStatus": "Fizetés állapota",
+    "completed": "Befejezve",
+    "refundPending": "Befejezve · kézi visszatérítés függőben",
+    "paymentAmount": "Fizetés összege",
+    "cartOf": "{count} rendelésből álló kosár",
+    "paymentMatches": "A fizetés megegyezik a felszámított összeggel",
+    "paymentDiffers": "A fizetés és a rendelései között {amount} az eltérés: lehet, hogy hiányzik egy rendelés a kosárból.",
+    "noPayment": "Nincs Pi-fizetés: szimulált egyenlegű rendelés. Nincs paymentId vagy txid azonosítója.",
+    "gmv": "Termékek (GMV)"
+  },
+  "history": {
+    "older": "Régebbi rendelések betöltése",
+    "partial": "Az összegek csak az eddig betöltött rendeléseket tartalmazzák."
+  },
+  "tour": {
+    "title": "Gyors bemutató értékelőknek: kevesebb mint 2 perc",
+    "customer": "Nyisson meg egy üzletet, adjon hozzá egy terméket, nyissa meg a kosarat, és koppintson erre: „{pay}”.",
+    "merchant": "A(z) „{orders}” részben koppintson erre: „{accept}”, majd erre: „{ready}”.",
+    "rider": "A(z) „{tools}” részben kapcsolja be ezt: „{demand}”, és koppintson erre: „{start}”. Fogadja el a rendelést: a(z) „{pin}” kitölti a kódot az átvétel, majd a kézbesítés megerősítéséhez.",
+    "admin": "Nyissa meg ezt: „{audit}”, majd ezt: „{breakdown}”, hogy lássa az üzlet, a futár és a platform részének kiszámítását.",
+    "tip": "Szerepkört a felső fülekkel válthat. A felhasználónév és a PIN már ki van töltve: csak koppintson erre: „{enter}”."
   }
 };
 

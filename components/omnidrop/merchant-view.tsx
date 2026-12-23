@@ -1236,7 +1236,8 @@ export function MerchantView() {
       )}
 
       {!page && <header className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
+        {/* On a narrow phone what does not fit goes to a second line, never past the edge. */}
+        <div className="flex flex-wrap items-center gap-2">
           <Store className="size-5 text-pi-violet-700" aria-hidden="true" />
           <label className="sr-only" htmlFor="merchant-store-select">{t("merchant.activeStore")}</label>
           <select
@@ -1247,7 +1248,7 @@ export function MerchantView() {
               setStoreId(event.target.value);
               setHelpResult(null);
             }}
-            className="min-w-0 flex-1 rounded-2xl border border-border bg-card px-3 py-2.5 text-base font-semibold shadow-xs disabled:opacity-100"
+            className="min-w-0 flex-1 basis-40 rounded-2xl border border-border bg-card px-3 py-2.5 text-base font-semibold shadow-xs disabled:opacity-100"
           >
             {(canSwitchStore ? stores : stores.filter((store) => store.id === storeId)).map((store) => {
               const pending = newOrderCountByStore[store.id] ?? 0;

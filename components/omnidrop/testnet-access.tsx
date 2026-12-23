@@ -22,8 +22,10 @@ export function OtherEntry({ title, text, href, action }: Record<"title" | "text
   );
 }
 
-export function TestnetAccess({ module, onAccess }: {
+export function TestnetAccess({ module, closed, onAccess }: {
   module: "merchant" | "rider";
+  /** It was open and the platform took the access away. */
+  closed: boolean;
   onAccess: (access: OperatorAccess) => void;
 }) {
   const { user } = usePiAuth();
@@ -84,6 +86,9 @@ export function TestnetAccess({ module, onAccess }: {
         <p className="mb-5 text-sm text-muted-foreground">{es
           ? "Ingresá con tu acceso aprobado o solicitá el alta con tu sesión Pi. Nunca uses la frase de tu billetera."
           : "Use your approved access or apply with your Pi session. Never enter your wallet passphrase."}</p>
+        {closed && (
+          <p role="alert" className="mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{t("operators.closed")}</p>
+        )}
         <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-pi-violet-100 p-1">
           {[false, true].map((tab) => (
             <button key={String(tab)} disabled={busy} aria-pressed={register === tab}

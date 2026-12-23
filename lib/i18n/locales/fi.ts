@@ -47,7 +47,7 @@ const messages: TranslationMap = {
     "username": "Pi käyttäjätunnus (@username)",
     "pin": "PIN / Pääsyavain",
     "invalid": "Virheellinen demo-käyttäjänimi tai PIN.",
-    "enter": "Syötä moduuli",
+    "enter": "Avaa moduuli",
     "changeAccount": "Vaihda tiliä",
     "demoPin": "Demo PIN: {pin}"
   },
@@ -774,9 +774,9 @@ const messages: TranslationMap = {
     "splitStorageError": "Jaetun laskun tilaa ei voitu tallentaa tähän selaimeen."
   },
   "orders": {
-    "splitTitle": "3-suuntainen jaettu laskenta (informatiivinen)",
+    "splitTitle": "Laskelma jaosta 3 osapuolen kesken (tiedoksi)",
     "splitMerchant": "Kauppiaan osuus",
-    "splitRider": "toimitus kuriiri jakaa",
+    "splitRider": "Lähetin osuus",
     "splitAdmin": "OmniDrop provisio",
     "rateLocked": "Lukittu Pi-kurssi",
     "referenceValue": "Viitearvo",
@@ -800,7 +800,7 @@ const messages: TranslationMap = {
     "sectionFinanceDescription": "Live-mittarit, palkkiot ja maksut.",
     "sectionActors": "Kauppiaat ja toimituskuriirit",
     "sectionActorsDescription": "Näyttelijän asema, sopimukset ja toiminta.",
-    "sectionAudit": "Tarkastus, kiistat ja ylennyksiä",
+    "sectionAudit": "Tarkastus, kiistat ja kampanjat",
     "sectionAuditDescription": "Tilaukset, tapahtumat ja tarjousarviot.",
     "sectionTeam": "Hallintoryhmä",
     "sectionTeamDescription": "Määritä operaattorin käyttöoikeudet.",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Ladataan tilauksiasi…",
     "save": "Tallennettu tilillesi Pi",
     "saving": "Tallennetaan…",
-    "offline": "Ei vielä tallennettu – yritetään uudelleen"
+    "offline": "Ei vielä tallennettu – yritetään uudelleen",
+    "wait": "Ladataan…",
+    "loadFailed": "Lataus ei onnistunut. Yritä uudelleen."
   },
   "picker": {
     "search": "Hae kieliä",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Simuloitu laivasto",
       "registrationByRegistration": "Ilmoittautuminen ilmoittautumalla:",
       "riderIncidents": "toimituskuriiritapahtumat",
-      "orderAuditBreakdown": "Tilauksen tarkastus (erittely)",
-      "orderAudit": "Tilaa tarkastus",
-      "breakdownOfProductCommissionPaymentToMerchant": "Tuotteen erittely, provisio, maksu kauppiaalle ja toimitusnopeus.",
-      "searchIDCustomerBusinessOrState": "Haku ID, asiakas, yritys tai osavaltio",
+      "orderAuditBreakdown": "Tilausten tarkastus (erittely)",
+      "orderAudit": "Tilausten tarkastus",
+      "breakdownOfProductCommissionPaymentToMerchant": "Erittely tuotteista, provisiosta, maksusta kauppiaalle ja toimitusmaksusta.",
+      "searchIDCustomerBusinessOrState": "Hae ID, asiakas, kauppa tai tila",
       "noOrdersFound": "Tilauksia ei löytynyt.",
       "adminNavigation": "Järjestelmänvalvojan navigointi"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC vahvistettu",
       "youEarnWhenTheOrderIsDelivered": "Ansaitset, kun tilaus toimitetaan",
       "merchant": "Kauppias",
-      "omnidropCommissionValue1": "OmniDrop provisio ({value1}%)",
+      "omnidropCommissionValue1": "OmniDropin provisio ({value1}%)",
       "platformSubsidyFreeDelivery": "Alustan tuki (ilmainen toimitus)",
-      "omnidropNet": "OmniDrop netto",
+      "omnidropNet": "OmniDropin nettoprovisio",
       "transparentReceiptPiReady": "Läpinäkyvä kuitti · Pi-valmis",
       "amountInLocalCurrency": "Summa paikallisessa valuutassa",
       "rateLockApplied": "Hintalukko käytössä",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Tämä tilaus ei ansainnut $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop provisio",
+      "omnidropCommission": "OmniDropin provisio",
       "platformSubsidyFreeDelivery": "Alustan tuki (ilmainen toimitus)",
-      "omnidropNet": "OmniDrop netto",
-      "grossChargeToTheCustomer": "Bruttomaksu asiakkaalta",
+      "omnidropNet": "OmniDropin nettoprovisio",
+      "grossChargeToTheCustomer": "Asiakas maksoi yhteensä",
       "freeDeliveryThePlatformCoversTheRider": "Ilmainen toimitus: alusta kattaa toimituskuriirimaksun; kaupasta ei vähennetä mitään."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Pilottihanke",
     "under_review": "Markkinat arvioitavana · oikeudellinen arviointi vireillä"
+  },
+  "operators": {
+    "title": "Operaattorihakemukset (Kauppiaat ja Lähetit)",
+    "intro": "Testnet-pilotista oikealla Pi-tilillä lähetetyt rekisteröinnit. Hyväksynnän jälkeen tili hoitaa valitsemaasi kauppaa tai lähettiä eikä enää osta Asiakkaana.",
+    "refresh": "Päivitä",
+    "nonePending": "Ei odottavia hakemuksia.",
+    "withAccess": "Käyttöoikeus voimassa nyt",
+    "withoutAccess": "Käsitelty, ei käyttöoikeutta",
+    "revoked": "Peruutettu",
+    "requestedRole": "Pyydetty rooli",
+    "storeAndAddress": "Kauppa ja osoite",
+    "cityAndVehicle": "Kaupunki ja ajoneuvo",
+    "date": "Päivämäärä",
+    "reviewedBy": "Käsittelijä",
+    "linkedTo": "Yhdistetty",
+    "noAccessNow": "Hakemus on hyväksytty, mutta tilillä ei ole nyt käyttöoikeutta: sitä ei ole vielä yhdistetty tai se on jäädytetty.",
+    "linkAgain": "Anna käyttöoikeus uudelleen",
+    "store": "Hoidettava kauppa",
+    "rider": "Käytettävä lähetti",
+    "choose": "Valitse…",
+    "usedBy": "käytössä: {users}",
+    "noRiderLeft": "Vapaita lähettejä ei ole jäljellä: pilotin kaikki {count} kuuluvat jo muille tileille.",
+    "revoke": "Peruuta käyttöoikeus",
+    "revokeAsk": "{user} lakkaa heti hoitamasta kohdetta {name} ja on taas Asiakas. Voit antaa käyttöoikeuden myöhemmin uudelleen.",
+    "revokeStore": "Jos kukaan muu ei hoida kauppaa {name}, jäädytä se, jotta se ei saa tilauksia.",
+    "revokeRider": "Työvuoro päättyy, puhelimen yhteys poistetaan ja vielä noutamattomat tilaukset vapautuvat muille läheteille.",
+    "revokeCarrying": "Kuljetettavana on jo noudettuja tilauksia ({orders}). On parempi odottaa, että ne on toimitettu.",
+    "doneRejected": "Käyttäjän {user} hakemus hylättiin.",
+    "doneApproved": "{user} hyväksyttiin ja yhdistettiin kohteeseen {name}. Nyt sisään pääsee itse valitulla avaimella.",
+    "doneRevoked": "Käyttäjällä {user} ei ole enää pääsyä kohteeseen {name}.",
+    "waiting": "Hyväksyntääsi odottavat rekisteröinnit: {count}",
+    "closed": "Alusta sulki pääsysi tähän moduuliin.",
+    "errors": {
+      "session": "Pi-istuntosi päättyi. Sulje OmniDrop ja avaa se uudelleen.",
+      "forbidden": "Vain Omistaja voi käsitellä näitä tilejä.",
+      "changed": "Hakemus oli jo muuttunut. Katso alta, missä tilassa se on nyt.",
+      "account": "Tili on jäädytetty tai sitä ei ole enää rekisteröity OmniDrop-palveluun.",
+      "otherRole": "Tällä Pi-tilillä on jo toinen rooli, ja niitä voi olla vain yksi. Henkilön on rekisteröidyttävä toisella Pi-tilillä.",
+      "linked": "Tili on jo yhdistetty toiseen kauppaan tai lähettiin.",
+      "riderTaken": "Lähetti kuuluu jo toiselle tilille. Valitse toinen.",
+      "tooMany": "Liian monta käsittelyä peräkkäin. Odota minuutti.",
+      "noAnswer": "Palvelin ei vastannut. Katso alta hakemuksen tila, ennen kuin yrität uudelleen.",
+      "notSaved": "Tallennus ei onnistunut. Yritä uudelleen."
+    }
+  },
+  "audit": {
+    "addsUp": "Täsmää: kauppias + lähetti + OmniDrop = asiakkaan summa",
+    "doesNotAddUp": "Ei täsmää: ero {amount}.",
+    "estimate": "Tilaus ei tallentanut jakoaan: tämä on arvio nykyisillä asetuksilla.",
+    "promoDiscount": "Kampanja-alennus, vähennetty jo kauppiaan osuudesta",
+    "bonusApart": "ei sisälly asiakkaan maksuun",
+    "reconciliation": "Täsmäytys Pi:n kanssa",
+    "paymentStatus": "Maksun tila",
+    "completed": "Valmis",
+    "refundPending": "Valmis · manuaalinen palautus odottaa",
+    "paymentAmount": "Maksun summa",
+    "cartOf": "ostoskori, tilauksia: {count}",
+    "paymentMatches": "Maksu vastaa veloitusta",
+    "paymentDiffers": "Maksun ja sen tilausten ero on {amount}: ostoskorista saattaa puuttua tilaus.",
+    "noPayment": "Ei Pi-maksua: tilaus simuloidulla saldolla. Sillä ei ole tunnusta paymentId eikä txid.",
+    "gmv": "Tuotteet (GMV)"
+  },
+  "history": {
+    "older": "Lataa vanhempia tilauksia",
+    "partial": "Summat sisältävät vain tähän mennessä ladatut tilaukset."
+  },
+  "tour": {
+    "title": "Pikakierros arvioijille: alle 2 minuuttia",
+    "customer": "Avaa kauppa, lisää tuote, avaa ostoskori ja napauta ”{pay}”.",
+    "merchant": "Napauta kohdassa ”{orders}” ensin ”{accept}” ja sitten ”{ready}”.",
+    "rider": "Ota kohdassa ”{tools}” käyttöön ”{demand}” ja napauta ”{start}”. Hyväksy tilaus: ”{pin}” täyttää koodin, jolla vahvistat noudon ja sen jälkeen toimituksen.",
+    "admin": "Avaa ”{audit}” ja sitten ”{breakdown}”, niin näet kaupan, lähetin ja alustan osuuksien laskelman.",
+    "tip": "Vaihda roolia yläreunan välilehdillä. Käyttäjänimi ja PIN on jo täytetty: napauta vain ”{enter}”."
   }
 };
 

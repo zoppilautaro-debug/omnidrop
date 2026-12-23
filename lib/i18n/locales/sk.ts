@@ -47,7 +47,7 @@ const messages: TranslationMap = {
     "username": "Pi používateľské meno (@username)",
     "pin": "PIN / Prístupový kľúč",
     "invalid": "Nesprávne používateľské meno ukážky alebo PIN.",
-    "enter": "Zadajte modul",
+    "enter": "Vstúpiť do modulu",
     "changeAccount": "Prepnúť účet",
     "demoPin": "Ukážka PIN: {pin}"
   },
@@ -446,7 +446,7 @@ const messages: TranslationMap = {
     "handedOff": "Odovzdané",
     "navigation": "Navigácia pre obchodníkov",
     "tabs": {
-      "orders": "objednávky",
+      "orders": "Objednávky",
       "menu": "Moje menu",
       "promos": "Reklamy",
       "dashboard": "Informačný panel predaja",
@@ -747,7 +747,7 @@ const messages: TranslationMap = {
     "estimatedEach": "asi každý",
     "total": "Celkom",
     "balance": "Test-Pi zostatok",
-    "pay": "zaplatiť",
+    "pay": "Zaplatiť",
     "addPi": "Pridajte {amount} Test-Pi",
     "rateLock": "🛡️ Garantovaná cena za {time} min — Chránená sadzba, žiadne prekvapenia",
     "rateLoading": "Načítava sa Pi sadzba...",
@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "V tomto prehliadači sa nepodarilo uložiť stav rozdelenej faktúry."
   },
   "orders": {
-    "splitTitle": "3-cestný výpočet rozdelenia (informatívne)",
-    "splitMerchant": "Obchodný podiel",
-    "splitRider": "doručenie kuriérsky podiel",
+    "splitTitle": "Výpočet rozdelenia medzi 3 strany (informatívny)",
+    "splitMerchant": "Podiel obchodníka",
+    "splitRider": "Podiel kuriéra",
     "splitAdmin": "OmniDrop provízia",
-    "rateLocked": "Zamknutá Pi sadzba",
+    "rateLocked": "Zafixovaný kurz Pi",
     "referenceValue": "Referenčná hodnota",
     "orderLabel": "Objednávka {id}",
     "storeFallback": "Obchod",
@@ -807,7 +807,7 @@ const messages: TranslationMap = {
     "backToDashboard": "Späť na Admin Dashboard",
     "supportOrderAudit": "Audit prevádzkového poriadku",
     "noOrders": "Zatiaľ nie sú k dispozícii žiadne objednávky na zobrazenie.",
-    "approvePromo": "schváliť",
+    "approvePromo": "Schváliť",
     "rejectPromo": "Odmietnuť",
     "promoReviewError": "Nepodarilo sa uložiť recenziu propagácie.",
     "promoStatus": {
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Načítavajú sa vaše objednávky…",
     "save": "Uložené do vášho účtu Pi",
     "saving": "Ukladá sa…",
-    "offline": "Zatiaľ neuložené – pokus sa opakuje"
+    "offline": "Zatiaľ neuložené – pokus sa opakuje",
+    "wait": "Načítava sa…",
+    "loadFailed": "Nepodarilo sa načítať. Skúste to znova."
   },
   "picker": {
     "search": "Hľadať jazyky",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Simulovaná flotila",
       "registrationByRegistration": "Registrácia registráciou:",
       "riderIncidents": "incidenty doručenia kuriérom",
-      "orderAuditBreakdown": "Audit objednávky (rozpis)",
-      "orderAudit": "Audit objednávky",
-      "breakdownOfProductCommissionPaymentToMerchant": "Rozdelenie produktu, provízia, platba obchodníkovi a sadzba za doručenie.",
-      "searchIDCustomerBusinessOrState": "Vyhľadajte ID, zákazníka, firmu alebo štát",
+      "orderAuditBreakdown": "Audit objednávok (rozpis)",
+      "orderAudit": "Audit objednávok",
+      "breakdownOfProductCommissionPaymentToMerchant": "Rozpis produktov, provízie, platby obchodníkovi a poplatku za doručenie.",
+      "searchIDCustomerBusinessOrState": "Hľadať ID, zákazníka, obchod alebo stav",
       "noOrdersFound": "Nenašli sa žiadne objednávky.",
       "adminNavigation": "Navigácia správcu"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC overené",
       "youEarnWhenTheOrderIsDelivered": "Zarábate, keď je objednávka doručená",
       "merchant": "Obchodník",
-      "omnidropCommissionValue1": "OmniDrop provízia ({value1}%)",
+      "omnidropCommissionValue1": "Provízia OmniDrop ({value1}%)",
       "platformSubsidyFreeDelivery": "Dotácia platformy (doručenie zdarma)",
-      "omnidropNet": "OmniDrop netto",
+      "omnidropNet": "Čistá provízia OmniDrop",
       "transparentReceiptPiReady": "Transparentné potvrdenie · Pi pripravené",
       "amountInLocalCurrency": "Suma v miestnej mene",
       "rateLockApplied": "Bol použitý zámok sadzby",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Táto objednávka nezískala $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop provízia",
+      "omnidropCommission": "Provízia OmniDrop",
       "platformSubsidyFreeDelivery": "Dotácia platformy (doručenie zdarma)",
-      "omnidropNet": "OmniDrop netto",
-      "grossChargeToTheCustomer": "Hrubý poplatok zákazníkovi",
+      "omnidropNet": "Čistá provízia OmniDrop",
+      "grossChargeToTheCustomer": "Celkom zaplatené zákazníkom",
       "freeDeliveryThePlatformCoversTheRider": "Bezplatné doručenie: platforma pokrýva poplatok za doručenie kuriérom; z obchodu sa nič neodpočítava."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Pilotný projekt",
     "under_review": "Trh sa hodnotí · čaká sa na právne posúdenie"
+  },
+  "operators": {
+    "title": "Žiadosti operátorov (Obchodníci a Kuriéri)",
+    "intro": "Registrácie odoslané z pilotu Testnet so skutočným účtom Pi. Po schválení účet prevádzkuje obchod alebo kuriéra, ktorého vyberiete, a prestane nakupovať ako Zákazník.",
+    "refresh": "Obnoviť",
+    "nonePending": "Žiadne čakajúce žiadosti.",
+    "withAccess": "Teraz s prístupom",
+    "withoutAccess": "Posúdené, bez prístupu",
+    "revoked": "Odobraté",
+    "requestedRole": "Požadovaná rola",
+    "storeAndAddress": "Obchod a adresa",
+    "cityAndVehicle": "Mesto a vozidlo",
+    "date": "Dátum",
+    "reviewedBy": "Posúdil(a)",
+    "linkedTo": "Prepojené s",
+    "noAccessNow": "Žiadosť je schválená, ale účet teraz nemá prístup: ešte nie je prepojený alebo je pozastavený.",
+    "linkAgain": "Znova udeliť prístup",
+    "store": "Obchod, ktorý bude spravovať",
+    "rider": "Kuriér, ktorého bude používať",
+    "choose": "Vyberte…",
+    "usedBy": "používa {users}",
+    "noRiderLeft": "Nezostal žiadny voľný kuriér: všetkých {count} z pilotu už patrí iným účtom.",
+    "revoke": "Odobrať prístup",
+    "revokeAsk": "{user} okamžite prestane prevádzkovať {name} a znova sa stane Zákazníkom. Prístup môžete neskôr znova udeliť.",
+    "revokeStore": "Ak sa o {name} nestará nikto iný, pozastavte obchod, aby neprijímal objednávky.",
+    "revokeRider": "Zmena sa skončí, telefón sa odpojí a objednávky, ktoré ešte neboli vyzdvihnuté, sa uvoľnia pre iných kuriérov.",
+    "revokeCarrying": "Na ceste sú už vyzdvihnuté objednávky ({orders}). Lepšie je počkať, kým budú doručené.",
+    "doneRejected": "Žiadosť používateľa {user} bola zamietnutá.",
+    "doneApproved": "Účet {user} bol schválený a prepojený s {name}. Teraz môže vstúpiť s kľúčom, ktorý si zvolil.",
+    "doneRevoked": "{user} už nemá prístup k {name}.",
+    "waiting": "Registrácie čakajúce na vaše schválenie: {count}",
+    "closed": "Platforma zatvorila váš prístup k tomuto modulu.",
+    "errors": {
+      "session": "Vaša relácia Pi sa skončila. Zatvorte OmniDrop a znova ho otvorte.",
+      "forbidden": "Tieto účty môže posudzovať iba Vlastník.",
+      "changed": "Žiadosť sa už zmenila. Pozrite sa nižšie, ako vyzerá teraz.",
+      "account": "Tento účet je pozastavený alebo už nie je v OmniDrop zaregistrovaný.",
+      "otherRole": "Tento účet Pi už má inú rolu a môže mať iba jednu. Daná osoba sa musí zaregistrovať s iným účtom Pi.",
+      "linked": "Tento účet je už prepojený s iným obchodom alebo kuriérom.",
+      "riderTaken": "Tento kuriér už patrí inému účtu. Vyberte iného.",
+      "tooMany": "Príliš veľa posúdení za sebou. Počkajte minútu.",
+      "noAnswer": "Server neodpovedal. Skôr než to skúsite znova, pozrite si nižšie stav žiadosti.",
+      "notSaved": "Nepodarilo sa uložiť. Skúste to znova."
+    }
+  },
+  "audit": {
+    "addsUp": "Súhlasí: obchodník + kuriér + OmniDrop = celková suma zákazníka",
+    "doesNotAddUp": "Nesúhlasí: rozdiel {amount}.",
+    "estimate": "Objednávka neuložila svoje rozdelenie: toto je odhad podľa súčasných nastavení.",
+    "promoDiscount": "Zľava z akcie, už odpočítaná obchodníkovi",
+    "bonusApart": "nie je súčasťou platby zákazníka",
+    "reconciliation": "Odsúhlasenie s Pi",
+    "paymentStatus": "Stav platby",
+    "completed": "Dokončené",
+    "refundPending": "Dokončené · čaká sa na ručné vrátenie",
+    "paymentAmount": "Suma platby",
+    "cartOf": "košík, počet objednávok: {count}",
+    "paymentMatches": "Platba zodpovedá účtovanej sume",
+    "paymentDiffers": "Platba a jej objednávky sa líšia o {amount}: možno chýba objednávka z košíka.",
+    "noPayment": "Žiadna platba Pi: objednávka so simulovaným zostatkom. Nemá paymentId ani txid.",
+    "gmv": "Produkty (GMV)"
+  },
+  "history": {
+    "older": "Načítať staršie objednávky",
+    "partial": "Súčty zahŕňajú iba doteraz načítané objednávky."
+  },
+  "tour": {
+    "title": "Rýchla prehliadka pre hodnotiteľov: menej ako 2 minúty",
+    "customer": "Otvorte obchod, pridajte produkt, otvorte košík a ťuknite na „{pay}“.",
+    "merchant": "V časti „{orders}“ ťuknite na „{accept}“ a potom na „{ready}“.",
+    "rider": "V časti „{tools}“ zapnite „{demand}“ a ťuknite na „{start}“. Prijmite objednávku: „{pin}“ vyplní kód na potvrdenie vyzdvihnutia a potom doručenia.",
+    "admin": "Otvorte „{audit}“ a potom „{breakdown}“, aby ste videli výpočet podielu obchodu, kuriéra a platformy.",
+    "tip": "Rolu zmeníte kartami hore. Používateľské meno a PIN sú už vyplnené: stačí ťuknúť na „{enter}“."
   }
 };
 

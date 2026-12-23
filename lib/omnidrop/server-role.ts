@@ -14,6 +14,26 @@ export type ServerRoleState =
   | { status: "ready"; role: string; actorId: string | null }
   | { status: "none" };
 
+/** The role the server has right now, or null if it did not say (no network, no session). */
+export async function readServerRole(): Promise<{ role: string; actorId: string | null } | null> {
+  try {
+    const response = await fetch("/api/session", {
+      headers: sessionAuthHeaders(),
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    const data = (await response.json().catch(() => null)) as {
+      user?: { role?: unknown; actorId?: unknown };
+    } | null;
+    const role = data?.user?.role;
+    const actorId = data?.user?.actorId;
+    if (!response.ok || typeof role !== "string") return null;
+    return { role, actorId: typeof actorId === "string" && actorId ? actorId : null };
+  } catch {
+    return null;
+  }
+}
+
 export function useServerRole(enabled: boolean): ServerRoleState {
   const [state, setState] = useState<ServerRoleState>(() =>
     enabled ? { status: "checking" } : { status: "none" },
@@ -25,28 +45,9 @@ export function useServerRole(enabled: boolean): ServerRoleState {
     }
     let cancelled = false;
     setState({ status: "checking" });
-    void (async () => {
-      try {
-        const response = await fetch("/api/session", {
-          headers: sessionAuthHeaders(),
-          credentials: "same-origin",
-          cache: "no-store",
-        });
-        const data = (await response.json().catch(() => null)) as {
-          user?: { role?: unknown; actorId?: unknown };
-        } | null;
-        if (cancelled) return;
-        const role = data?.user?.role;
-        const actorId = data?.user?.actorId;
-        setState(
-          response.ok && typeof role === "string"
-            ? { status: "ready", role, actorId: typeof actorId === "string" && actorId ? actorId : null }
-            : { status: "none" },
-        );
-      } catch {
-        if (!cancelled) setState({ status: "none" });
-      }
-    })();
+    void readServerRole().then((found) => {
+      if (!cancelled) setState(found ? { status: "ready", ...found } : { status: "none" });
+    });
     return () => {
       cancelled = true;
     };

@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Không thể lưu trạng thái Chia hóa đơn trong trình duyệt này."
   },
   "orders": {
-    "splitTitle": "Tính toán chia 3 chiều (thông tin)",
-    "splitMerchant": "Chia sẻ của người bán",
-    "splitRider": "chia sẻ chuyển phát nhanh",
+    "splitTitle": "Tính toán phân chia giữa 3 bên (để tham khảo)",
+    "splitMerchant": "Phần của người bán",
+    "splitRider": "Phần của người giao hàng",
     "splitAdmin": "OmniDrop hoa hồng",
-    "rateLocked": "Đã khóa Pi tỷ lệ",
+    "rateLocked": "Tỷ giá Pi đã chốt",
     "referenceValue": "Giá trị tham khảo",
     "orderLabel": "Đặt hàng {id}",
     "storeFallback": "cửa hàng",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Đang tải đơn đặt hàng của bạn…",
     "save": "Đã lưu vào Pi tài khoản của bạn",
     "saving": "Đang lưu…",
-    "offline": "Chưa lưu - đang thử lại"
+    "offline": "Chưa lưu - đang thử lại",
+    "wait": "Đang tải…",
+    "loadFailed": "Không thể tải. Hãy thử lại."
   },
   "picker": {
     "search": "Tìm kiếm ngôn ngữ",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Hạm đội mô phỏng",
       "registrationByRegistration": "Đăng ký bằng cách đăng ký:",
       "riderIncidents": "sự cố chuyển phát nhanh",
-      "orderAuditBreakdown": "Kiểm tra đơn hàng (phân tích)",
+      "orderAuditBreakdown": "Kiểm tra đơn hàng (chi tiết)",
       "orderAudit": "Kiểm tra đơn hàng",
-      "breakdownOfProductCommissionPaymentToMerchant": "Phân tích sản phẩm, hoa hồng, thanh toán cho người bán và tỷ lệ giao hàng.",
-      "searchIDCustomerBusinessOrState": "Tìm kiếm ID, khách hàng, doanh nghiệp hoặc tiểu bang",
+      "breakdownOfProductCommissionPaymentToMerchant": "Chi tiết sản phẩm, hoa hồng, khoản trả cho người bán và phí giao hàng.",
+      "searchIDCustomerBusinessOrState": "Tìm ID, khách hàng, cửa hàng hoặc trạng thái",
       "noOrdersFound": "Không tìm thấy đơn đặt hàng nào.",
       "adminNavigation": "Điều hướng quản trị viên"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC đã xác minh",
       "youEarnWhenTheOrderIsDelivered": "Bạn kiếm được tiền khi đơn hàng được giao",
       "merchant": "Thương gia",
-      "omnidropCommissionValue1": "OmniDrop hoa hồng ({value1}%)",
+      "omnidropCommissionValue1": "Hoa hồng của OmniDrop ({value1}%)",
       "platformSubsidyFreeDelivery": "Trợ cấp nền tảng (giao hàng miễn phí)",
-      "omnidropNet": "OmniDrop mạng",
+      "omnidropNet": "Hoa hồng ròng của OmniDrop",
       "transparentReceiptPiReady": "Biên nhận minh bạch · Pi-sẵn sàng",
       "amountInLocalCurrency": "Số tiền bằng nội tệ",
       "rateLockApplied": "Đã áp dụng Khóa tỷ lệ",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Lệnh này không kiếm được $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop hoa hồng",
+      "omnidropCommission": "Hoa hồng của OmniDrop",
       "platformSubsidyFreeDelivery": "Trợ cấp nền tảng (giao hàng miễn phí)",
-      "omnidropNet": "OmniDrop mạng",
-      "grossChargeToTheCustomer": "Tổng phí cho khách hàng",
+      "omnidropNet": "Hoa hồng ròng của OmniDrop",
+      "grossChargeToTheCustomer": "Tổng số tiền khách hàng đã trả",
       "freeDeliveryThePlatformCoversTheRider": "Giao hàng miễn phí: nền tảng bao gồm phí chuyển phát nhanh; không có gì được khấu trừ từ cửa hàng."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Thí điểm",
     "under_review": "Thị trường đang được đánh giá · đang chờ xem xét pháp lý"
+  },
+  "operators": {
+    "title": "Yêu cầu của người vận hành (Người bán và Người giao hàng)",
+    "intro": "Đơn đăng ký gửi từ bản thử nghiệm Testnet bằng tài khoản Pi thật. Khi được phê duyệt, tài khoản sẽ vận hành cửa hàng hoặc người giao hàng bạn chọn và không còn mua hàng với tư cách Khách hàng.",
+    "refresh": "Làm mới",
+    "nonePending": "Không có yêu cầu nào đang chờ.",
+    "withAccess": "Đang có quyền truy cập",
+    "withoutAccess": "Đã xem xét, không có quyền truy cập",
+    "revoked": "Đã thu hồi",
+    "requestedRole": "Vai trò yêu cầu",
+    "storeAndAddress": "Cửa hàng và địa chỉ",
+    "cityAndVehicle": "Thành phố và phương tiện",
+    "date": "Ngày",
+    "reviewedBy": "Người xem xét",
+    "linkedTo": "Liên kết với",
+    "noAccessNow": "Yêu cầu đã được phê duyệt nhưng hiện tài khoản không có quyền truy cập: chưa được liên kết hoặc tài khoản đang bị tạm ngưng.",
+    "linkAgain": "Cấp lại quyền truy cập",
+    "store": "Cửa hàng sẽ quản lý",
+    "rider": "Người giao hàng sẽ dùng",
+    "choose": "Chọn…",
+    "usedBy": "đã được {users} sử dụng",
+    "noRiderLeft": "Không còn người giao hàng trống: cả {count} của bản thử nghiệm đã thuộc về tài khoản khác.",
+    "revoke": "Thu hồi quyền truy cập",
+    "revokeAsk": "{user} ngừng vận hành {name} ngay bây giờ và trở lại làm Khách hàng. Sau này bạn có thể cấp lại quyền truy cập.",
+    "revokeStore": "Nếu không còn ai phụ trách {name}, hãy tạm ngưng cửa hàng để không nhận đơn.",
+    "revokeRider": "Ca làm kết thúc, điện thoại bị hủy liên kết và các đơn chưa lấy sẽ được mở cho người giao hàng khác.",
+    "revokeCarrying": "Đang giao các đơn đã lấy ({orders}). Tốt hơn nên chờ đến khi giao xong.",
+    "doneRejected": "Yêu cầu của {user} đã bị từ chối.",
+    "doneApproved": "{user} đã được phê duyệt và liên kết với {name}. Bây giờ có thể vào bằng khóa đã chọn.",
+    "doneRevoked": "{user} không còn quyền truy cập {name}.",
+    "waiting": "Đơn đăng ký đang chờ bạn phê duyệt: {count}",
+    "closed": "Nền tảng đã đóng quyền truy cập của bạn vào mô-đun này.",
+    "errors": {
+      "session": "Phiên Pi của bạn đã kết thúc. Hãy đóng OmniDrop rồi mở lại.",
+      "forbidden": "Chỉ Chủ sở hữu mới có thể xem xét các tài khoản này.",
+      "changed": "Yêu cầu đã thay đổi. Xem trạng thái hiện tại bên dưới.",
+      "account": "Tài khoản đó đang bị tạm ngưng hoặc không còn đăng ký trên OmniDrop.",
+      "otherRole": "Tài khoản Pi đó đã có vai trò khác và chỉ được có một vai trò. Người đó phải đăng ký bằng tài khoản Pi khác.",
+      "linked": "Tài khoản đó đã được liên kết với cửa hàng hoặc người giao hàng khác.",
+      "riderTaken": "Người giao hàng đó đã thuộc về tài khoản khác. Hãy chọn người khác.",
+      "tooMany": "Xem xét quá nhiều lần liên tiếp. Hãy chờ một phút.",
+      "noAnswer": "Máy chủ không trả lời. Xem trạng thái yêu cầu bên dưới trước khi thử lại.",
+      "notSaved": "Không thể lưu. Hãy thử lại."
+    }
+  },
+  "audit": {
+    "addsUp": "Khớp: người bán + người giao hàng + OmniDrop = tổng của khách hàng",
+    "doesNotAddUp": "Không khớp: chênh lệch {amount}.",
+    "estimate": "Đơn hàng không lưu cách phân chia: đây là ước tính theo cài đặt hiện tại.",
+    "promoDiscount": "Giảm giá khuyến mãi, đã trừ vào phần của người bán",
+    "bonusApart": "không thuộc khoản thanh toán của khách hàng",
+    "reconciliation": "Đối soát với Pi",
+    "paymentStatus": "Trạng thái thanh toán",
+    "completed": "Hoàn tất",
+    "refundPending": "Hoàn tất · đang chờ hoàn tiền thủ công",
+    "paymentAmount": "Số tiền thanh toán",
+    "cartOf": "giỏ hàng gồm {count} đơn",
+    "paymentMatches": "Khoản thanh toán khớp với số tiền đã tính",
+    "paymentDiffers": "Khoản thanh toán và các đơn chênh lệch {amount}: có thể thiếu một đơn của giỏ hàng.",
+    "noPayment": "Không có thanh toán Pi: đơn dùng số dư mô phỏng. Không có paymentId hay txid.",
+    "gmv": "Sản phẩm (GMV)"
+  },
+  "history": {
+    "older": "Tải các đơn cũ hơn",
+    "partial": "Tổng số chỉ gồm các đơn đã tải đến lúc này."
+  },
+  "tour": {
+    "title": "Hướng dẫn nhanh cho người đánh giá: chưa đến 2 phút",
+    "customer": "Mở một cửa hàng, thêm sản phẩm, mở giỏ hàng và nhấn “{pay}”.",
+    "merchant": "Trong “{orders}”, nhấn “{accept}” rồi “{ready}”.",
+    "rider": "Trong “{tools}”, bật “{demand}” và nhấn “{start}”. Nhận đơn: “{pin}” điền mã để xác nhận lấy hàng và sau đó là giao hàng.",
+    "admin": "Mở “{audit}” rồi “{breakdown}” để xem phần được tính cho cửa hàng, người giao hàng và nền tảng.",
+    "tip": "Đổi vai trò bằng các thẻ ở trên cùng. Tên người dùng và mã PIN đã được điền sẵn: chỉ cần nhấn “{enter}”."
   }
 };
 

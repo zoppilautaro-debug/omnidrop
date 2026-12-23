@@ -47,7 +47,7 @@ const messages: TranslationMap = {
     "username": "Pi gebruikersnaam (@username)",
     "pin": "PIN / Toegangssleutel",
     "invalid": "Verkeerde demo-gebruikernaam of PIN.",
-    "enter": "Voer module in",
+    "enter": "Gaan na module",
     "changeAccount": "Wissel rekening",
     "demoPin": "Demo PIN: {pin}"
   },
@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Kon nie Split Bill-staat in hierdie blaaier stoor nie."
   },
   "orders": {
-    "splitTitle": "3-rigting verdeel berekening (inligting)",
-    "splitMerchant": "Handelaar aandeel",
-    "splitRider": "aflewering koerier deel",
+    "splitTitle": "Berekening van die verdeling tussen 3 partye (ter inligting)",
+    "splitMerchant": "Handelaar se deel",
+    "splitRider": "Koerier se deel",
     "splitAdmin": "OmniDrop kommissie",
-    "rateLocked": "Geslote Pi koers",
+    "rateLocked": "Vasgestelde Pi-koers",
     "referenceValue": "Verwysingswaarde",
     "orderLabel": "Bestel {id}",
     "storeFallback": "Winkel",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Laai tans jou bestellings …",
     "save": "Gestoor in jou Pi rekening",
     "saving": "Stoor tans …",
-    "offline": "Nog nie gestoor nie – probeer weer"
+    "offline": "Nog nie gestoor nie – probeer weer",
+    "wait": "Laai tans…",
+    "loadFailed": "Dit kon nie gelaai word nie. Probeer weer."
   },
   "picker": {
     "search": "Soek tale",
@@ -1174,9 +1176,9 @@ const messages: TranslationMap = {
       "registrationByRegistration": "Registrasie deur registrasie:",
       "riderIncidents": "afleweringskoeriervoorvalle",
       "orderAuditBreakdown": "Bestellingsoudit (uiteensetting)",
-      "orderAudit": "Bestel oudit",
-      "breakdownOfProductCommissionPaymentToMerchant": "Uiteensetting van produk, kommissie, betaling aan handelaar en afleweringskoers.",
-      "searchIDCustomerBusinessOrState": "Soek ID, kliënt, besigheid of staat",
+      "orderAudit": "Bestellingsoudit",
+      "breakdownOfProductCommissionPaymentToMerchant": "Uiteensetting van produkte, kommissie, betaling aan die handelaar en afleweringskoste.",
+      "searchIDCustomerBusinessOrState": "Soek ID, kliënt, winkel of status",
       "noOrdersFound": "Geen bestellings gevind nie.",
       "adminNavigation": "Admin Navigasie"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC geverifieer",
       "youEarnWhenTheOrderIsDelivered": "Jy verdien wanneer die bestelling afgelewer word",
       "merchant": "Handelaar",
-      "omnidropCommissionValue1": "OmniDrop kommissie ({value1}%)",
+      "omnidropCommissionValue1": "OmniDrop-kommissie ({value1}%)",
       "platformSubsidyFreeDelivery": "Platformsubsidie (gratis aflewering)",
-      "omnidropNet": "OmniDrop net",
+      "omnidropNet": "OmniDrop se netto kommissie",
       "transparentReceiptPiReady": "Deursigtige kwitansie · Pi-gereed",
       "amountInLocalCurrency": "Bedrag in plaaslike geldeenheid",
       "rateLockApplied": "Tariefslot toegepas",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Hierdie bestelling het geen $OMNI verdien nie."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop kommissie",
+      "omnidropCommission": "OmniDrop-kommissie",
       "platformSubsidyFreeDelivery": "Platformsubsidie (gratis aflewering)",
-      "omnidropNet": "OmniDrop net",
-      "grossChargeToTheCustomer": "Bruto koste aan die kliënt",
+      "omnidropNet": "OmniDrop se netto kommissie",
+      "grossChargeToTheCustomer": "Totaal deur die kliënt betaal",
       "freeDeliveryThePlatformCoversTheRider": "Gratis aflewering: die platform dek die afleweringskoerierfooi; niks word van die winkel afgetrek nie."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Loodsprojek",
     "under_review": "Mark onder evaluasie · regsoorsig hangende"
+  },
+  "operators": {
+    "title": "Operateursversoeke (Handelaars en Koeriers)",
+    "intro": "Registrasies wat met 'n regte Pi-rekening uit die Testnet-loodsprojek gestuur is. Sodra dit goedgekeur is, bedryf die rekening die winkel of koerier wat jy kies en koop dit nie meer as Kliënt nie.",
+    "refresh": "Verfris",
+    "nonePending": "Daar is geen hangende versoeke nie.",
+    "withAccess": "Met toegang vandag",
+    "withoutAccess": "Hersien, sonder toegang",
+    "revoked": "Herroep",
+    "requestedRole": "Gevraagde rol",
+    "storeAndAddress": "Winkel en adres",
+    "cityAndVehicle": "Stad en voertuig",
+    "date": "Datum",
+    "reviewedBy": "Hersien deur",
+    "linkedTo": "Gekoppel aan",
+    "noAccessNow": "Die versoek is goedgekeur, maar die rekening het vandag geen toegang nie: dit is nog nie gekoppel nie of die rekening is opgeskort.",
+    "linkAgain": "Gee weer toegang",
+    "store": "Winkel om te bestuur",
+    "rider": "Koerier om te gebruik",
+    "choose": "Kies…",
+    "usedBy": "gebruik deur {users}",
+    "noRiderLeft": "Daar is geen vry koerier oor nie: die {count} van die loodsprojek behoort reeds aan ander rekeninge.",
+    "revoke": "Herroep toegang",
+    "revokeAsk": "{user} hou nou dadelik op om {name} te bedryf en word weer 'n Kliënt. Jy kan later weer toegang gee.",
+    "revokeStore": "As niemand anders na {name} omsien nie, skort die winkel op sodat dit geen bestellings ontvang nie.",
+    "revokeRider": "Die skof eindig, die foon word ontkoppel en die bestellings wat nog nie opgehaal is nie, is vry vir ander koeriers.",
+    "revokeCarrying": "Bestellings wat reeds opgehaal is, is onderweg ({orders}). Dit is beter om te wag totdat hulle afgelewer is.",
+    "doneRejected": "Die versoek van {user} is verwerp.",
+    "doneApproved": "{user} is goedgekeur en aan {name} gekoppel. Toegang is nou moontlik met die gekose sleutel.",
+    "doneRevoked": "{user} het nie meer toegang tot {name} nie.",
+    "waiting": "Registrasies wat op jou goedkeuring wag: {count}",
+    "closed": "Die platform het jou toegang tot hierdie module gesluit.",
+    "errors": {
+      "session": "Jou Pi-sessie het geëindig. Maak OmniDrop toe en maak dit weer oop.",
+      "forbidden": "Slegs die Eienaar kan hierdie rekeninge hersien.",
+      "changed": "Die versoek het reeds verander. Kyk hieronder hoe dit nou is.",
+      "account": "Daardie rekening is opgeskort of nie meer by OmniDrop geregistreer nie.",
+      "otherRole": "Daardie Pi-rekening het reeds 'n ander rol en kan net een hê. Die persoon moet met 'n ander Pi-rekening registreer.",
+      "linked": "Daardie rekening is reeds aan 'n ander winkel of koerier gekoppel.",
+      "riderTaken": "Daardie koerier behoort reeds aan 'n ander rekening. Kies 'n ander een.",
+      "tooMany": "Te veel hersienings ná mekaar. Wag 'n minuut.",
+      "noAnswer": "Die bediener het nie geantwoord nie. Kyk hieronder hoe die versoek is voordat jy weer probeer.",
+      "notSaved": "Dit kon nie gestoor word nie. Probeer weer."
+    }
+  },
+  "audit": {
+    "addsUp": "Dit klop: handelaar + koerier + OmniDrop = kliënt se totaal",
+    "doesNotAddUp": "Dit klop nie: verskil van {amount}.",
+    "estimate": "Die bestelling het nie sy verdeling gestoor nie: dit is 'n skatting met die huidige instellings.",
+    "promoDiscount": "Promosie-afslag, reeds van die handelaar afgetrek",
+    "bonusApart": "nie deel van die kliënt se betaling nie",
+    "reconciliation": "Rekonsiliasie met Pi",
+    "paymentStatus": "Betalingstatus",
+    "completed": "Voltooi",
+    "refundPending": "Voltooi · handmatige terugbetaling hangende",
+    "paymentAmount": "Betalingsbedrag",
+    "cartOf": "mandjie met {count} bestellings",
+    "paymentMatches": "Die betaling stem ooreen met die heffing",
+    "paymentDiffers": "Die betaling en sy bestellings verskil met {amount}: 'n bestelling van die mandjie ontbreek dalk.",
+    "noPayment": "Geen Pi-betaling nie: bestelling met gesimuleerde saldo. Dit het geen paymentId of txid nie.",
+    "gmv": "Produkte (GMV)"
+  },
+  "history": {
+    "older": "Laai ouer bestellings",
+    "partial": "Die totale sluit net die bestellings in wat tot dusver gelaai is."
+  },
+  "tour": {
+    "title": "Vinnige toer vir beoordelaars: minder as 2 minute",
+    "customer": "Maak 'n winkel oop, voeg 'n produk by, maak die mandjie oop en tik op “{pay}”.",
+    "merchant": "In “{orders}”, tik op “{accept}” en dan op “{ready}”.",
+    "rider": "In “{tools}”, skakel “{demand}” aan en tik op “{start}”. Aanvaar die bestelling: “{pin}” vul die kode in om die afhaal en daarna die aflewering te bevestig.",
+    "admin": "Maak “{audit}” en dan “{breakdown}” oop om die berekende deel van die winkel, die koerier en die platform te sien.",
+    "tip": "Verander van rol met die oortjies bo-aan. Die gebruikersnaam en PIN is reeds ingevul: tik net op “{enter}”."
   }
 };
 

@@ -416,10 +416,16 @@ export function getBaseShiftCapacity(
   return central ? 3 : 2;
 }
 
-export const DEMO_RIDERS: DemoRider[] = [
-  { id: "rider-demo-001", name: "Rider Demo 01", kycVerified: true },
-  { id: "rider-demo-002", name: "Rider Demo 02", kycVerified: true },
-];
+/** Rider accounts of the pilot: /admin links one Pi account to each. The server accepts only these. */
+export const RIDER_SLOTS = 20;
+/** The demo shows the first ones; the rest appear once somebody uses them. */
+export const DEMO_RIDER_PROFILES = 2;
+export const DEMO_RIDERS: DemoRider[] = Array.from({ length: RIDER_SLOTS }, (_, index) => ({
+  id: `rider-demo-${String(index + 1).padStart(3, "0")}`,
+  name: `Rider Demo ${String(index + 1).padStart(2, "0")}`,
+  // OmniDrop does not check the identity of a pilot account: no KYC badge for the added ones.
+  kycVerified: index < DEMO_RIDER_PROFILES,
+}));
 
 export const PRODUCTS: Product[] = [
   { id: "gl-1", storeId: "greenleaf", name: "Organic bananas", unit: "1 kg", price: 1.2 },

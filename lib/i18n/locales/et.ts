@@ -47,7 +47,7 @@ const messages: TranslationMap = {
     "username": "Pi kasutajanimi (@username)",
     "pin": "PIN / Pääsuklahv",
     "invalid": "Vale demo kasutajanimi või PIN.",
-    "enter": "Sisestage moodul",
+    "enter": "Sisene moodulisse",
     "changeAccount": "Vaheta kontot",
     "demoPin": "Demo PIN: {pin}"
   },
@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Jagatud arve olekut ei saanud sellesse brauserisse salvestada."
   },
   "orders": {
-    "splitTitle": "Kolmesuunaline jagatud arvutus (informatiivne)",
-    "splitMerchant": "Kaupmehe aktsia",
-    "splitRider": "kohaletoimetamise kulleri aktsia",
+    "splitTitle": "Jaotuse arvutus 3 osapoole vahel (informatiivne)",
+    "splitMerchant": "Kaupmehe osa",
+    "splitRider": "Kulleri osa",
     "splitAdmin": "OmniDrop komisjonitasu",
-    "rateLocked": "Lukustatud Pi määr",
+    "rateLocked": "Fikseeritud Pi kurss",
     "referenceValue": "Võrdlusväärtus",
     "orderLabel": "Telli {id}",
     "storeFallback": "Pood",
@@ -800,7 +800,7 @@ const messages: TranslationMap = {
     "sectionFinanceDescription": "Reaalajas mõõdikud, komisjonitasud ja tasud.",
     "sectionActors": "Kaupmehed ja kohaletoimetamise kullerid",
     "sectionActorsDescription": "Näitleja staatus, lepingud ja toimingud.",
-    "sectionAudit": "Audit, vaidlused ja edutamine",
+    "sectionAudit": "Audit, vaidlused ja kampaaniad",
     "sectionAuditDescription": "Tellimused, juhtumid ja reklaamide ülevaated.",
     "sectionTeam": "Haldusmeeskond",
     "sectionTeamDescription": "Konfigureerige operaatori juurdepääs.",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Teie tellimuste laadimine…",
     "save": "Salvestatud teie Pi kontole",
     "saving": "Salvestamine…",
-    "offline": "Pole veel salvestatud – proovitakse uuesti"
+    "offline": "Pole veel salvestatud – proovitakse uuesti",
+    "wait": "Laadimine…",
+    "loadFailed": "Laadimine ebaõnnestus. Proovige uuesti."
   },
   "picker": {
     "search": "Otsi keeli",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Simuleeritud laevastik",
       "registrationByRegistration": "Registreerimine registreerimisega:",
       "riderIncidents": "kohaletoimetamise kulleri vahejuhtumid",
-      "orderAuditBreakdown": "Tellimuse audit (jaotus)",
-      "orderAudit": "Telli audit",
-      "breakdownOfProductCommissionPaymentToMerchant": "Toote jaotus, vahendustasu, makse kaupmehele ja tarnemäär.",
-      "searchIDCustomerBusinessOrState": "Otsing ID, klient, ettevõte või osariik",
+      "orderAuditBreakdown": "Tellimuste audit (jaotus)",
+      "orderAudit": "Tellimuste audit",
+      "breakdownOfProductCommissionPaymentToMerchant": "Toodete, vahendustasu, kaupmehele makstava summa ja tarnetasu jaotus.",
+      "searchIDCustomerBusinessOrState": "Otsi ID, klienti, poodi või olekut",
       "noOrdersFound": "Tellimusi ei leitud.",
       "adminNavigation": "Administraatori navigeerimine"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC kinnitatud",
       "youEarnWhenTheOrderIsDelivered": "Te teenite, kui tellimus tarnitakse",
       "merchant": "Kaupmees",
-      "omnidropCommissionValue1": "OmniDrop komisjonitasu ({value1}%)",
+      "omnidropCommissionValue1": "OmniDropi vahendustasu ({value1}%)",
       "platformSubsidyFreeDelivery": "Platvormi toetus (tasuta kohaletoimetamine)",
-      "omnidropNet": "OmniDrop võrk",
+      "omnidropNet": "OmniDropi neto vahendustasu",
       "transparentReceiptPiReady": "Läbipaistev kviitung · Pi-valmis",
       "amountInLocalCurrency": "Summa kohalikus valuutas",
       "rateLockApplied": "Rate Lock on rakendatud",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "See tellimus ei teeninud $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop komisjonitasu",
+      "omnidropCommission": "OmniDropi vahendustasu",
       "platformSubsidyFreeDelivery": "Platvormi toetus (tasuta kohaletoimetamine)",
-      "omnidropNet": "OmniDrop võrk",
-      "grossChargeToTheCustomer": "Brutotasu kliendile",
+      "omnidropNet": "OmniDropi neto vahendustasu",
+      "grossChargeToTheCustomer": "Klient maksis kokku",
       "freeDeliveryThePlatformCoversTheRider": "Tasuta kohaletoimetamine: platvorm katab kohaletoimetamise kulleri tasu; poest ei arvestata midagi maha."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Katseprojekt",
     "under_review": "Turg on hindamisel · juriidiline läbivaatamine on pooleli"
+  },
+  "operators": {
+    "title": "Operaatorite taotlused (Kaupmehed ja Kullerid)",
+    "intro": "Testneti piloodist päris Pi kontoga saadetud registreerimised. Pärast kinnitamist haldab konto teie valitud poodi või kullerit ega osta enam Kliendina.",
+    "refresh": "Värskenda",
+    "nonePending": "Ootel taotlusi pole.",
+    "withAccess": "Praegu juurdepääsuga",
+    "withoutAccess": "Läbi vaadatud, juurdepääsuta",
+    "revoked": "Tühistatud",
+    "requestedRole": "Taotletud roll",
+    "storeAndAddress": "Pood ja aadress",
+    "cityAndVehicle": "Linn ja sõiduk",
+    "date": "Kuupäev",
+    "reviewedBy": "Läbi vaatas",
+    "linkedTo": "Seotud",
+    "noAccessNow": "Taotlus on kinnitatud, kuid kontol pole praegu juurdepääsu: see pole veel seotud või on peatatud.",
+    "linkAgain": "Anna uuesti juurdepääs",
+    "store": "Hallatav pood",
+    "rider": "Kasutatav kuller",
+    "choose": "Valige…",
+    "usedBy": "kasutab {users}",
+    "noRiderLeft": "Vaba kullerit pole enam: piloodi kõik {count} kuuluvad juba teistele kontodele.",
+    "revoke": "Tühista juurdepääs",
+    "revokeAsk": "{user} kaotab kohe juurdepääsu ({name}) ja saab taas Kliendiks. Hiljem saate juurdepääsu uuesti anda.",
+    "revokeStore": "Kui {name} eest ei hoolitse keegi teine, peatage pood, et see ei saaks tellimusi.",
+    "revokeRider": "Vahetus lõpeb, telefon ühendatakse lahti ja veel peale võtmata tellimused vabanevad teistele kulleritele.",
+    "revokeCarrying": "Teel on juba peale võetud tellimused ({orders}). Parem on oodata, kuni need on kohale toimetatud.",
+    "doneRejected": "Kasutaja {user} taotlus lükati tagasi.",
+    "doneApproved": "{user} on kinnitatud ja seotud: {name}. Nüüd saab siseneda enda valitud võtmega.",
+    "doneRevoked": "Kasutajal {user} pole enam juurdepääsu: {name}.",
+    "waiting": "Teie kinnitust ootavad registreerimised: {count}",
+    "closed": "Platvorm sulges teie juurdepääsu sellele moodulile.",
+    "errors": {
+      "session": "Teie Pi seanss on lõppenud. Sulgege OmniDrop ja avage see uuesti.",
+      "forbidden": "Neid kontosid saab läbi vaadata ainult Omanik.",
+      "changed": "Taotlus oli juba muutunud. Vaadake allpool, milline see praegu on.",
+      "account": "See konto on peatatud või pole enam OmniDropis registreeritud.",
+      "otherRole": "Sellel Pi kontol on juba teine roll ja neid võib olla ainult üks. Inimene peab registreeruma teise Pi kontoga.",
+      "linked": "See konto on juba seotud teise poe või kulleriga.",
+      "riderTaken": "See kuller kuulub juba teisele kontole. Valige teine.",
+      "tooMany": "Liiga palju läbivaatamisi järjest. Oodake üks minut.",
+      "noAnswer": "Server ei vastanud. Enne uuesti proovimist vaadake allpool taotluse olekut.",
+      "notSaved": "Salvestamine ebaõnnestus. Proovige uuesti."
+    }
+  },
+  "audit": {
+    "addsUp": "Klapib: kaupmees + kuller + OmniDrop = kliendi kogusumma",
+    "doesNotAddUp": "Ei klapi: vahe {amount}.",
+    "estimate": "Tellimus ei salvestanud oma jaotust: see on hinnang praeguste seadetega.",
+    "promoDiscount": "Kampaania allahindlus, kaupmehe osast juba maha arvatud",
+    "bonusApart": "ei kuulu kliendi makse hulka",
+    "reconciliation": "Võrdlus Pi-ga",
+    "paymentStatus": "Makse olek",
+    "completed": "Lõpetatud",
+    "refundPending": "Lõpetatud · käsitsi tagasimakse ootel",
+    "paymentAmount": "Makse summa",
+    "cartOf": "ostukorv, tellimusi: {count}",
+    "paymentMatches": "Makse vastab võetud tasule",
+    "paymentDiffers": "Makse ja selle tellimuste vahe on {amount}: ostukorvist võib puududa tellimus.",
+    "noPayment": "Pi makset pole: simuleeritud saldoga tellimus. Sellel pole paymentId ega txid väärtust.",
+    "gmv": "Tooted (GMV)"
+  },
+  "history": {
+    "older": "Laadi varasemad tellimused",
+    "partial": "Kogusummad hõlmavad ainult seni laaditud tellimusi."
+  },
+  "tour": {
+    "title": "Kiirtutvustus hindajatele: alla 2 minuti",
+    "customer": "Avage pood, lisage toode, avage ostukorv ja puudutage „{pay}“.",
+    "merchant": "Jaotises „{orders}“ puudutage „{accept}“ ja seejärel „{ready}“.",
+    "rider": "Jaotises „{tools}“ lülitage sisse „{demand}“ ja puudutage „{start}“. Võtke tellimus vastu: „{pin}“ täidab koodi, et kinnitada pealevõtmine ja seejärel kohaletoimetamine.",
+    "admin": "Avage „{audit}“ ja seejärel „{breakdown}“, et näha poe, kulleri ja platvormi osa arvutust.",
+    "tip": "Vahetage rolli ülaosas olevate vahekaartidega. Kasutajanimi ja PIN on juba täidetud: puudutage lihtsalt „{enter}“."
   }
 };
 

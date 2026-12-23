@@ -774,9 +774,9 @@ const messages: TranslationMap = {
     "splitStorageError": "وضعیت Split Bill در این مرورگر ذخیره نشد."
   },
   "orders": {
-    "splitTitle": "محاسبه تقسیم سه طرفه (اطلاعاتی)",
-    "splitMerchant": "سهم تاجر",
-    "splitRider": "سهم پیک تحویل",
+    "splitTitle": "محاسبه تقسیم بین 3 طرف (برای اطلاع)",
+    "splitMerchant": "سهم فروشنده",
+    "splitRider": "سهم پیک",
     "splitAdmin": "OmniDrop کمیسیون",
     "rateLocked": "نرخ قفل شده Pi",
     "referenceValue": "مقدار مرجع",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "در حال بارگیری سفارشات شما…",
     "save": "در حساب Pi شما ذخیره شد",
     "saving": "در حال ذخیره…",
-    "offline": "هنوز ذخیره نشده است - تلاش مجدد"
+    "offline": "هنوز ذخیره نشده است - تلاش مجدد",
+    "wait": "در حال بارگذاری…",
+    "loadFailed": "بارگذاری نشد. دوباره تلاش کنید."
   },
   "picker": {
     "search": "جستجوی زبان ها",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "ناوگان شبیه سازی شده",
       "registrationByRegistration": "ثبت نام از طریق ثبت نام:",
       "riderIncidents": "حوادث پیک تحویل",
-      "orderAuditBreakdown": "ممیزی سفارش (تجزیه)",
-      "orderAudit": "سفارش حسابرسی",
-      "breakdownOfProductCommissionPaymentToMerchant": "تفکیک محصول، کمیسیون، پرداخت به تاجر و نرخ تحویل.",
-      "searchIDCustomerBusinessOrState": "جستجو ID، مشتری، کسب و کار یا ایالت",
+      "orderAuditBreakdown": "حسابرسی سفارش‌ها (جزئیات)",
+      "orderAudit": "حسابرسی سفارش‌ها",
+      "breakdownOfProductCommissionPaymentToMerchant": "جزئیات محصولات، کمیسیون، پرداخت به فروشنده و هزینه ارسال.",
+      "searchIDCustomerBusinessOrState": "جستجوی ID، مشتری، فروشگاه یا وضعیت",
       "noOrdersFound": "هیچ سفارشی یافت نشد",
       "adminNavigation": "ناوبری مدیریت"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC تایید شده است",
       "youEarnWhenTheOrderIsDelivered": "زمانی که سفارش تحویل داده می شود درآمد کسب می کنید",
       "merchant": "بازرگان",
-      "omnidropCommissionValue1": "OmniDrop کمیسیون ({value1}%)",
+      "omnidropCommissionValue1": "کمیسیون OmniDrop ({value1}%)",
       "platformSubsidyFreeDelivery": "یارانه پلت فرم (ارسال رایگان)",
-      "omnidropNet": "OmniDrop خالص",
+      "omnidropNet": "کمیسیون خالص OmniDrop",
       "transparentReceiptPiReady": "رسید شفاف · Pi-آماده",
       "amountInLocalCurrency": "مبلغ به ارز محلی",
       "rateLockApplied": "قفل نرخ اعمال شد",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "این سفارش هیچ $OMNI کسب نکرد."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop کمیسیون",
+      "omnidropCommission": "کمیسیون OmniDrop",
       "platformSubsidyFreeDelivery": "یارانه پلت فرم (ارسال رایگان)",
-      "omnidropNet": "OmniDrop خالص",
-      "grossChargeToTheCustomer": "هزینه ناخالص به مشتری",
+      "omnidropNet": "کمیسیون خالص OmniDrop",
+      "grossChargeToTheCustomer": "کل مبلغ پرداختی مشتری",
       "freeDeliveryThePlatformCoversTheRider": "تحویل رایگان: پلت فرم هزینه پیک تحویل را پوشش می دهد. چیزی از فروشگاه کسر نمی شود"
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "طرح آزمایشی",
     "under_review": "بازار در حال ارزیابی · بررسی حقوقی در انتظار"
+  },
+  "operators": {
+    "title": "درخواست‌های اپراتورها (فروشندگان و پیک‌ها)",
+    "intro": "ثبت‌نام‌هایی که با حساب واقعی Pi از طرح آزمایشی Testnet فرستاده شده‌اند. پس از تأیید، آن حساب فروشگاه یا پیکی را که انتخاب می‌کنید اداره می‌کند و دیگر به‌عنوان مشتری خرید نمی‌کند.",
+    "refresh": "تازه‌سازی",
+    "nonePending": "درخواست در انتظاری وجود ندارد.",
+    "withAccess": "اکنون دسترسی دارند",
+    "withoutAccess": "بررسی‌شده، بدون دسترسی",
+    "revoked": "لغوشده",
+    "requestedRole": "نقش درخواستی",
+    "storeAndAddress": "فروشگاه و نشانی",
+    "cityAndVehicle": "شهر و وسیلهٔ نقلیه",
+    "date": "تاریخ",
+    "reviewedBy": "بررسی‌کننده",
+    "linkedTo": "متصل به",
+    "noAccessNow": "درخواست تأیید شده، اما اکنون حساب دسترسی ندارد: هنوز متصل نشده یا حساب معلق است.",
+    "linkAgain": "دادن دوبارهٔ دسترسی",
+    "store": "فروشگاهی که اداره می‌کند",
+    "rider": "پیکی که استفاده می‌کند",
+    "choose": "انتخاب کنید…",
+    "usedBy": "مورد استفادهٔ {users}",
+    "noRiderLeft": "پیک آزادی باقی نمانده است: هر {count} پیک طرح آزمایشی از آنِ حساب‌های دیگر است.",
+    "revoke": "لغو دسترسی",
+    "revokeAsk": "{user} همین حالا ادارهٔ {name} را متوقف می‌کند و دوباره مشتری می‌شود. بعداً می‌توانید دوباره به او دسترسی بدهید.",
+    "revokeStore": "اگر کس دیگری به {name} رسیدگی نمی‌کند، فروشگاه را معلق کنید تا سفارشی دریافت نکند.",
+    "revokeRider": "شیفت او پایان می‌یابد، تلفنش جدا می‌شود و سفارش‌هایی که هنوز تحویل نگرفته برای پیک‌های دیگر آزاد می‌شوند.",
+    "revokeCarrying": "سفارش‌هایی را که تحویل گرفته در راه دارد ({orders}). بهتر است تا رسیدن آن‌ها صبر کنید.",
+    "doneRejected": "درخواست {user} رد شد.",
+    "doneApproved": "{user} تأیید و به {name} متصل شد. اکنون می‌تواند با کلیدی که انتخاب کرده وارد شود.",
+    "doneRevoked": "{user} دیگر به {name} دسترسی ندارد.",
+    "waiting": "ثبت‌نام‌های در انتظار تأیید شما: {count}",
+    "closed": "پلتفرم دسترسی شما به این بخش را بست.",
+    "errors": {
+      "session": "نشست Pi شما پایان یافت. OmniDrop را ببندید و دوباره باز کنید.",
+      "forbidden": "فقط مالک می‌تواند این حساب‌ها را بررسی کند.",
+      "changed": "درخواست پیش‌تر تغییر کرده بود. وضعیت کنونی را در پایین ببینید.",
+      "account": "آن حساب معلق است یا دیگر در OmniDrop ثبت نیست.",
+      "otherRole": "آن حساب Pi از قبل نقش دیگری دارد و فقط یک نقش می‌تواند داشته باشد. آن فرد باید با حساب Pi دیگری ثبت‌نام کند.",
+      "linked": "آن حساب از قبل به فروشگاه یا پیک دیگری متصل است.",
+      "riderTaken": "آن پیک از قبل متعلق به حساب دیگری است. پیک دیگری انتخاب کنید.",
+      "tooMany": "بررسی‌های پیاپی بیش از حد است. یک دقیقه صبر کنید.",
+      "noAnswer": "سرور پاسخ نداد. پیش از تلاش دوباره، وضعیت درخواست را در پایین ببینید.",
+      "notSaved": "ذخیره نشد. دوباره تلاش کنید."
+    }
+  },
+  "audit": {
+    "addsUp": "حساب درست است: فروشنده + پیک + OmniDrop = جمع کل مشتری",
+    "doesNotAddUp": "حساب درست نیست: اختلاف {amount}.",
+    "estimate": "سفارش تقسیم خود را ذخیره نکرده است: این برآوردی با تنظیمات کنونی است.",
+    "promoDiscount": "تخفیف تبلیغاتی، از سهم فروشنده کم شده است",
+    "bonusApart": "بخشی از پرداخت مشتری نیست",
+    "reconciliation": "تطبیق با Pi",
+    "paymentStatus": "وضعیت پرداخت",
+    "completed": "تکمیل‌شده",
+    "refundPending": "تکمیل‌شده · بازپرداخت دستی در انتظار",
+    "paymentAmount": "مبلغ پرداخت",
+    "cartOf": "سبد با {count} سفارش",
+    "paymentMatches": "پرداخت با مبلغ دریافتی مطابقت دارد",
+    "paymentDiffers": "پرداخت و سفارش‌هایش {amount} اختلاف دارند: شاید یکی از سفارش‌های سبد نباشد.",
+    "noPayment": "بدون پرداخت Pi: سفارش با موجودی شبیه‌سازی‌شده. paymentId یا txid ندارد.",
+    "gmv": "محصولات (GMV)"
+  },
+  "history": {
+    "older": "بارگذاری سفارش‌های قدیمی‌تر",
+    "partial": "جمع‌ها فقط شامل سفارش‌هایی است که تاکنون بارگذاری شده‌اند."
+  },
+  "tour": {
+    "title": "تور سریع برای ارزیابان: کمتر از ۲ دقیقه",
+    "customer": "یک فروشگاه باز کنید، محصولی اضافه کنید، سبد را باز کنید و «{pay}» را بزنید.",
+    "merchant": "در «{orders}»، «{accept}» و سپس «{ready}» را بزنید.",
+    "rider": "در «{tools}»، «{demand}» را روشن کنید و «{start}» را بزنید. سفارش را بپذیرید: «{pin}» کد تأیید دریافت و سپس تحویل را پر می‌کند.",
+    "admin": "«{audit}» و سپس «{breakdown}» را باز کنید تا محاسبهٔ سهم فروشگاه، پیک و پلتفرم را ببینید.",
+    "tip": "نقش را با زبانه‌های بالا عوض کنید. نام کاربری و PIN از قبل پر شده‌اند: فقط «{enter}» را بزنید."
   }
 };
 

@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Não foi possível salvar o estado Split Bill neste navegador."
   },
   "orders": {
-    "splitTitle": "Cálculo de divisão de 3 vias (informativo)",
-    "splitMerchant": "Participação do comerciante",
-    "splitRider": "compartilhamento de correio de entrega",
+    "splitTitle": "Cálculo da divisão entre 3 partes (informativo)",
+    "splitMerchant": "Parte do comerciante",
+    "splitRider": "Parte do entregador",
     "splitAdmin": "OmniDrop comissão",
-    "rateLocked": "Taxa Pi bloqueada",
+    "rateLocked": "Cotação do Pi fixada",
     "referenceValue": "Valor de referência",
     "orderLabel": "Pedido {id}",
     "storeFallback": "Loja",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Carregando seus pedidos…",
     "save": "Salvo em sua Pi conta",
     "saving": "Salvando…",
-    "offline": "Ainda não salvo. Tentando novamente"
+    "offline": "Ainda não salvo. Tentando novamente",
+    "wait": "Carregando…",
+    "loadFailed": "Não foi possível carregar. Tente de novo."
   },
   "picker": {
     "search": "Buscar idioma",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Frota simulada",
       "registrationByRegistration": "Inscrição por inscrição:",
       "riderIncidents": "incidentes de correio de entrega",
-      "orderAuditBreakdown": "Auditoria de pedido (detalhamento)",
-      "orderAudit": "Auditoria de pedido",
-      "breakdownOfProductCommissionPaymentToMerchant": "Detalhamento do produto, comissão, pagamento ao comerciante e taxa de entrega.",
-      "searchIDCustomerBusinessOrState": "Pesquise ID, cliente, empresa ou estado",
+      "orderAuditBreakdown": "Auditoria de pedidos (detalhamento)",
+      "orderAudit": "Auditoria de pedidos",
+      "breakdownOfProductCommissionPaymentToMerchant": "Detalhamento de produtos, comissão, pagamento ao comerciante e taxa de entrega.",
+      "searchIDCustomerBusinessOrState": "Buscar ID, cliente, loja ou status",
       "noOrdersFound": "Nenhum pedido encontrado.",
       "adminNavigation": "Navegação administrativa"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC verificado",
       "youEarnWhenTheOrderIsDelivered": "Você ganha quando o pedido é entregue",
       "merchant": "Comerciante",
-      "omnidropCommissionValue1": "OmniDrop comissão ({value1}%)",
+      "omnidropCommissionValue1": "Comissão da OmniDrop ({value1}%)",
       "platformSubsidyFreeDelivery": "Subsídio de plataforma (entrega gratuita)",
-      "omnidropNet": "OmniDrop líquido",
+      "omnidropNet": "Comissão líquida da OmniDrop",
       "transparentReceiptPiReady": "Recibo transparente · Pi-pronto",
       "amountInLocalCurrency": "Valor na moeda local",
       "rateLockApplied": "Bloqueio de taxa aplicado",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Este pedido não ganhou $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop comissão",
+      "omnidropCommission": "Comissão da OmniDrop",
       "platformSubsidyFreeDelivery": "Subsídio de plataforma (entrega gratuita)",
-      "omnidropNet": "OmniDrop líquido",
-      "grossChargeToTheCustomer": "Cobrança bruta para o cliente",
+      "omnidropNet": "Comissão líquida da OmniDrop",
+      "grossChargeToTheCustomer": "Total pago pelo cliente",
       "freeDeliveryThePlatformCoversTheRider": "Entrega gratuita: a plataforma cobre a taxa do correio de entrega; nada é descontado da loja."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Projeto piloto",
     "under_review": "Mercado em avaliação · revisão legal pendente"
+  },
+  "operators": {
+    "title": "Pedidos de operadores (Comerciantes e Entregadores)",
+    "intro": "Cadastros enviados no piloto Testnet com uma conta Pi real. Ao aprovar, a conta passa a operar a loja ou o entregador que você escolher e deixa de comprar como Cliente.",
+    "refresh": "Atualizar",
+    "nonePending": "Não há pedidos pendentes.",
+    "withAccess": "Com acesso hoje",
+    "withoutAccess": "Revisados, sem acesso",
+    "revoked": "Revogado",
+    "requestedRole": "Função solicitada",
+    "storeAndAddress": "Loja e endereço",
+    "cityAndVehicle": "Cidade e veículo",
+    "date": "Data",
+    "reviewedBy": "Revisado por",
+    "linkedTo": "Vinculado a",
+    "noAccessNow": "O pedido está aprovado, mas hoje a conta não tem acesso: falta o vínculo ou a conta está suspensa.",
+    "linkAgain": "Dar acesso novamente",
+    "store": "Loja que vai administrar",
+    "rider": "Entregador que vai usar",
+    "choose": "Escolha…",
+    "usedBy": "usado por {users}",
+    "noRiderLeft": "Não resta nenhum entregador livre: os {count} do piloto já pertencem a outras contas.",
+    "revoke": "Revogar acesso",
+    "revokeAsk": "{user} deixa de operar {name} agora mesmo e volta a ser Cliente. Depois você pode dar acesso novamente.",
+    "revokeStore": "Se mais ninguém atende {name}, suspenda a loja para que não receba pedidos.",
+    "revokeRider": "O turno termina, o telefone é desvinculado e os pedidos ainda não retirados ficam livres para outros entregadores.",
+    "revokeCarrying": "Está levando pedidos já retirados ({orders}). É melhor esperar até que sejam entregues.",
+    "doneRejected": "O pedido de {user} foi rejeitado.",
+    "doneApproved": "{user} foi aprovado e vinculado a {name}. Já pode entrar com a chave que escolheu.",
+    "doneRevoked": "{user} não tem mais acesso a {name}.",
+    "waiting": "Cadastros aguardando sua aprovação: {count}",
+    "closed": "A plataforma encerrou seu acesso a este módulo.",
+    "errors": {
+      "session": "Sua sessão Pi terminou. Feche o OmniDrop e abra de novo.",
+      "forbidden": "Somente o Proprietário pode revisar estas contas.",
+      "changed": "O pedido já tinha mudado. Veja abaixo como está agora.",
+      "account": "Essa conta está suspensa ou não está mais registrada no OmniDrop.",
+      "otherRole": "Essa conta Pi já tem outra função e só pode ter uma. A pessoa precisa se cadastrar com outra conta Pi.",
+      "linked": "Essa conta já está vinculada a outra loja ou entregador.",
+      "riderTaken": "Esse entregador já pertence a outra conta. Escolha outro.",
+      "tooMany": "Muitas revisões seguidas. Espere um minuto.",
+      "noAnswer": "O servidor não respondeu. Veja abaixo como está o pedido antes de tentar de novo.",
+      "notSaved": "Não foi possível salvar. Tente de novo."
+    }
+  },
+  "audit": {
+    "addsUp": "Confere: comerciante + entregador + OmniDrop = total do cliente",
+    "doesNotAddUp": "Não confere: diferença de {amount}.",
+    "estimate": "O pedido não salvou sua divisão: esta é uma estimativa com a configuração atual.",
+    "promoDiscount": "Desconto da promoção, já descontado do comerciante",
+    "bonusApart": "fora do pagamento do cliente",
+    "reconciliation": "Conciliação com o Pi",
+    "paymentStatus": "Status do pagamento",
+    "completed": "Concluído",
+    "refundPending": "Concluído · reembolso manual pendente",
+    "paymentAmount": "Valor do pagamento",
+    "cartOf": "carrinho de {count} pedidos",
+    "paymentMatches": "O pagamento coincide com a cobrança",
+    "paymentDiffers": "O pagamento e seus pedidos diferem em {amount}: pode faltar um pedido do carrinho.",
+    "noPayment": "Sem pagamento Pi: pedido com saldo simulado. Não tem paymentId nem txid.",
+    "gmv": "Produtos (GMV)"
+  },
+  "history": {
+    "older": "Carregar pedidos anteriores",
+    "partial": "Os totais incluem apenas os pedidos carregados até agora."
+  },
+  "tour": {
+    "title": "Tour rápido para avaliadores: menos de 2 minutos",
+    "customer": "Abra uma loja, adicione um produto, abra o carrinho e toque em “{pay}”.",
+    "merchant": "Em “{orders}”, toque em “{accept}” e depois em “{ready}”.",
+    "rider": "Em “{tools}”, ative “{demand}” e toque em “{start}”. Aceite o pedido: “{pin}” preenche o código para confirmar a retirada e, depois, a entrega.",
+    "admin": "Abra “{audit}” e depois “{breakdown}” para ver o cálculo da parte da loja, do entregador e da plataforma.",
+    "tip": "Troque de função com as abas no topo. O usuário e o PIN já estão preenchidos: basta tocar em “{enter}”."
   }
 };
 

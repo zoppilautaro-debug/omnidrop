@@ -47,7 +47,7 @@ const messages: TranslationMap = {
     "username": "Pi brugernavn (@username)",
     "pin": "PIN / Adgangstast",
     "invalid": "Forkert demobrugernavn eller PIN.",
-    "enter": "Indtast modul",
+    "enter": "Åbn modul",
     "changeAccount": "Skift konto",
     "demoPin": "Demo PIN: {pin}"
   },
@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Kunne ikke gemme delt regningstilstand i denne browser."
   },
   "orders": {
-    "splitTitle": "3-vejs splitberegning (oplysende)",
-    "splitMerchant": "Købmandsandel",
-    "splitRider": "levering kurer andel",
+    "splitTitle": "Beregning af fordelingen mellem 3 parter (til orientering)",
+    "splitMerchant": "Købmandens andel",
+    "splitRider": "Buddets andel",
     "splitAdmin": "OmniDrop provision",
-    "rateLocked": "Låst Pi rate",
+    "rateLocked": "Låst Pi-kurs",
     "referenceValue": "Referenceværdi",
     "orderLabel": "Bestil {id}",
     "storeFallback": "Butik",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Indlæser dine ordrer...",
     "save": "Gemt på din Pi konto",
     "saving": "Gemmer...",
-    "offline": "Ikke gemt endnu - prøver igen"
+    "offline": "Ikke gemt endnu - prøver igen",
+    "wait": "Indlæser…",
+    "loadFailed": "Det kunne ikke indlæses. Prøv igen."
   },
   "picker": {
     "search": "Søg efter sprog",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Simuleret flåde",
       "registrationByRegistration": "Tilmelding ved tilmelding:",
       "riderIncidents": "kurerhændelser",
-      "orderAuditBreakdown": "Ordrerevision (opdeling)",
-      "orderAudit": "Bestil revision",
-      "breakdownOfProductCommissionPaymentToMerchant": "Opdeling af produkt, kommission, betaling til købmand og leveringssats.",
-      "searchIDCustomerBusinessOrState": "Søg ID, kunde, virksomhed eller stat",
+      "orderAuditBreakdown": "Revision af ordrer (opdeling)",
+      "orderAudit": "Revision af ordrer",
+      "breakdownOfProductCommissionPaymentToMerchant": "Opdeling af varer, provision, betaling til købmanden og leveringsgebyr.",
+      "searchIDCustomerBusinessOrState": "Søg ID, kunde, butik eller status",
       "noOrdersFound": "Ingen ordrer fundet.",
       "adminNavigation": "Admin Navigation"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC verificeret",
       "youEarnWhenTheOrderIsDelivered": "Du optjener, når ordren er leveret",
       "merchant": "Købmand",
-      "omnidropCommissionValue1": "OmniDrop provision ({value1}%)",
+      "omnidropCommissionValue1": "OmniDrops provision ({value1}%)",
       "platformSubsidyFreeDelivery": "Platformtilskud (gratis levering)",
-      "omnidropNet": "OmniDrop net",
+      "omnidropNet": "OmniDrops nettoprovision",
       "transparentReceiptPiReady": "Gennemsigtig kvittering · Pi-klar",
       "amountInLocalCurrency": "Beløb i lokal valuta",
       "rateLockApplied": "Rate Lock anvendt",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Denne ordre gav ingen $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop provision",
+      "omnidropCommission": "OmniDrops provision",
       "platformSubsidyFreeDelivery": "Platformtilskud (gratis levering)",
-      "omnidropNet": "OmniDrop net",
-      "grossChargeToTheCustomer": "Bruttogebyr til kunden",
+      "omnidropNet": "OmniDrops nettoprovision",
+      "grossChargeToTheCustomer": "I alt betalt af kunden",
       "freeDeliveryThePlatformCoversTheRider": "Gratis levering: platformen dækker kurergebyret; der trækkes intet fra butikken."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Pilotprojekt",
     "under_review": "Marked under evaluering · juridisk gennemgang afventer"
+  },
+  "operators": {
+    "title": "Operatøranmodninger (Købmænd og Bude)",
+    "intro": "Tilmeldinger sendt fra Testnet-piloten med en rigtig Pi-konto. Når den er godkendt, driver kontoen den butik eller det bud, du vælger, og handler ikke længere som Kunde.",
+    "refresh": "Opdater",
+    "nonePending": "Der er ingen afventende anmodninger.",
+    "withAccess": "Med adgang nu",
+    "withoutAccess": "Gennemgået, uden adgang",
+    "revoked": "Tilbagekaldt",
+    "requestedRole": "Ønsket rolle",
+    "storeAndAddress": "Butik og adresse",
+    "cityAndVehicle": "By og køretøj",
+    "date": "Dato",
+    "reviewedBy": "Gennemgået af",
+    "linkedTo": "Tilknyttet",
+    "noAccessNow": "Anmodningen er godkendt, men kontoen har ikke adgang nu: den er ikke tilknyttet endnu, eller den er suspenderet.",
+    "linkAgain": "Giv adgang igen",
+    "store": "Butik, der skal drives",
+    "rider": "Bud, der skal bruges",
+    "choose": "Vælg…",
+    "usedBy": "bruges af {users}",
+    "noRiderLeft": "Der er intet ledigt bud tilbage: alle {count} i piloten tilhører allerede andre konti.",
+    "revoke": "Tilbagekald adgang",
+    "revokeAsk": "{user} holder op med at drive {name} nu og bliver Kunde igen. Du kan give adgang igen senere.",
+    "revokeStore": "Hvis ingen andre passer {name}, så suspender butikken, så den ikke modtager ordrer.",
+    "revokeRider": "Vagten slutter, telefonen frakobles, og de ordrer, der endnu ikke er hentet, bliver ledige for andre bude.",
+    "revokeCarrying": "Ordrer, der allerede er hentet, er på vej ({orders}). Det er bedst at vente, til de er leveret.",
+    "doneRejected": "Anmodningen fra {user} blev afvist.",
+    "doneApproved": "{user} blev godkendt og tilknyttet {name}. Nu kan vedkommende gå ind med den valgte nøgle.",
+    "doneRevoked": "{user} har ikke længere adgang til {name}.",
+    "waiting": "Tilmeldinger, der venter på din godkendelse: {count}",
+    "closed": "Platformen har lukket din adgang til dette modul.",
+    "errors": {
+      "session": "Din Pi-session er afsluttet. Luk OmniDrop, og åbn den igen.",
+      "forbidden": "Kun Ejeren kan gennemgå disse konti.",
+      "changed": "Anmodningen var allerede ændret. Se nedenfor, hvordan den er nu.",
+      "account": "Den konto er suspenderet eller ikke længere registreret i OmniDrop.",
+      "otherRole": "Den Pi-konto har allerede en anden rolle og kan kun have én. Personen skal tilmelde sig med en anden Pi-konto.",
+      "linked": "Den konto er allerede tilknyttet en anden butik eller et andet bud.",
+      "riderTaken": "Det bud tilhører allerede en anden konto. Vælg et andet.",
+      "tooMany": "For mange gennemgange i træk. Vent et minut.",
+      "noAnswer": "Serveren svarede ikke. Se nedenfor, hvordan anmodningen er, før du prøver igen.",
+      "notSaved": "Det kunne ikke gemmes. Prøv igen."
+    }
+  },
+  "audit": {
+    "addsUp": "Det stemmer: købmand + bud + OmniDrop = kundens total",
+    "doesNotAddUp": "Det stemmer ikke: forskel på {amount}.",
+    "estimate": "Ordren gemte ikke sin fordeling: dette er et skøn med de nuværende indstillinger.",
+    "promoDiscount": "Kampagnerabat, allerede trukket fra købmanden",
+    "bonusApart": "ikke en del af kundens betaling",
+    "reconciliation": "Afstemning med Pi",
+    "paymentStatus": "Betalingsstatus",
+    "completed": "Gennemført",
+    "refundPending": "Gennemført · manuel refusion afventer",
+    "paymentAmount": "Betalingsbeløb",
+    "cartOf": "kurv med {count} ordrer",
+    "paymentMatches": "Betalingen svarer til det opkrævede beløb",
+    "paymentDiffers": "Betalingen og dens ordrer afviger med {amount}: der mangler måske en ordre fra kurven.",
+    "noPayment": "Ingen Pi-betaling: ordre med simuleret saldo. Den har hverken paymentId eller txid.",
+    "gmv": "Varer (GMV)"
+  },
+  "history": {
+    "older": "Indlæs ældre ordrer",
+    "partial": "Totalerne omfatter kun de ordrer, der er indlæst indtil nu."
+  },
+  "tour": {
+    "title": "Hurtig rundtur for bedømmere: under 2 minutter",
+    "customer": "Åbn en butik, tilføj en vare, åbn kurven, og tryk på “{pay}”.",
+    "merchant": "I “{orders}” trykker du på “{accept}” og derefter på “{ready}”.",
+    "rider": "I “{tools}” slår du “{demand}” til og trykker på “{start}”. Accepter ordren: “{pin}” udfylder koden, så du kan bekræfte afhentningen og derefter leveringen.",
+    "admin": "Åbn “{audit}” og derefter “{breakdown}” for at se den beregnede andel til butikken, buddet og platformen.",
+    "tip": "Skift rolle med fanerne øverst. Brugernavn og PIN er allerede udfyldt: tryk blot på “{enter}”."
   }
 };
 

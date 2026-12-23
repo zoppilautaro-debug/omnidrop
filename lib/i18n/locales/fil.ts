@@ -7,7 +7,7 @@ const messages: TranslationMap = {
   },
   "nav": {
     "customer": "Customer",
-    "merchant": "mangangalakal",
+    "merchant": "Mangangalakal",
     "rider": "Tagahatid",
     "admin": "Admin",
     "evaluatorLabel": "Mode ng Evaluator",
@@ -47,7 +47,7 @@ const messages: TranslationMap = {
     "username": "Pi username ( @username )",
     "pin": "PIN / Access key",
     "invalid": "Maling demo username o PIN.",
-    "enter": "Ipasok ang module",
+    "enter": "Pumasok sa module",
     "changeAccount": "Lumipat ng account",
     "demoPin": "Demo PIN: {pin}"
   },
@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Hindi ma-save ang estado ng Split Bill sa browser na ito."
   },
   "orders": {
-    "splitTitle": "3-way na split calculation (impormasyon)",
-    "splitMerchant": "Bahagi ng mangangalakal",
-    "splitRider": "bahagi ng paghahatid ng courier",
+    "splitTitle": "Kalkulasyon ng hatian ng 3 panig (para sa kaalaman)",
+    "splitMerchant": "Bahagi ng merchant",
+    "splitRider": "Bahagi ng tagahatid",
     "splitAdmin": "OmniDrop komisyon",
-    "rateLocked": "Naka-lock Pi rate",
+    "rateLocked": "Naka-lock na Pi rate",
     "referenceValue": "Halaga ng sanggunian",
     "orderLabel": "Order na {id}",
     "storeFallback": "Mamili",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Nilo-load ang iyong mga order…",
     "save": "Naka-save sa iyong Pi account",
     "saving": "Sine-save…",
-    "offline": "Hindi pa nai-save - sinusubukang muli"
+    "offline": "Hindi pa nai-save - sinusubukang muli",
+    "wait": "Naglo-load…",
+    "loadFailed": "Hindi ito na-load. Subukan muli."
   },
   "picker": {
     "search": "Maghanap ng mga wika",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Halimbawang pangkat ng mga tagahatid",
       "registrationByRegistration": "Pagpaparehistro sa pamamagitan ng pagpaparehistro:",
       "riderIncidents": "mga insidente ng paghahatid ng courier",
-      "orderAuditBreakdown": "Pag-audit ng order (breakdown)",
-      "orderAudit": "Pag-audit ng order",
-      "breakdownOfProductCommissionPaymentToMerchant": "Breakdown ng produkto, komisyon, pagbabayad sa merchant at rate ng paghahatid.",
-      "searchIDCustomerBusinessOrState": "Maghanap ID, customer, negosyo o estado",
+      "orderAuditBreakdown": "Pag-audit ng mga order (detalye)",
+      "orderAudit": "Pag-audit ng mga order",
+      "breakdownOfProductCommissionPaymentToMerchant": "Detalye ng produkto, komisyon, bayad sa merchant at singil sa paghahatid.",
+      "searchIDCustomerBusinessOrState": "Maghanap ng ID, customer, tindahan o katayuan",
       "noOrdersFound": "Walang nakitang mga order.",
       "adminNavigation": "Nabigasyon ng tagapangasiwa"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC na-verify",
       "youEarnWhenTheOrderIsDelivered": "Kumita ka kapag naihatid na ang order",
       "merchant": "mangangalakal",
-      "omnidropCommissionValue1": "OmniDrop komisyon ({value1}%)",
+      "omnidropCommissionValue1": "Komisyon ng OmniDrop ({value1}%)",
       "platformSubsidyFreeDelivery": "Subsidy sa platform (libreng paghahatid)",
-      "omnidropNet": "Netong kita ng OmniDrop",
+      "omnidropNet": "Netong komisyon ng OmniDrop",
       "transparentReceiptPiReady": "Transparent na resibo · Pi-ready",
       "amountInLocalCurrency": "Halaga sa lokal na pera",
       "rateLockApplied": "Inilapat ang Rate Lock",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Ang order na ito ay hindi nakakuha ng $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop komisyon",
+      "omnidropCommission": "Komisyon ng OmniDrop",
       "platformSubsidyFreeDelivery": "Subsidy sa platform (libreng paghahatid)",
-      "omnidropNet": "Netong kita ng OmniDrop",
-      "grossChargeToTheCustomer": "Gross charge sa customer",
+      "omnidropNet": "Netong komisyon ng OmniDrop",
+      "grossChargeToTheCustomer": "Kabuuang binayaran ng customer",
       "freeDeliveryThePlatformCoversTheRider": "Libreng paghahatid: sinasaklaw ng platform ang bayad sa paghahatid ng courier; walang ibinabawas sa tindahan."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Paunang proyekto",
     "under_review": "Nasa ilalim ng pagsusuri ang merkado · nakabinbin ang legal na pagsusuri"
+  },
+  "operators": {
+    "title": "Mga kahilingan ng operator (Mga Merchant at Tagahatid)",
+    "intro": "Mga pag-sign up mula sa Testnet pilot gamit ang totoong Pi account. Kapag naaprubahan, ang account ang magpapatakbo sa tindahan o tagahatid na pipiliin mo at hindi na mamimili bilang Customer.",
+    "refresh": "I-refresh",
+    "nonePending": "Walang nakabinbing kahilingan.",
+    "withAccess": "May access ngayon",
+    "withoutAccess": "Nasuri na, walang access",
+    "revoked": "Binawi",
+    "requestedRole": "Hinihiling na tungkulin",
+    "storeAndAddress": "Tindahan at address",
+    "cityAndVehicle": "Lungsod at sasakyan",
+    "date": "Petsa",
+    "reviewedBy": "Sinuri ni",
+    "linkedTo": "Naka-link sa",
+    "noAccessNow": "Aprubado ang kahilingan, pero walang access ang account ngayon: hindi pa ito naka-link o suspendido ang account.",
+    "linkAgain": "Bigyan muli ng access",
+    "store": "Tindahang pamamahalaan",
+    "rider": "Tagahatid na gagamitin",
+    "choose": "Pumili…",
+    "usedBy": "ginagamit ni {users}",
+    "noRiderLeft": "Wala nang libreng tagahatid: ang {count} ng pilot ay sa ibang account na.",
+    "revoke": "Bawiin ang access",
+    "revokeAsk": "Titigil agad si {user} sa pagpapatakbo ng {name} at magiging Customer muli. Puwede mo siyang bigyan muli ng access mamaya.",
+    "revokeStore": "Kung walang ibang nag-aasikaso sa {name}, isuspinde ang tindahan para hindi ito makatanggap ng mga order.",
+    "revokeRider": "Matatapos ang shift niya, maa-unlink ang telepono niya, at magiging bukas sa ibang tagahatid ang mga order na hindi pa niya nakukuha.",
+    "revokeCarrying": "May dala siyang mga order na nakuha na ({orders}). Mas mabuting hintayin munang maihatid ang mga ito.",
+    "doneRejected": "Tinanggihan ang kahilingan ni {user}.",
+    "doneApproved": "Naaprubahan si {user} at na-link sa {name}. Puwede na siyang pumasok gamit ang key na pinili niya.",
+    "doneRevoked": "Wala nang access si {user} sa {name}.",
+    "waiting": "Mga pag-sign up na naghihintay ng pag-apruba mo: {count}",
+    "closed": "Isinara ng platform ang access mo sa module na ito.",
+    "errors": {
+      "session": "Natapos na ang Pi session mo. Isara ang OmniDrop at buksan muli.",
+      "forbidden": "Ang May-ari lang ang puwedeng sumuri sa mga account na ito.",
+      "changed": "Nagbago na ang kahilingan. Tingnan sa ibaba ang lagay nito ngayon.",
+      "account": "Suspendido ang account na iyon o hindi na nakarehistro sa OmniDrop.",
+      "otherRole": "May ibang tungkulin na ang Pi account na iyon at isa lang ang puwede. Kailangang mag-sign up ang tao gamit ang ibang Pi account.",
+      "linked": "Naka-link na ang account na iyon sa ibang tindahan o tagahatid.",
+      "riderTaken": "Sa ibang account na ang tagahatid na iyon. Pumili ng iba.",
+      "tooMany": "Masyadong maraming sunod-sunod na pagsusuri. Maghintay ng isang minuto.",
+      "noAnswer": "Hindi sumagot ang server. Tingnan sa ibaba ang lagay ng kahilingan bago subukan muli.",
+      "notSaved": "Hindi ito na-save. Subukan muli."
+    }
+  },
+  "audit": {
+    "addsUp": "Tugma: merchant + tagahatid + OmniDrop = kabuuan ng customer",
+    "doesNotAddUp": "Hindi tugma: may diperensiyang {amount}.",
+    "estimate": "Hindi na-save ng order ang hatian nito: tantiya ito gamit ang kasalukuyang mga setting.",
+    "promoDiscount": "Diskuwento ng promo, naibawas na sa merchant",
+    "bonusApart": "hindi bahagi ng bayad ng customer",
+    "reconciliation": "Pagtutugma sa Pi",
+    "paymentStatus": "Katayuan ng bayad",
+    "completed": "Nakumpleto",
+    "refundPending": "Nakumpleto · nakabinbin ang manu-manong refund",
+    "paymentAmount": "Halaga ng bayad",
+    "cartOf": "cart na may {count} order",
+    "paymentMatches": "Tugma ang bayad sa siningil",
+    "paymentDiffers": "Magkaiba nang {amount} ang bayad at ang mga order nito: maaaring may kulang na order sa cart.",
+    "noPayment": "Walang bayad na Pi: order na may simulated na balanse. Wala itong paymentId o txid.",
+    "gmv": "Mga produkto (GMV)"
+  },
+  "history": {
+    "older": "I-load ang mga naunang order",
+    "partial": "Kasama lang sa mga kabuuan ang mga order na na-load na."
+  },
+  "tour": {
+    "title": "Mabilis na tour para sa mga evaluator: wala pang 2 minuto",
+    "customer": "Magbukas ng tindahan, magdagdag ng produkto, buksan ang cart at i-tap ang “{pay}”.",
+    "merchant": "Sa “{orders}”, i-tap ang “{accept}” at pagkatapos ang “{ready}”.",
+    "rider": "Sa “{tools}”, i-on ang “{demand}” at i-tap ang “{start}”. Tanggapin ang order: ilalagay ng “{pin}” ang code para kumpirmahin ang pagkuha at, pagkatapos, ang paghahatid.",
+    "admin": "Buksan ang “{audit}” at pagkatapos ang “{breakdown}” para makita ang kalkuladong bahagi ng tindahan, tagahatid at platform.",
+    "tip": "Magpalit ng tungkulin gamit ang mga tab sa itaas. Nakalagay na ang username at PIN: i-tap lang ang “{enter}”."
   }
 };
 

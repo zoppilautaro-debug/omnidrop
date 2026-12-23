@@ -6,8 +6,8 @@ const messages: TranslationMap = {
     "subtitle": "Хиперлокална брза трговина са Test-Pi"
   },
   "nav": {
-    "customer": "Цустомер",
-    "merchant": "трговац",
+    "customer": "Купац",
+    "merchant": "Трговац",
     "rider": "Курир",
     "admin": "Админ",
     "evaluatorLabel": "Режим евалуатора",
@@ -47,7 +47,7 @@ const messages: TranslationMap = {
     "username": "Pi корисничко име (@username)",
     "pin": "PIN / Кључ за приступ",
     "invalid": "Нетачно демо корисничко име или PIN.",
-    "enter": "Унесите модул",
+    "enter": "Уђи у модул",
     "changeAccount": "Промени налог",
     "demoPin": "Демо PIN: {pin}"
   },
@@ -446,7 +446,7 @@ const messages: TranslationMap = {
     "handedOff": "Предано",
     "navigation": "Навигација трговца",
     "tabs": {
-      "orders": "Наређења",
+      "orders": "Поруџбине",
       "menu": "Мој мени",
       "promos": "Промоције",
       "dashboard": "Салес Дасхбоард",
@@ -774,15 +774,15 @@ const messages: TranslationMap = {
     "splitStorageError": "Није могуће сачувати стање подељеног рачуна у овом прегледачу."
   },
   "orders": {
-    "splitTitle": "3-смерни прорачун поделе (информативно)",
+    "splitTitle": "Прорачун поделе између 3 стране (информативно)",
     "splitMerchant": "Удео трговца",
-    "splitRider": "достава курир удео",
+    "splitRider": "Удео курира",
     "splitAdmin": "OmniDrop провизија",
-    "rateLocked": "Закључана Pi стопа",
+    "rateLocked": "Фиксирани курс Pi",
     "referenceValue": "Референтна вредност",
     "orderLabel": "Наручите {id}",
     "storeFallback": "Схоп",
-    "customerLabel": "Цустомер",
+    "customerLabel": "Купац",
     "addressLabel": "Адреса",
     "placedLabel": "Постављено",
     "justNow": "Управо сада",
@@ -807,8 +807,8 @@ const messages: TranslationMap = {
     "backToDashboard": "Назад на администраторску контролну таблу",
     "supportOrderAudit": "Ревизија оперативног налога",
     "noOrders": "Још нема налога за приказ.",
-    "approvePromo": "Одобре",
-    "rejectPromo": "Одбити",
+    "approvePromo": "Одобри",
+    "rejectPromo": "Одбиј",
     "promoReviewError": "Није могуће сачувати рецензију промоције.",
     "promoStatus": {
       "pending": "Чека се преглед",
@@ -825,7 +825,7 @@ const messages: TranslationMap = {
     "supportTicketsDescription": "Захтеви од купаца, трговца и курира за испоруку сачувани у дељеном стању.",
     "noSupportTickets": "Ниједна карта није предата.",
     "ticketSources": {
-      "customer": "Цустомер",
+      "customer": "Купац",
       "merchant": "трговац",
       "rider": "Курир"
     },
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Учитавање ваших поруџбина…",
     "save": "Сачувано на вашем Pi налогу",
     "saving": "Чување…",
-    "offline": "Још увек није сачувано - покушавам поново"
+    "offline": "Још увек није сачувано - покушавам поново",
+    "wait": "Учитавање…",
+    "loadFailed": "Није учитано. Покушајте поново."
   },
   "picker": {
     "search": "Тражи језике",
@@ -1173,11 +1175,11 @@ const messages: TranslationMap = {
       "simulatedFleet": "Симулирана флота",
       "registrationByRegistration": "Регистрација по регистрацији:",
       "riderIncidents": "инциденти курира испоруке",
-      "orderAuditBreakdown": "Ревизија поруџбине (рашчлањивање)",
-      "orderAudit": "Наручите ревизију",
-      "breakdownOfProductCommissionPaymentToMerchant": "Преглед производа, провизија, плаћање трговцу и стопа испоруке.",
-      "searchIDCustomerBusinessOrState": "Претражите ID, клијента, предузећа или државе",
-      "noOrdersFound": "Наруџбине нису пронађене.",
+      "orderAuditBreakdown": "Ревизија поруџбина (рашчлањивање)",
+      "orderAudit": "Ревизија поруџбина",
+      "breakdownOfProductCommissionPaymentToMerchant": "Преглед производа, провизије, исплате трговцу и накнаде за доставу.",
+      "searchIDCustomerBusinessOrState": "Тражи ID, купца, продавницу или статус",
+      "noOrdersFound": "Нема пронађених поруџбина.",
       "adminNavigation": "Админ Навигатион"
     },
     "customerView": {
@@ -1341,7 +1343,7 @@ const messages: TranslationMap = {
       "estimatedDeliveryValue1MinValue2Km": "Предвиђена испорука: ~{value1} мин · {value2} км",
       "errandNoPreparationTravelValue1Value2Pickup": "Обавеза, без припреме: путовање {value1} ({value2}) + преузимање {value3} мин",
       "preparationValue1TravelValue2Value3PickupValue4": "Припрема {value1} + путовање {value2} ({value3}) + преузимање {value4} мин",
-      "customer": "Цустомер",
+      "customer": "Купац",
       "orderChat": "Наручите ћаскање",
       "chatWithTheCustomer": "Разговарајте са купцем",
       "chatWithYourRider": "Разговарајте са куриром за доставу",
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC верификовано",
       "youEarnWhenTheOrderIsDelivered": "Зарађујете када је наруџба испоручена",
       "merchant": "трговац",
-      "omnidropCommissionValue1": "OmniDrop провизија ({value1}%)",
+      "omnidropCommissionValue1": "Провизија OmniDrop-а ({value1}%)",
       "platformSubsidyFreeDelivery": "Субвенција за платформу (бесплатна достава)",
-      "omnidropNet": "OmniDrop нет",
+      "omnidropNet": "Нето провизија OmniDrop-а",
       "transparentReceiptPiReady": "Транспарентна признаница · Pi-спреман",
       "amountInLocalCurrency": "Износ у локалној валути",
       "rateLockApplied": "Примењено је закључавање стопе",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Ова поруџбина је добила $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop провизија",
-      "platformSubsidyFreeDelivery": "Субвенција за платформу (бесплатна достава)",
-      "omnidropNet": "OmniDrop нет",
-      "grossChargeToTheCustomer": "Бруто накнада за купца",
+      "omnidropCommission": "Провизија OmniDrop-а",
+      "platformSubsidyFreeDelivery": "Субвенција платформе (бесплатна достава)",
+      "omnidropNet": "Нето провизија OmniDrop-а",
+      "grossChargeToTheCustomer": "Укупно платио купац",
       "freeDeliveryThePlatformCoversTheRider": "Бесплатна достава: платформа покрива трошкове курира за испоруку; ништа се не одузима од продавнице."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Пилот-пројекат",
     "under_review": "Тржиште под проценом · чека се правна ревизија"
+  },
+  "operators": {
+    "title": "Захтеви оператера (Трговци и Курири)",
+    "intro": "Пријаве послате из пилота Testnet са правим Pi налогом. Када их одобрите, налог води продавницу или курира којег изаберете и више не купује као Купац.",
+    "refresh": "Освежи",
+    "nonePending": "Нема захтева на чекању.",
+    "withAccess": "Тренутно са приступом",
+    "withoutAccess": "Прегледани, без приступа",
+    "revoked": "Опозвано",
+    "requestedRole": "Тражена улога",
+    "storeAndAddress": "Продавница и адреса",
+    "cityAndVehicle": "Град и возило",
+    "date": "Датум",
+    "reviewedBy": "Прегледано од стране",
+    "linkedTo": "Повезано са",
+    "noAccessNow": "Захтев је одобрен, али налог тренутно нема приступ: још није повезан или је суспендован.",
+    "linkAgain": "Поново дај приступ",
+    "store": "Продавница којом ће управљати",
+    "rider": "Курир којег ће користити",
+    "choose": "Изаберите…",
+    "usedBy": "користи {users}",
+    "noRiderLeft": "Нема више слободних курира: свих {count} из пилота већ припада другим налозима.",
+    "revoke": "Опозови приступ",
+    "revokeAsk": "{user} одмах престаје да води {name} и поново постаје Купац. Касније можете поново дати приступ.",
+    "revokeStore": "Ако нико други не води {name}, суспендујте продавницу да не би примала поруџбине.",
+    "revokeRider": "Смена се завршава, телефон се одвезује, а поруџбине које још нису преузете постају слободне за друге курире.",
+    "revokeCarrying": "У току је достава већ преузетих поруџбина ({orders}). Боље је сачекати да буду испоручене.",
+    "doneRejected": "Захтев корисника {user} је одбијен.",
+    "doneApproved": "Налог {user} је одобрен и повезан са {name}. Сада може да уђе кључем који је изабрао.",
+    "doneRevoked": "{user} више нема приступ за {name}.",
+    "waiting": "Пријаве које чекају ваше одобрење: {count}",
+    "closed": "Платформа је затворила ваш приступ овом модулу.",
+    "errors": {
+      "session": "Ваша Pi сесија је завршена. Затворите OmniDrop и отворите га поново.",
+      "forbidden": "Само Власник може да прегледа ове налоге.",
+      "changed": "Захтев је већ био промењен. Погледајте испод какав је сада.",
+      "account": "Тај налог је суспендован или више није регистрован у апликацији OmniDrop.",
+      "otherRole": "Тај Pi налог већ има другу улогу, а може да има само једну. Особа мора да се пријави другим Pi налогом.",
+      "linked": "Тај налог је већ повезан са другом продавницом или куриром.",
+      "riderTaken": "Тај курир већ припада другом налогу. Изаберите другог.",
+      "tooMany": "Превише прегледа заредом. Сачекајте један минут.",
+      "noAnswer": "Сервер није одговорио. Погледајте испод стање захтева пре него што покушате поново.",
+      "notSaved": "Није сачувано. Покушајте поново."
+    }
+  },
+  "audit": {
+    "addsUp": "Збир се слаже: трговац + курир + OmniDrop = укупно за купца",
+    "doesNotAddUp": "Збир се не слаже: разлика од {amount}.",
+    "estimate": "Поруџбина није сачувала своју расподелу: ово је процена са тренутним подешавањима.",
+    "promoDiscount": "Промотивни попуст, већ одузет од трговца",
+    "bonusApart": "није део плаћања купца",
+    "reconciliation": "Усаглашавање са Pi",
+    "paymentStatus": "Статус плаћања",
+    "completed": "Завршено",
+    "refundPending": "Завршено · чека се ручни повраћај",
+    "paymentAmount": "Износ плаћања",
+    "cartOf": "корпа, број поруџбина: {count}",
+    "paymentMatches": "Плаћање се слаже са наплаћеним износом",
+    "paymentDiffers": "Плаћање и његове поруџбине се разликују за {amount}: можда недостаје поруџбина из корпе.",
+    "noPayment": "Нема Pi плаћања: поруџбина са симулираним стањем. Нема paymentId ни txid.",
+    "gmv": "Производи (GMV)"
+  },
+  "history": {
+    "older": "Учитај старије поруџбине",
+    "partial": "Укупни износи обухватају само до сада учитане поруџбине."
+  },
+  "tour": {
+    "title": "Кратак обилазак за оцењиваче: мање од 2 минута",
+    "customer": "Отворите продавницу, додајте производ, отворите корпу и додирните „{pay}“.",
+    "merchant": "У одељку „{orders}“ додирните „{accept}“, а затим „{ready}“.",
+    "rider": "У одељку „{tools}“ укључите „{demand}“ и додирните „{start}“. Прихватите поруџбину: „{pin}“ попуњава код за потврду преузимања, а затим и испоруке.",
+    "admin": "Отворите „{audit}“, а затим „{breakdown}“ да видите обрачун удела продавнице, курира и платформе.",
+    "tip": "Мењајте улогу картицама на врху. Корисничко име и PIN су већ попуњени: само додирните „{enter}“."
   }
 };
 

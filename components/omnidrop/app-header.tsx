@@ -682,14 +682,14 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
               setAccountOpen((open) => !open);
               setSignOutError(null);
             }}
-            className="flex min-w-0 items-center gap-1.5 rounded-full border border-pi-gold-400/40 bg-white/10 py-0.5 pl-2 pr-2.5 text-xs disabled:cursor-default"
+            className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-pi-gold-400/40 bg-white/10 py-0.5 pl-2 pr-2.5 text-xs disabled:cursor-default"
             aria-label={
               connected
                 ? `Pi wallet connected as ${user?.username}`
                 : "Pi wallet in preview mode"
             }
           >
-            <Wallet className="size-3.5 text-pi-gold-400" aria-hidden="true" />
+            <Wallet className="size-3.5 shrink-0 text-pi-gold-400" aria-hidden="true" />
             {/* Real Pi user: "@user · Test-Pi 40.00". Demo: only "Test-Pi 40.00". */}
             {connected && (
               <span className="max-w-24 truncate font-semibold">@{user?.username}</span>

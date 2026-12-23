@@ -9,7 +9,7 @@ const messages: TranslationMap = {
     "customer": "Замовник",
     "merchant": "Торговець",
     "rider": "Кур’єр",
-    "admin": "адмін",
+    "admin": "Адмін",
     "evaluatorLabel": "Режим оцінювача",
     "back": "Назад",
     "exitTitle": "Вийти з OmniDrop?",
@@ -47,7 +47,7 @@ const messages: TranslationMap = {
     "username": "Pi ім'я користувача (@username)",
     "pin": "PIN / Клавіша доступу",
     "invalid": "Неправильне ім’я користувача демонстрації або PIN.",
-    "enter": "Введіть модуль",
+    "enter": "Увійти в модуль",
     "changeAccount": "Змінити обліковий запис",
     "demoPin": "Демо PIN: {pin}"
   },
@@ -472,7 +472,7 @@ const messages: TranslationMap = {
       "emptyDelivered": "Немає доставлених замовлень."
     },
     "orderNumber": "порядок",
-    "accept": "прийняти",
+    "accept": "Прийняти",
     "pickupQr": "Код самовивозу QR",
     "pickupPin": "4-значний PIN",
     "giveCodeToRider": "Віддайте його кур'єру при отриманні.",
@@ -747,7 +747,7 @@ const messages: TranslationMap = {
     "estimatedEach": "приблизно кожен",
     "total": "Всього",
     "balance": "Test-Pi баланс",
-    "pay": "платити",
+    "pay": "Сплатити",
     "addPi": "Додайте {amount} Test-Pi",
     "rateLock": "🛡️ Ціна гарантована протягом {time} хв — захищений тариф, без сюрпризів",
     "rateLoading": "Завантаження Pi курсу...",
@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Не вдалося зберегти стан Split Bill у цьому браузері."
   },
   "orders": {
-    "splitTitle": "Розрахунок 3-стороннього розподілу (інформаційний)",
-    "splitMerchant": "Купецька частка",
-    "splitRider": "доставка кур'єром частка",
+    "splitTitle": "Розрахунок розподілу між 3 сторонами (для інформації)",
+    "splitMerchant": "Частка торговця",
+    "splitRider": "Частка кур’єра",
     "splitAdmin": "OmniDrop комісія",
-    "rateLocked": "Заблокована швидкість Pi",
+    "rateLocked": "Зафіксований курс Pi",
     "referenceValue": "Еталонне значення",
     "orderLabel": "Замовлення {id}",
     "storeFallback": "Магазин",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Завантаження ваших замовлень…",
     "save": "Збережено у вашому обліковому записі Pi",
     "saving": "Збереження…",
-    "offline": "Ще не збережено – повторна спроба"
+    "offline": "Ще не збережено – повторна спроба",
+    "wait": "Завантаження…",
+    "loadFailed": "Не вдалося завантажити. Спробуйте ще раз."
   },
   "picker": {
     "search": "Пошук мов",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Імітація флоту",
       "registrationByRegistration": "Реєстрація за реєстрацією:",
       "riderIncidents": "інциденти кур'єрської доставки",
-      "orderAuditBreakdown": "Замовити аудит (розбивка)",
-      "orderAudit": "Замовити аудит",
-      "breakdownOfProductCommissionPaymentToMerchant": "Розбивка продукту, комісії, оплати продавцю та ставки доставки.",
-      "searchIDCustomerBusinessOrState": "Пошук ID, клієнт, компанія або штат",
+      "orderAuditBreakdown": "Аудит замовлень (розбивка)",
+      "orderAudit": "Аудит замовлень",
+      "breakdownOfProductCommissionPaymentToMerchant": "Розбивка: товари, комісія, оплата торговцю та вартість доставки.",
+      "searchIDCustomerBusinessOrState": "Пошук: ID, замовник, магазин або статус",
       "noOrdersFound": "Замовлень не знайдено.",
       "adminNavigation": "Навігація адміністратора"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC перевірено",
       "youEarnWhenTheOrderIsDelivered": "Ви заробляєте, коли замовлення доставлено",
       "merchant": "Торговець",
-      "omnidropCommissionValue1": "OmniDrop комісія ({value1}%)",
+      "omnidropCommissionValue1": "Комісія OmniDrop ({value1}%)",
       "platformSubsidyFreeDelivery": "Субсидія платформи (безкоштовна доставка)",
-      "omnidropNet": "OmniDrop мережа",
+      "omnidropNet": "Чиста комісія OmniDrop",
       "transparentReceiptPiReady": "Прозорий чек · Pi-готовий",
       "amountInLocalCurrency": "Сума в місцевій валюті",
       "rateLockApplied": "Блокування курсу застосовано",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Це замовлення не отримало $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop комісія",
+      "omnidropCommission": "Комісія OmniDrop",
       "platformSubsidyFreeDelivery": "Субсидія платформи (безкоштовна доставка)",
-      "omnidropNet": "OmniDrop мережа",
-      "grossChargeToTheCustomer": "Валова плата замовника",
+      "omnidropNet": "Чиста комісія OmniDrop",
+      "grossChargeToTheCustomer": "Усього сплачено замовником",
       "freeDeliveryThePlatformCoversTheRider": "Безкоштовна доставка: платформа покриває оплату доставки кур’єром; в магазині нічого не знімається."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Пілотний проєкт",
     "under_review": "Ринок оцінюється · юридичний розгляд очікує"
+  },
+  "operators": {
+    "title": "Заявки операторів (Торговці та Кур’єри)",
+    "intro": "Реєстрації, надіслані з пілота Testnet зі справжнім обліковим записом Pi. Після схвалення обліковий запис керує вибраним вами магазином або кур’єром і більше не купує як Замовник.",
+    "refresh": "Оновити",
+    "nonePending": "Немає заявок, що очікують розгляду.",
+    "withAccess": "Зараз мають доступ",
+    "withoutAccess": "Розглянуті, без доступу",
+    "revoked": "Відкликано",
+    "requestedRole": "Запитана роль",
+    "storeAndAddress": "Магазин і адреса",
+    "cityAndVehicle": "Місто й транспорт",
+    "date": "Дата",
+    "reviewedBy": "Ким розглянуто",
+    "linkedTo": "Прив’язано до",
+    "noAccessNow": "Заявку схвалено, але зараз обліковий запис не має доступу: його ще не прив’язано або призупинено.",
+    "linkAgain": "Знову надати доступ",
+    "store": "Магазин, яким керуватиме",
+    "rider": "Кур’єр, під яким працюватиме",
+    "choose": "Виберіть…",
+    "usedBy": "використовується: {users}",
+    "noRiderLeft": "Вільних кур’єрів не залишилося: усі {count} у пілоті вже належать іншим обліковим записам.",
+    "revoke": "Відкликати доступ",
+    "revokeAsk": "{user} просто зараз втрачає доступ до «{name}» і знову стає Замовником. Пізніше ви зможете знову надати доступ.",
+    "revokeStore": "Якщо «{name}» більше ніхто не обслуговує, призупиніть магазин, щоб він не отримував замовлень.",
+    "revokeRider": "Зміна завершиться, телефон буде відв’язано, а ще не забрані замовлення стануть доступними іншим кур’єрам.",
+    "revokeCarrying": "У дорозі вже забрані замовлення ({orders}). Краще зачекати, доки їх доставлять.",
+    "doneRejected": "Заявку {user} відхилено.",
+    "doneApproved": "{user}: заявку схвалено, обліковий запис прив’язано до «{name}». Тепер можна увійти з вибраним ключем.",
+    "doneRevoked": "{user} більше не має доступу до «{name}».",
+    "waiting": "Реєстрації, що чекають на ваше схвалення: {count}",
+    "closed": "Платформа закрила вам доступ до цього модуля.",
+    "errors": {
+      "session": "Ваш сеанс Pi завершено. Закрийте OmniDrop і відкрийте знову.",
+      "forbidden": "Лише Власник може розглядати ці облікові записи.",
+      "changed": "Заявка вже змінилася. Подивіться нижче її поточний стан.",
+      "account": "Цей обліковий запис призупинено або він більше не зареєстрований в OmniDrop.",
+      "otherRole": "Цей обліковий запис Pi уже має іншу роль, а роль може бути лише одна. Потрібно зареєструватися з іншим обліковим записом Pi.",
+      "linked": "Цей обліковий запис уже прив’язано до іншого магазину або кур’єра.",
+      "riderTaken": "Цей кур’єр уже належить іншому обліковому запису. Виберіть іншого.",
+      "tooMany": "Забагато перевірок поспіль. Зачекайте хвилину.",
+      "noAnswer": "Сервер не відповів. Перш ніж повторити, подивіться нижче стан заявки.",
+      "notSaved": "Не вдалося зберегти. Спробуйте ще раз."
+    }
+  },
+  "audit": {
+    "addsUp": "Сходиться: торговець + кур’єр + OmniDrop = сума замовника",
+    "doesNotAddUp": "Не сходиться: різниця {amount}.",
+    "estimate": "Замовлення не зберегло свій розподіл: це оцінка за поточними налаштуваннями.",
+    "promoDiscount": "Знижка за акцією, уже вирахувана в торговця",
+    "bonusApart": "не входить в оплату замовника",
+    "reconciliation": "Звірка з Pi",
+    "paymentStatus": "Стан платежу",
+    "completed": "Завершено",
+    "refundPending": "Завершено · очікується ручне повернення коштів",
+    "paymentAmount": "Сума платежу",
+    "cartOf": "замовлень у кошику: {count}",
+    "paymentMatches": "Платіж збігається з нарахованою сумою",
+    "paymentDiffers": "Платіж і його замовлення різняться на {amount}: можливо, бракує замовлення з кошика.",
+    "noPayment": "Немає платежу Pi: замовлення із симульованим балансом. Воно не має paymentId чи txid.",
+    "gmv": "Товари (GMV)"
+  },
+  "history": {
+    "older": "Завантажити давніші замовлення",
+    "partial": "Підсумки враховують лише завантажені на цей момент замовлення."
+  },
+  "tour": {
+    "title": "Швидкий тур для оцінювачів: менше 2 хвилин",
+    "customer": "Відкрийте магазин, додайте товар, відкрийте кошик і натисніть «{pay}».",
+    "merchant": "У розділі «{orders}» натисніть «{accept}», а потім «{ready}».",
+    "rider": "У розділі «{tools}» увімкніть «{demand}» і натисніть «{start}». Прийміть замовлення: «{pin}» підставить код, щоб підтвердити отримання, а потім доставку.",
+    "admin": "Відкрийте «{audit}», а потім «{breakdown}», щоб побачити розрахунок частки магазину, кур’єра та платформи.",
+    "tip": "Змінюйте роль на вкладках угорі. Ім’я користувача та PIN уже заповнені: просто натисніть «{enter}»."
   }
 };
 

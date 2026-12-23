@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "このブラウザでは割り勘の状態を保存できませんでした。"
   },
   "orders": {
-    "splitTitle": "3 方向分割の計算 (情報)",
-    "splitMerchant": "加盟店シェア",
-    "splitRider": "配送宅配便シェア",
+    "splitTitle": "3者間の配分計算（参考）",
+    "splitMerchant": "加盟店の取り分",
+    "splitRider": "配達員の取り分",
     "splitAdmin": "OmniDrop手数料",
-    "rateLocked": "ロックPiレート",
+    "rateLocked": "固定Piレート",
     "referenceValue": "参考値",
     "orderLabel": "注文{id}",
     "storeFallback": "ショップ",
@@ -800,7 +800,7 @@ const messages: TranslationMap = {
     "sectionFinanceDescription": "ライブメトリクス、コミッション、料金。",
     "sectionActors": "販売業者と配送業者",
     "sectionActorsDescription": "アクターのステータス、合意、および操作。",
-    "sectionAudit": "監査、紛争、昇進",
+    "sectionAudit": "監査、紛争、プロモーション",
     "sectionAuditDescription": "注文、インシデント、プロモーションのレビュー。",
     "sectionTeam": "管理チーム",
     "sectionTeamDescription": "オペレーターのアクセスを構成します。",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "注文を読み込んでいます…",
     "save": "Piのアカウントに保存されました",
     "saving": "保存中…",
-    "offline": "まだ保存されていません - 再試行しています"
+    "offline": "まだ保存されていません - 再試行しています",
+    "wait": "読み込み中…",
+    "loadFailed": "読み込めませんでした。もう一度お試しください。"
   },
   "picker": {
     "search": "言語を検索",
@@ -1175,8 +1177,8 @@ const messages: TranslationMap = {
       "riderIncidents": "宅配便の事故",
       "orderAuditBreakdown": "注文監査（内訳）",
       "orderAudit": "注文監査",
-      "breakdownOfProductCommissionPaymentToMerchant": "商品、手数料、販売者への支払い、配送料の内訳。",
-      "searchIDCustomerBusinessOrState": "ID 顧客、企業、州を検索",
+      "breakdownOfProductCommissionPaymentToMerchant": "商品、手数料、加盟店への支払い、配達料の内訳。",
+      "searchIDCustomerBusinessOrState": "ID、お客様、店舗、状態で検索",
       "noOrdersFound": "注文が見つかりませんでした。",
       "adminNavigation": "管理者のナビゲーション"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC確認済み",
       "youEarnWhenTheOrderIsDelivered": "注文が配達されると収益が得られます",
       "merchant": "商人",
-      "omnidropCommissionValue1": "OmniDrop手数料（{value1}％）",
+      "omnidropCommissionValue1": "OmniDropの手数料（{value1}％）",
       "platformSubsidyFreeDelivery": "プラットフォーム補助金（送料無料）",
-      "omnidropNet": "OmniDropネット",
+      "omnidropNet": "OmniDropの純手数料",
       "transparentReceiptPiReady": "透明レシート・Pi対応済み",
       "amountInLocalCurrency": "現地通貨での金額",
       "rateLockApplied": "レートロックが適用されました",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "この順位では$OMNIは獲得できませんでした。"
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop手数料",
+      "omnidropCommission": "OmniDropの手数料",
       "platformSubsidyFreeDelivery": "プラットフォーム補助金（送料無料）",
-      "omnidropNet": "OmniDropネット",
-      "grossChargeToTheCustomer": "顧客への総額請求",
+      "omnidropNet": "OmniDropの純手数料",
+      "grossChargeToTheCustomer": "お客様の支払い総額",
       "freeDeliveryThePlatformCoversTheRider": "無料配送: 配送宅配料はプラットフォームが負担します。店からは何も差し引かれません。"
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "実証実験",
     "under_review": "市場は評価中、法的審査は保留中"
+  },
+  "operators": {
+    "title": "運営者の申請（加盟店と配達員）",
+    "intro": "本物の Pi アカウントで Testnet パイロットから送られた登録申請です。承認すると、そのアカウントは選択した店舗または配達員を担当し、お客様としての買い物はできなくなります。",
+    "refresh": "更新",
+    "nonePending": "保留中の申請はありません。",
+    "withAccess": "現在アクセス可能",
+    "withoutAccess": "審査済み・アクセスなし",
+    "revoked": "取り消し済み",
+    "requestedRole": "申請された役割",
+    "storeAndAddress": "店舗と住所",
+    "cityAndVehicle": "都市と車両",
+    "date": "日付",
+    "reviewedBy": "審査者",
+    "linkedTo": "リンク先",
+    "noAccessNow": "申請は承認済みですが、現在このアカウントにはアクセス権がありません。リンクされていないか、アカウントが停止されています。",
+    "linkAgain": "再びアクセスを許可",
+    "store": "担当する店舗",
+    "rider": "使用する配達員",
+    "choose": "選択…",
+    "usedBy": "{users} が使用",
+    "noRiderLeft": "空いている配達員がありません。パイロットの {count} 人分はすでに他のアカウントのものです。",
+    "revoke": "アクセスを取り消す",
+    "revokeAsk": "{user} は今すぐ {name} の担当から外れ、お客様に戻ります。後で再びアクセスを許可できます。",
+    "revokeStore": "{name} を担当する人が他にいない場合は、注文が入らないように店舗を停止してください。",
+    "revokeRider": "シフトが終了し、電話のリンクが解除され、まだ受け取っていない注文は他の配達員が取れるようになります。",
+    "revokeCarrying": "すでに受け取った注文を配達中です（{orders}）。配達が終わるまで待つことをおすすめします。",
+    "doneRejected": "{user} の申請は拒否されました。",
+    "doneApproved": "{user} は承認され、{name} にリンクされました。自分で決めたキーで入れるようになりました。",
+    "doneRevoked": "{user} は {name} にアクセスできなくなりました。",
+    "waiting": "承認待ちの登録申請：{count}",
+    "closed": "プラットフォームがこのモジュールへのアクセスを終了しました。",
+    "errors": {
+      "session": "Pi セッションが終了しました。OmniDrop を閉じて、もう一度開いてください。",
+      "forbidden": "これらのアカウントを審査できるのはオーナーだけです。",
+      "changed": "申請の内容はすでに変わっていました。現在の状態を下で確認してください。",
+      "account": "そのアカウントは停止されているか、OmniDrop に登録されていません。",
+      "otherRole": "その Pi アカウントにはすでに別の役割があり、役割は 1 つだけです。本人が別の Pi アカウントで登録する必要があります。",
+      "linked": "そのアカウントはすでに別の店舗または配達員にリンクされています。",
+      "riderTaken": "その配達員はすでに別のアカウントのものです。別の配達員を選んでください。",
+      "tooMany": "審査が続きすぎています。1 分お待ちください。",
+      "noAnswer": "サーバーから応答がありません。もう一度試す前に、申請の状態を下で確認してください。",
+      "notSaved": "保存できませんでした。もう一度お試しください。"
+    }
+  },
+  "audit": {
+    "addsUp": "一致しています：加盟店 + 配達員 + OmniDrop = お客様の合計",
+    "doesNotAddUp": "一致しません：差額 {amount}。",
+    "estimate": "この注文には配分が保存されていません。現在の設定による見積もりです。",
+    "promoDiscount": "プロモーション割引（加盟店の分から差し引き済み）",
+    "bonusApart": "お客様の支払いには含まれません",
+    "reconciliation": "Pi との照合",
+    "paymentStatus": "支払い状況",
+    "completed": "完了",
+    "refundPending": "完了 · 手動返金待ち",
+    "paymentAmount": "支払い金額",
+    "cartOf": "注文 {count} 件のカート",
+    "paymentMatches": "支払いは請求額と一致しています",
+    "paymentDiffers": "支払いと注文の差額は {amount} です。カートの注文が 1 件足りない可能性があります。",
+    "noPayment": "Pi の支払いなし：シミュレーション残高の注文です。paymentId も txid もありません。",
+    "gmv": "商品（GMV）"
+  },
+  "history": {
+    "older": "以前の注文を読み込む",
+    "partial": "合計には、これまでに読み込んだ注文だけが含まれます。"
+  },
+  "tour": {
+    "title": "審査員向けクイックツアー：2 分以内",
+    "customer": "店舗を開き、商品を追加し、カートを開いて「{pay}」をタップします。",
+    "merchant": "「{orders}」で「{accept}」をタップし、次に「{ready}」をタップします。",
+    "rider": "「{tools}」で「{demand}」をオンにして「{start}」をタップします。注文を引き受けると、「{pin}」がコードを入力し、受け取りと、その後の配達を確認できます。",
+    "admin": "「{audit}」を開き、次に「{breakdown}」を開くと、店舗・配達員・プラットフォームそれぞれの取り分の計算を確認できます。",
+    "tip": "上のタブで役割を切り替えます。ユーザー名と PIN は入力済みなので、「{enter}」をタップするだけです。"
   }
 };
 

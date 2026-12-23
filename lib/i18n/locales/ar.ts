@@ -47,7 +47,7 @@ const messages: TranslationMap = {
     "username": "Pi اسم المستخدم (@username)",
     "pin": "PIN / مفتاح الوصول",
     "invalid": "اسم مستخدم تجريبي أوPIN.",
-    "enter": "أدخل الوحدة النمطية",
+    "enter": "الدخول إلى الوحدة",
     "changeAccount": "تبديل الحساب",
     "demoPin": "العرض التوضيحي PIN: {pin}"
   },
@@ -446,7 +446,7 @@ const messages: TranslationMap = {
     "handedOff": "سلمت",
     "navigation": "الملاحة التجارية",
     "tabs": {
-      "orders": "أوامر",
+      "orders": "الطلبات",
       "menu": "القائمة الخاصة بي",
       "promos": "العروض الترويجية",
       "dashboard": "لوحة تحكم المبيعات",
@@ -552,7 +552,7 @@ const messages: TranslationMap = {
     "levelRemaining": "{count} أوامر إلى المستوى التالي",
     "maxLevel": "أعلى مستوى تم الوصول إليه",
     "levelThresholds": "المبتدئ: 0-9 · المتوسط: 10-49 · المتقدم: 50+",
-    "markReady": "وضع علامة \"جاهز\".",
+    "markReady": "وضع علامة جاهز",
     "filter": "تصفية حسب المتجر",
     "allStores": "جميع المتاجر"
   },
@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "تعذر حفظ حالة Split Bill في هذا المتصفح."
   },
   "orders": {
-    "splitTitle": "حساب الانقسام ثلاثي الاتجاه (إعلامي)",
+    "splitTitle": "حساب التقسيم بين 3 أطراف (للعلم فقط)",
     "splitMerchant": "حصة التاجر",
-    "splitRider": "حصة تسليم البريد السريع",
+    "splitRider": "حصة مندوب التوصيل",
     "splitAdmin": "OmniDrop العمولة",
-    "rateLocked": "مغلقPi معدل",
+    "rateLocked": "سعر Pi المثبّت",
     "referenceValue": "القيمة المرجعية",
     "orderLabel": "الطلب {id}",
     "storeFallback": "تسوق",
@@ -800,7 +800,7 @@ const messages: TranslationMap = {
     "sectionFinanceDescription": "المقاييس الحية والعمولات والرسوم.",
     "sectionActors": "التجار ومندوبي التوصيل",
     "sectionActorsDescription": "حالة الفاعل والاتفاقيات والعمليات.",
-    "sectionAudit": "التدقيق والنزاعات والترقيات",
+    "sectionAudit": "التدقيق والنزاعات والعروض",
     "sectionAuditDescription": "الطلبات والحوادث ومراجعات الترويج.",
     "sectionTeam": "الفريق الإداري",
     "sectionTeamDescription": "تكوين وصول المشغل.",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "جارٍ تحميل طلباتك…",
     "save": "تم الحفظ فيPiحسابك",
     "saving": "جارٍ الحفظ…",
-    "offline": "لم يتم الحفظ بعد - أعد المحاولة"
+    "offline": "لم يتم الحفظ بعد - أعد المحاولة",
+    "wait": "جارٍ التحميل…",
+    "loadFailed": "تعذّر التحميل. حاول مرة أخرى."
   },
   "picker": {
     "search": "لغات البحث",
@@ -1173,11 +1175,11 @@ const messages: TranslationMap = {
       "simulatedFleet": "أسطول مقلد",
       "registrationByRegistration": "التسجيل عن طريق التسجيل :",
       "riderIncidents": "حوادث تسليم البريد السريع",
-      "orderAuditBreakdown": "تدقيق الطلب (الانهيار)",
-      "orderAudit": "تدقيق الطلب",
-      "breakdownOfProductCommissionPaymentToMerchant": "تفاصيل المنتج والعمولة والدفع للتاجر وسعر التسليم.",
-      "searchIDCustomerBusinessOrState": "بحثID، العميل، والأعمال التجارية أو الدولة",
-      "noOrdersFound": "لم يتم العثور على أي أوامر.",
+      "orderAuditBreakdown": "تدقيق الطلبات (التفصيل)",
+      "orderAudit": "تدقيق الطلبات",
+      "breakdownOfProductCommissionPaymentToMerchant": "تفصيل المنتجات والعمولة وحصة التاجر ورسوم التوصيل.",
+      "searchIDCustomerBusinessOrState": "ابحث عن ID أو عميل أو متجر أو حالة",
+      "noOrdersFound": "لم يتم العثور على أي طلبات.",
       "adminNavigation": "التنقل الإداري"
     },
     "customerView": {
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC تم التحقق منها",
       "youEarnWhenTheOrderIsDelivered": "تكسب عندما يتم تسليم الطلب",
       "merchant": "تاجر",
-      "omnidropCommissionValue1": "OmniDrop العمولة ({value1}%)",
+      "omnidropCommissionValue1": "عمولة OmniDrop ({value1}%)",
       "platformSubsidyFreeDelivery": "دعم المنصة (التوصيل مجاني)",
-      "omnidropNet": "OmniDrop صافي",
+      "omnidropNet": "صافي عمولة OmniDrop",
       "transparentReceiptPiReady": "استلام شفاف · Pi جاهز",
       "amountInLocalCurrency": "المبلغ بالعملة المحلية",
       "rateLockApplied": "تم تطبيق قفل السعر",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "لم يحصل هذا الطلب على $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop العمولة",
+      "omnidropCommission": "عمولة OmniDrop",
       "platformSubsidyFreeDelivery": "دعم المنصة (التوصيل مجاني)",
-      "omnidropNet": "OmniDrop صافي",
-      "grossChargeToTheCustomer": "إجمالي الرسوم على العميل",
+      "omnidropNet": "صافي عمولة OmniDrop",
+      "grossChargeToTheCustomer": "إجمالي ما دفعه العميل",
       "freeDeliveryThePlatformCoversTheRider": "التوصيل المجاني: تغطي المنصة رسوم التوصيل السريع؛ لا يتم خصم أي شيء من المتجر."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "مشروع تجريبي",
     "under_review": "السوق قيد التقييم · المراجعة القانونية في انتظار المراجعة"
+  },
+  "operators": {
+    "title": "طلبات المشغّلين (التجار ومندوبو التوصيل)",
+    "intro": "تسجيلات مُرسلة من تجربة Testnet بحساب Pi حقيقي. بعد الموافقة، يدير الحساب المتجر أو مندوب التوصيل الذي تختاره ويتوقف عن الشراء كعميل.",
+    "refresh": "تحديث",
+    "nonePending": "لا توجد طلبات معلّقة.",
+    "withAccess": "لديهم حق الدخول الآن",
+    "withoutAccess": "تمت مراجعتها، دون حق الدخول",
+    "revoked": "مُلغى",
+    "requestedRole": "الدور المطلوب",
+    "storeAndAddress": "المتجر والعنوان",
+    "cityAndVehicle": "المدينة والمركبة",
+    "date": "التاريخ",
+    "reviewedBy": "تمت المراجعة بواسطة",
+    "linkedTo": "مرتبط بـ",
+    "noAccessNow": "تمت الموافقة على الطلب، لكن الحساب لا يملك حق الدخول الآن: لم يُربط بعد أو أنه موقوف.",
+    "linkAgain": "منح حق الدخول من جديد",
+    "store": "المتجر الذي سيديره",
+    "rider": "مندوب التوصيل الذي سيستخدمه",
+    "choose": "اختر…",
+    "usedBy": "يستخدمه {users}",
+    "noRiderLeft": "لم يبقَ مندوب توصيل متاح: جميع مندوبي التجربة وعددهم {count} تابعون لحسابات أخرى.",
+    "revoke": "إلغاء حق الدخول",
+    "revokeAsk": "يتوقف {user} عن إدارة {name} فورًا ويعود عميلًا. يمكنك منحه حق الدخول من جديد لاحقًا.",
+    "revokeStore": "إذا لم يكن هناك من يتولى {name}، فأوقف المتجر كي لا يستقبل طلبات.",
+    "revokeRider": "تنتهي مناوبته ويُفصل هاتفه، وتصبح الطلبات التي لم يستلمها بعد متاحة لمندوبين آخرين.",
+    "revokeCarrying": "يحمل حاليًا طلبات تم استلامها ({orders}). من الأفضل الانتظار حتى يتم تسليمها.",
+    "doneRejected": "تم رفض طلب {user}.",
+    "doneApproved": "تمت الموافقة على {user} وربطه بـ {name}. يمكنه الآن الدخول بالمفتاح الذي اختاره.",
+    "doneRevoked": "لم يعد لدى {user} حق الدخول إلى {name}.",
+    "waiting": "تسجيلات تنتظر موافقتك: {count}",
+    "closed": "أغلقت المنصة دخولك إلى هذه الوحدة.",
+    "errors": {
+      "session": "انتهت جلسة Pi الخاصة بك. أغلق OmniDrop وافتحه من جديد.",
+      "forbidden": "المالك وحده يمكنه مراجعة هذه الحسابات.",
+      "changed": "كان الطلب قد تغيّر بالفعل. انظر أدناه إلى حالته الآن.",
+      "account": "هذا الحساب موقوف أو لم يعد مسجلًا في OmniDrop.",
+      "otherRole": "لدى حساب Pi هذا دور آخر بالفعل ولا يمكن أن يكون له سوى دور واحد. على الشخص التسجيل بحساب Pi آخر.",
+      "linked": "هذا الحساب مرتبط بالفعل بمتجر أو مندوب توصيل آخر.",
+      "riderTaken": "مندوب التوصيل هذا تابع لحساب آخر بالفعل. اختر غيره.",
+      "tooMany": "مراجعات كثيرة متتالية. انتظر دقيقة واحدة.",
+      "noAnswer": "لم يستجب الخادم. انظر أدناه إلى حالة الطلب قبل إعادة المحاولة.",
+      "notSaved": "تعذّر الحفظ. حاول مرة أخرى."
+    }
+  },
+  "audit": {
+    "addsUp": "الحساب متطابق: التاجر + مندوب التوصيل + OmniDrop = إجمالي العميل",
+    "doesNotAddUp": "الحساب غير متطابق: فرق قدره {amount}.",
+    "estimate": "لم يحفظ الطلب توزيعه: هذا تقدير وفق الإعدادات الحالية.",
+    "promoDiscount": "خصم العرض، مخصوم بالفعل من التاجر",
+    "bonusApart": "ليست جزءًا من دفعة العميل",
+    "reconciliation": "المطابقة مع Pi",
+    "paymentStatus": "حالة الدفع",
+    "completed": "مكتمل",
+    "refundPending": "مكتمل · استرداد يدوي معلّق",
+    "paymentAmount": "مبلغ الدفع",
+    "cartOf": "سلة من {count} طلبات",
+    "paymentMatches": "الدفع مطابق للمبلغ المحصّل",
+    "paymentDiffers": "الدفع وطلباته يختلفان بمقدار {amount}: قد يكون أحد طلبات السلة مفقودًا.",
+    "noPayment": "لا توجد دفعة Pi: طلب برصيد تجريبي. ليس له paymentId ولا txid.",
+    "gmv": "المنتجات (GMV)"
+  },
+  "history": {
+    "older": "تحميل الطلبات الأقدم",
+    "partial": "لا تشمل المجاميع سوى الطلبات المحمّلة حتى الآن."
+  },
+  "tour": {
+    "title": "جولة سريعة للمقيّمين: أقل من دقيقتين",
+    "customer": "افتح متجرًا وأضف منتجًا وافتح السلة ثم اضغط على «{pay}».",
+    "merchant": "في «{orders}»، اضغط على «{accept}» ثم «{ready}».",
+    "rider": "في «{tools}»، فعّل «{demand}» واضغط على «{start}». اقبل الطلب: يملأ «{pin}» الرمز لتأكيد الاستلام ثم التسليم.",
+    "admin": "افتح «{audit}» ثم «{breakdown}» لترى الحصة المحسوبة لكل من المتجر ومندوب التوصيل والمنصة.",
+    "tip": "بدّل الدور من علامات التبويب في الأعلى. اسم المستخدم وPIN معبّآن مسبقًا: اضغط فقط على «{enter}»."
   }
 };
 

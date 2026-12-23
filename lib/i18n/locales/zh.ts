@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "正在加载你的订单…",
     "save": "已保存到你的 Pi 账户",
     "saving": "正在保存…",
-    "offline": "尚未保存——正在重试"
+    "offline": "尚未保存——正在重试",
+    "wait": "正在加载…",
+    "loadFailed": "无法加载。请重试。"
   },
   "picker": {
     "search": "搜索语言",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "模拟车队",
       "registrationByRegistration": "按报名方式报名：",
       "riderIncidents": "快递事件",
-      "orderAuditBreakdown": "订单审核（明细）",
-      "orderAudit": "订单审核",
-      "breakdownOfProductCommissionPaymentToMerchant": "产品、佣金、向商家付款和交货率的明细。",
-      "searchIDCustomerBusinessOrState": "搜索ID、客户、企业或状态",
+      "orderAuditBreakdown": "订单审计（明细）",
+      "orderAudit": "订单审计",
+      "breakdownOfProductCommissionPaymentToMerchant": "商品、佣金、商家所得和配送费的明细。",
+      "searchIDCustomerBusinessOrState": "搜索 ID、顾客、商家或状态",
       "noOrdersFound": "没有找到订单。",
       "adminNavigation": "管理导航"
     },
@@ -1376,7 +1378,7 @@ const messages: TranslationMap = {
       "merchant": "商人",
       "omnidropCommissionValue1": "OmniDrop 佣金（{value1}%）",
       "platformSubsidyFreeDelivery": "平台补贴（免费送货）",
-      "omnidropNet": "OmniDrop 网",
+      "omnidropNet": "OmniDrop 净佣金",
       "transparentReceiptPiReady": "透明收据·Pi-准备好",
       "amountInLocalCurrency": "当地货币金额",
       "rateLockApplied": "已应用利率锁定",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "此订单未获得$OMNI。"
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop佣金",
+      "omnidropCommission": "OmniDrop 佣金",
       "platformSubsidyFreeDelivery": "平台补贴（免费送货）",
-      "omnidropNet": "OmniDrop 网",
-      "grossChargeToTheCustomer": "向客户收取的总费用",
+      "omnidropNet": "OmniDrop 净佣金",
+      "grossChargeToTheCustomer": "顾客支付总额",
       "freeDeliveryThePlatformCoversTheRider": "免费送货：平台承担送货快递费；不会从商店中扣除任何内容。"
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "试点项目",
     "under_review": "市场正在评估·等待法律审查"
+  },
+  "operators": {
+    "title": "运营者申请（商家和骑手）",
+    "intro": "使用真实 Pi 账户从 Testnet 试点提交的注册申请。批准后，该账户将运营您选择的商店或骑手，并不再以顾客身份购物。",
+    "refresh": "刷新",
+    "nonePending": "没有待处理的申请。",
+    "withAccess": "目前有权限",
+    "withoutAccess": "已审核，无权限",
+    "revoked": "已撤销",
+    "requestedRole": "申请的角色",
+    "storeAndAddress": "商店和地址",
+    "cityAndVehicle": "城市和车辆",
+    "date": "日期",
+    "reviewedBy": "审核人",
+    "linkedTo": "已关联到",
+    "noAccessNow": "申请已批准，但该账户目前没有权限：尚未关联或账户已被暂停。",
+    "linkAgain": "重新授予权限",
+    "store": "将要管理的商店",
+    "rider": "将要使用的骑手",
+    "choose": "请选择…",
+    "usedBy": "已由 {users} 使用",
+    "noRiderLeft": "没有空闲的骑手了：试点的 {count} 个骑手都已属于其他账户。",
+    "revoke": "撤销权限",
+    "revokeAsk": "{user} 将立即停止运营 {name}，并重新成为顾客。之后您可以重新授予权限。",
+    "revokeStore": "如果没有其他人负责 {name}，请暂停该商店，使其不再接收订单。",
+    "revokeRider": "其班次将结束，手机将解除关联，尚未取货的订单将释放给其他骑手。",
+    "revokeCarrying": "该骑手正在配送已取货的订单（{orders}）。最好等这些订单送达后再操作。",
+    "doneRejected": "{user} 的申请已被拒绝。",
+    "doneApproved": "{user} 已获批准并关联到 {name}。现在可以使用其选择的密钥进入。",
+    "doneRevoked": "{user} 不再拥有 {name} 的权限。",
+    "waiting": "等待您批准的注册申请：{count}",
+    "closed": "平台已关闭您对此模块的访问权限。",
+    "errors": {
+      "session": "您的 Pi 会话已结束。请关闭 OmniDrop 并重新打开。",
+      "forbidden": "只有所有者可以审核这些账户。",
+      "changed": "该申请已发生变化。请在下方查看当前状态。",
+      "account": "该账户已被暂停，或已不在 OmniDrop 注册。",
+      "otherRole": "该 Pi 账户已有其他角色，且只能拥有一个角色。此人必须使用另一个 Pi 账户注册。",
+      "linked": "该账户已关联到其他商店或骑手。",
+      "riderTaken": "该骑手已属于其他账户。请选择另一个。",
+      "tooMany": "连续审核次数过多。请稍等一分钟。",
+      "noAnswer": "服务器没有响应。重试前请在下方查看申请的状态。",
+      "notSaved": "无法保存。请重试。"
+    }
+  },
+  "audit": {
+    "addsUp": "账目相符：商家 + 骑手 + OmniDrop = 顾客总额",
+    "doesNotAddUp": "账目不符：相差 {amount}。",
+    "estimate": "该订单未保存分账：这是按当前设置的估算。",
+    "promoDiscount": "促销折扣，已从商家扣除",
+    "bonusApart": "不属于顾客的付款",
+    "reconciliation": "Pi 对账",
+    "paymentStatus": "付款状态",
+    "completed": "已完成",
+    "refundPending": "已完成 · 待人工退款",
+    "paymentAmount": "付款金额",
+    "cartOf": "包含 {count} 个订单的购物车",
+    "paymentMatches": "付款与收费一致",
+    "paymentDiffers": "付款与其订单相差 {amount}：购物车中可能缺少一个订单。",
+    "noPayment": "没有 Pi 付款：使用模拟余额的订单。没有 paymentId 或 txid。",
+    "gmv": "商品（GMV）"
+  },
+  "history": {
+    "older": "加载更早的订单",
+    "partial": "总计仅包含目前已加载的订单。"
+  },
+  "tour": {
+    "title": "评审快速导览：不到 2 分钟",
+    "customer": "打开一家商店，添加一件商品，打开购物车并点击“{pay}”。",
+    "merchant": "在“{orders}”中，点击“{accept}”，然后点击“{ready}”。",
+    "rider": "在“{tools}”中，开启“{demand}”并点击“{start}”。接受订单：“{pin}”会填入验证码以确认取货，随后确认送达。",
+    "admin": "打开“{audit}”，然后打开“{breakdown}”，查看系统计算出的商店、骑手和平台各自的份额。",
+    "tip": "使用顶部的标签切换角色。用户名和 PIN 已填好：只需点击“{enter}”。"
   }
 };
 

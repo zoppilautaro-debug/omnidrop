@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { LockKeyhole, ShieldCheck, Store, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePiAuth } from "@/contexts/pi-auth-context";
@@ -9,7 +9,9 @@ import type { PreviewModule } from "@/contexts/subaccount-context";
 import { useTranslation } from "@/lib/i18n";
 import { RoleOnboardingForm } from "@/components/omnidrop/role-onboarding-form";
 import { isTestnetEnv } from "@/lib/system-config";
-import { recallOperator, rememberOperator } from "@/lib/omnidrop/operator-session";
+import { forgetOperator, recallOperator, rememberOperator, stillApproved } from "@/lib/omnidrop/operator-session";
+import { readServerRole } from "@/lib/omnidrop/server-role";
+import { EvaluatorGuide } from "./evaluator-guide";
 import { OtherEntry, TestnetAccess } from "./testnet-access";
 
 /** Demo-only access PIN: shown and accepted only in Pi preview mode (browser demo). */
@@ -287,6 +289,7 @@ export function PreviewAccessScreen({
           <p className="text-center text-xs text-muted-foreground">
             {t("previewAccess.demoPin").replace("{pin}", DEMO_PIN)}
           </p>
+          <EvaluatorGuide role={module} />
         </form>
         </>
         )}
@@ -329,15 +332,41 @@ function tabStorage(): Storage | null {
   }
 }
 
+/** How often an open Merchant or Rider screen asks the server whether it still has its access. */
+const ACCESS_CHECK_MS = 30_000;
+
 function TestnetGate({ module, children }: { module: "merchant" | "rider"; children: ReactNode }) {
   const { user } = usePiAuth();
   const [access, setAccess] = useState<OperatorAccess | null>(() =>
     recallOperator(tabStorage(), user?.uid, module),
   );
+  const [closed, setClosed] = useState(false);
+  // Revoked in /admin: the open screen closes too. While the server does not
+  // answer nothing changes here: it already refuses that account every order.
+  useEffect(() => {
+    if (!access) return;
+    let stopped = false;
+    const check = async () => {
+      const server = document.visibilityState === "visible" ? await readServerRole() : null;
+      if (stopped || !server || stillApproved(access, server)) return;
+      forgetOperator(tabStorage(), module);
+      setClosed(true);
+      setAccess(null);
+    };
+    void check();
+    const timer = window.setInterval(check, ACCESS_CHECK_MS);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [access, module]);
   if (!access) {
     return (
       <TestnetAccess
         module={module}
+        closed={closed}
         onAccess={(granted) => {
           rememberOperator(tabStorage(), user?.uid, module, {
             verified: true,

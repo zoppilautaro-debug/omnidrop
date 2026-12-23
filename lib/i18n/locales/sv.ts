@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Det gick inte att spara delad räkning i den här webbläsaren."
   },
   "orders": {
-    "splitTitle": "3-vägs delad beräkning (information)",
-    "splitMerchant": "Köpmannaandel",
-    "splitRider": "leverans kurir andel",
+    "splitTitle": "Beräkning av fördelningen mellan 3 parter (för information)",
+    "splitMerchant": "Köpmannens andel",
+    "splitRider": "Budets andel",
     "splitAdmin": "OmniDrop provision",
-    "rateLocked": "Låst Pi takt",
+    "rateLocked": "Låst Pi-kurs",
     "referenceValue": "Referensvärde",
     "orderLabel": "Beställning {id}",
     "storeFallback": "Handla",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Laddar dina beställningar...",
     "save": "Sparad på ditt Pi-konto",
     "saving": "Sparar...",
-    "offline": "Inte sparat ännu - försöker igen"
+    "offline": "Inte sparat ännu - försöker igen",
+    "wait": "Läser in…",
+    "loadFailed": "Det gick inte att läsa in. Försök igen."
   },
   "picker": {
     "search": "Sök efter språk",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Simulerad flotta",
       "registrationByRegistration": "Anmälan genom anmälan:",
       "riderIncidents": "leveransbud incidenter",
-      "orderAuditBreakdown": "Ordergranskning (uppdelning)",
-      "orderAudit": "Beställ revision",
-      "breakdownOfProductCommissionPaymentToMerchant": "Fördelning av produkt, provision, betalning till handlare och leveranshastighet.",
-      "searchIDCustomerBusinessOrState": "Sök ID, kund, företag eller stat",
+      "orderAuditBreakdown": "Granskning av beställningar (uppdelning)",
+      "orderAudit": "Granskning av beställningar",
+      "breakdownOfProductCommissionPaymentToMerchant": "Uppdelning av varor, provision, betalning till köpmannen och leveransavgift.",
+      "searchIDCustomerBusinessOrState": "Sök ID, kund, butik eller status",
       "noOrdersFound": "Inga beställningar hittades.",
       "adminNavigation": "Administratörsnavigering"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC verifierad",
       "youEarnWhenTheOrderIsDelivered": "Du tjänar när beställningen levereras",
       "merchant": "Köpman",
-      "omnidropCommissionValue1": "OmniDrop provision ({value1}%)",
+      "omnidropCommissionValue1": "OmniDrops provision ({value1}%)",
       "platformSubsidyFreeDelivery": "Plattformsbidrag (fri leverans)",
-      "omnidropNet": "OmniDrop nät",
+      "omnidropNet": "OmniDrops nettoprovision",
       "transparentReceiptPiReady": "Transparent kvitto · Pi-färdigt",
       "amountInLocalCurrency": "Belopp i lokal valuta",
       "rateLockApplied": "Prislås tillämpat",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Denna beställning gav ingen $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop provision",
+      "omnidropCommission": "OmniDrops provision",
       "platformSubsidyFreeDelivery": "Plattformsbidrag (fri leverans)",
-      "omnidropNet": "OmniDrop nät",
-      "grossChargeToTheCustomer": "Bruttoavgift till kunden",
+      "omnidropNet": "OmniDrops nettoprovision",
+      "grossChargeToTheCustomer": "Totalt betalat av kunden",
       "freeDeliveryThePlatformCoversTheRider": "Gratis leverans: plattformen täcker leveransavgiften; inget dras från butiken."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Pilotprojekt",
     "under_review": "Marknad under utvärdering · juridisk granskning pågår"
+  },
+  "operators": {
+    "title": "Operatörsansökningar (Köpmän och Bud)",
+    "intro": "Registreringar som skickats från Testnet-piloten med ett riktigt Pi-konto. När kontot har godkänts sköter det butiken eller budet du väljer och handlar inte längre som Kund.",
+    "refresh": "Uppdatera",
+    "nonePending": "Det finns inga väntande ansökningar.",
+    "withAccess": "Med åtkomst nu",
+    "withoutAccess": "Granskade, utan åtkomst",
+    "revoked": "Återkallad",
+    "requestedRole": "Begärd roll",
+    "storeAndAddress": "Butik och adress",
+    "cityAndVehicle": "Stad och fordon",
+    "date": "Datum",
+    "reviewedBy": "Granskad av",
+    "linkedTo": "Kopplad till",
+    "noAccessNow": "Ansökan är godkänd, men kontot har ingen åtkomst nu: det är inte kopplat ännu eller så är det avstängt.",
+    "linkAgain": "Ge åtkomst igen",
+    "store": "Butik att sköta",
+    "rider": "Bud att använda",
+    "choose": "Välj…",
+    "usedBy": "används av {users}",
+    "noRiderLeft": "Det finns inget ledigt bud kvar: alla {count} i piloten tillhör redan andra konton.",
+    "revoke": "Återkalla åtkomst",
+    "revokeAsk": "{user} slutar sköta {name} nu direkt och blir Kund igen. Du kan ge åtkomst igen senare.",
+    "revokeStore": "Om ingen annan sköter {name}, stäng av butiken så att den inte får beställningar.",
+    "revokeRider": "Passet avslutas, telefonen kopplas bort och de beställningar som ännu inte har hämtats blir lediga för andra bud.",
+    "revokeCarrying": "Redan hämtade beställningar är på väg ({orders}). Det är bäst att vänta tills de har levererats.",
+    "doneRejected": "Ansökan från {user} avslogs.",
+    "doneApproved": "{user} godkändes och kopplades till {name}. Nu går det att gå in med den valda nyckeln.",
+    "doneRevoked": "{user} har inte längre åtkomst till {name}.",
+    "waiting": "Registreringar som väntar på ditt godkännande: {count}",
+    "closed": "Plattformen har stängt din åtkomst till den här modulen.",
+    "errors": {
+      "session": "Din Pi-session har avslutats. Stäng OmniDrop och öppna igen.",
+      "forbidden": "Endast Ägaren kan granska de här kontona.",
+      "changed": "Ansökan hade redan ändrats. Se nedan hur den är nu.",
+      "account": "Det kontot är avstängt eller inte längre registrerat i OmniDrop.",
+      "otherRole": "Det Pi-kontot har redan en annan roll och kan bara ha en. Personen måste registrera sig med ett annat Pi-konto.",
+      "linked": "Det kontot är redan kopplat till en annan butik eller ett annat bud.",
+      "riderTaken": "Det budet tillhör redan ett annat konto. Välj ett annat.",
+      "tooMany": "För många granskningar i rad. Vänta en minut.",
+      "noAnswer": "Servern svarade inte. Se nedan hur ansökan är innan du försöker igen.",
+      "notSaved": "Det gick inte att spara. Försök igen."
+    }
+  },
+  "audit": {
+    "addsUp": "Det stämmer: köpman + bud + OmniDrop = kundens totalsumma",
+    "doesNotAddUp": "Det stämmer inte: skillnad på {amount}.",
+    "estimate": "Beställningen sparade inte sin fördelning: detta är en uppskattning med nuvarande inställningar.",
+    "promoDiscount": "Kampanjrabatt, redan avdragen från köpmannen",
+    "bonusApart": "ingår inte i kundens betalning",
+    "reconciliation": "Avstämning mot Pi",
+    "paymentStatus": "Betalningsstatus",
+    "completed": "Slutförd",
+    "refundPending": "Slutförd · manuell återbetalning väntar",
+    "paymentAmount": "Betalningsbelopp",
+    "cartOf": "varukorg med {count} beställningar",
+    "paymentMatches": "Betalningen stämmer med det debiterade beloppet",
+    "paymentDiffers": "Betalningen och dess beställningar skiljer sig med {amount}: en beställning i varukorgen kan saknas.",
+    "noPayment": "Ingen Pi-betalning: beställning med simulerat saldo. Den saknar paymentId och txid.",
+    "gmv": "Produkter (GMV)"
+  },
+  "history": {
+    "older": "Läs in äldre beställningar",
+    "partial": "Totalsummorna omfattar bara de beställningar som lästs in hittills."
+  },
+  "tour": {
+    "title": "Snabb rundtur för bedömare: under 2 minuter",
+    "customer": "Öppna en butik, lägg till en produkt, öppna varukorgen och tryck på ”{pay}”.",
+    "merchant": "I ”{orders}” trycker du på ”{accept}” och sedan på ”{ready}”.",
+    "rider": "I ”{tools}” slår du på ”{demand}” och trycker på ”{start}”. Acceptera beställningen: ”{pin}” fyller i koden så att du kan bekräfta hämtningen och därefter leveransen.",
+    "admin": "Öppna ”{audit}” och sedan ”{breakdown}” för att se den beräknade andelen för butiken, budet och plattformen.",
+    "tip": "Byt roll med flikarna längst upp. Användarnamn och PIN är redan ifyllda: tryck bara på ”{enter}”."
   }
 };
 

@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Impossible d'enregistrer l'état de la facture fractionnée dans ce navigateur."
   },
   "orders": {
-    "splitTitle": "Calcul de répartition à 3 (informatif)",
-    "splitMerchant": "Part marchand",
-    "splitRider": "partage de courrier de livraison",
+    "splitTitle": "Calcul de la répartition entre 3 parties (à titre indicatif)",
+    "splitMerchant": "Part du marchand",
+    "splitRider": "Part du livreur",
     "splitAdmin": "OmniDrop commissions",
-    "rateLocked": "Tarif Pi verrouillé",
+    "rateLocked": "Cours du Pi verrouillé",
     "referenceValue": "Valeur de référence",
     "orderLabel": "Commande {id}",
     "storeFallback": "Boutique",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Chargement de vos commandes…",
     "save": "Enregistré sur votre compte Pi",
     "saving": "Sauvegarde…",
-    "offline": "Pas encore enregistré – réessayez"
+    "offline": "Pas encore enregistré – réessayez",
+    "wait": "Chargement…",
+    "loadFailed": "Chargement impossible. Réessayez."
   },
   "picker": {
     "search": "Rechercher une langue",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Flotte simulée",
       "registrationByRegistration": "Inscription par inscription :",
       "riderIncidents": "incidents de livraison par coursier",
-      "orderAuditBreakdown": "Audit de commande (panne)",
-      "orderAudit": "Vérification des commandes",
-      "breakdownOfProductCommissionPaymentToMerchant": "Répartition du produit, commission, paiement au commerçant et taux de livraison.",
-      "searchIDCustomerBusinessOrState": "Rechercher ID, client, entreprise ou état",
+      "orderAuditBreakdown": "Audit des commandes (détail)",
+      "orderAudit": "Audit des commandes",
+      "breakdownOfProductCommissionPaymentToMerchant": "Détail des produits, de la commission, du paiement au marchand et des frais de livraison.",
+      "searchIDCustomerBusinessOrState": "Rechercher ID, client, commerce ou statut",
       "noOrdersFound": "Aucune commande trouvée.",
       "adminNavigation": "Navigation administrateur"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC vérifié",
       "youEarnWhenTheOrderIsDelivered": "Vous gagnez lorsque la commande est livrée",
       "merchant": "Marchand",
-      "omnidropCommissionValue1": "OmniDrop commissions ({value1}%)",
+      "omnidropCommissionValue1": "Commission OmniDrop ({value1}%)",
       "platformSubsidyFreeDelivery": "Subvention plateforme (livraison gratuite)",
-      "omnidropNet": "OmniDrop net",
+      "omnidropNet": "Commission nette OmniDrop",
       "transparentReceiptPiReady": "Reçu transparent · Pi-prêt",
       "amountInLocalCurrency": "Montant en monnaie locale",
       "rateLockApplied": "Verrouillage du taux appliqué",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Cette commande n'a pas gagné $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop commissions",
+      "omnidropCommission": "Commission OmniDrop",
       "platformSubsidyFreeDelivery": "Subvention plateforme (livraison gratuite)",
-      "omnidropNet": "OmniDrop net",
-      "grossChargeToTheCustomer": "Charge brute au client",
+      "omnidropNet": "Commission nette OmniDrop",
+      "grossChargeToTheCustomer": "Total payé par le client",
       "freeDeliveryThePlatformCoversTheRider": "Livraison gratuite : la plateforme prend en charge les frais de livraison par coursier ; rien n'est déduit du magasin."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Projet pilote",
     "under_review": "Marché en cours d'évaluation · examen juridique en attente"
+  },
+  "operators": {
+    "title": "Demandes d'opérateurs (Marchands et Livreurs)",
+    "intro": "Inscriptions envoyées depuis le pilote Testnet avec un vrai compte Pi. Une fois approuvé, le compte gère la boutique ou le livreur que vous choisissez et n'achète plus en tant que Client.",
+    "refresh": "Actualiser",
+    "nonePending": "Aucune demande en attente.",
+    "withAccess": "Avec accès aujourd'hui",
+    "withoutAccess": "Examinées, sans accès",
+    "revoked": "Révoqué",
+    "requestedRole": "Rôle demandé",
+    "storeAndAddress": "Boutique et adresse",
+    "cityAndVehicle": "Ville et véhicule",
+    "date": "Date",
+    "reviewedBy": "Examiné par",
+    "linkedTo": "Lié à",
+    "noAccessNow": "La demande est approuvée, mais le compte n'a pas accès aujourd'hui : il n'est pas encore lié ou il est suspendu.",
+    "linkAgain": "Redonner l'accès",
+    "store": "Boutique à gérer",
+    "rider": "Livreur à utiliser",
+    "choose": "Choisir…",
+    "usedBy": "utilisé par {users}",
+    "noRiderLeft": "Il ne reste aucun livreur libre : les {count} du pilote appartiennent déjà à d'autres comptes.",
+    "revoke": "Révoquer l'accès",
+    "revokeAsk": "{user} cesse immédiatement de gérer {name} et redevient Client. Vous pourrez redonner l'accès plus tard.",
+    "revokeStore": "Si personne d'autre ne s'occupe de {name}, suspendez la boutique pour qu'elle ne reçoive plus de commandes.",
+    "revokeRider": "Son service se termine, son téléphone est dissocié et les commandes qu'il n'a pas encore récupérées sont libérées pour les autres livreurs.",
+    "revokeCarrying": "Des commandes déjà récupérées sont en cours de livraison ({orders}). Mieux vaut attendre qu'elles soient livrées.",
+    "doneRejected": "La demande de {user} a été rejetée.",
+    "doneApproved": "{user} a été approuvé et lié à {name}. L'accès est désormais possible avec la clé choisie.",
+    "doneRevoked": "{user} n'a plus accès à {name}.",
+    "waiting": "Inscriptions en attente de votre approbation : {count}",
+    "closed": "La plateforme a fermé votre accès à ce module.",
+    "errors": {
+      "session": "Votre session Pi est terminée. Fermez OmniDrop et ouvrez-le à nouveau.",
+      "forbidden": "Seul le Propriétaire peut examiner ces comptes.",
+      "changed": "La demande avait déjà changé. Regardez ci-dessous son état actuel.",
+      "account": "Ce compte est suspendu ou n'est plus enregistré dans OmniDrop.",
+      "otherRole": "Ce compte Pi a déjà un autre rôle et ne peut en avoir qu'un. La personne doit s'inscrire avec un autre compte Pi.",
+      "linked": "Ce compte est déjà lié à une autre boutique ou à un autre livreur.",
+      "riderTaken": "Ce livreur appartient déjà à un autre compte. Choisissez-en un autre.",
+      "tooMany": "Trop d'examens à la suite. Attendez une minute.",
+      "noAnswer": "Le serveur n'a pas répondu. Vérifiez ci-dessous l'état de la demande avant de réessayer.",
+      "notSaved": "Enregistrement impossible. Réessayez."
+    }
+  },
+  "audit": {
+    "addsUp": "Le compte est juste : marchand + livreur + OmniDrop = total du client",
+    "doesNotAddUp": "Le compte n'est pas juste : écart de {amount}.",
+    "estimate": "La commande n'a pas enregistré sa répartition : il s'agit d'une estimation avec les réglages actuels.",
+    "promoDiscount": "Remise promotionnelle, déjà déduite de la part du marchand",
+    "bonusApart": "hors paiement du client",
+    "reconciliation": "Rapprochement avec Pi",
+    "paymentStatus": "État du paiement",
+    "completed": "Terminé",
+    "refundPending": "Terminé · remboursement manuel en attente",
+    "paymentAmount": "Montant du paiement",
+    "cartOf": "panier de {count} commandes",
+    "paymentMatches": "Le paiement correspond au montant facturé",
+    "paymentDiffers": "Le paiement et ses commandes diffèrent de {amount} : il manque peut-être une commande du panier.",
+    "noPayment": "Pas de paiement Pi : commande avec solde simulé. Elle n'a ni paymentId ni txid.",
+    "gmv": "Produits (GMV)"
+  },
+  "history": {
+    "older": "Charger les commandes précédentes",
+    "partial": "Les totaux ne comprennent que les commandes chargées jusqu'ici."
+  },
+  "tour": {
+    "title": "Visite rapide pour les évaluateurs : moins de 2 minutes",
+    "customer": "Ouvrez une boutique, ajoutez un produit, ouvrez le panier et touchez « {pay} ».",
+    "merchant": "Dans « {orders} », touchez « {accept} », puis « {ready} ».",
+    "rider": "Dans « {tools} », activez « {demand} » et touchez « {start} ». Acceptez la commande : « {pin} » saisit le code pour confirmer le retrait, puis la livraison.",
+    "admin": "Ouvrez « {audit} », puis « {breakdown} » pour voir le calcul de la part de la boutique, du livreur et de la plateforme.",
+    "tip": "Changez de rôle avec les onglets du haut. L'identifiant et le PIN sont déjà remplis : touchez simplement « {enter} »."
   }
 };
 

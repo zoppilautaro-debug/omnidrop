@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { MapPin } from "lucide-react";
+import { EvaluatorGuide } from "@/components/omnidrop/evaluator-guide";
 import { LanguageSelector } from "@/components/omnidrop/language-selector";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { useTranslation } from "@/lib/i18n";
@@ -76,6 +77,7 @@ export function AuthLoadingScreen() {
             className="w-full rounded-lg bg-primary px-4 py-3 text-base font-semibold text-primary-foreground hover:bg-primary/90">
             {t("ui.authLoadingScreen.openDemo")}
           </button>
+          <EvaluatorGuide />
         </section>
         <section aria-labelledby="entry-pilot" className={CARD}>
           <h2 id="entry-pilot" className="text-lg font-bold">

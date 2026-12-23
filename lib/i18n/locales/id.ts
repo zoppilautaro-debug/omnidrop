@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Tidak dapat menyimpan status Split Bill di browser ini."
   },
   "orders": {
-    "splitTitle": "Perhitungan pemisahan 3 arah (informasional)",
+    "splitTitle": "Perhitungan pembagian antara 3 pihak (informasi)",
     "splitMerchant": "Bagian pedagang",
-    "splitRider": "berbagi kurir pengiriman",
+    "splitRider": "Bagian kurir",
     "splitAdmin": "OmniDrop komisi",
-    "rateLocked": "Tingkat Pi terkunci",
+    "rateLocked": "Kurs Pi terkunci",
     "referenceValue": "Nilai referensi",
     "orderLabel": "Pesan {id}",
     "storeFallback": "Berbelanja",
@@ -807,11 +807,11 @@ const messages: TranslationMap = {
     "backToDashboard": "Kembali ke Dasbor Admin",
     "supportOrderAudit": "Audit pesanan operasional",
     "noOrders": "Belum ada pesanan untuk ditampilkan.",
-    "approvePromo": "Menyetujui",
+    "approvePromo": "Setujui",
     "rejectPromo": "Tolak",
     "promoReviewError": "Tidak dapat menyimpan ulasan promosi.",
     "promoStatus": {
-      "pending": "Peninjauan tertunda",
+      "pending": "Menunggu peninjauan",
       "approved": "Disetujui",
       "rejected": "Ditolak"
     },
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Memuat pesanan Anda…",
     "save": "Disimpan ke akun Pi Anda",
     "saving": "Menyimpan…",
-    "offline": "Belum disimpan - coba lagi"
+    "offline": "Belum disimpan - coba lagi",
+    "wait": "Memuat…",
+    "loadFailed": "Tidak dapat dimuat. Coba lagi."
   },
   "picker": {
     "search": "Cari bahasa",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Armada simulasi",
       "registrationByRegistration": "Pendaftaran demi pendaftaran:",
       "riderIncidents": "insiden kurir pengiriman",
-      "orderAuditBreakdown": "Audit pesanan (perincian)",
+      "orderAuditBreakdown": "Audit pesanan (rincian)",
       "orderAudit": "Audit pesanan",
-      "breakdownOfProductCommissionPaymentToMerchant": "Rincian produk, komisi, pembayaran ke pedagang dan tarif pengiriman.",
-      "searchIDCustomerBusinessOrState": "Cari ID, pelanggan, bisnis atau negara",
+      "breakdownOfProductCommissionPaymentToMerchant": "Rincian produk, komisi, pembayaran ke pedagang, dan biaya pengiriman.",
+      "searchIDCustomerBusinessOrState": "Cari ID, pelanggan, toko, atau status",
       "noOrdersFound": "Tidak ada pesanan yang ditemukan.",
       "adminNavigation": "Navigasi Admin"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC diverifikasi",
       "youEarnWhenTheOrderIsDelivered": "Anda mendapat penghasilan saat pesanan dikirimkan",
       "merchant": "Pedagang",
-      "omnidropCommissionValue1": "OmniDrop komisi ({value1}%)",
+      "omnidropCommissionValue1": "Komisi OmniDrop ({value1}%)",
       "platformSubsidyFreeDelivery": "Subsidi platform (pengiriman gratis)",
-      "omnidropNet": "OmniDrop bersih",
+      "omnidropNet": "Komisi bersih OmniDrop",
       "transparentReceiptPiReady": "Tanda terima transparan · Pi-siap",
       "amountInLocalCurrency": "Jumlah dalam mata uang lokal",
       "rateLockApplied": "Penguncian Nilai diterapkan",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Pesanan ini tidak menghasilkan $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop komisi",
+      "omnidropCommission": "Komisi OmniDrop",
       "platformSubsidyFreeDelivery": "Subsidi platform (pengiriman gratis)",
-      "omnidropNet": "OmniDrop bersih",
-      "grossChargeToTheCustomer": "Tagihan kotor kepada pelanggan",
+      "omnidropNet": "Komisi bersih OmniDrop",
+      "grossChargeToTheCustomer": "Total yang dibayar pelanggan",
       "freeDeliveryThePlatformCoversTheRider": "Pengiriman gratis: platform menanggung biaya kurir pengiriman; tidak ada yang dipotong dari toko."
     },
     "previewAccessScreen": {
@@ -1619,7 +1621,7 @@ const messages: TranslationMap = {
       "opens30MinBeforeTheStartTime": "Buka 30 menit sebelum waktu mulai.",
       "pausedValue1YouGetNoNewOrders": "Dijeda {value1}. Anda tidak mendapat pesanan baru; pesanan aktif Anda tetap di bawah. Anda kembali ke Pengiriman secara otomatis.",
       "pickupPIN4Digits": "Pengambilan PIN (4 digit)",
-      "autofillPINDemo": "IsiOtomatis PIN (Demo)",
+      "autofillPINDemo": "Isi otomatis PIN (Demo)",
       "customerDeliveryPIN4Digits": "Pengiriman pelanggan PIN (4 digit)",
       "askTheCustomerForTheCodeWhen": "Mintalah kode kepada pelanggan saat menyerahkan pesanan.",
       "beingPrepared": "Sedang dipersiapkan",
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Proyek percontohan",
     "under_review": "Pasar sedang dievaluasi · tinjauan hukum menunggu keputusan"
+  },
+  "operators": {
+    "title": "Permohonan operator (Pedagang dan Kurir)",
+    "intro": "Pendaftaran yang dikirim dari uji coba Testnet dengan akun Pi asli. Setelah disetujui, akun tersebut mengelola toko atau kurir yang Anda pilih dan tidak lagi berbelanja sebagai Pelanggan.",
+    "refresh": "Muat ulang",
+    "nonePending": "Tidak ada permohonan yang menunggu.",
+    "withAccess": "Punya akses saat ini",
+    "withoutAccess": "Sudah ditinjau, tanpa akses",
+    "revoked": "Dicabut",
+    "requestedRole": "Peran yang diminta",
+    "storeAndAddress": "Toko dan alamat",
+    "cityAndVehicle": "Kota dan kendaraan",
+    "date": "Tanggal",
+    "reviewedBy": "Ditinjau oleh",
+    "linkedTo": "Terhubung ke",
+    "noAccessNow": "Permohonan sudah disetujui, tetapi saat ini akun tidak punya akses: belum dihubungkan atau akunnya ditangguhkan.",
+    "linkAgain": "Beri akses lagi",
+    "store": "Toko yang akan dikelola",
+    "rider": "Kurir yang akan digunakan",
+    "choose": "Pilih…",
+    "usedBy": "dipakai oleh {users}",
+    "noRiderLeft": "Tidak ada kurir yang tersisa: {count} kurir uji coba sudah menjadi milik akun lain.",
+    "revoke": "Cabut akses",
+    "revokeAsk": "{user} langsung berhenti mengelola {name} dan kembali menjadi Pelanggan. Anda bisa memberi akses lagi nanti.",
+    "revokeStore": "Jika tidak ada orang lain yang mengurus {name}, tangguhkan toko agar tidak menerima pesanan.",
+    "revokeRider": "Shift berakhir, ponsel diputuskan, dan pesanan yang belum diambil tersedia untuk kurir lain.",
+    "revokeCarrying": "Sedang mengantar pesanan yang sudah diambil ({orders}). Sebaiknya tunggu sampai diantarkan.",
+    "doneRejected": "Permohonan {user} ditolak.",
+    "doneApproved": "{user} disetujui dan dihubungkan ke {name}. Sekarang bisa masuk dengan kunci yang dipilihnya.",
+    "doneRevoked": "{user} tidak lagi punya akses ke {name}.",
+    "waiting": "Pendaftaran yang menunggu persetujuan Anda: {count}",
+    "closed": "Platform telah menutup akses Anda ke modul ini.",
+    "errors": {
+      "session": "Sesi Pi Anda telah berakhir. Tutup OmniDrop lalu buka lagi.",
+      "forbidden": "Hanya Pemilik yang dapat meninjau akun-akun ini.",
+      "changed": "Permohonan sudah berubah. Lihat keadaannya sekarang di bawah.",
+      "account": "Akun itu ditangguhkan atau tidak lagi terdaftar di OmniDrop.",
+      "otherRole": "Akun Pi itu sudah punya peran lain dan hanya boleh punya satu. Orang tersebut harus mendaftar dengan akun Pi lain.",
+      "linked": "Akun itu sudah terhubung ke toko atau kurir lain.",
+      "riderTaken": "Kurir itu sudah milik akun lain. Pilih yang lain.",
+      "tooMany": "Terlalu banyak peninjauan berturut-turut. Tunggu satu menit.",
+      "noAnswer": "Server tidak menjawab. Lihat keadaan permohonan di bawah sebelum mencoba lagi.",
+      "notSaved": "Tidak dapat disimpan. Coba lagi."
+    }
+  },
+  "audit": {
+    "addsUp": "Cocok: pedagang + kurir + OmniDrop = total pelanggan",
+    "doesNotAddUp": "Tidak cocok: selisih {amount}.",
+    "estimate": "Pesanan tidak menyimpan pembagiannya: ini perkiraan dengan pengaturan saat ini.",
+    "promoDiscount": "Diskon promosi, sudah dipotong dari pedagang",
+    "bonusApart": "bukan bagian dari pembayaran pelanggan",
+    "reconciliation": "Pencocokan dengan Pi",
+    "paymentStatus": "Status pembayaran",
+    "completed": "Selesai",
+    "refundPending": "Selesai · pengembalian dana manual tertunda",
+    "paymentAmount": "Jumlah pembayaran",
+    "cartOf": "keranjang berisi {count} pesanan",
+    "paymentMatches": "Pembayaran sesuai dengan tagihan",
+    "paymentDiffers": "Pembayaran dan pesanannya berselisih {amount}: mungkin ada pesanan di keranjang yang hilang.",
+    "noPayment": "Tanpa pembayaran Pi: pesanan dengan saldo simulasi. Tidak punya paymentId atau txid.",
+    "gmv": "Produk (GMV)"
+  },
+  "history": {
+    "older": "Muat pesanan sebelumnya",
+    "partial": "Total hanya mencakup pesanan yang sudah dimuat sejauh ini."
+  },
+  "tour": {
+    "title": "Tur singkat untuk penilai: kurang dari 2 menit",
+    "customer": "Buka toko, tambahkan produk, buka keranjang, lalu ketuk “{pay}”.",
+    "merchant": "Di “{orders}”, ketuk “{accept}” lalu “{ready}”.",
+    "rider": "Di “{tools}”, aktifkan “{demand}” lalu ketuk “{start}”. Terima pesanan: “{pin}” mengisi kode untuk mengonfirmasi pengambilan dan, setelah itu, pengantaran.",
+    "admin": "Buka “{audit}” lalu “{breakdown}” untuk melihat perhitungan bagian toko, kurir, dan platform.",
+    "tip": "Ganti peran dengan tab di atas. Nama pengguna dan PIN sudah terisi: cukup ketuk “{enter}”."
   }
 };
 

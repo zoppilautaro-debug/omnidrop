@@ -14,10 +14,18 @@ export const db = Object.fromEntries(Object.keys(PK).map((table) => [table, []])
 let tick = 0;
 // R3 test controls: inject temporary failures, simulate a missing SQL function, run code before an insert.
 // R6: missingColumns ("table.column") and missingFunctions simulate SQL not run yet.
-export const controls = { fail: [], rpcMissing: false, beforeInsert: null, missingColumns: new Set(), missingFunctions: new Set() };
+// latency: a function giving how many ticks each query takes, to cross two calls in every order.
+export const controls = { fail: [], rpcMissing: false, beforeInsert: null, missingColumns: new Set(), missingFunctions: new Set(), latency: null };
 // R10: real clock (the limits count rows by creation time).
 const stamp = () => new Date(Date.now() + (tick++ % 1)).toISOString();
 const clone = (value) => JSON.parse(JSON.stringify(value));
+/** Supabase answers times as "+00:00" and compares them as times: here both spellings are one text. */
+const plain = (value) => String(value).replace(/\+00:00$/, "Z");
+/** A column, or a text inside a JSON column ("value->>actorId"). */
+function read(row, column) {
+  const [name, inner] = column.split("->>");
+  return inner === undefined ? row[name] : row[name]?.[inner] ?? null;
+}
 
 function splitTop(text) {
   const parts = [];
@@ -36,10 +44,11 @@ function term(text) {
     return (row) => inner.every((check) => check(row));
   }
   const [column, op, ...rest] = text.split(".");
-  const value = rest.join(".");
-  if (op === "eq") return (row) => String(row[column]) === value;
+  const value = plain(rest.join("."));
+  if (op === "eq") return (row) => plain(row[column]) === value;
   if (op === "is") return (row) => (value === "null" ? row[column] == null : String(row[column]) === value);
-  if (op === "gte") return (row) => String(row[column]) >= value;
+  if (op === "gte") return (row) => plain(row[column]) >= value;
+  if (op === "lt") return (row) => plain(row[column]) < value;
   if (op === "in") { const list = value.slice(1, -1).split(","); return (row) => list.includes(String(row[column])); }
   throw new Error("fake or: unsupported " + text);
 }
@@ -56,7 +65,9 @@ class Query {
     this.columns = "*";
     this.returning = false;
     this.mode = "many";
+    this.from = 0;
     this.max = Infinity;
+    this.sorts = [];
     this.payload = null;
     this.opts = {};
   }
@@ -72,16 +83,16 @@ class Query {
   upsert(payload, opts = {}) { this.op = "upsert"; this.payload = payload; this.opts = opts; return this; }
   update(payload) { this.op = "update"; this.payload = payload; return this; }
   delete() { this.op = "delete"; return this; }
-  eq(column, value) { this.filters.push((row) => row[column] === value); return this; }
-  neq(column, value) { this.filters.push((row) => row[column] !== value); return this; }
+  eq(column, value) { this.filters.push((row) => read(row, column) === value); return this; }
+  neq(column, value) { this.filters.push((row) => read(row, column) !== value); return this; }
   in(column, values) { this.filters.push((row) => values.includes(row[column])); return this; }
   contains(column, values) {
     this.filters.push((row) => Array.isArray(row[column]) && values.every((value) => row[column].includes(value)));
     return this;
   }
   is(column, value) { this.filters.push((row) => (value === null ? row[column] == null : row[column] === value)); return this; }
-  gte(column, value) { this.filters.push((row) => String(row[column]) >= String(value)); return this; }
-  lt(column, value) { this.filters.push((row) => String(row[column]) < String(value)); return this; }
+  gte(column, value) { this.filters.push((row) => plain(row[column]) >= plain(value)); return this; }
+  lt(column, value) { this.filters.push((row) => plain(row[column]) < plain(value)); return this; }
   // Prefix pattern only ("text%"), as /api/admin/operator-requests uses it.
   like(column, pattern) {
     if (!/^[^%]*%$/.test(pattern)) throw new Error("fake like: unsupported " + pattern);
@@ -92,11 +103,12 @@ class Query {
     if (op === "is" && value === null) this.filters.push((row) => row[column] != null);
     return this;
   }
-  // R7: PostgREST or=(...) with eq, is.null, in.(...), gte and nested and(...).
+  // R7: PostgREST or=(...) with eq, is.null, in.(...), gte, lt and nested and(...).
   or(expression) { this.filters.push(orFilter(expression)); return this; }
-  order() { return this; }
+  order(column, { ascending = true } = {}) { this.sorts.push([column, ascending ? 1 : -1]); return this; }
   abortSignal() { return this; }
   limit(count) { this.max = count; return this; }
+  range(from, to) { this.from = from; this.max = to - from + 1; return this; }
   maybeSingle() { this.mode = "maybe"; return this; }
   single() { this.mode = "single"; return this; }
   project(row) {
@@ -136,7 +148,17 @@ class Query {
     }
     const key = PK[this.table];
     const match = (row) => this.filters.every((filter) => filter(row));
-    if (this.op === "select") return this.finish(table.filter(match).slice(0, this.max));
+    if (this.op === "select") {
+      const rows = table.filter(match);
+      rows.sort((a, b) => {
+        for (const [column, way] of this.sorts) {
+          if (a[column] === b[column] || a[column] == null || b[column] == null) continue;
+          return a[column] < b[column] ? -way : way;
+        }
+        return 0;
+      });
+      return this.finish(rows.slice(this.from, this.from + this.max));
+    }
     const items = Array.isArray(this.payload) ? this.payload : [this.payload];
     if (this.op === "insert") {
       if (controls.beforeInsert) {
@@ -186,11 +208,16 @@ class Query {
     return { data: null, error: null, status: 204 };
   }
   then(resolve, reject) {
-    try {
-      resolve(this.run());
-    } catch (error) {
-      reject(error);
-    }
+    let ticks = controls.latency?.() ?? 0;
+    const step = () => {
+      if (ticks-- > 0) return void Promise.resolve().then(step);
+      try {
+        resolve(this.run());
+      } catch (error) {
+        reject(error);
+      }
+    };
+    step();
   }
 }
 

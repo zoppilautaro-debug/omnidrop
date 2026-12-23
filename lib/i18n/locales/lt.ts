@@ -47,7 +47,7 @@ const messages: TranslationMap = {
     "username": "Pi vartotojo vardas (@username)",
     "pin": "PIN / Prieigos raktas",
     "invalid": "Neteisingas demonstracinis vartotojo vardas arba PIN.",
-    "enter": "Įveskite modulį",
+    "enter": "Įeiti į modulį",
     "changeAccount": "Perjungti paskyrą",
     "demoPin": "Demonstracija PIN: {pin}"
   },
@@ -774,9 +774,9 @@ const messages: TranslationMap = {
     "splitStorageError": "Šioje naršyklėje nepavyko išsaugoti padalytos sąskaitos būsenos."
   },
   "orders": {
-    "splitTitle": "3 krypčių padalijimo skaičiavimas (informacinis)",
+    "splitTitle": "Paskirstymo tarp 3 šalių skaičiavimas (informacinis)",
     "splitMerchant": "Prekybininko dalis",
-    "splitRider": "pristatymo kurjerio dalis",
+    "splitRider": "Kurjerio dalis",
     "splitAdmin": "OmniDrop komisija",
     "rateLocked": "Užrakintas Pi kursas",
     "referenceValue": "Etaloninė vertė",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Įkeliami jūsų užsakymai…",
     "save": "Išsaugota jūsų Pi paskyroje",
     "saving": "Išsaugoma…",
-    "offline": "Dar neišsaugotas – bandoma dar kartą"
+    "offline": "Dar neišsaugotas – bandoma dar kartą",
+    "wait": "Įkeliama…",
+    "loadFailed": "Nepavyko įkelti. Bandykite dar kartą."
   },
   "picker": {
     "search": "Ieškoti kalbų",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Imituojamas laivynas",
       "registrationByRegistration": "Registracija registruojantis:",
       "riderIncidents": "pristatymo kurjerių incidentai",
-      "orderAuditBreakdown": "Užsakymo auditas (skirstymas)",
-      "orderAudit": "Užsakyti auditą",
-      "breakdownOfProductCommissionPaymentToMerchant": "Produkto suskirstymas, komisiniai, mokėjimas prekybininkui ir pristatymo tarifas.",
-      "searchIDCustomerBusinessOrState": "Ieškoti ID, klientas, įmonė arba valstija",
+      "orderAuditBreakdown": "Užsakymų auditas (išskaidymas)",
+      "orderAudit": "Užsakymų auditas",
+      "breakdownOfProductCommissionPaymentToMerchant": "Prekių, komisinio mokesčio, mokėjimo prekybininkui ir pristatymo mokesčio išskaidymas.",
+      "searchIDCustomerBusinessOrState": "Ieškoti ID, kliento, parduotuvės ar būsenos",
       "noOrdersFound": "Užsakymų nerasta.",
       "adminNavigation": "Administratoriaus navigacija"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC patikrinta",
       "youEarnWhenTheOrderIsDelivered": "Jūs uždirbate, kai užsakymas pristatomas",
       "merchant": "Prekybininkas",
-      "omnidropCommissionValue1": "OmniDrop komisiniai ({value1}%)",
+      "omnidropCommissionValue1": "OmniDrop komisinis mokestis ({value1}%)",
       "platformSubsidyFreeDelivery": "Platformos subsidija (nemokamas pristatymas)",
-      "omnidropNet": "OmniDrop tinklas",
+      "omnidropNet": "Grynasis OmniDrop komisinis mokestis",
       "transparentReceiptPiReady": "Skaidrus kvitas · Pi - paruošta",
       "amountInLocalCurrency": "Suma vietine valiuta",
       "rateLockApplied": "Pritaikytas tarifo užraktas",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Šis užsakymas neuždirbo $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop komisija",
+      "omnidropCommission": "OmniDrop komisinis mokestis",
       "platformSubsidyFreeDelivery": "Platformos subsidija (nemokamas pristatymas)",
-      "omnidropNet": "OmniDrop tinklas",
-      "grossChargeToTheCustomer": "Bruto mokestis klientui",
+      "omnidropNet": "Grynasis OmniDrop komisinis mokestis",
+      "grossChargeToTheCustomer": "Iš viso sumokėjo klientas",
       "freeDeliveryThePlatformCoversTheRider": "Nemokamas pristatymas: platforma padengia pristatymo kurjerio mokestį; iš parduotuvės nieko nenuskaitoma."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Bandomasis projektas",
     "under_review": "Rinka vertinama · laukia teisinė peržiūra"
+  },
+  "operators": {
+    "title": "Operatorių prašymai (Prekybininkai ir Kurjeriai)",
+    "intro": "Registracijos, išsiųstos iš Testnet bandomojo projekto su tikra Pi paskyra. Patvirtinta paskyra valdo jūsų pasirinktą parduotuvę arba kurjerį ir nebeperka kaip Klientas.",
+    "refresh": "Atnaujinti",
+    "nonePending": "Nėra laukiančių prašymų.",
+    "withAccess": "Šiuo metu turi prieigą",
+    "withoutAccess": "Peržiūrėti, be prieigos",
+    "revoked": "Atšaukta",
+    "requestedRole": "Prašomas vaidmuo",
+    "storeAndAddress": "Parduotuvė ir adresas",
+    "cityAndVehicle": "Miestas ir transporto priemonė",
+    "date": "Data",
+    "reviewedBy": "Peržiūrėjo",
+    "linkedTo": "Susieta su",
+    "noAccessNow": "Prašymas patvirtintas, bet paskyra šiuo metu neturi prieigos: ji dar nesusieta arba sustabdyta.",
+    "linkAgain": "Vėl suteikti prieigą",
+    "store": "Parduotuvė, kurią valdys",
+    "rider": "Kurjeris, kurį naudos",
+    "choose": "Pasirinkite…",
+    "usedBy": "naudoja {users}",
+    "noRiderLeft": "Laisvų kurjerių neliko: visi {count} bandomojo projekto kurjeriai jau priklauso kitoms paskyroms.",
+    "revoke": "Atšaukti prieigą",
+    "revokeAsk": "{user} iškart nustoja valdyti {name} ir vėl tampa Klientu. Vėliau galėsite vėl suteikti prieigą.",
+    "revokeStore": "Jei {name} niekas kitas neprižiūri, sustabdykite parduotuvę, kad ji negautų užsakymų.",
+    "revokeRider": "Pamaina baigiasi, telefonas atsiejamas, o dar nepaimti užsakymai tampa laisvi kitiems kurjeriams.",
+    "revokeCarrying": "Šiuo metu vežami jau paimti užsakymai ({orders}). Geriau palaukti, kol jie bus pristatyti.",
+    "doneRejected": "{user} prašymas atmestas.",
+    "doneApproved": "Paskyra {user} patvirtinta ir susieta su {name}. Dabar galima įeiti su pasirinktu raktu.",
+    "doneRevoked": "{user} nebeturi prieigos prie {name}.",
+    "waiting": "Registracijos, laukiančios jūsų patvirtinimo: {count}",
+    "closed": "Platforma uždarė jūsų prieigą prie šio modulio.",
+    "errors": {
+      "session": "Jūsų Pi sesija baigėsi. Uždarykite OmniDrop ir atidarykite iš naujo.",
+      "forbidden": "Šias paskyras gali peržiūrėti tik Savininkas.",
+      "changed": "Prašymas jau buvo pasikeitęs. Žiūrėkite žemiau, koks jis dabar.",
+      "account": "Ši paskyra sustabdyta arba nebėra užregistruota OmniDrop.",
+      "otherRole": "Ši Pi paskyra jau turi kitą vaidmenį, o turėti galima tik vieną. Asmuo turi registruotis su kita Pi paskyra.",
+      "linked": "Ši paskyra jau susieta su kita parduotuve arba kurjeriu.",
+      "riderTaken": "Šis kurjeris jau priklauso kitai paskyrai. Pasirinkite kitą.",
+      "tooMany": "Per daug peržiūrų iš eilės. Palaukite minutę.",
+      "noAnswer": "Serveris neatsakė. Prieš bandydami dar kartą, žemiau pažiūrėkite prašymo būseną.",
+      "notSaved": "Nepavyko išsaugoti. Bandykite dar kartą."
+    }
+  },
+  "audit": {
+    "addsUp": "Sutampa: prekybininkas + kurjeris + OmniDrop = kliento suma",
+    "doesNotAddUp": "Nesutampa: skirtumas {amount}.",
+    "estimate": "Užsakymas neišsaugojo savo paskirstymo: tai įvertis pagal dabartinius nustatymus.",
+    "promoDiscount": "Akcijos nuolaida, jau atimta iš prekybininko dalies",
+    "bonusApart": "neįeina į kliento mokėjimą",
+    "reconciliation": "Sutikrinimas su Pi",
+    "paymentStatus": "Mokėjimo būsena",
+    "completed": "Užbaigta",
+    "refundPending": "Užbaigta · laukiama rankinio grąžinimo",
+    "paymentAmount": "Mokėjimo suma",
+    "cartOf": "krepšelis, užsakymų: {count}",
+    "paymentMatches": "Mokėjimas atitinka nuskaičiuotą sumą",
+    "paymentDiffers": "Mokėjimas ir jo užsakymai skiriasi {amount}: gali trūkti krepšelio užsakymo.",
+    "noPayment": "Nėra Pi mokėjimo: užsakymas su imituojamu likučiu. Jis neturi paymentId ar txid.",
+    "gmv": "Produktai (GMV)"
+  },
+  "history": {
+    "older": "Įkelti senesnius užsakymus",
+    "partial": "Į sumas įtraukti tik iki šiol įkelti užsakymai."
+  },
+  "tour": {
+    "title": "Greita apžvalga vertintojams: mažiau nei 2 minutės",
+    "customer": "Atidarykite parduotuvę, pridėkite produktą, atidarykite krepšelį ir bakstelėkite „{pay}“.",
+    "merchant": "Skiltyje „{orders}“ bakstelėkite „{accept}“, o tada „{ready}“.",
+    "rider": "Skiltyje „{tools}“ įjunkite „{demand}“ ir bakstelėkite „{start}“. Priimkite užsakymą: „{pin}“ įrašo kodą, kad patvirtintumėte paėmimą, o vėliau ir pristatymą.",
+    "admin": "Atidarykite „{audit}“, o tada „{breakdown}“, kad pamatytumėte parduotuvės, kurjerio ir platformos dalies skaičiavimą.",
+    "tip": "Vaidmenį keiskite skirtukais viršuje. Vartotojo vardas ir PIN jau įrašyti: tiesiog bakstelėkite „{enter}“."
   }
 };
 

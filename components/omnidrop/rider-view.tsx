@@ -60,6 +60,7 @@ import {
 } from "@/components/omnidrop/order-card";
 import {
   DEMO_RIDERS,
+  DEMO_RIDER_PROFILES,
   RIDER_QUICK_MESSAGES,
   RIDER_ZONES,
   SHIFT_BANDS,
@@ -103,6 +104,7 @@ import { isScreen } from "@/lib/omnidrop/navigation-stack";
 import { OmniBackButton } from "@/components/omnidrop/omni-back-button";
 import { RiderStatusSheet, type RiderStatusView } from "@/components/omnidrop/rider-status-sheet";
 import { RiderHelpSheet } from "@/components/omnidrop/rider-help-sheet";
+import { OlderOrders, useOrderHistory } from "@/components/omnidrop/order-history";
 import {
   RiderHubSheet,
   getExternalRouteUrl,
@@ -964,9 +966,15 @@ export function RiderView() {
   const preparingOrders = orders.filter(
     (order) => order.status === "preparing" && !order.isCourier,
   );
-  const completedOrders = useMemo(() => orders.filter(order =>
-    deliveredBy(order, selectedRiderId, previewMode && selectedRiderId === DEMO_RIDERS[0].id),
-  ), [orders, selectedRiderId, previewMode]);
+  const isMyDelivery = (order: Order) =>
+    deliveredBy(order, selectedRiderId, previewMode && selectedRiderId === DEMO_RIDERS[0].id);
+  const completedOrders = useMemo(() => orders.filter(isMyDelivery), [orders, selectedRiderId, previewMode]);
+  // Earnings count the older deliveries read from the server too; the completion rate does not.
+  const history = useOrderHistory(isMyDelivery);
+  const deliveries = useMemo(
+    () => history.orders.filter(isMyDelivery),
+    [history.orders, selectedRiderId, previewMode],
+  );
   const selectedRouteOrder =
     myDeliveries.find((order) => order.id === selectedRouteOrderId) ??
     myDeliveries[0] ??
@@ -1016,7 +1024,7 @@ export function RiderView() {
       : null;
   const earnedBalancePi = useMemo(
     () =>
-      completedOrders.reduce((total, order) => {
+      deliveries.reduce((total, order) => {
         const financials = calculateOrderFinancials(order, config);
         return (
           total +
@@ -1024,7 +1032,7 @@ export function RiderView() {
           (order.riderPerformanceBonusPi ?? 0)
         );
       }, 0),
-    [completedOrders, config],
+    [deliveries, config],
   );
   const claimedOrderCount = orders.filter(
     (order) => order.claimed && belongsToSelectedRider(order),
@@ -2570,12 +2578,12 @@ export function RiderView() {
                 π {formatPi(earnedBalancePi)}
               </p>
             </article>
-            {completedOrders.length === 0 ? (
+            {deliveries.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">
                 {t("rider.noCompletedDeliveries")}
               </p>
             ) : (
-              completedOrders.map((order) => {
+              deliveries.map((order) => {
                 const financials = calculateOrderFinancials(order, config);
                 const bonus = order.riderPerformanceBonusPi ?? 0;
                 const payout = financials.riderFeePi + bonus;
@@ -2618,6 +2626,7 @@ export function RiderView() {
                 );
               })
             )}
+            <OlderOrders history={history} totals />
           </div>
         );
       case "profile":
@@ -2631,7 +2640,7 @@ export function RiderView() {
                 onChange={(event) => setSelectedRiderId(event.target.value)}
                 className="rounded-lg border border-input bg-background px-3 py-2"
               >
-                {DEMO_RIDERS.map((rider) => (
+                {DEMO_RIDERS.filter((rider, index) => index < DEMO_RIDER_PROFILES || rider.id === selectedRiderId).map((rider) => (
                   <option key={rider.id} value={rider.id}>
                     {rider.name}
                   </option>
@@ -3595,7 +3604,8 @@ export function RiderView() {
         onOpenChange={closeSheets}
         view={hubView}
         riderId={selectedRiderId}
-        deliveredOrders={completedOrders}
+        deliveredOrders={deliveries}
+        history={history}
         username={user?.username ?? "demo"}
       />
 

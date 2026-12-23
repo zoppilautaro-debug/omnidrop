@@ -47,7 +47,7 @@ const messages: TranslationMap = {
     "username": "Pi uživatelské jméno (@username)",
     "pin": "PIN / Přístupový klíč",
     "invalid": "Nesprávné uživatelské jméno demo nebo PIN.",
-    "enter": "Zadejte modul",
+    "enter": "Vstoupit do modulu",
     "changeAccount": "Přepnout účet",
     "demoPin": "Demo PIN: {pin}"
   },
@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "V tomto prohlížeči nelze uložit stav rozdělení faktury."
   },
   "orders": {
-    "splitTitle": "Třícestný výpočet rozdělení (informativní)",
-    "splitMerchant": "Obchodní podíl",
-    "splitRider": "doručovací kurýr podíl",
+    "splitTitle": "Výpočet rozdělení mezi 3 strany (informativní)",
+    "splitMerchant": "Podíl obchodníka",
+    "splitRider": "Podíl kurýra",
     "splitAdmin": "OmniDrop provize",
-    "rateLocked": "Uzamčeno Pi sazba",
+    "rateLocked": "Zafixovaný kurz Pi",
     "referenceValue": "Referenční hodnota",
     "orderLabel": "Objednávka {id}",
     "storeFallback": "Obchod",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Načítání vašich objednávek…",
     "save": "Uloženo do vašeho účtu Pi",
     "saving": "Ukládání…",
-    "offline": "Zatím neuloženo – opakování pokusu"
+    "offline": "Zatím neuloženo – opakování pokusu",
+    "wait": "Načítání…",
+    "loadFailed": "Nepodařilo se načíst. Zkuste to znovu."
   },
   "picker": {
     "search": "Hledat jazyky",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Simulovaná flotila",
       "registrationByRegistration": "Registrace registrací:",
       "riderIncidents": "doručovací kurýrní incidenty",
-      "orderAuditBreakdown": "Audit objednávky (rozpis)",
-      "orderAudit": "Audit zakázky",
-      "breakdownOfProductCommissionPaymentToMerchant": "Rozpis produktu, provize, platby obchodníkovi a sazby za doručení.",
-      "searchIDCustomerBusinessOrState": "Vyhledejte ID, zákazníka, firmu nebo stát",
+      "orderAuditBreakdown": "Audit objednávek (rozpis)",
+      "orderAudit": "Audit objednávek",
+      "breakdownOfProductCommissionPaymentToMerchant": "Rozpis produktů, provize, platby obchodníkovi a poplatku za doručení.",
+      "searchIDCustomerBusinessOrState": "Hledat ID, zákazníka, obchod nebo stav",
       "noOrdersFound": "Nebyly nalezeny žádné objednávky.",
       "adminNavigation": "Navigace správce"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC ověřeno",
       "youEarnWhenTheOrderIsDelivered": "Vyděláváte, když je objednávka doručena",
       "merchant": "Obchodník",
-      "omnidropCommissionValue1": "OmniDrop provize ({value1} %)",
+      "omnidropCommissionValue1": "Provize OmniDrop ({value1} %)",
       "platformSubsidyFreeDelivery": "Dotace na platformu (doprava zdarma)",
-      "omnidropNet": "OmniDrop síť",
+      "omnidropNet": "Čistá provize OmniDrop",
       "transparentReceiptPiReady": "Transparentní účtenka · Pi-připraveno",
       "amountInLocalCurrency": "Částka v místní měně",
       "rateLockApplied": "Byl použit zámek sazby",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Tato objednávka nezískala žádné $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop provize",
-      "platformSubsidyFreeDelivery": "Dotace na platformu (doprava zdarma)",
-      "omnidropNet": "OmniDrop síť",
-      "grossChargeToTheCustomer": "Hrubý poplatek zákazníkovi",
+      "omnidropCommission": "Provize OmniDrop",
+      "platformSubsidyFreeDelivery": "Příspěvek platformy (doprava zdarma)",
+      "omnidropNet": "Čistá provize OmniDrop",
+      "grossChargeToTheCustomer": "Celkem zaplaceno zákazníkem",
       "freeDeliveryThePlatformCoversTheRider": "Bezplatné doručení: platforma pokrývá poplatek za doručení kurýrem; z obchodu se nic neodečítá."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Pilotní projekt",
     "under_review": "Trh je hodnocen · čeká se na právní přezkum"
+  },
+  "operators": {
+    "title": "Žádosti operátorů (Obchodníci a Kurýři)",
+    "intro": "Registrace odeslané z pilotu Testnet se skutečným účtem Pi. Po schválení účet provozuje obchod nebo kurýra, kterého vyberete, a přestane nakupovat jako Zákazník.",
+    "refresh": "Obnovit",
+    "nonePending": "Žádné čekající žádosti.",
+    "withAccess": "Nyní s přístupem",
+    "withoutAccess": "Posouzené, bez přístupu",
+    "revoked": "Odebráno",
+    "requestedRole": "Požadovaná role",
+    "storeAndAddress": "Obchod a adresa",
+    "cityAndVehicle": "Město a vozidlo",
+    "date": "Datum",
+    "reviewedBy": "Posoudil(a)",
+    "linkedTo": "Propojeno s",
+    "noAccessNow": "Žádost je schválená, ale účet teď nemá přístup: ještě není propojený, nebo je pozastavený.",
+    "linkAgain": "Znovu udělit přístup",
+    "store": "Obchod, který bude spravovat",
+    "rider": "Kurýr, kterého bude používat",
+    "choose": "Vyberte…",
+    "usedBy": "používá {users}",
+    "noRiderLeft": "Žádný volný kurýr už nezbývá: všech {count} z pilotu už patří jiným účtům.",
+    "revoke": "Odebrat přístup",
+    "revokeAsk": "{user} okamžitě přestane provozovat {name} a znovu se stane Zákazníkem. Přístup můžete později znovu udělit.",
+    "revokeStore": "Pokud se o {name} nestará nikdo jiný, pozastavte obchod, aby nepřijímal objednávky.",
+    "revokeRider": "Směna skončí, telefon se odpojí a objednávky, které ještě nebyly vyzvednuty, se uvolní pro jiné kurýry.",
+    "revokeCarrying": "Na cestě jsou už vyzvednuté objednávky ({orders}). Lepší je počkat, až budou doručeny.",
+    "doneRejected": "Žádost uživatele {user} byla zamítnuta.",
+    "doneApproved": "Účet {user} byl schválen a propojen s {name}. Nyní může vstoupit s klíčem, který si zvolil.",
+    "doneRevoked": "{user} už nemá přístup k {name}.",
+    "waiting": "Registrace čekající na vaše schválení: {count}",
+    "closed": "Platforma uzavřela váš přístup k tomuto modulu.",
+    "errors": {
+      "session": "Vaše relace Pi skončila. Zavřete OmniDrop a znovu jej otevřete.",
+      "forbidden": "Tyto účty může posuzovat jen Vlastník.",
+      "changed": "Žádost se už změnila. Podívejte se níže, jak vypadá teď.",
+      "account": "Tento účet je pozastavený nebo už není v OmniDrop registrovaný.",
+      "otherRole": "Tento účet Pi už má jinou roli a může mít jen jednu. Daná osoba se musí zaregistrovat s jiným účtem Pi.",
+      "linked": "Tento účet je už propojený s jiným obchodem nebo kurýrem.",
+      "riderTaken": "Tento kurýr už patří jinému účtu. Vyberte jiného.",
+      "tooMany": "Příliš mnoho posouzení za sebou. Počkejte minutu.",
+      "noAnswer": "Server neodpověděl. Než to zkusíte znovu, podívejte se níže na stav žádosti.",
+      "notSaved": "Nepodařilo se uložit. Zkuste to znovu."
+    }
+  },
+  "audit": {
+    "addsUp": "Souhlasí: obchodník + kurýr + OmniDrop = celková částka zákazníka",
+    "doesNotAddUp": "Nesouhlasí: rozdíl {amount}.",
+    "estimate": "Objednávka neuložila své rozdělení: toto je odhad podle současného nastavení.",
+    "promoDiscount": "Sleva z akce, už odečtená obchodníkovi",
+    "bonusApart": "není součástí platby zákazníka",
+    "reconciliation": "Odsouhlasení s Pi",
+    "paymentStatus": "Stav platby",
+    "completed": "Dokončeno",
+    "refundPending": "Dokončeno · čeká se na ruční vrácení",
+    "paymentAmount": "Částka platby",
+    "cartOf": "košík, počet objednávek: {count}",
+    "paymentMatches": "Platba odpovídá účtované částce",
+    "paymentDiffers": "Platba a její objednávky se liší o {amount}: možná chybí objednávka z košíku.",
+    "noPayment": "Žádná platba Pi: objednávka se simulovaným zůstatkem. Nemá paymentId ani txid.",
+    "gmv": "Produkty (GMV)"
+  },
+  "history": {
+    "older": "Načíst starší objednávky",
+    "partial": "Součty zahrnují jen dosud načtené objednávky."
+  },
+  "tour": {
+    "title": "Rychlá prohlídka pro hodnotitele: méně než 2 minuty",
+    "customer": "Otevřete obchod, přidejte produkt, otevřete košík a klepněte na „{pay}“.",
+    "merchant": "V části „{orders}“ klepněte na „{accept}“ a potom na „{ready}“.",
+    "rider": "V části „{tools}“ zapněte „{demand}“ a klepněte na „{start}“. Přijměte objednávku: „{pin}“ vyplní kód pro potvrzení vyzvednutí a potom doručení.",
+    "admin": "Otevřete „{audit}“ a potom „{breakdown}“, abyste viděli výpočet podílu obchodu, kurýra a platformy.",
+    "tip": "Roli změníte kartami nahoře. Uživatelské jméno a PIN jsou už vyplněné: stačí klepnout na „{enter}“."
   }
 };
 

@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Nu s-a putut salva starea Factura împărțită în acest browser."
   },
   "orders": {
-    "splitTitle": "calcul împărțit în 3 căi (informațional)",
-    "splitMerchant": "Cota comerciant",
-    "splitRider": "cota de livrare curier",
+    "splitTitle": "Calculul împărțirii între 3 părți (informativ)",
+    "splitMerchant": "Partea comerciantului",
+    "splitRider": "Partea curierului",
     "splitAdmin": "OmniDrop comision",
-    "rateLocked": "Rata Pi blocată",
+    "rateLocked": "Curs Pi blocat",
     "referenceValue": "Valoarea de referință",
     "orderLabel": "Comanda {id}",
     "storeFallback": "Magazin",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Se încarcă comenzile...",
     "save": "Salvat în contul dvs. Pi",
     "saving": "Se salvează…",
-    "offline": "Nu a fost salvat încă - se reîncercă"
+    "offline": "Nu a fost salvat încă - se reîncercă",
+    "wait": "Se încarcă…",
+    "loadFailed": "Nu s-a putut încărca. Încercați din nou."
   },
   "picker": {
     "search": "Căutați limbi",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Flotă simulată",
       "registrationByRegistration": "Înregistrare prin înregistrare:",
       "riderIncidents": "incidente de livrare curier",
-      "orderAuditBreakdown": "Audit comenzi (defalcare)",
-      "orderAudit": "Auditul comenzii",
-      "breakdownOfProductCommissionPaymentToMerchant": "Defalcare produs, comision, plata către comerciant și rata de livrare.",
-      "searchIDCustomerBusinessOrState": "Căutați ID, client, afacere sau stat",
+      "orderAuditBreakdown": "Auditul comenzilor (defalcare)",
+      "orderAudit": "Auditul comenzilor",
+      "breakdownOfProductCommissionPaymentToMerchant": "Defalcare pe produse, comision, plata către comerciant și taxa de livrare.",
+      "searchIDCustomerBusinessOrState": "Caută ID, client, magazin sau stare",
       "noOrdersFound": "Nu au fost găsite comenzi.",
       "adminNavigation": "Navigare Admin"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC verificat",
       "youEarnWhenTheOrderIsDelivered": "Câștigi atunci când comanda este livrată",
       "merchant": "Comerciant",
-      "omnidropCommissionValue1": "OmniDrop comision ({value1}%)",
+      "omnidropCommissionValue1": "Comision OmniDrop ({value1}%)",
       "platformSubsidyFreeDelivery": "Subvenție platformă (livrare gratuită)",
-      "omnidropNet": "OmniDrop net",
+      "omnidropNet": "Comision net OmniDrop",
       "transparentReceiptPiReady": "Chitanță transparentă · Pi-gata",
       "amountInLocalCurrency": "Suma în moneda locală",
       "rateLockApplied": "Blocarea ratei aplicată",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Această comandă nu a câștigat $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop comision",
+      "omnidropCommission": "Comision OmniDrop",
       "platformSubsidyFreeDelivery": "Subvenție platformă (livrare gratuită)",
-      "omnidropNet": "OmniDrop net",
-      "grossChargeToTheCustomer": "Taxă brută pentru client",
+      "omnidropNet": "Comision net OmniDrop",
+      "grossChargeToTheCustomer": "Total plătit de client",
       "freeDeliveryThePlatformCoversTheRider": "Livrare gratuită: platforma acoperă taxa de curierat de livrare; nu se deduce nimic din magazin."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Proiect-pilot",
     "under_review": "Piață în curs de evaluare · revizuire juridică în așteptare"
+  },
+  "operators": {
+    "title": "Cereri ale operatorilor (Comercianți și Curieri)",
+    "intro": "Înscrieri trimise din pilotul Testnet cu un cont Pi real. După aprobare, contul administrează magazinul sau curierul ales de dvs. și nu mai cumpără în calitate de Client.",
+    "refresh": "Actualizați",
+    "nonePending": "Nu există cereri în așteptare.",
+    "withAccess": "Cu acces acum",
+    "withoutAccess": "Analizate, fără acces",
+    "revoked": "Revocat",
+    "requestedRole": "Rolul solicitat",
+    "storeAndAddress": "Magazin și adresă",
+    "cityAndVehicle": "Oraș și vehicul",
+    "date": "Data",
+    "reviewedBy": "Analizat de",
+    "linkedTo": "Asociat cu",
+    "noAccessNow": "Cererea este aprobată, dar contul nu are acces acum: încă nu este asociat sau este suspendat.",
+    "linkAgain": "Acordați din nou acces",
+    "store": "Magazinul de administrat",
+    "rider": "Curierul de folosit",
+    "choose": "Alegeți…",
+    "usedBy": "folosit de {users}",
+    "noRiderLeft": "Nu a mai rămas niciun curier liber: toți cei {count} din pilot aparțin deja altor conturi.",
+    "revoke": "Revocați accesul",
+    "revokeAsk": "{user} încetează imediat să administreze {name} și redevine Client. Puteți acorda din nou acces mai târziu.",
+    "revokeStore": "Dacă nimeni altcineva nu se ocupă de {name}, suspendați magazinul ca să nu primească comenzi.",
+    "revokeRider": "Tura se încheie, telefonul este deconectat, iar comenzile care nu au fost încă ridicate devin libere pentru alți curieri.",
+    "revokeCarrying": "Sunt pe drum comenzi deja ridicate ({orders}). Este mai bine să așteptați până sunt livrate.",
+    "doneRejected": "Cererea lui {user} a fost respinsă.",
+    "doneApproved": "{user} a fost aprobat și asociat cu {name}. Acum poate intra cu cheia aleasă.",
+    "doneRevoked": "{user} nu mai are acces la {name}.",
+    "waiting": "Înscrieri care așteaptă aprobarea dvs.: {count}",
+    "closed": "Platforma v-a închis accesul la acest modul.",
+    "errors": {
+      "session": "Sesiunea dvs. Pi s-a încheiat. Închideți OmniDrop și deschideți-l din nou.",
+      "forbidden": "Numai Proprietarul poate analiza aceste conturi.",
+      "changed": "Cererea se schimbase deja. Vedeți mai jos cum este acum.",
+      "account": "Contul respectiv este suspendat sau nu mai este înregistrat în OmniDrop.",
+      "otherRole": "Contul Pi respectiv are deja alt rol și poate avea numai unul. Persoana trebuie să se înscrie cu alt cont Pi.",
+      "linked": "Contul respectiv este deja asociat cu alt magazin sau curier.",
+      "riderTaken": "Curierul respectiv aparține deja altui cont. Alegeți altul.",
+      "tooMany": "Prea multe analize la rând. Așteptați un minut.",
+      "noAnswer": "Serverul nu a răspuns. Vedeți mai jos cum este cererea înainte de a încerca din nou.",
+      "notSaved": "Nu s-a putut salva. Încercați din nou."
+    }
+  },
+  "audit": {
+    "addsUp": "Se verifică: comerciant + curier + OmniDrop = totalul clientului",
+    "doesNotAddUp": "Nu se verifică: diferență de {amount}.",
+    "estimate": "Comanda nu și-a salvat împărțirea: aceasta este o estimare cu setările actuale.",
+    "promoDiscount": "Reducere promoțională, deja scăzută din partea comerciantului",
+    "bonusApart": "nu face parte din plata clientului",
+    "reconciliation": "Reconciliere cu Pi",
+    "paymentStatus": "Starea plății",
+    "completed": "Finalizat",
+    "refundPending": "Finalizat · rambursare manuală în așteptare",
+    "paymentAmount": "Suma plății",
+    "cartOf": "coș cu {count} comenzi",
+    "paymentMatches": "Plata corespunde sumei percepute",
+    "paymentDiffers": "Plata și comenzile ei diferă cu {amount}: este posibil să lipsească o comandă din coș.",
+    "noPayment": "Fără plată Pi: comandă cu sold simulat. Nu are paymentId sau txid.",
+    "gmv": "Produse (GMV)"
+  },
+  "history": {
+    "older": "Încărcați comenzi mai vechi",
+    "partial": "Totalurile includ numai comenzile încărcate până acum."
+  },
+  "tour": {
+    "title": "Tur rapid pentru evaluatori: mai puțin de 2 minute",
+    "customer": "Deschideți un magazin, adăugați un produs, deschideți coșul și atingeți „{pay}”.",
+    "merchant": "În „{orders}”, atingeți „{accept}” și apoi „{ready}”.",
+    "rider": "În „{tools}”, activați „{demand}” și atingeți „{start}”. Acceptați comanda: „{pin}” completează codul pentru a confirma ridicarea și, după aceea, livrarea.",
+    "admin": "Deschideți „{audit}” și apoi „{breakdown}” pentru a vedea calculul părții magazinului, a curierului și a platformei.",
+    "tip": "Schimbați rolul din filele de sus. Numele de utilizator și PIN-ul sunt deja completate: atingeți doar „{enter}”."
   }
 };
 

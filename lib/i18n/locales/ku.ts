@@ -7,7 +7,7 @@ const messages: TranslationMap = {
   },
   "nav": {
     "customer": "Mişterî",
-    "merchant": "Merchant",
+    "merchant": "Firoşkar",
     "rider": "Kurye",
     "admin": "Admin",
     "evaluatorLabel": "Mode Evaluator",
@@ -43,7 +43,7 @@ const messages: TranslationMap = {
     "description": "Hesabek demo ya herêmî bikar bînin. Nasnameyên rastîn Pi Network nayên pejirandin.",
     "accountType": "Cureyê hesabê",
     "ownerAccount": "Xwedî",
-    "employeeAccount": "Employee",
+    "employeeAccount": "Karmend",
     "username": "Pi navê bikarhêner (@username)",
     "pin": "PIN / Bişkojka gihîştinê",
     "invalid": "Navê bikarhênerê demo çewt an PIN.",
@@ -446,7 +446,7 @@ const messages: TranslationMap = {
     "handedOff": "Dest jê kirin",
     "navigation": "Navîgasyon Merchant",
     "tabs": {
-      "orders": "Orders",
+      "orders": "Siparîş",
       "menu": "Menuya min",
       "promos": "Promos",
       "dashboard": "ve hatî pejirandin Sales Dashboard",
@@ -747,7 +747,7 @@ const messages: TranslationMap = {
     "estimatedEach": "her yek",
     "total": "Total",
     "balance": "Test-Pi hevseng",
-    "pay": "Pay",
+    "pay": "Bide",
     "addPi": "{amount} Test-Pi lê zêde bike",
     "rateLock": "🛡️ Biha ji bo {time} min garantî ye - Rêjeya parastî, bê surprîz",
     "rateLoading": "Rêjeya Pi tê barkirin...",
@@ -774,9 +774,9 @@ const messages: TranslationMap = {
     "splitStorageError": "Nekarî dewleta Split Bill di vê gerokê de tomar bike."
   },
   "orders": {
-    "splitTitle": "Hesabkirina dabeşkirina 3-alî (agahdarî)",
-    "splitMerchant": "Parvekirina bazirgan",
-    "splitRider": "parvekirina kurye",
+    "splitTitle": "Hesabê parvekirina di navbera 3 aliyan de (ji bo agahdariyê)",
+    "splitMerchant": "Beşa firoşkar",
+    "splitRider": "Beşa kurye",
     "splitAdmin": "OmniDrop komîsyon",
     "rateLocked": "Rêjeya Pi girtî",
     "referenceValue": "Nirxa referansê",
@@ -812,8 +812,8 @@ const messages: TranslationMap = {
     "promoReviewError": "Nekarî pêdaçûna pêşkeftinê tomar bike.",
     "promoStatus": {
       "pending": "Li benda lêkolînê",
-      "approved": "Pejirandin",
-      "rejected": "Redkirin"
+      "approved": "Pejirandî",
+      "rejected": "Redkirî"
     },
     "riderAuditTitle": "Kontrola bûyera operasyonê",
     "riderAuditDescription": "Raporên bilez ji modulên Merchant û radestkirinê hatine şandin.",
@@ -897,8 +897,10 @@ const messages: TranslationMap = {
     "local": "hevwateya herêmî",
     "loading": "Barkirina fermanên we…",
     "save": "Li hesabê weya Pi hate hilanîn",
-    "saving": "Sazkirin…",
-    "offline": "Hîn nehatiye tomarkirin - ji nû ve tê ceribandin"
+    "saving": "Tê tomarkirin…",
+    "offline": "Hîn nehatiye tomarkirin - ji nû ve tê ceribandin",
+    "wait": "Tê barkirin…",
+    "loadFailed": "Nehat barkirin. Dîsa biceribîne."
   },
   "picker": {
     "search": "Zimanan bigerin",
@@ -1173,11 +1175,11 @@ const messages: TranslationMap = {
       "simulatedFleet": "Fîloya simulated",
       "registrationByRegistration": "Qeydkirin bi qeydkirinê:",
       "riderIncidents": "bûyerên kurye teslîmkirina",
-      "orderAuditBreakdown": "Siparîşa kontrolê (şikestin)",
-      "orderAudit": "Siparîşa kontrolê",
-      "breakdownOfProductCommissionPaymentToMerchant": "Dabeşkirina hilber, komîsyon, dravdana bazirgan û rêjeya radestkirinê.",
-      "searchIDCustomerBusinessOrState": "Bigerin ID, xerîdar, karsaz an dewlet",
-      "noOrdersFound": "Ferman nehat dîtin.",
+      "orderAuditBreakdown": "Kontrola siparîşan (hûrgilî)",
+      "orderAudit": "Kontrola siparîşan",
+      "breakdownOfProductCommissionPaymentToMerchant": "Hûrgiliyên hilberan, komîsyon, dayîna ji bo firoşkar û heqê gihandinê.",
+      "searchIDCustomerBusinessOrState": "Li ID, mişterî, dikan an rewşê bigere",
+      "noOrdersFound": "Tu siparîş nehat dîtin.",
       "adminNavigation": "Navîgasyon Admin"
     },
     "customerView": {
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC verast kirin",
       "youEarnWhenTheOrderIsDelivered": "Dema ku ferman tê radest kirin hûn qezenc dikin",
       "merchant": "Merchant",
-      "omnidropCommissionValue1": "OmniDrop komîsyon ({value1}%)",
+      "omnidropCommissionValue1": "Komîsyona OmniDrop ({value1}%)",
       "platformSubsidyFreeDelivery": "Alîkariya platformê (radestkirina belaş)",
-      "omnidropNet": "OmniDrop net",
+      "omnidropNet": "Komîsyona safî ya OmniDrop",
       "transparentReceiptPiReady": "Meqbûza zelal · Pi-amade ye",
       "amountInLocalCurrency": "Heqê di pereyê herêmî de",
       "rateLockApplied": "Rate Lock sepandin",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Vê fermanê tu $OMNI qezenc nekir."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop komîsyon",
+      "omnidropCommission": "Komîsyona OmniDrop",
       "platformSubsidyFreeDelivery": "Alîkariya platformê (radestkirina belaş)",
-      "omnidropNet": "OmniDrop net",
-      "grossChargeToTheCustomer": "Mesrefa Gross ji bo mişterî",
+      "omnidropNet": "Komîsyona safî ya OmniDrop",
+      "grossChargeToTheCustomer": "Tevahiya ku mişterî daye",
       "freeDeliveryThePlatformCoversTheRider": "Radestkirina belaş: platform xercê radestkirinê vedigire; tiştek ji dikanê nayê kêmkirin."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Projeya ceribandinê",
     "under_review": "Bazara di bin nirxandinê de · vekolîna qanûnî li bendê ye"
+  },
+  "operators": {
+    "title": "Daxwazên operatoran (Firoşkar û Kurye)",
+    "intro": "Tomarkirinên ku ji pîlota Testnet bi hesabeke Pi ya rastîn hatine şandin. Piştî pejirandinê, ew hesab dikan an kuryeyê ku tu hildibijêrî bi rê ve dibe û êdî wek Mişterî nakire.",
+    "refresh": "Nû bike",
+    "nonePending": "Daxwazên li bendê tune ne.",
+    "withAccess": "Îro gihîştina wan heye",
+    "withoutAccess": "Hatin nirxandin, bê gihîştin",
+    "revoked": "Hat betalkirin",
+    "requestedRole": "Rola hatî xwestin",
+    "storeAndAddress": "Dikan û navnîşan",
+    "cityAndVehicle": "Bajar û wesayît",
+    "date": "Dîrok",
+    "reviewedBy": "Ji aliyê kê ve hat nirxandin",
+    "linkedTo": "Girêdayî bi",
+    "noAccessNow": "Daxwaz hatiye pejirandin, lê îro gihîştina hesabê tune ye: hîn nehatiye girêdan an hatiye rawestandin.",
+    "linkAgain": "Dîsa gihîştinê bide",
+    "store": "Dikana ku wê bi rê ve bibe",
+    "rider": "Kuryeyê ku wê bi kar bîne",
+    "choose": "Hilbijêre…",
+    "usedBy": "ji aliyê {users} ve tê bikaranîn",
+    "noRiderLeft": "Kuryeyekî vala nema: her {count} yên pîlotê jixwe yên hesabên din in.",
+    "revoke": "Gihîştinê betal bike",
+    "revokeAsk": "{user} niha dev ji birêvebirina {name} berdide û dîsa dibe Mişterî. Tu dikarî paşê dîsa gihîştinê bidî.",
+    "revokeStore": "Heke kesek din li {name} nanêre, dikanê rawestîne da ku fermanan wernegire.",
+    "revokeRider": "Şifta wî diqede, girêdana telefona wî tê rakirin û fermanên ku hîn negirtine ji bo kuryeyên din vala dibin.",
+    "revokeCarrying": "Fermanên ku jixwe hatine girtin dibe ({orders}). Çêtir e ku tu li benda gihandina wan bimînî.",
+    "doneRejected": "Daxwaza {user} hat redkirin.",
+    "doneApproved": "{user} hat pejirandin û bi {name} ve hat girêdan. Niha dikare bi mifteya ku hilbijartiye bikeve.",
+    "doneRevoked": "Gihîştina {user} bo {name} êdî tune ye.",
+    "waiting": "Tomarkirinên ku li benda pejirandina te ne: {count}",
+    "closed": "Platformê gihîştina te ya vê modulê girt.",
+    "errors": {
+      "session": "Danişîna te ya Pi qediya. OmniDrop bigire û dîsa veke.",
+      "forbidden": "Tenê Xwedî dikare van hesaban binirxîne.",
+      "changed": "Daxwaz jixwe hatibû guhertin. Li jêr binêre ka niha çawa ye.",
+      "account": "Ew hesab hatiye rawestandin an êdî di OmniDrop de ne tomarkirî ye.",
+      "otherRole": "Roleke din a wê hesaba Pi jixwe heye û tenê dikare yek hebe. Divê ew kes bi hesabeke din a Pi tomar bibe.",
+      "linked": "Ew hesab jixwe bi dikan an kuryeyekî din ve girêdayî ye.",
+      "riderTaken": "Ew kurye jixwe yê hesabeke din e. Yekî din hilbijêre.",
+      "tooMany": "Pir nirxandinên li pey hev. Deqeyekê bisekine.",
+      "noAnswer": "Serverê bersiv neda. Berî ku dîsa biceribînî, li jêr binêre ka daxwaz çawa ye.",
+      "notSaved": "Nehat tomarkirin. Dîsa biceribîne."
+    }
+  },
+  "audit": {
+    "addsUp": "Hesab rast e: firoşkar + kurye + OmniDrop = tevahiya mişterî",
+    "doesNotAddUp": "Hesab ne rast e: cudahî {amount}.",
+    "estimate": "Fermanê dabeşkirina xwe tomar nekir: ev texmînek e li gorî mîhengên niha.",
+    "promoDiscount": "Daxistina promosyonê, jixwe ji firoşkar hatiye kêmkirin",
+    "bonusApart": "ne beşek ji dayîna mişterî ye",
+    "reconciliation": "Lihevkirina bi Pi re",
+    "paymentStatus": "Rewşa dayînê",
+    "completed": "Qediya",
+    "refundPending": "Qediya · vegerandina destî li bendê ye",
+    "paymentAmount": "Mîqdara dayînê",
+    "cartOf": "selika bi {count} fermanan",
+    "paymentMatches": "Dayîn li gorî heqê hatî standin e",
+    "paymentDiffers": "Dayîn û fermanên wê bi {amount} ji hev cuda ne: dibe ku fermanek selikê kêm be.",
+    "noPayment": "Dayîna Pi tune ye: fermana bi balansa simulasyonê. paymentId an txid tune ye.",
+    "gmv": "Berhem (GMV)"
+  },
+  "history": {
+    "older": "Fermanên kevintir bar bike",
+    "partial": "Di tevahiyan de tenê fermanên ku heta niha hatine barkirin hene."
+  },
+  "tour": {
+    "title": "Gera bilez ji bo nirxandêran: kêmtirî 2 deqeyan",
+    "customer": "Dikanekê veke, berhemekê lê zêde bike, selikê veke û li “{pay}” bixe.",
+    "merchant": "Di “{orders}” de, li “{accept}” û paşê li “{ready}” bixe.",
+    "rider": "Di “{tools}” de, “{demand}” veke û li “{start}” bixe. Fermanê bipejirîne: “{pin}” kodê ji bo piştrastkirina wergirtinê û paşê gihandinê dadigire.",
+    "admin": "“{audit}” û paşê “{breakdown}” veke da ku hesabê para dikan, kurye û platformê bibînî.",
+    "tip": "Bi tabên jorîn rolê biguherîne. Navê bikarhêner û PIN jixwe hatine dagirtin: tenê li “{enter}” bixe."
   }
 };
 

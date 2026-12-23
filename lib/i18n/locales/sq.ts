@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Gjendja e ndarjes së faturave nuk mund të ruhej në këtë shfletues."
   },
   "orders": {
-    "splitTitle": "Llogaritja e ndarjes me 3 drejtime (informative)",
+    "splitTitle": "Llogaritja e ndarjes mes 3 palëve (informative)",
     "splitMerchant": "Pjesa e tregtarit",
-    "splitRider": "aksioni i korrierit të dërgesës",
+    "splitRider": "Pjesa e korrierit",
     "splitAdmin": "OmniDrop komision",
-    "rateLocked": "Norma Pi e kyçur",
+    "rateLocked": "Kursi Pi i fiksuar",
     "referenceValue": "Vlera e referencës",
     "orderLabel": "Porosit {id}",
     "storeFallback": "Dyqan",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Po ngarkon porositë e tua…",
     "save": "Ruajtur në llogarinë tuaj Pi",
     "saving": "Po ruan…",
-    "offline": "Nuk është ruajtur ende - po provohet sërish"
+    "offline": "Nuk është ruajtur ende - po provohet sërish",
+    "wait": "Po ngarkohet…",
+    "loadFailed": "Nuk u ngarkua dot. Provoni përsëri."
   },
   "picker": {
     "search": "Kërkoni gjuhë",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Flota e simuluar",
       "registrationByRegistration": "Regjistrimi me regjistrim:",
       "riderIncidents": "incidentet e korrierit të dërgesës",
-      "orderAuditBreakdown": "Auditimi i porosisë (zbërthimi)",
-      "orderAudit": "Urdhëroni auditim",
-      "breakdownOfProductCommissionPaymentToMerchant": "Ndarja e produktit, komisioni, pagesa tek tregtari dhe shkalla e dorëzimit.",
-      "searchIDCustomerBusinessOrState": "Kërko ID, klient, biznes ose shtet",
+      "orderAuditBreakdown": "Auditimi i porosive (zbërthimi)",
+      "orderAudit": "Auditimi i porosive",
+      "breakdownOfProductCommissionPaymentToMerchant": "Zbërthimi i produkteve, komisionit, pagesës për tregtarin dhe tarifës së dërgesës.",
+      "searchIDCustomerBusinessOrState": "Kërko ID, klient, dyqan ose gjendje",
       "noOrdersFound": "Nuk u gjet asnjë porosi.",
       "adminNavigation": "Navigimi i administratorit"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC verifikuar",
       "youEarnWhenTheOrderIsDelivered": "Ju fitoni kur porosia dorëzohet",
       "merchant": "Tregtar",
-      "omnidropCommissionValue1": "OmniDrop komision ({value1}%)",
+      "omnidropCommissionValue1": "Komisioni i OmniDrop ({value1}%)",
       "platformSubsidyFreeDelivery": "Subvencionimi i platformës (dorëzimi falas)",
-      "omnidropNet": "OmniDrop neto",
+      "omnidropNet": "Komisioni neto i OmniDrop",
       "transparentReceiptPiReady": "Faturë transparente · Pi-gati",
       "amountInLocalCurrency": "Shuma në monedhën vendase",
       "rateLockApplied": "Bllokimi i tarifës u zbatua",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Kjo porosi nuk fitoi $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop komision",
+      "omnidropCommission": "Komisioni i OmniDrop",
       "platformSubsidyFreeDelivery": "Subvencionimi i platformës (dorëzimi falas)",
-      "omnidropNet": "OmniDrop neto",
-      "grossChargeToTheCustomer": "Tarifa bruto për klientin",
+      "omnidropNet": "Komisioni neto i OmniDrop",
+      "grossChargeToTheCustomer": "Totali i paguar nga klienti",
       "freeDeliveryThePlatformCoversTheRider": "Dërgesa falas: platforma mbulon tarifën e korrierit të dërgesës; asgjë nuk zbritet nga dyqani."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Projekt pilot",
     "under_review": "Tregu në vlerësim · shqyrtimi ligjor në pritje"
+  },
+  "operators": {
+    "title": "Kërkesat e operatorëve (Tregtarë dhe Korrierë)",
+    "intro": "Regjistrime të dërguara nga piloti Testnet me një llogari të vërtetë Pi. Pas miratimit, llogaria drejton dyqanin ose korrierin që zgjidhni dhe nuk blen më si Klient.",
+    "refresh": "Rifresko",
+    "nonePending": "Nuk ka kërkesa në pritje.",
+    "withAccess": "Me qasje tani",
+    "withoutAccess": "Të shqyrtuara, pa qasje",
+    "revoked": "E revokuar",
+    "requestedRole": "Roli i kërkuar",
+    "storeAndAddress": "Dyqani dhe adresa",
+    "cityAndVehicle": "Qyteti dhe mjeti",
+    "date": "Data",
+    "reviewedBy": "Shqyrtuar nga",
+    "linkedTo": "Lidhur me",
+    "noAccessNow": "Kërkesa është miratuar, por llogaria nuk ka qasje tani: nuk është lidhur ende ose është pezulluar.",
+    "linkAgain": "Jep përsëri qasje",
+    "store": "Dyqani që do të drejtojë",
+    "rider": "Korrieri që do të përdorë",
+    "choose": "Zgjidhni…",
+    "usedBy": "përdoret nga {users}",
+    "noRiderLeft": "Nuk ka mbetur asnjë korrier i lirë: të {count} të pilotit u përkasin tashmë llogarive të tjera.",
+    "revoke": "Revoko qasjen",
+    "revokeAsk": "{user} ndalon menjëherë së drejtuari {name} dhe bëhet përsëri Klient. Mund t'i jepni përsëri qasje më vonë.",
+    "revokeStore": "Nëse askush tjetër nuk kujdeset për {name}, pezulloni dyqanin që të mos marrë porosi.",
+    "revokeRider": "Turni përfundon, telefoni shkëputet dhe porositë që ende nuk janë marrë lirohen për korrierë të tjerë.",
+    "revokeCarrying": "Po transporton porosi të marra tashmë ({orders}). Është më mirë të prisni derisa të dorëzohen.",
+    "doneRejected": "Kërkesa e {user} u refuzua.",
+    "doneApproved": "{user} u miratua dhe u lidh me {name}. Tani mund të hyjë me çelësin që zgjodhi.",
+    "doneRevoked": "{user} nuk ka më qasje në {name}.",
+    "waiting": "Regjistrime që presin miratimin tuaj: {count}",
+    "closed": "Platforma e mbylli qasjen tuaj në këtë modul.",
+    "errors": {
+      "session": "Sesioni juaj Pi përfundoi. Mbyllni OmniDrop dhe hapeni përsëri.",
+      "forbidden": "Vetëm Pronari mund t'i shqyrtojë këto llogari.",
+      "changed": "Kërkesa kishte ndryshuar tashmë. Shihni më poshtë si është tani.",
+      "account": "Ajo llogari është pezulluar ose nuk është më e regjistruar në OmniDrop.",
+      "otherRole": "Ajo llogari Pi ka tashmë një rol tjetër dhe mund të ketë vetëm një. Personi duhet të regjistrohet me një llogari tjetër Pi.",
+      "linked": "Ajo llogari është e lidhur tashmë me një dyqan ose korrier tjetër.",
+      "riderTaken": "Ai korrier i përket tashmë një llogarie tjetër. Zgjidhni një tjetër.",
+      "tooMany": "Shumë shqyrtime radhazi. Prisni një minutë.",
+      "noAnswer": "Serveri nuk u përgjigj. Shihni më poshtë si është kërkesa para se të provoni përsëri.",
+      "notSaved": "Nuk u ruajt dot. Provoni përsëri."
+    }
+  },
+  "audit": {
+    "addsUp": "Përputhet: tregtar + korrier + OmniDrop = totali i klientit",
+    "doesNotAddUp": "Nuk përputhet: diferencë prej {amount}.",
+    "estimate": "Porosia nuk e ruajti ndarjen e saj: ky është një vlerësim me cilësimet aktuale.",
+    "promoDiscount": "Zbritje promocionale, e hequr tashmë nga tregtari",
+    "bonusApart": "nuk është pjesë e pagesës së klientit",
+    "reconciliation": "Rakordimi me Pi",
+    "paymentStatus": "Gjendja e pagesës",
+    "completed": "Përfunduar",
+    "refundPending": "Përfunduar · rimbursimi manual në pritje",
+    "paymentAmount": "Shuma e pagesës",
+    "cartOf": "karrocë me {count} porosi",
+    "paymentMatches": "Pagesa përputhet me shumën e faturuar",
+    "paymentDiffers": "Pagesa dhe porositë e saj ndryshojnë me {amount}: mund të mungojë një porosi e karrocës.",
+    "noPayment": "Pa pagesë Pi: porosi me bilanc të simuluar. Nuk ka paymentId ose txid.",
+    "gmv": "Produktet (GMV)"
+  },
+  "history": {
+    "older": "Ngarko porosi më të vjetra",
+    "partial": "Totalet përfshijnë vetëm porositë e ngarkuara deri tani."
+  },
+  "tour": {
+    "title": "Vizitë e shpejtë për vlerësuesit: më pak se 2 minuta",
+    "customer": "Hapni një dyqan, shtoni një produkt, hapni karrocën dhe prekni “{pay}”.",
+    "merchant": "Te “{orders}”, prekni “{accept}” dhe pastaj “{ready}”.",
+    "rider": "Te “{tools}”, aktivizoni “{demand}” dhe prekni “{start}”. Pranoni porosinë: “{pin}” plotëson kodin për të konfirmuar marrjen dhe, më pas, dorëzimin.",
+    "admin": "Hapni “{audit}” dhe pastaj “{breakdown}” për të parë llogaritjen e pjesës së dyqanit, korrierit dhe platformës.",
+    "tip": "Ndërroni rolin me skedat lart. Emri i përdoruesit dhe PIN-i janë plotësuar tashmë: thjesht prekni “{enter}”."
   }
 };
 

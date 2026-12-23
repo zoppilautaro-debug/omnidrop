@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { LANGUAGE_OPTIONS, isLanguage, attributes, detectLanguage } from "../lib/i18n/languages.ts";
 import { registerHooks } from "node:module";
@@ -82,6 +83,55 @@ test("compact header texts (CAB-5) in all 51 languages", async () => {
     assert.match(lookup(map, "customer.profile.currencyNote"), /Test-Pi/, id);
     assert.match(lookup(map, "customer.profile.rateEstimate"), /1 π ≈ \{value\} \{code\}/, id);
     if (dir === "rtl") assert.match(lookup(map, "customer.profile.preferences"), /[\u0590-\u06ff]/, id);
+  }
+});
+test("operator requests, order audit, older orders and evaluator tour in all 51 languages", async () => {
+  const flat = (tree, prefix) => Object.entries(tree).flatMap(([key, value]) =>
+    typeof value === "object" ? flat(value, `${prefix}.${key}`) : [[`${prefix}.${key}`, value]]);
+  const texts = async id => {
+    const map = (await import(`../lib/i18n/locales/${id}.ts`)).default;
+    return new Map(["operators", "audit", "history", "tour"].flatMap(name => flat(map[name], name)));
+  };
+  const holes = text => (text.match(/\{\w+\}/g) ?? []).sort().join();
+  const en = await texts("en");
+  assert.equal(en.size, 63);
+  for (const {id, dir} of LANGUAGE_OPTIONS) {
+    const own = await texts(id);
+    assert.deepEqual([...own.keys()], [...en.keys()], id);
+    const english = [];
+    for (const [key, text] of own) {
+      assert.ok(text.trim(), `${id} ${key}`);
+      assert.equal(holes(text), holes(en.get(key)), `${id} ${key} placeholders`);
+      if (dir === "rtl") assert.match(text, /[\u0590-\u06ff]/, `${id} ${key}`);
+      if (id !== "en" && text === en.get(key)) english.push(key);
+    }
+    // "Date" is also the French word.
+    assert.deepEqual(english, id === "fr" ? ["operators.date"] : [], id);
+  }
+});
+test("the evaluator tour names buttons that exist, with their own text in every language", async () => {
+  const source = readFileSync(new URL("../components/omnidrop/evaluator-guide.tsx", import.meta.url), "utf8");
+  const buttons = Function(`return ${source.match(/const TOUR_BUTTONS[^=]*= (\{[\s\S]*?\n\});/)[1]}`)();
+  assert.deepEqual(Object.keys(buttons), ["customer", "merchant", "rider", "admin"]);
+  for (const {id} of LANGUAGE_OPTIONS) {
+    const map = (await import(`../lib/i18n/locales/${id}.ts`)).default;
+    for (const [role, names] of Object.entries(buttons)) {
+      assert.deepEqual(map.tour[role].match(/\{\w+\}/g).sort(), Object.keys(names).map(name => `{${name}}`).sort(), `${id} ${role}`);
+      for (const key of Object.values(names)) {
+        const text = key.split(".").reduce((value, part) => value?.[part], map);
+        assert.ok(typeof text === "string" && text.trim(), `${id} ${key}`);
+      }
+    }
+  }
+});
+test("the new /admin sections keep no text of their own", () => {
+  const read = path => readFileSync(new URL(`../components/omnidrop/${path}`, import.meta.url), "utf8");
+  const admin = read("control-tower-view.tsx");
+  const requests = admin.slice(admin.indexOf("const OPERATOR_REVIEW_PROBLEMS"), admin.indexOf("function AdPricingEditor("));
+  assert.ok(requests.length > 5000);
+  for (const source of [requests, read("order-settlement.tsx"), read("order-history.tsx"), read("evaluator-guide.tsx")]) {
+    // `language` only knows es/en: texts, dates and amounts follow the real locale.
+    assert.doesNotMatch(source, /\bes \?|\blanguage\b|[áéíóúñ¿¡]/i);
   }
 });
 test("nested and blank fallback", () => {

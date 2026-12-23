@@ -47,7 +47,7 @@ const messages: TranslationMap = {
     "username": "Pi jina la mtumiaji (@username)",
     "pin": "PIN / Kitufe cha ufikiaji",
     "invalid": "Jina la mtumiaji la onyesho si sahihi au PIN.",
-    "enter": "Ingiza moduli",
+    "enter": "Ingia kwenye moduli",
     "changeAccount": "Badili akaunti",
     "demoPin": "Onyesho PIN: {pin}"
   },
@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Haikuweza kuhifadhi hali ya Mswada wa Gawanya katika kivinjari hiki."
   },
   "orders": {
-    "splitTitle": "Hesabu ya mgawanyiko wa njia 3 (taarifa)",
+    "splitTitle": "Hesabu ya mgawanyo kati ya pande 3 (kwa taarifa)",
     "splitMerchant": "Sehemu ya mfanyabiashara",
-    "splitRider": "sehemu ya msafirishaji",
+    "splitRider": "Sehemu ya msafirishaji",
     "splitAdmin": "OmniDrop tume",
-    "rateLocked": "Kiwango cha Pi kimefungwa",
+    "rateLocked": "Kiwango cha Pi kilichofungwa",
     "referenceValue": "Thamani ya marejeleo",
     "orderLabel": "Agiza {id}",
     "storeFallback": "Duka",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Inapakia maagizo yako...",
     "save": "Imehifadhiwa kwenye akaunti yako Pi",
     "saving": "Inahifadhi...",
-    "offline": "Bado haijahifadhiwa - inajaribu tena"
+    "offline": "Bado haijahifadhiwa - inajaribu tena",
+    "wait": "Inapakia…",
+    "loadFailed": "Haikuweza kupakiwa. Jaribu tena."
   },
   "picker": {
     "search": "Tafuta lugha",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Meli zilizoigwa",
       "registrationByRegistration": "Usajili kwa usajili:",
       "riderIncidents": "matukio ya utoaji wa barua",
-      "orderAuditBreakdown": "Ukaguzi wa agizo (uchanganuzi)",
-      "orderAudit": "Ukaguzi wa agizo",
-      "breakdownOfProductCommissionPaymentToMerchant": "Uchanganuzi wa bidhaa, tume, malipo kwa mfanyabiashara na kiwango cha utoaji.",
-      "searchIDCustomerBusinessOrState": "Tafuta ID, mteja, biashara au jimbo",
+      "orderAuditBreakdown": "Ukaguzi wa maagizo (uchanganuzi)",
+      "orderAudit": "Ukaguzi wa maagizo",
+      "breakdownOfProductCommissionPaymentToMerchant": "Uchanganuzi wa bidhaa, kamisheni, malipo kwa mfanyabiashara na ada ya usafirishaji.",
+      "searchIDCustomerBusinessOrState": "Tafuta ID, mteja, duka au hali",
       "noOrdersFound": "Hakuna maagizo yaliyopatikana.",
       "adminNavigation": "Uelekezaji wa Msimamizi"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC imethibitishwa",
       "youEarnWhenTheOrderIsDelivered": "Unapata pesa wakati agizo linawasilishwa",
       "merchant": "Mfanyabiashara",
-      "omnidropCommissionValue1": "OmniDrop tume ({value1}%)",
+      "omnidropCommissionValue1": "Kamisheni ya OmniDrop ({value1}%)",
       "platformSubsidyFreeDelivery": "Ruzuku ya mfumo (uwasilishaji bila malipo)",
-      "omnidropNet": "OmniDrop wavu",
+      "omnidropNet": "Kamisheni halisi ya OmniDrop",
       "transparentReceiptPiReady": "Stakabadhi ya uwazi · Pi-tayari",
       "amountInLocalCurrency": "Kiasi kwa fedha za ndani",
       "rateLockApplied": "Kiwango cha Kufuli kimetumika",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Agizo hili halikupata $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop tume",
+      "omnidropCommission": "Kamisheni ya OmniDrop",
       "platformSubsidyFreeDelivery": "Ruzuku ya mfumo (uwasilishaji bila malipo)",
-      "omnidropNet": "OmniDrop wavu",
-      "grossChargeToTheCustomer": "Gharama ya jumla kwa mteja",
+      "omnidropNet": "Kamisheni halisi ya OmniDrop",
+      "grossChargeToTheCustomer": "Jumla iliyolipwa na mteja",
       "freeDeliveryThePlatformCoversTheRider": "Uwasilishaji wa bure: jukwaa linashughulikia ada ya usafirishaji wa barua; hakuna kinachokatwa kwenye duka."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Mradi wa majaribio",
     "under_review": "Soko linatathminiwa · mapitio ya kisheria yanasubiri"
+  },
+  "operators": {
+    "title": "Maombi ya waendeshaji (Wafanyabiashara na Wasafirishaji)",
+    "intro": "Usajili uliotumwa kutoka jaribio la Testnet kwa akaunti halisi ya Pi. Ukiidhinishwa, akaunti hiyo itaendesha duka au msafirishaji utakayechagua na haitanunua tena kama Mteja.",
+    "refresh": "Onyesha upya",
+    "nonePending": "Hakuna maombi yanayosubiri.",
+    "withAccess": "Wana ufikiaji leo",
+    "withoutAccess": "Yamekaguliwa, bila ufikiaji",
+    "revoked": "Imebatilishwa",
+    "requestedRole": "Jukumu lililoombwa",
+    "storeAndAddress": "Duka na anwani",
+    "cityAndVehicle": "Jiji na chombo cha usafiri",
+    "date": "Tarehe",
+    "reviewedBy": "Imekaguliwa na",
+    "linkedTo": "Imeunganishwa na",
+    "noAccessNow": "Ombi limeidhinishwa, lakini leo akaunti haina ufikiaji: haijaunganishwa au imesimamishwa.",
+    "linkAgain": "Toa ufikiaji tena",
+    "store": "Duka litakalosimamiwa",
+    "rider": "Msafirishaji atakayetumiwa",
+    "choose": "Chagua…",
+    "usedBy": "inatumiwa na {users}",
+    "noRiderLeft": "Hakuna msafirishaji aliye huru: wote {count} wa jaribio tayari ni wa akaunti nyingine.",
+    "revoke": "Batilisha ufikiaji",
+    "revokeAsk": "{user} anaacha kuendesha {name} sasa hivi na anakuwa Mteja tena. Unaweza kutoa ufikiaji tena baadaye.",
+    "revokeStore": "Kama hakuna mtu mwingine anayehudumia {name}, simamisha duka ili lisipokee maagizo.",
+    "revokeRider": "Zamu yake inaisha, simu yake inatenganishwa na maagizo ambayo bado hajayachukua yanakuwa huru kwa wasafirishaji wengine.",
+    "revokeCarrying": "Anabeba maagizo ambayo tayari yamechukuliwa ({orders}). Ni bora kusubiri hadi yafikishwe.",
+    "doneRejected": "Ombi la {user} limekataliwa.",
+    "doneApproved": "{user} ameidhinishwa na kuunganishwa na {name}. Sasa anaweza kuingia kwa ufunguo aliouchagua.",
+    "doneRevoked": "{user} hana tena ufikiaji wa {name}.",
+    "waiting": "Usajili unaosubiri idhini yako: {count}",
+    "closed": "Jukwaa limefunga ufikiaji wako wa moduli hii.",
+    "errors": {
+      "session": "Kipindi chako cha Pi kimeisha. Funga OmniDrop kisha uifungue tena.",
+      "forbidden": "Mmiliki pekee ndiye anayeweza kukagua akaunti hizi.",
+      "changed": "Ombi lilikuwa limeshabadilika. Angalia hapa chini lilivyo sasa.",
+      "account": "Akaunti hiyo imesimamishwa au haijasajiliwa tena katika OmniDrop.",
+      "otherRole": "Akaunti hiyo ya Pi tayari ina jukumu lingine na inaweza kuwa na moja tu. Mtu huyo lazima ajisajili kwa akaunti nyingine ya Pi.",
+      "linked": "Akaunti hiyo tayari imeunganishwa na duka au msafirishaji mwingine.",
+      "riderTaken": "Msafirishaji huyo tayari ni wa akaunti nyingine. Chagua mwingine.",
+      "tooMany": "Ukaguzi mwingi mfululizo. Subiri dakika moja.",
+      "noAnswer": "Seva haikujibu. Angalia hapa chini hali ya ombi kabla ya kujaribu tena.",
+      "notSaved": "Haikuweza kuhifadhiwa. Jaribu tena."
+    }
+  },
+  "audit": {
+    "addsUp": "Hesabu inalingana: mfanyabiashara + msafirishaji + OmniDrop = jumla ya mteja",
+    "doesNotAddUp": "Hesabu hailingani: tofauti ya {amount}.",
+    "estimate": "Agizo halikuhifadhi mgawanyo wake: haya ni makadirio kwa mipangilio ya sasa.",
+    "promoDiscount": "Punguzo la ofa, tayari limekatwa kwa mfanyabiashara",
+    "bonusApart": "si sehemu ya malipo ya mteja",
+    "reconciliation": "Ulinganisho na Pi",
+    "paymentStatus": "Hali ya malipo",
+    "completed": "Imekamilika",
+    "refundPending": "Imekamilika · urejeshaji wa mkono unasubiri",
+    "paymentAmount": "Kiasi cha malipo",
+    "cartOf": "rukwama ya maagizo {count}",
+    "paymentMatches": "Malipo yanalingana na kiasi kilichotozwa",
+    "paymentDiffers": "Malipo na maagizo yake yanatofautiana kwa {amount}: huenda agizo moja la rukwama linakosekana.",
+    "noPayment": "Hakuna malipo ya Pi: agizo lenye salio la kuigiza. Halina paymentId wala txid.",
+    "gmv": "Bidhaa (GMV)"
+  },
+  "history": {
+    "older": "Pakia maagizo ya awali",
+    "partial": "Jumla inajumuisha tu maagizo yaliyopakiwa hadi sasa."
+  },
+  "tour": {
+    "title": "Ziara fupi kwa watathmini: chini ya dakika 2",
+    "customer": "Fungua duka, ongeza bidhaa, fungua rukwama na uguse “{pay}”.",
+    "merchant": "Katika “{orders}”, gusa “{accept}” kisha “{ready}”.",
+    "rider": "Katika “{tools}”, washa “{demand}” na uguse “{start}”. Kubali agizo: “{pin}” hujaza msimbo wa kuthibitisha uchukuaji na, baadaye, uwasilishaji.",
+    "admin": "Fungua “{audit}” kisha “{breakdown}” kuona hesabu ya sehemu ya duka, msafirishaji na jukwaa.",
+    "tip": "Badili jukumu kwa vichupo vya juu. Jina la mtumiaji na PIN tayari vimejazwa: gusa tu “{enter}”."
   }
 };
 

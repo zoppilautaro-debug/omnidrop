@@ -9,7 +9,7 @@ const messages: TranslationMap = {
     "customer": "Cliente",
     "merchant": "Mercante",
     "rider": "Corriere",
-    "admin": "Ammin",
+    "admin": "Admin",
     "evaluatorLabel": "Modalità valutatore",
     "back": "Indietro",
     "exitTitle": "Uscire da OmniDrop?",
@@ -47,7 +47,7 @@ const messages: TranslationMap = {
     "username": "Pi nome utente (@username)",
     "pin": "PIN / Chiave di accesso",
     "invalid": "Nome utente demo errato o PIN.",
-    "enter": "Inserisci il modulo",
+    "enter": "Entra nel modulo",
     "changeAccount": "Cambia account",
     "demoPin": "Dimostrazione PIN: {pin}"
   },
@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Impossibile salvare lo stato della fattura divisa in questo browser."
   },
   "orders": {
-    "splitTitle": "Calcolo della suddivisione in 3 parti (informativo)",
-    "splitMerchant": "Quota commerciante",
-    "splitRider": "quota del corriere di consegna",
+    "splitTitle": "Calcolo della ripartizione tra 3 parti (informativo)",
+    "splitMerchant": "Quota del commerciante",
+    "splitRider": "Quota del corriere",
     "splitAdmin": "OmniDrop commissione",
-    "rateLocked": "Tasso bloccato Pi",
+    "rateLocked": "Cambio Pi bloccato",
     "referenceValue": "Valore di riferimento",
     "orderLabel": "Ordine {id}",
     "storeFallback": "Negozio",
@@ -807,7 +807,7 @@ const messages: TranslationMap = {
     "backToDashboard": "Torna alla dashboard di amministrazione",
     "supportOrderAudit": "Audit degli ordini operativi",
     "noOrders": "Non ci sono ancora ordini da mostrare.",
-    "approvePromo": "Approvare",
+    "approvePromo": "Approva",
     "rejectPromo": "Rifiuta",
     "promoReviewError": "Impossibile salvare la recensione della promozione.",
     "promoStatus": {
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Caricamento dei tuoi ordini...",
     "save": "Salvato sul tuo Pi account",
     "saving": "Salvataggio…",
-    "offline": "Non ancora salvato: nuovo tentativo"
+    "offline": "Non ancora salvato: nuovo tentativo",
+    "wait": "Caricamento…",
+    "loadFailed": "Impossibile caricare. Riprova."
   },
   "picker": {
     "search": "Cerca lingue",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Flotta simulata",
       "registrationByRegistration": "Iscrizione tramite iscrizione:",
       "riderIncidents": "incidenti del corriere di consegna",
-      "orderAuditBreakdown": "Audit dell'ordine (scomposizione)",
-      "orderAudit": "Verifica dell'ordine",
-      "breakdownOfProductCommissionPaymentToMerchant": "Suddivisione di prodotto, commissione, pagamento al commerciante e tariffa di consegna.",
-      "searchIDCustomerBusinessOrState": "Cerca ID, cliente, azienda o stato",
+      "orderAuditBreakdown": "Audit degli ordini (dettaglio)",
+      "orderAudit": "Audit degli ordini",
+      "breakdownOfProductCommissionPaymentToMerchant": "Dettaglio di prodotti, commissione, pagamento al commerciante e costo di consegna.",
+      "searchIDCustomerBusinessOrState": "Cerca ID, cliente, negozio o stato",
       "noOrdersFound": "Nessun ordine trovato.",
       "adminNavigation": "Navigazione amministrativa"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC verificato",
       "youEarnWhenTheOrderIsDelivered": "Guadagni quando l'ordine viene consegnato",
       "merchant": "Mercante",
-      "omnidropCommissionValue1": "OmniDrop commissione ({value1}%)",
+      "omnidropCommissionValue1": "Commissione OmniDrop ({value1}%)",
       "platformSubsidyFreeDelivery": "Sovvenzione per la piattaforma (consegna gratuita)",
-      "omnidropNet": "OmniDrop netto",
+      "omnidropNet": "Commissione netta OmniDrop",
       "transparentReceiptPiReady": "Scontrino trasparente · Pi-pronto",
       "amountInLocalCurrency": "Importo in valuta locale",
       "rateLockApplied": "Blocco velocità applicato",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Questo ordine non ha guadagnato $OMNI."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop commissione",
-      "platformSubsidyFreeDelivery": "Sovvenzione per la piattaforma (consegna gratuita)",
-      "omnidropNet": "OmniDrop netto",
-      "grossChargeToTheCustomer": "Addebito lordo al cliente",
+      "omnidropCommission": "Commissione OmniDrop",
+      "platformSubsidyFreeDelivery": "Contributo della piattaforma (consegna gratuita)",
+      "omnidropNet": "Commissione netta OmniDrop",
+      "grossChargeToTheCustomer": "Totale pagato dal cliente",
       "freeDeliveryThePlatformCoversTheRider": "Consegna gratuita: la piattaforma copre le spese del corriere di consegna; nulla viene detratto dal negozio."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Progetto pilota",
     "under_review": "Mercato in fase di valutazione · revisione legale in corso"
+  },
+  "operators": {
+    "title": "Richieste degli operatori (Commercianti e Corrieri)",
+    "intro": "Registrazioni inviate dal pilota Testnet con un vero account Pi. Una volta approvato, l'account gestisce il negozio o il corriere che scegli e smette di acquistare come Cliente.",
+    "refresh": "Aggiorna",
+    "nonePending": "Non ci sono richieste in sospeso.",
+    "withAccess": "Con accesso oggi",
+    "withoutAccess": "Esaminate, senza accesso",
+    "revoked": "Revocata",
+    "requestedRole": "Ruolo richiesto",
+    "storeAndAddress": "Negozio e indirizzo",
+    "cityAndVehicle": "Città e veicolo",
+    "date": "Data",
+    "reviewedBy": "Esaminata da",
+    "linkedTo": "Collegata a",
+    "noAccessNow": "La richiesta è approvata, ma oggi l'account non ha accesso: manca il collegamento oppure l'account è sospeso.",
+    "linkAgain": "Ridai l'accesso",
+    "store": "Negozio da gestire",
+    "rider": "Corriere da usare",
+    "choose": "Scegli…",
+    "usedBy": "usato da {users}",
+    "noRiderLeft": "Non è rimasto nessun corriere libero: i {count} del pilota appartengono già ad altri account.",
+    "revoke": "Revoca l'accesso",
+    "revokeAsk": "{user} smette subito di gestire {name} e torna a essere Cliente. Potrai ridare l'accesso in seguito.",
+    "revokeStore": "Se nessun altro si occupa di {name}, sospendi il negozio in modo che non riceva ordini.",
+    "revokeRider": "Il turno finisce, il telefono viene scollegato e gli ordini non ancora ritirati tornano liberi per altri corrieri.",
+    "revokeCarrying": "Sta trasportando ordini già ritirati ({orders}). È meglio aspettare che vengano consegnati.",
+    "doneRejected": "La richiesta di {user} è stata rifiutata.",
+    "doneApproved": "{user} è stato approvato e collegato a {name}. Ora può entrare con la chiave che ha scelto.",
+    "doneRevoked": "{user} non ha più accesso a {name}.",
+    "waiting": "Registrazioni in attesa della tua approvazione: {count}",
+    "closed": "La piattaforma ha chiuso il tuo accesso a questo modulo.",
+    "errors": {
+      "session": "La tua sessione Pi è terminata. Chiudi OmniDrop e riaprilo.",
+      "forbidden": "Solo il Proprietario può esaminare questi account.",
+      "changed": "La richiesta era già cambiata. Guarda qui sotto com'è adesso.",
+      "account": "Quell'account è sospeso o non è più registrato in OmniDrop.",
+      "otherRole": "Quell'account Pi ha già un altro ruolo e può averne solo uno. La persona deve registrarsi con un altro account Pi.",
+      "linked": "Quell'account è già collegato a un altro negozio o corriere.",
+      "riderTaken": "Quel corriere appartiene già a un altro account. Scegline un altro.",
+      "tooMany": "Troppe revisioni di seguito. Aspetta un minuto.",
+      "noAnswer": "Il server non ha risposto. Guarda qui sotto lo stato della richiesta prima di riprovare.",
+      "notSaved": "Impossibile salvare. Riprova."
+    }
+  },
+  "audit": {
+    "addsUp": "I conti tornano: commerciante + corriere + OmniDrop = totale del cliente",
+    "doesNotAddUp": "I conti non tornano: differenza di {amount}.",
+    "estimate": "L'ordine non ha salvato la sua ripartizione: è una stima con le impostazioni attuali.",
+    "promoDiscount": "Sconto promozionale, già detratto dal commerciante",
+    "bonusApart": "non fa parte del pagamento del cliente",
+    "reconciliation": "Riconciliazione con Pi",
+    "paymentStatus": "Stato del pagamento",
+    "completed": "Completato",
+    "refundPending": "Completato · rimborso manuale in sospeso",
+    "paymentAmount": "Importo del pagamento",
+    "cartOf": "carrello di {count} ordini",
+    "paymentMatches": "Il pagamento corrisponde all'addebito",
+    "paymentDiffers": "Il pagamento e i suoi ordini differiscono di {amount}: potrebbe mancare un ordine del carrello.",
+    "noPayment": "Nessun pagamento Pi: ordine con saldo simulato. Non ha paymentId né txid.",
+    "gmv": "Prodotti (GMV)"
+  },
+  "history": {
+    "older": "Carica gli ordini precedenti",
+    "partial": "I totali comprendono solo gli ordini caricati finora."
+  },
+  "tour": {
+    "title": "Tour rapido per i valutatori: meno di 2 minuti",
+    "customer": "Apri un negozio, aggiungi un prodotto, apri il carrello e tocca “{pay}”.",
+    "merchant": "In “{orders}”, tocca “{accept}” e poi “{ready}”.",
+    "rider": "In “{tools}”, attiva “{demand}” e tocca “{start}”. Accetta l'ordine: “{pin}” inserisce il codice per confermare il ritiro e, dopo, la consegna.",
+    "admin": "Apri “{audit}” e poi “{breakdown}” per vedere il calcolo della quota del negozio, del corriere e della piattaforma.",
+    "tip": "Cambia ruolo con le schede in alto. Il nome utente e il PIN sono già compilati: tocca “{enter}”."
   }
 };
 

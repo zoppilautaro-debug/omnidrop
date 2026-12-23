@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Loading your orders…",
     "save": "Saved to your Pi account",
     "saving": "Saving…",
-    "offline": "Not saved yet - retrying"
+    "offline": "Not saved yet - retrying",
+    "wait": "Loading…",
+    "loadFailed": "It could not be loaded. Try again."
   },
   "picker": {
     "search": "Search languages",
@@ -1176,7 +1178,7 @@ const messages: TranslationMap = {
       "orderAuditBreakdown": "Order audit (breakdown)",
       "orderAudit": "Order audit",
       "breakdownOfProductCommissionPaymentToMerchant": "Breakdown of product, commission, payment to merchant and delivery rate.",
-      "searchIDCustomerBusinessOrState": "Search ID, customer, business or state",
+      "searchIDCustomerBusinessOrState": "Search ID, customer, store or status",
       "noOrdersFound": "No orders found.",
       "adminNavigation": "Admin Navigation"
     },
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Active pilot",
     "under_review": "Market under evaluation · legal review pending"
+  },
+  "operators": {
+    "title": "Operator requests (Merchants and Riders)",
+    "intro": "Sign-ups sent from the Testnet pilot with a real Pi account. Once approved, the account operates the store or rider you choose and stops shopping as a Customer.",
+    "refresh": "Refresh",
+    "nonePending": "There are no pending requests.",
+    "withAccess": "With access today",
+    "withoutAccess": "Reviewed, without access",
+    "revoked": "Revoked",
+    "requestedRole": "Requested role",
+    "storeAndAddress": "Store and address",
+    "cityAndVehicle": "City and vehicle",
+    "date": "Date",
+    "reviewedBy": "Reviewed by",
+    "linkedTo": "Linked to",
+    "noAccessNow": "The request is approved, but the account has no access today: the link is missing or the account is suspended.",
+    "linkAgain": "Give access again",
+    "store": "Store they will manage",
+    "rider": "Rider profile they will use",
+    "choose": "Choose…",
+    "usedBy": "used by {users}",
+    "noRiderLeft": "There is no free rider left: the {count} of the pilot already belong to other accounts.",
+    "revoke": "Revoke access",
+    "revokeAsk": "{user} stops operating {name} right now and becomes a Customer again. You can give access again later.",
+    "revokeStore": "If nobody else attends {name}, suspend the store so that it receives no orders.",
+    "revokeRider": "Their shift ends, their phone is unlinked and the orders they have not picked up yet are free for other riders.",
+    "revokeCarrying": "They are carrying orders already picked up ({orders}). It is better to wait until those are delivered.",
+    "doneRejected": "The request of {user} was rejected.",
+    "doneApproved": "{user} was approved and linked to {name}. They can now enter with the key they chose.",
+    "doneRevoked": "{user} no longer has access to {name}.",
+    "waiting": "Sign-ups waiting for your approval: {count}",
+    "closed": "The platform closed your access to this module.",
+    "errors": {
+      "session": "Your Pi session ended. Close OmniDrop and open it again.",
+      "forbidden": "Only the Owner can review these accounts.",
+      "changed": "The request had already changed. Look below at how it is now.",
+      "account": "That account is suspended or is no longer registered in OmniDrop.",
+      "otherRole": "That Pi account already has another role and can only have one. The person must sign up with another Pi account.",
+      "linked": "That account is already linked to another store or rider.",
+      "riderTaken": "That rider already belongs to another account. Choose another one.",
+      "tooMany": "Too many reviews in a row. Wait a minute.",
+      "noAnswer": "The server did not answer. Look below at how the request is before trying again.",
+      "notSaved": "It could not be saved. Try again."
+    }
+  },
+  "audit": {
+    "addsUp": "It adds up: merchant + rider + OmniDrop = customer total",
+    "doesNotAddUp": "It does not add up: difference of {amount}.",
+    "estimate": "The order did not save its split: this is an estimate with the current settings.",
+    "promoDiscount": "Promotion discount, already taken from the merchant",
+    "bonusApart": "not part of the customer's payment",
+    "reconciliation": "Pi reconciliation",
+    "paymentStatus": "Payment status",
+    "completed": "Completed",
+    "refundPending": "Completed · manual refund pending",
+    "paymentAmount": "Payment amount",
+    "cartOf": "cart of {count} orders",
+    "paymentMatches": "The payment matches the charge",
+    "paymentDiffers": "The payment and its orders differ by {amount}: an order of the cart may be missing.",
+    "noPayment": "No Pi payment: order with simulated balance. It has no paymentId or txid.",
+    "gmv": "Products (GMV)"
+  },
+  "history": {
+    "older": "Load older orders",
+    "partial": "The totals only include the orders loaded so far."
+  },
+  "tour": {
+    "title": "Quick tour for evaluators: under 2 minutes",
+    "customer": "Open a store, add a product, open the cart and tap “{pay}”.",
+    "merchant": "In “{orders}”, tap “{accept}” and then “{ready}”.",
+    "rider": "In “{tools}”, turn on “{demand}” and tap “{start}”. Accept the order: “{pin}” fills in the code to confirm the pickup and, after that, the delivery.",
+    "admin": "Open “{audit}” and then “{breakdown}” to see the calculated share of the store, the rider and the platform.",
+    "tip": "Change roles with the tabs at the top. The username and PIN are already filled in: just tap “{enter}”."
   }
 };
 

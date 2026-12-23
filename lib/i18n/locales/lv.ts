@@ -47,7 +47,7 @@ const messages: TranslationMap = {
     "username": "Pi lietotājvārds (@username)",
     "pin": "PIN / Piekļuves atslēga",
     "invalid": "Nepareizs demonstrācijas lietotājvārds vai PIN.",
-    "enter": "Ievadiet moduli",
+    "enter": "Ieiet modulī",
     "changeAccount": "Pārslēgt kontu",
     "demoPin": "Demonstrācija PIN: {pin}"
   },
@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Šajā pārlūkprogrammā nevarēja saglabāt dalītā rēķina stāvokli."
   },
   "orders": {
-    "splitTitle": "3 virzienu dalīts aprēķins (informatīvs)",
+    "splitTitle": "Sadalījuma aprēķins starp 3 pusēm (informatīvs)",
     "splitMerchant": "Tirgotāja daļa",
-    "splitRider": "piegādes kurjera daļa",
+    "splitRider": "Kurjera daļa",
     "splitAdmin": "OmniDrop komisija",
-    "rateLocked": "Bloķēta Pi likme",
+    "rateLocked": "Fiksēts Pi kurss",
     "referenceValue": "Atsauces vērtība",
     "orderLabel": "Pasūtījums {id}",
     "storeFallback": "Veikals",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Notiek pasūtījumu ielāde…",
     "save": "Saglabāts jūsu Pi kontā",
     "saving": "Notiek saglabāšana…",
-    "offline": "Vēl nav saglabāts — tiek mēģināts vēlreiz"
+    "offline": "Vēl nav saglabāts — tiek mēģināts vēlreiz",
+    "wait": "Notiek ielāde…",
+    "loadFailed": "Neizdevās ielādēt. Mēģiniet vēlreiz."
   },
   "picker": {
     "search": "Meklēt valodas",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Imitēta flote",
       "registrationByRegistration": "Reģistrācija ar reģistrāciju:",
       "riderIncidents": "piegādes kurjeru incidenti",
-      "orderAuditBreakdown": "Pasūtījuma audits (sadalījums)",
-      "orderAudit": "Pasūtiet auditu",
-      "breakdownOfProductCommissionPaymentToMerchant": "Produkta sadalījums, komisijas maksa, maksājums tirgotājam un piegādes likme.",
-      "searchIDCustomerBusinessOrState": "Meklēt ID, klients, uzņēmums vai valsts",
+      "orderAuditBreakdown": "Pasūtījumu audits (sadalījums)",
+      "orderAudit": "Pasūtījumu audits",
+      "breakdownOfProductCommissionPaymentToMerchant": "Preču, komisijas, tirgotājam maksājamās summas un piegādes maksas sadalījums.",
+      "searchIDCustomerBusinessOrState": "Meklēt ID, klientu, veikalu vai statusu",
       "noOrdersFound": "Nav atrasts neviens pasūtījums.",
       "adminNavigation": "Administratora navigācija"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC pārbaudīts",
       "youEarnWhenTheOrderIsDelivered": "Jūs nopelnāt, kad pasūtījums tiek piegādāts",
       "merchant": "Tirgotājs",
-      "omnidropCommissionValue1": "OmniDrop komisijas maksa ({value1}%)",
+      "omnidropCommissionValue1": "OmniDrop komisija ({value1}%)",
       "platformSubsidyFreeDelivery": "Platformas subsīdija (bezmaksas piegāde)",
-      "omnidropNet": "OmniDrop tīkls",
+      "omnidropNet": "OmniDrop neto komisija",
       "transparentReceiptPiReady": "Caurspīdīga kvīts · Pi-gatavs",
       "amountInLocalCurrency": "Summa vietējā valūtā",
       "rateLockApplied": "Likmes bloķēšana ir lietota",
@@ -1391,8 +1393,8 @@ const messages: TranslationMap = {
     "orderSettlement": {
       "omnidropCommission": "OmniDrop komisija",
       "platformSubsidyFreeDelivery": "Platformas subsīdija (bezmaksas piegāde)",
-      "omnidropNet": "OmniDrop tīkls",
-      "grossChargeToTheCustomer": "Bruto maksa klientam",
+      "omnidropNet": "OmniDrop neto komisija",
+      "grossChargeToTheCustomer": "Klienta samaksātā kopsumma",
       "freeDeliveryThePlatformCoversTheRider": "Bezmaksas piegāde: platforma sedz piegādes kurjera maksu; no veikala nekas netiek atskaitīts."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Pilotprojekts",
     "under_review": "Tirgus tiek novērtēts · tiek gaidīta juridiskā pārbaude"
+  },
+  "operators": {
+    "title": "Operatoru pieteikumi (Tirgotāji un Kurjeri)",
+    "intro": "Reģistrācijas, kas nosūtītas no Testnet izmēģinājuma ar īstu Pi kontu. Pēc apstiprināšanas konts pārvalda jūsu izvēlēto veikalu vai kurjeru un vairs neiepērkas kā Klients.",
+    "refresh": "Atsvaidzināt",
+    "nonePending": "Nav neizskatītu pieteikumu.",
+    "withAccess": "Pašlaik ar piekļuvi",
+    "withoutAccess": "Izskatīti, bez piekļuves",
+    "revoked": "Atsaukts",
+    "requestedRole": "Pieprasītā loma",
+    "storeAndAddress": "Veikals un adrese",
+    "cityAndVehicle": "Pilsēta un transportlīdzeklis",
+    "date": "Datums",
+    "reviewedBy": "Izskatīja",
+    "linkedTo": "Saistīts ar",
+    "noAccessNow": "Pieteikums ir apstiprināts, bet kontam pašlaik nav piekļuves: tas vēl nav saistīts vai ir apturēts.",
+    "linkAgain": "Atkal piešķirt piekļuvi",
+    "store": "Veikals, ko pārvaldīs",
+    "rider": "Kurjers, ko izmantos",
+    "choose": "Izvēlieties…",
+    "usedBy": "izmanto {users}",
+    "noRiderLeft": "Nav palicis neviens brīvs kurjers: visi {count} no izmēģinājuma jau pieder citiem kontiem.",
+    "revoke": "Atsaukt piekļuvi",
+    "revokeAsk": "{user} tūlīt pārstāj pārvaldīt {name} un atkal kļūst par Klientu. Vēlāk varat atkal piešķirt piekļuvi.",
+    "revokeStore": "Ja neviens cits neapkalpo {name}, apturiet veikalu, lai tas nesaņemtu pasūtījumus.",
+    "revokeRider": "Maiņa beidzas, tālrunis tiek atsaistīts, un vēl nepaņemtie pasūtījumi kļūst brīvi citiem kurjeriem.",
+    "revokeCarrying": "Ceļā ir jau paņemti pasūtījumi ({orders}). Labāk pagaidīt, līdz tie tiks piegādāti.",
+    "doneRejected": "Lietotāja {user} pieteikums tika noraidīts.",
+    "doneApproved": "{user} ir apstiprināts un saistīts ar {name}. Tagad var ieiet ar izvēlēto atslēgu.",
+    "doneRevoked": "Lietotājam {user} vairs nav piekļuves: {name}.",
+    "waiting": "Reģistrācijas, kas gaida jūsu apstiprinājumu: {count}",
+    "closed": "Platforma slēdza jūsu piekļuvi šim modulim.",
+    "errors": {
+      "session": "Jūsu Pi sesija ir beigusies. Aizveriet OmniDrop un atveriet to vēlreiz.",
+      "forbidden": "Šos kontus var izskatīt tikai Īpašnieks.",
+      "changed": "Pieteikums jau bija mainījies. Skatiet tālāk, kāds tas ir tagad.",
+      "account": "Šis konts ir apturēts vai vairs nav reģistrēts OmniDrop.",
+      "otherRole": "Šim Pi kontam jau ir cita loma, un tā var būt tikai viena. Personai jāreģistrējas ar citu Pi kontu.",
+      "linked": "Šis konts jau ir saistīts ar citu veikalu vai kurjeru.",
+      "riderTaken": "Šis kurjers jau pieder citam kontam. Izvēlieties citu.",
+      "tooMany": "Pārāk daudz izskatīšanu pēc kārtas. Uzgaidiet minūti.",
+      "noAnswer": "Serveris neatbildēja. Pirms mēģināt vēlreiz, skatiet tālāk pieteikuma stāvokli.",
+      "notSaved": "Neizdevās saglabāt. Mēģiniet vēlreiz."
+    }
+  },
+  "audit": {
+    "addsUp": "Sakrīt: tirgotājs + kurjers + OmniDrop = klienta kopsumma",
+    "doesNotAddUp": "Nesakrīt: starpība {amount}.",
+    "estimate": "Pasūtījums nesaglabāja savu sadalījumu: šis ir aptuvens aprēķins ar pašreizējiem iestatījumiem.",
+    "promoDiscount": "Akcijas atlaide, jau atskaitīta no tirgotāja daļas",
+    "bonusApart": "nav daļa no klienta maksājuma",
+    "reconciliation": "Saskaņošana ar Pi",
+    "paymentStatus": "Maksājuma statuss",
+    "completed": "Pabeigts",
+    "refundPending": "Pabeigts · gaida manuālu atmaksu",
+    "paymentAmount": "Maksājuma summa",
+    "cartOf": "grozs, pasūtījumu skaits: {count}",
+    "paymentMatches": "Maksājums atbilst iekasētajai summai",
+    "paymentDiffers": "Maksājums un tā pasūtījumi atšķiras par {amount}: iespējams, trūkst kāda groza pasūtījuma.",
+    "noPayment": "Nav Pi maksājuma: pasūtījums ar simulētu atlikumu. Tam nav paymentId vai txid.",
+    "gmv": "Produkti (GMV)"
+  },
+  "history": {
+    "older": "Ielādēt vecākus pasūtījumus",
+    "partial": "Kopsummās iekļauti tikai līdz šim ielādētie pasūtījumi."
+  },
+  "tour": {
+    "title": "Ātra ekskursija vērtētājiem: mazāk nekā 2 minūtes",
+    "customer": "Atveriet veikalu, pievienojiet produktu, atveriet grozu un pieskarieties “{pay}”.",
+    "merchant": "Sadaļā “{orders}” pieskarieties “{accept}” un pēc tam “{ready}”.",
+    "rider": "Sadaļā “{tools}” ieslēdziet “{demand}” un pieskarieties “{start}”. Pieņemiet pasūtījumu: “{pin}” aizpilda kodu, lai apstiprinātu saņemšanu un pēc tam piegādi.",
+    "admin": "Atveriet “{audit}” un pēc tam “{breakdown}”, lai redzētu veikala, kurjera un platformas daļas aprēķinu.",
+    "tip": "Mainiet lomu ar cilnēm augšpusē. Lietotājvārds un PIN jau ir aizpildīti: vienkārši pieskarieties “{enter}”."
   }
 };
 

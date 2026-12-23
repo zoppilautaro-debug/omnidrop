@@ -6,8 +6,8 @@ import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { formatAmount } from "@/lib/currency-context";
 import { calculateOrderFinancials, reconcileOrder } from "@/lib/omnidrop/financials";
 import { formatPi } from "@/lib/omnidrop/data";
-import { useOmnidrop } from "@/lib/omnidrop/store";
 import { useTranslation } from "@/lib/i18n";
+import { attributes } from "@/lib/i18n/languages";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 
 /**
@@ -17,21 +17,17 @@ import { useMerchantOperations } from "@/contexts/merchant-operations-context";
  */
 function AdminBreakdown({
   order,
+  orders,
   financials,
 }: {
   order: Order;
+  orders: readonly Order[];
   financials: ReturnType<typeof calculateOrderFinancials>;
 }) {
-  const { orders } = useOmnidrop();
-  const { t, language } = useTranslation();
-  const es = language === "es";
+  const { t, locale } = useTranslation();
+  const { lang } = attributes(locale);
   const check = reconcileOrder(order, financials, orders);
   const { payment } = order;
-  const paymentState = !payment
-    ? null
-    : order.paymentRefund === "pending_manual"
-      ? es ? "Completado · devolución manual pendiente" : "Completed · manual refund pending"
-      : es ? "Completado" : "Completed";
   // The amounts keep one line, in a column of their own; the label gives way.
   const row = "grid grid-cols-[1fr_auto] items-center gap-3 [&>dd]:text-end";
   const warning = "rounded-lg bg-destructive/10 px-2 py-1.5 text-xs font-semibold text-destructive";
@@ -69,42 +65,35 @@ function AdminBreakdown({
         <dd><Price amount={financials.platformNetPi} /></dd>
       </div>
       {check.differencePi === 0 ? (
-        <p className={good}>
-          {es
-            ? "✓ Cierra: comercio + repartidor + OmniDrop = total del cliente"
-            : "✓ It adds up: merchant + rider + OmniDrop = customer total"}
-        </p>
+        <p className={good}>✓ {t("audit.addsUp")}</p>
       ) : (
         <p role="alert" className={warning}>
-          {es ? "No cierra: diferencia de" : "It does not add up: difference of"} π {formatAmount(check.differencePi, language)}
-          {order.split_merchant_pi === undefined &&
-            (es
-              ? ". El pedido no guardó su reparto: es una estimación con la configuración actual."
-              : ". The order did not save its split: this is an estimate with the current settings.")}
+          {t("audit.doesNotAddUp", { amount: `π ${formatAmount(check.differencePi, lang)}` })}
+          {order.split_merchant_pi === undefined && ` ${t("audit.estimate")}`}
         </p>
       )}
       {financials.promoDiscountPi > 0 && (
         <div className={`${row} text-xs text-muted-foreground`}>
-          <dt>{es ? "Descuento de promoción, ya restado al comercio" : "Promotion discount, already taken from the merchant"}</dt>
+          <dt>{t("audit.promoDiscount")}</dt>
           <dd><Price amount={financials.promoDiscountPi} /></dd>
         </div>
       )}
       <div className={`${row} text-xs text-muted-foreground`}>
         <dt>
-          {t("orders.riderPerformanceBonus")} ({es ? "aparte del pago del cliente" : "not part of the customer's payment"})
+          {t("orders.riderPerformanceBonus")} ({t("audit.bonusApart")})
         </dt>
         <dd><Price amount={order.riderPerformanceBonusPi ?? 0} /></dd>
       </div>
 
       <div className="mt-1 border-t border-border pt-2 font-semibold">
-        {es ? "Conciliación con Pi" : "Pi reconciliation"}
+        {t("audit.reconciliation")}
       </div>
       {payment ? (
         <>
           <div className={row}>
-            <dt>{es ? "Estado del pago" : "Payment status"}</dt>
+            <dt>{t("audit.paymentStatus")}</dt>
             <dd>
-              {paymentState}
+              {t(order.paymentRefund === "pending_manual" ? "audit.refundPending" : "audit.completed")}
               {payment.network ? ` · ${payment.network}` : ""}
             </dd>
           </div>
@@ -117,30 +106,21 @@ function AdminBreakdown({
           ))}
           <div className={row}>
             <dt>
-              {es ? "Importe del pago" : "Payment amount"}
-              {check.paidOrders > 1 &&
-                (es ? ` (carrito de ${check.paidOrders} pedidos)` : ` (cart of ${check.paidOrders} orders)`)}
+              {t("audit.paymentAmount")}
+              {check.paidOrders > 1 && ` (${t("audit.cartOf", { count: check.paidOrders })})`}
             </dt>
             <dd><Price amount={payment.amountPi} /></dd>
           </div>
           {check.paymentDifferencePi === 0 ? (
-            <p className={good}>
-              {es ? "✓ El pago coincide con lo cobrado" : "✓ The payment matches the charge"}
-            </p>
+            <p className={good}>✓ {t("audit.paymentMatches")}</p>
           ) : (
             <p role="alert" className={warning}>
-              {es
-                ? `El pago y sus pedidos difieren en π ${formatAmount(check.paymentDifferencePi, language)}: puede faltar un pedido del carrito.`
-                : `The payment and its orders differ by π ${formatAmount(check.paymentDifferencePi, language)}: an order of the cart may be missing.`}
+              {t("audit.paymentDiffers", { amount: `π ${formatAmount(check.paymentDifferencePi, lang)}` })}
             </p>
           )}
         </>
       ) : (
-        <p className="text-xs text-muted-foreground">
-          {es
-            ? "Sin pago Pi: pedido con saldo simulado. No tiene paymentId ni txid."
-            : "No Pi payment: order with simulated balance. It has no paymentId or txid."}
-        </p>
+        <p className="text-xs text-muted-foreground">{t("audit.noPayment")}</p>
       )}
     </>
   );
@@ -149,9 +129,12 @@ function AdminBreakdown({
 export function OrderSettlement({
   order,
   role,
+  orders = [],
 }: {
   order: Order;
   role: "customer" | "merchant" | "rider" | "admin";
+  /** /admin: the orders among which to look for the rest of the cart of a Pi payment. */
+  orders?: readonly Order[];
 }) {
   const { config } = usePlatformConfig();
   const { products } = useMerchantOperations();
@@ -166,7 +149,7 @@ export function OrderSettlement({
 
   return (
     <dl className="grid gap-1 rounded-xl bg-secondary/60 p-3 text-sm">
-      {showFullSplit && <AdminBreakdown order={order} financials={financials} />}
+      {showFullSplit && <AdminBreakdown order={order} orders={orders} financials={financials} />}
       {role === "merchant" && (
         <>
           <div className="flex items-center justify-between gap-3">
@@ -201,7 +184,7 @@ export function OrderSettlement({
         )}
       {role === "admin" && (
         <div className="flex items-center justify-between gap-3 border-t border-border pt-1">
-          <dt className="text-muted-foreground">GMV (products)</dt>
+          <dt className="text-muted-foreground">{t("audit.gmv")}</dt>
           <dd><Price amount={financials.productSubtotal} /></dd>
         </div>
       )}
@@ -212,7 +195,7 @@ export function OrderSettlement({
           }`}
         >
           <dt>{t("orders.rateLocked")}</dt>
-          <dd>1 π = {formatPi(lockedRate)}</dd>
+          <dd dir="ltr">1 π = {formatPi(lockedRate)}</dd>
         </div>
       )}
     </dl>

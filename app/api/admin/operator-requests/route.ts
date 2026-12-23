@@ -3,7 +3,9 @@ import { isTestnetEnv } from "@/lib/system-config";
 import { DEMO_RIDERS, getStore } from "@/lib/omnidrop/data";
 import {
   ID_PATTERN,
+  ROW_COLUMNS,
   USERS_TABLE,
+  isMissingColumn,
   isRecord,
   overMemoryLimit,
   rateLimitedReply,
@@ -12,9 +14,11 @@ import {
   reply,
   resolveActor,
   text,
+  toColumns,
   type Actor,
   type AdminClient,
   type JsonRecord,
+  type OrderRow,
 } from "@/app/api/orders/shared";
 
 /**
@@ -23,12 +27,16 @@ import {
  *
  * GET   every request (never its salt or hash) and who is already linked to
  *       each store or rider.
- * POST  { module, uid, decision: "approve" | "reject", actorId }
+ * POST  { module, uid, decision: "approve" | "reject" | "revoke", actorId }
  *       approve: the request becomes "approved" with that actorId, and the
  *       account gets the role and actor_id in omnidrop_users (the login asks
- *       for both). A rejected request can still be approved: the applicant
- *       cannot send another one.
+ *       for both). A rejected or revoked request can still be approved: the
+ *       applicant cannot send another one.
  *       reject: a pending request becomes "rejected"; the account is untouched.
+ *       revoke: an account with access goes back to customer and its request
+ *       becomes "revoked". Every API reads the role on each call, so its
+ *       orders and GPS close at once. A rider's phone is unlinked too, and its
+ *       orders not picked up yet are free again for the others.
  *
  * Only the Propietario (role admin, read fresh from the database on every
  * call) on Pi Testnet: assigning a role is never open to a moderator,
@@ -39,9 +47,13 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const TABLE = "omnidrop_shared_state";
+const ORDERS_TABLE = "omnidrop_orders";
 const PREFIX = "operator_request:";
-/** Newest first. The pilot has a handful of stores and riders. */
+/** Newest first. The pilot has a handful of stores and up to RIDER_SLOTS riders. */
 const LIST_LIMIT = 500;
+
+const DECISIONS: readonly unknown[] = ["approve", "reject", "revoke"];
+const REVIEWED: readonly unknown[] = ["approved", "rejected", "revoked"];
 
 type OperatorModule = "merchant" | "rider";
 type StoredRequest = JsonRecord & { module: OperatorModule; uid: string };
@@ -84,12 +96,57 @@ function publicRequest(record: StoredRequest) {
     level: record.level === "employee" ? "employee" : "owner",
     name: text(record.name) ?? "",
     detail: text(record.detail) ?? "",
-    status: record.status === "approved" || record.status === "rejected" ? record.status : "pending",
+    status: REVIEWED.includes(record.status) ? record.status : "pending",
     submittedAt: text(record.submittedAt),
     actorId: text(record.actorId),
     reviewedAt: text(record.reviewedAt),
     reviewedBy: text(record.reviewedBy),
   };
+}
+
+const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+
+/**
+ * What a rider takes with it when it loses access: nothing it has not picked
+ * up. Those orders are free again, as when a rider releases one (store.tsx,
+ * "release"). False if one could not be freed.
+ */
+async function freeOrders(client: AdminClient, riderId: string, label: string): Promise<boolean> {
+  const reason = "Acceso del rider revocado por el Propietario";
+  // Read again after writing: an order that changed at the same moment goes in the next turn.
+  for (let turn = 0; turn < 3; turn += 1) {
+    const { data, error } = await client
+      .from(ORDERS_TABLE)
+      .select(ROW_COLUMNS)
+      .eq("claimed_by_rider_id", riderId)
+      .eq("status", "ready")
+      .eq("picked_up", false)
+      .not("payload", "is", null);
+    if (error) return false;
+    if (data.length === 0) return true;
+    for (const { id, payload, updated_at } of data as OrderRow[]) {
+      const { riderId: _rider, claimedByRiderId: _holder, claimedAt, ...order } = payload ?? {};
+      const now = Date.now();
+      const { id: _id, created_at: _createdAt, ...columns } = toColumns(
+        {
+          ...order,
+          claimed: false,
+          riderPriorityPassApplied: false,
+          previousRiderAssignments: [
+            ...listOf(order.previousRiderAssignments),
+            { riderId, ...(claimedAt !== undefined && { claimedAt }), releasedAt: now, reason },
+          ],
+          events: [
+            ...listOf(order.events),
+            { status: "reassigned", actor: "admin_owner", timestamp: new Date(now).toISOString(), note: reason },
+          ],
+        },
+        label,
+      );
+      await client.from(ORDERS_TABLE).update(columns).eq("id", id).eq("updated_at", updated_at);
+    }
+  }
+  return false;
 }
 
 export async function GET(request: Request) {
@@ -138,7 +195,7 @@ export async function POST(request: Request) {
   const module = body?.module;
   const uid = text(body?.uid);
   const decision = body?.decision;
-  if (!isModule(module) || !uid || !ID_PATTERN.test(uid) || (decision !== "approve" && decision !== "reject")) {
+  if (!isModule(module) || !uid || !ID_PATTERN.test(uid) || !DECISIONS.includes(decision)) {
     return reply(422, { ok: false, reason: "invalid_request" });
   }
 
@@ -146,7 +203,10 @@ export async function POST(request: Request) {
   const found = await client.from(TABLE).select("value,updated_at").eq("key", key).maybeSingle();
   if (found.error) return unavailable(TABLE);
   const record = readRequest(key, found.data?.value);
-  if (!found.data || !record) return reply(404, { ok: false, reason: "request_not_found" });
+
+  const status = record && publicRequest(record).status;
+  const notFound = () => reply(404, { ok: false, reason: "request_not_found" });
+  const review = { reviewedAt: new Date().toISOString(), reviewedBy: actor.username };
 
   /** Compare-and-set: two reviews at the same moment never overwrite each other. */
   const save = (value: JsonRecord, from: string) =>
@@ -157,8 +217,39 @@ export async function POST(request: Request) {
       .eq("updated_at", from)
       .select("updated_at")
       .maybeSingle();
-  const status = publicRequest(record).status;
-  const review = { reviewedAt: new Date().toISOString(), reviewedBy: actor.username };
+
+  /** Takes this role away from the account, never another one. False if it could not be written. */
+  const unlink = async () => {
+    const write = (values: JsonRecord) => client.from(USERS_TABLE).update(values).eq("pi_uid", uid).eq("role", module);
+    const role = { role: "customer", actor_id: null };
+    let { error } = await write(module === "rider" ? { ...role, rider_device_id: null, rider_shift: null } : role);
+    // The phone's columns may not exist yet (Bloque 7C SQL): the role alone already closes everything.
+    if (isMissingColumn(error?.code)) ({ error } = await write(role));
+    return !error;
+  };
+
+  if (decision === "revoke") {
+    const { user, failed } = await readPiUser(client, uid);
+    if (failed) return unavailable(USERS_TABLE);
+    const linked = user?.role === module;
+    if (!linked && status !== "approved") return record ? refused("already_reviewed", { status }) : notFound();
+    const actorId = (linked && user?.actor_id) || text(record?.actorId);
+    // The account first: if something fails after this, its access is already closed and it can be revoked again.
+    if (!(await unlink())) return unavailable(USERS_TABLE);
+    if (module === "rider" && actorId && !(await freeOrders(client, actorId, actor.label))) {
+      return unavailable(ORDERS_TABLE);
+    }
+    // An account linked by hand in the database, without a sign-up, has nothing else to change.
+    if (record) {
+      const saved = await save({ ...record, ...review, status: "revoked", actorId }, found.data?.updated_at);
+      if (saved.error) return unavailable(TABLE);
+      if (!saved.data) return refused("conflict");
+      // Once more, in case an approval finishing at this moment gave the role back.
+      if (!(await unlink())) return unavailable(USERS_TABLE);
+    }
+    return reply(200, { ok: true, status: "revoked" });
+  }
+  if (!record || !found.data) return notFound();
 
   if (decision === "reject") {
     if (status !== "pending") return refused("already_reviewed", { status });
@@ -180,7 +271,12 @@ export async function POST(request: Request) {
   if (user.role !== "customer" && user.role !== module) return refused("role_conflict", { role: user.role });
   if (user.role === module && user.actor_id && user.actor_id !== actorId) return refused("already_linked");
   if (module === "rider") {
-    // Two accounts on one rider would share its orders and GPS. A store may have an owner and employees.
+    // A rider keeps its slot, also after a revocation: its orders, earnings and
+    // customers hang from the slot, and another account would inherit them.
+    // (A store is not a person: it may have an owner and employees.)
+    if (status === "revoked" && text(record.actorId) && text(record.actorId) !== actorId) {
+      return refused("already_linked");
+    }
     const others = await client
       .from(USERS_TABLE)
       .select("pi_uid")
@@ -189,7 +285,15 @@ export async function POST(request: Request) {
       .neq("pi_uid", uid)
       .limit(1);
     if (others.error) return unavailable(USERS_TABLE);
-    if ((others.data ?? []).length > 0) return refused("rider_taken");
+    const before = await client
+      .from(TABLE)
+      .select("key")
+      .like("key", `${PREFIX}rider:%`)
+      .eq("value->>actorId", actorId)
+      .neq("key", key)
+      .limit(1);
+    if (before.error) return unavailable(TABLE);
+    if ((others.data ?? []).length > 0 || (before.data ?? []).length > 0) return refused("rider_taken");
   }
 
   // The request first: an approved request without its role opens nothing,
@@ -209,6 +313,13 @@ export async function POST(request: Request) {
     // Back to how it was. If this fails too, the list shows it approved without access and it can be approved again.
     await save(record, saved.data.updated_at);
     return unavailable(USERS_TABLE);
+  }
+  // A revocation at this same moment wins: never a role without its approval.
+  const now = await client.from(TABLE).select("value").eq("key", key).maybeSingle();
+  const still = readRequest(key, now.data?.value);
+  if (still?.status !== "approved" || text(still.actorId) !== actorId) {
+    await unlink();
+    return now.error ? unavailable(TABLE) : refused("conflict");
   }
   return reply(200, { ok: true, status: "approved", actorId });
 }

@@ -32,6 +32,7 @@ import { useTranslation } from "@/lib/i18n";
 import { useOmniNavigation, useScreen } from "@/contexts/omnidrop-navigation-context";
 import { isScreen } from "@/lib/omnidrop/navigation-stack";
 import { OmniBackButton } from "./omni-back-button";
+import { OlderOrders, type useOrderHistory } from "./order-history";
 
 export type RiderHubView = "earnings" | "opportunities" | "settings";
 
@@ -113,6 +114,7 @@ export function RiderHubSheet({
   view,
   riderId,
   deliveredOrders,
+  history,
   username,
 }: {
   open: boolean;
@@ -121,6 +123,8 @@ export function RiderHubSheet({
   /** Orders this rider delivered. */
   riderId: string;
   deliveredOrders: Order[];
+  /** Where they come from: it also reads the older ones. */
+  history: ReturnType<typeof useOrderHistory>;
   username: string;
 }) {
   const { config } = usePlatformConfig();
@@ -309,6 +313,7 @@ export function RiderHubSheet({
             )}
           </ul>
         )}
+        <OlderOrders history={history} totals />
       </div>
     );
   }

@@ -747,7 +747,7 @@ const messages: TranslationMap = {
     "estimatedEach": "tahmini her biri",
     "total": "Toplam",
     "balance": "Test-Pi bakiye",
-    "pay": "Ödeme",
+    "pay": "Öde",
     "addPi": "Ekle {amount} Test-Pi",
     "rateLock": "🛡️ {time} dakika süreyle fiyat garantisi — Korumalı fiyat, sürpriz yok",
     "rateLoading": "Pi oranı yükleniyor...",
@@ -774,11 +774,11 @@ const messages: TranslationMap = {
     "splitStorageError": "Bu tarayıcıda Bölünmüş Fatura durumu kaydedilemedi."
   },
   "orders": {
-    "splitTitle": "3 yollu bölünmüş hesaplama (bilgi amaçlı)",
+    "splitTitle": "3 taraf arasındaki paylaşım hesabı (bilgi amaçlı)",
     "splitMerchant": "Satıcı payı",
-    "splitRider": "teslimat kurye payı",
+    "splitRider": "Kurye payı",
     "splitAdmin": "OmniDrop komisyon",
-    "rateLocked": "Kilitli Pi oranı",
+    "rateLocked": "Sabitlenmiş Pi kuru",
     "referenceValue": "Referans değeri",
     "orderLabel": "Sipariş {id}",
     "storeFallback": "Mağaza",
@@ -898,7 +898,9 @@ const messages: TranslationMap = {
     "loading": "Siparişleriniz yükleniyor…",
     "save": "Pi hesabınıza kaydedildi",
     "saving": "Kaydediliyor…",
-    "offline": "Henüz kaydedilmedi - yeniden deneniyor"
+    "offline": "Henüz kaydedilmedi - yeniden deneniyor",
+    "wait": "Yükleniyor…",
+    "loadFailed": "Yüklenemedi. Yeniden dene."
   },
   "picker": {
     "search": "Dilleri ara",
@@ -1173,10 +1175,10 @@ const messages: TranslationMap = {
       "simulatedFleet": "Simüle edilmiş filo",
       "registrationByRegistration": "Kayıt yoluyla kayıt:",
       "riderIncidents": "teslimat kurye olayları",
-      "orderAuditBreakdown": "Sipariş denetimi (arıza)",
+      "orderAuditBreakdown": "Sipariş denetimi (döküm)",
       "orderAudit": "Sipariş denetimi",
-      "breakdownOfProductCommissionPaymentToMerchant": "Ürün dökümü, komisyon, satıcıya ödeme ve teslimat oranı.",
-      "searchIDCustomerBusinessOrState": "ID, müşteri, işletme veya eyalette arama yapın",
+      "breakdownOfProductCommissionPaymentToMerchant": "Ürün, komisyon, satıcıya ödeme ve teslimat ücreti dökümü.",
+      "searchIDCustomerBusinessOrState": "ID, müşteri, mağaza veya durum ara",
       "noOrdersFound": "Sipariş bulunamadı.",
       "adminNavigation": "Yönetici Gezintisi"
     },
@@ -1374,9 +1376,9 @@ const messages: TranslationMap = {
       "kycVerified": "KYC doğrulandı",
       "youEarnWhenTheOrderIsDelivered": "Sipariş teslim edildiğinde kazanırsınız",
       "merchant": "Tüccar",
-      "omnidropCommissionValue1": "OmniDrop komisyon (%{value1})",
+      "omnidropCommissionValue1": "OmniDrop komisyonu (%{value1})",
       "platformSubsidyFreeDelivery": "Platform sübvansiyonu (ücretsiz teslimat)",
-      "omnidropNet": "OmniDrop ağ",
+      "omnidropNet": "OmniDrop net komisyonu",
       "transparentReceiptPiReady": "Şeffaf fatura · Pi-hazır",
       "amountInLocalCurrency": "Yerel para birimi cinsinden tutar",
       "rateLockApplied": "Oran Kilidi uygulandı",
@@ -1389,10 +1391,10 @@ const messages: TranslationMap = {
       "thisOrderEarnedNoOMNI": "Bu sipariş hiçbir $OMNI kazandırmadı."
     },
     "orderSettlement": {
-      "omnidropCommission": "OmniDrop komisyon",
+      "omnidropCommission": "OmniDrop komisyonu",
       "platformSubsidyFreeDelivery": "Platform sübvansiyonu (ücretsiz teslimat)",
-      "omnidropNet": "OmniDrop ağ",
-      "grossChargeToTheCustomer": "Müşteriye brüt ücret",
+      "omnidropNet": "OmniDrop net komisyonu",
+      "grossChargeToTheCustomer": "Müşterinin ödediği toplam",
       "freeDeliveryThePlatformCoversTheRider": "Ücretsiz teslimat: Platform, teslimat kurye ücretini kapsar; mağazadan hiçbir kesinti yapılmamaktadır."
     },
     "previewAccessScreen": {
@@ -1988,6 +1990,79 @@ const messages: TranslationMap = {
   "market": {
     "pilot_active": "Pilot proje",
     "under_review": "Pazar değerlendiriliyor · yasal inceleme bekleniyor"
+  },
+  "operators": {
+    "title": "Operatör başvuruları (Satıcılar ve Kuryeler)",
+    "intro": "Testnet pilotundan gerçek bir Pi hesabıyla gönderilen kayıtlar. Onaylandığında hesap, seçtiğin mağazayı veya kuryeyi işletir ve artık Müşteri olarak alışveriş yapmaz.",
+    "refresh": "Yenile",
+    "nonePending": "Bekleyen başvuru yok.",
+    "withAccess": "Bugün erişimi olanlar",
+    "withoutAccess": "İncelendi, erişim yok",
+    "revoked": "İptal edildi",
+    "requestedRole": "İstenen rol",
+    "storeAndAddress": "Mağaza ve adres",
+    "cityAndVehicle": "Şehir ve araç",
+    "date": "Tarih",
+    "reviewedBy": "İnceleyen",
+    "linkedTo": "Bağlı olduğu yer",
+    "noAccessNow": "Başvuru onaylı ama hesabın bugün erişimi yok: henüz bağlanmamış veya hesap askıya alınmış.",
+    "linkAgain": "Yeniden erişim ver",
+    "store": "Yöneteceği mağaza",
+    "rider": "Kullanacağı kurye",
+    "choose": "Seç…",
+    "usedBy": "{users} kullanıyor",
+    "noRiderLeft": "Boş kurye kalmadı: pilottaki {count} kuryenin hepsi başka hesaplara ait.",
+    "revoke": "Erişimi iptal et",
+    "revokeAsk": "{user} şu andan itibaren {name} işletmeyi bırakır ve yeniden Müşteri olur. Daha sonra yeniden erişim verebilirsin.",
+    "revokeStore": "{name} ile ilgilenen başka kimse yoksa sipariş almaması için mağazayı askıya al.",
+    "revokeRider": "Vardiyası biter, telefonunun bağlantısı kesilir ve henüz teslim almadığı siparişler diğer kuryelere açılır.",
+    "revokeCarrying": "Teslim aldığı siparişleri taşıyor ({orders}). Bunlar teslim edilene kadar beklemek daha iyi olur.",
+    "doneRejected": "{user} başvurusu reddedildi.",
+    "doneApproved": "{user} onaylandı ve {name} ile bağlandı. Artık seçtiği anahtarla girebilir.",
+    "doneRevoked": "{user} artık {name} erişimine sahip değil.",
+    "waiting": "Onayını bekleyen kayıtlar: {count}",
+    "closed": "Platform bu modüle erişimini kapattı.",
+    "errors": {
+      "session": "Pi oturumun sona erdi. OmniDrop’u kapatıp yeniden aç.",
+      "forbidden": "Bu hesapları yalnızca Sahip inceleyebilir.",
+      "changed": "Başvuru zaten değişmişti. Şu anki durumuna aşağıdan bak.",
+      "account": "Bu hesap askıya alınmış veya artık OmniDrop’a kayıtlı değil.",
+      "otherRole": "Bu Pi hesabının zaten başka bir rolü var ve yalnızca bir rolü olabilir. Kişinin başka bir Pi hesabıyla kaydolması gerekir.",
+      "linked": "Bu hesap zaten başka bir mağazaya veya kuryeye bağlı.",
+      "riderTaken": "Bu kurye zaten başka bir hesaba ait. Başka birini seç.",
+      "tooMany": "Arka arkaya çok fazla inceleme yapıldı. Bir dakika bekle.",
+      "noAnswer": "Sunucu yanıt vermedi. Yeniden denemeden önce başvurunun durumuna aşağıdan bak.",
+      "notSaved": "Kaydedilemedi. Yeniden dene."
+    }
+  },
+  "audit": {
+    "addsUp": "Hesap tutuyor: satıcı + kurye + OmniDrop = müşteri toplamı",
+    "doesNotAddUp": "Hesap tutmuyor: {amount} fark var.",
+    "estimate": "Sipariş paylaşımını kaydetmemiş: bu, geçerli ayarlarla yapılan bir tahmindir.",
+    "promoDiscount": "Promosyon indirimi, satıcıdan zaten düşüldü",
+    "bonusApart": "müşterinin ödemesine dahil değil",
+    "reconciliation": "Pi ile mutabakat",
+    "paymentStatus": "Ödeme durumu",
+    "completed": "Tamamlandı",
+    "refundPending": "Tamamlandı · elle iade bekliyor",
+    "paymentAmount": "Ödeme tutarı",
+    "cartOf": "{count} siparişlik sepet",
+    "paymentMatches": "Ödeme, tahsil edilen tutarla eşleşiyor",
+    "paymentDiffers": "Ödeme ile siparişleri arasında {amount} fark var: sepetteki bir sipariş eksik olabilir.",
+    "noPayment": "Pi ödemesi yok: simüle bakiyeli sipariş. paymentId veya txid yok.",
+    "gmv": "Ürünler (GMV)"
+  },
+  "history": {
+    "older": "Daha eski siparişleri yükle",
+    "partial": "Toplamlar yalnızca şimdiye kadar yüklenen siparişleri içerir."
+  },
+  "tour": {
+    "title": "Değerlendiriciler için hızlı tur: 2 dakikadan kısa",
+    "customer": "Bir mağaza aç, ürün ekle, sepeti aç ve “{pay}” düğmesine dokun.",
+    "merchant": "“{orders}” bölümünde önce “{accept}”, sonra “{ready}” düğmesine dokun.",
+    "rider": "“{tools}” bölümünde “{demand}” seçeneğini aç ve “{start}” düğmesine dokun. Siparişi kabul et: “{pin}” teslim almayı ve ardından teslimatı onaylayan kodu doldurur.",
+    "admin": "Mağaza, kurye ve platform paylarının hesabını görmek için “{audit}” ve ardından “{breakdown}” bölümünü aç.",
+    "tip": "Rolü üstteki sekmelerden değiştir. Kullanıcı adı ve PIN zaten dolu: yalnızca “{enter}” düğmesine dokun."
   }
 };
 
