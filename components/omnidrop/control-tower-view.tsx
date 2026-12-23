@@ -881,7 +881,7 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
   return (
     <div className="flex items-start justify-between gap-3 py-1.5 text-sm">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right font-medium">{value}</dd>
+      <dd className="text-end font-medium">{value}</dd>
     </div>
   );
 }
@@ -889,7 +889,7 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
 function DetailBlock({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-4 shadow-sm">
-      <h4 className="border-l-4 border-pi-gold-400 pl-2 text-sm font-bold text-pi-violet-900">{title}</h4>
+      <h4 className="border-s-4 border-pi-gold-400 ps-2 text-sm font-bold text-pi-violet-900">{title}</h4>
       {children}
     </section>
   );
@@ -1959,8 +1959,6 @@ type ApprovalStage = "pending" | "approved" | "paused" | "rejected" | "offboarde
  */
 function ApprovalStatusActions({
   stage,
-  approveLabel,
-  approvedLabel,
   approvedMeta,
   canDecide,
   onApprove,
@@ -1970,8 +1968,6 @@ function ApprovalStatusActions({
   onOffboard,
 }: {
   stage: ApprovalStage;
-  approveLabel: string;
-  approvedLabel: string;
   approvedMeta?: string;
   canDecide: boolean;
   onApprove: () => void;
@@ -1983,16 +1979,16 @@ function ApprovalStatusActions({
   const { t } = useTranslation();
   const [confirmOffboard, setConfirmOffboard] = useState(false);
   const badge = {
-    pending: { text: "Pendiente de aprobación", className: "border-pi-gold-400/60 bg-pi-gold-100 text-pi-gold-700" },
-    approved: { text: `✓ ${approvedLabel}`, className: "border-emerald-200 bg-emerald-50 text-emerald-800" },
-    paused: { text: "Pausado / suspendido", className: "border-pi-gold-400/60 bg-pi-gold-100 text-pi-gold-700" },
-    rejected: { text: "Rechazado", className: "border-destructive/30 bg-destructive/10 text-destructive" },
-    offboarded: { text: "Dado de baja", className: "border-destructive/30 bg-destructive/10 text-destructive" },
+    pending: { text: t("admin.promoStatus.pending"), className: "border-pi-gold-400/60 bg-pi-gold-100 text-pi-gold-700" },
+    approved: { text: `✓ ${t("admin.promoStatus.approved")}`, className: "border-emerald-200 bg-emerald-50 text-emerald-800" },
+    paused: { text: t("admin.actorPaused"), className: "border-pi-gold-400/60 bg-pi-gold-100 text-pi-gold-700" },
+    rejected: { text: t("admin.promoStatus.rejected"), className: "border-destructive/30 bg-destructive/10 text-destructive" },
+    offboarded: { text: t("operators.removed"), className: "border-destructive/30 bg-destructive/10 text-destructive" },
   }[stage];
 
   return (
     <div className="flex flex-col gap-2">
-      <p className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${badge.className}`}>
+      <p role="status" className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${badge.className}`}>
         {badge.text}
         {stage === "approved" && approvedMeta && (
           <span className="block text-[11px] font-medium opacity-80">{approvedMeta}</span>
@@ -2000,12 +1996,12 @@ function ApprovalStatusActions({
       </p>
       {!canDecide ? (
         <p className="text-xs text-muted-foreground">
-          {t("ui.controlTowerView.approvePauseOrUnsubscribeIsDoneBy")}
+          {t("ui.controlTowerView.approvalIsMadeByTheMainModerator")}
         </p>
       ) : stage === "pending" ? (
         <div className="grid grid-cols-2 gap-2">
           <Button type="button" onClick={onApprove} className="h-auto px-4 py-2.5">
-            {approveLabel}
+            {t("admin.approvePromo")}
           </Button>
           <Button
             type="button"
@@ -2013,7 +2009,7 @@ function ApprovalStatusActions({
             className="h-auto border-destructive px-4 py-2.5 text-destructive hover:bg-destructive/10"
             onClick={onReject}
           >
-            {t("ui.controlTowerView.reject")}
+            {t("admin.rejectPromo")}
           </Button>
         </div>
       ) : stage === "approved" ? (
@@ -2041,7 +2037,7 @@ function ApprovalStatusActions({
                 onOffboard(true);
               }}
             >
-              {t("ui.controlTowerView.confirmCancellation")}
+              {t("ui.appHeader.yesConfirm")}
             </Button>
           ) : (
             <Button
@@ -2068,11 +2064,6 @@ interface MerchantComplianceRecord {
   by: string;
 }
 const MERCHANT_COMPLIANCE_STORAGE_KEY = "omnidrop_merchant_compliance";
-const COMPLIANCE_LABELS: Record<MerchantComplianceStatus, string> = {
-  approved: "Habilitación aprobada",
-  paused: "Pausado por Admin",
-  rejected: "Habilitación rechazada",
-};
 
 function readMerchantCompliance(): Record<string, MerchantComplianceRecord> {
   try {
@@ -2141,9 +2132,8 @@ function MerchantFullPage({
   offboarded: boolean;
   onOffboard: (offboarded: boolean) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [compliance, setCompliance] = useState<Record<string, MerchantComplianceRecord>>({});
-  const [complianceMessage, setComplianceMessage] = useState<string | null>(null);
   useEffect(() => {
     setCompliance(readMerchantCompliance());
   }, []);
@@ -2156,13 +2146,10 @@ function MerchantFullPage({
 
   if (!store) {
     return (
-      <div className="flex flex-col gap-3">
-        <Button type="button" variant="outline" className="w-fit" onClick={onBack}>
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          {t("ui.controlTowerView.returnToShops")}
-        </Button>
-        <p className="text-sm text-muted-foreground">{t("ui.controlTowerView.tradeNotFound")}</p>
-      </div>
+      <Button type="button" variant="outline" className="h-auto min-h-9 w-fit max-w-full whitespace-normal" onClick={onBack}>
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        {t("ui.controlTowerView.returnToShops")}
+      </Button>
     );
   }
 
@@ -2176,32 +2163,31 @@ function MerchantFullPage({
       // The decision still applies to the store state below.
     }
     onSetActive(status === "approved");
-    setComplianceMessage(
-      status === "approved"
-        ? "Habilitación aprobada: el comercio puede recibir pedidos."
-        : status === "paused"
-          ? "Comercio pausado: no recibe pedidos nuevos."
-          : "Habilitación rechazada: el comercio queda pausado.",
-    );
   }
 
-
   const documents = [
-    { label: "Habilitación comercial municipal", value: "Sin archivo cargado (demo)" },
-    { label: "Certificado de higiene / bromatología", value: "Sin archivo cargado (demo)" },
-    { label: "Registro fiscal", value: "Sin archivo cargado (demo)" },
-    { label: "KYC del titular", value: store.kycVerified ? "Verificado" : "Pendiente" },
+    ...["permit", "hygiene", "tax"].map((kind) => ({
+      label: t(`operators.docs.${kind}`),
+      value: t("operators.docs.noFile"),
+    })),
+    {
+      label: `${t("previewAccess.ownerAccount")} · KYC`,
+      value: t(store.kycVerified ? "ui.orderCard.kycVerified" : "admin.promoStatus.pending"),
+    },
   ];
+  const decidedBy = decision
+    ? `${reviewerName(decision.by, t)} · ${formatDateTime(decision.at, locale)}`
+    : undefined;
 
   return (
     <div className="flex flex-col gap-4">
-      <Button type="button" variant="outline" className="w-fit" onClick={onBack}>
+      <Button type="button" variant="outline" className="h-auto min-h-9 w-fit max-w-full whitespace-normal" onClick={onBack}>
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("ui.controlTowerView.returnToShops")}
       </Button>
 
       <header className="flex flex-col gap-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-primary">{t("ui.controlTowerView.tradeCard")}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-primary">{t("nav.merchant")}</p>
         <h2 className="break-words text-2xl font-bold">{store.name}</h2>
         <p className="text-sm text-muted-foreground">{store.address}</p>
         <p className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -2210,7 +2196,7 @@ function MerchantFullPage({
               active ? "bg-pi-violet-100 text-pi-violet-700" : "bg-pi-gold-100 text-pi-gold-700"
             }`}
           >
-            {active ? "Activo" : "Pausado"}
+            {t(active ? "admin.actorActive" : "admin.actorPaused")}
           </span>
           {statusNote && (
             <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 font-semibold text-pi-gold-700">
@@ -2219,7 +2205,7 @@ function MerchantFullPage({
           )}
           {decision && (
             <span className="rounded-full bg-secondary px-2 py-0.5 font-medium">
-              {COMPLIANCE_LABELS[decision.status]} · {decision.by} · {formatDateTime(decision.at, language)}
+              {t(decision.status === "paused" ? "admin.actorPaused" : `admin.promoStatus.${decision.status}`)} · {decidedBy}
             </span>
           )}
           {!showMoney && <span className="text-muted-foreground">{t("ui.controlTowerView.viewWithoutMoneyFigures")}</span>}
@@ -2227,7 +2213,7 @@ function MerchantFullPage({
         <Button
           type="button"
           onClick={onOpenChat}
-          className="mt-2 w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
+          className="mt-2 h-auto min-h-9 w-full whitespace-normal bg-pi-violet-700 text-white hover:bg-pi-violet-600"
         >
           <MessageSquare className="size-4" aria-hidden="true" />
           {t("ui.controlTowerView.openChatWithTheMerchant")}
@@ -2255,7 +2241,7 @@ function MerchantFullPage({
           ))}
         </dl>
         <p className="rounded-lg bg-pi-gold-100 px-2 py-1.5 text-[11px] font-medium text-pi-violet-900">
-          {t("ui.controlTowerView.demoUploadingTradeDocumentsDoesNotExist")}
+          {t("signup.demoNotice")}
         </p>
         <ApprovalStatusActions
           stage={
@@ -2269,25 +2255,16 @@ function MerchantFullPage({
                     ? "paused"
                     : "pending"
           }
-          approveLabel="Aprobar habilitación"
-          approvedLabel="Habilitación aprobada y vigente"
-          approvedMeta={
-            decision ? `Registrado en auditoría · ${decision.by} · ${formatDateTime(decision.at, language)}` : undefined
-          }
+          approvedMeta={decidedBy && `${t("operators.reviewedBy")}: ${decidedBy}`}
           canDecide={canDecide}
           onApprove={() => decide("approved")}
           onReject={() => decide("rejected")}
           onPause={() => decide("paused")}
           onReactivate={() => decide("approved")}
-          onOffboard={(next) => {
-            onOffboard(next);
-            setComplianceMessage(next ? "Comercio dado de baja: queda suspendido." : "Comercio reincorporado.");
-          }}
+          onOffboard={onOffboard}
         />
-        {complianceMessage && (
-          <p role="status" className="text-xs font-semibold text-primary">
-            {complianceMessage}
-          </p>
+        {!active && (
+          <p className="text-xs font-semibold text-primary">{t("customer.browse.paused")}</p>
         )}
       </section>
 
@@ -2386,14 +2363,24 @@ type RiderShiftProfileId = "fulltime" | "weekend" | "night" | "midday" | "partia
 /** Weekdays 0 = Monday … 6 = Sunday; hours from–to (local, same day). */
 const RIDER_SHIFT_PROFILES: Record<
   RiderShiftProfileId,
-  { label: string; days: number[]; from: number; to: number }
+  { days: number[]; from: number; to: number }
 > = {
-  fulltime: { label: "Turno completo L-V", days: [0, 1, 2, 3, 4], from: 9, to: 17 },
-  weekend: { label: "Refuerzo fin de semana V-D", days: [4, 5, 6], from: 12, to: 22 },
-  night: { label: "Turno nocturno L-S", days: [0, 1, 2, 3, 4, 5], from: 19, to: 24 },
-  midday: { label: "Pico de mediodía L-V", days: [0, 1, 2, 3, 4], from: 11, to: 15 },
-  partial: { label: "Turnos parciales Ma-Ju-Sá", days: [1, 3, 5], from: 16, to: 21 },
+  fulltime: { days: [0, 1, 2, 3, 4], from: 9, to: 17 },
+  weekend: { days: [4, 5, 6], from: 12, to: 22 },
+  night: { days: [0, 1, 2, 3, 4, 5], from: 19, to: 24 },
+  midday: { days: [0, 1, 2, 3, 4], from: 11, to: 15 },
+  partial: { days: [1, 3, 5], from: 16, to: 21 },
 };
+
+/** "lun–vie · 9:00–17:00", with the weekdays in the reader's language. */
+function shiftProfileLabel(profile: RiderShiftProfileId, locale: string): string {
+  const { days, from, to } = RIDER_SHIFT_PROFILES[profile];
+  // 1 January 2024 was a Monday.
+  const names = days.map((day) => new Date(2024, 0, 1 + day).toLocaleDateString(locale, { weekday: "short" }));
+  const inARow = days[days.length - 1] - days[0] === days.length - 1;
+  // The hours stay left to right inside a right-to-left text.
+  return `${inARow ? `${names[0]}–${names[names.length - 1]}` : names.join(", ")} · \u2066${from}:00–${to}:00\u2069`;
+}
 
 const DEMO_RIDER_FLEET: { id: string; name: string; vehicle: RiderVehicle; profile: RiderShiftProfileId }[] = [
   { id: "fleet-01", name: "Lucía Benítez", vehicle: "motorcycle", profile: "fulltime" },
@@ -2547,7 +2534,7 @@ function RiderFullPage({
   offboarded: boolean;
   onOffboard: (offboarded: boolean) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { reviewApplication } = useOnboardingApplications();
   const riderStage: ApprovalStage = offboarded
     ? "offboarded"
@@ -2717,13 +2704,13 @@ function RiderFullPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <Button type="button" variant="outline" className="w-fit" onClick={onBack}>
+      <Button type="button" variant="outline" className="h-auto min-h-9 w-fit max-w-full whitespace-normal" onClick={onBack}>
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("ui.controlTowerView.returnToRiders")}
       </Button>
 
       <header className="flex flex-col gap-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-primary">{t("ui.controlTowerView.deliveryManSFile")}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-primary">{t("nav.rider")}</p>
         <h2 className="break-words text-2xl font-bold">{name}</h2>
         <p className="flex flex-wrap items-center gap-1.5 text-xs">
           <span
@@ -2731,7 +2718,7 @@ function RiderFullPage({
               active ? "bg-pi-violet-100 text-pi-violet-700" : "bg-pi-gold-100 text-pi-gold-700"
             }`}
           >
-            {active ? "Activo" : "Pausado"}
+            {t(active ? "admin.actorActive" : "admin.actorPaused")}
           </span>
           <span className="rounded-full bg-pi-violet-900 px-2 py-0.5 font-semibold text-pi-gold-400">
             {profileBadge}
@@ -2742,7 +2729,7 @@ function RiderFullPage({
           </span>
           {!showMoney && <span className="text-muted-foreground">{t("ui.controlTowerView.viewWithoutMoneyFigures")}</span>}
         </p>
-        <Button type="button" onClick={onOpenChat} className="mt-2 w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600">
+        <Button type="button" onClick={onOpenChat} className="mt-2 h-auto min-h-9 w-full whitespace-normal bg-pi-violet-700 text-white hover:bg-pi-violet-600">
           <MessageSquare className="size-4" aria-hidden="true" />
           {t("ui.controlTowerView.openChatWithTheRider")}
         </Button>
@@ -2809,7 +2796,7 @@ function RiderFullPage({
         </dl>
         <p className="text-[11px] text-muted-foreground">
           {base
-            ? `Incluye historial base simulado (perfil "${RIDER_SHIFT_PROFILES[baseProfile ?? "partial"].label}") más la actividad real de esta demo.`
+            ? `Incluye historial base simulado (perfil "${shiftProfileLabel(baseProfile ?? "partial", language)}") más la actividad real de esta demo.`
             : "Demo: el historial de turnos es uno solo en este dispositivo y lo comparten los riders de prueba; las entregas sí son de este rider."}
           {isFleetRider(riderId) ? " Flota simulada: este rider no toma pedidos en la demo." : ""}
         </p>
@@ -2901,16 +2888,12 @@ function RiderFullPage({
         <h3 id="rider-approval" className="text-base font-bold">{t("ui.controlTowerView.registrationAndAuthorization")}</h3>
         <ApprovalStatusActions
           stage={riderStage}
-          approveLabel="Aprobar alta"
-          approvedLabel="Alta aprobada y vigente"
           approvedMeta={
             application?.reviewedAt && application.reviewedBy
-              ? `Registrado en auditoría · ${application.reviewedBy} · ${formatDateTime(application.reviewedAt, language)}`
-              : application
-                ? undefined
-                : isFleetRider(riderId)
-                  ? "Flota simulada de la demo"
-                  : "Rider de la operación demo"
+              ? `${t("operators.reviewedBy")}: ${reviewerName(application.reviewedBy, t)} · ${formatDateTime(application.reviewedAt, locale)}`
+              : isFleetRider(riderId)
+                ? t("ui.controlTowerView.simulatedFleet")
+                : undefined
           }
           canDecide={role !== "support"}
           onApprove={() => reviewRider("approved")}
@@ -2919,18 +2902,15 @@ function RiderFullPage({
           onReactivate={() => (application?.status === "rejected" ? reviewRider("approved") : onSetActive(true))}
           onOffboard={onOffboard}
         />
+        {!active && (
+          <p className="text-xs font-semibold text-primary">{t("ui.riderView.thisRiderIsPausedAndCannotAccept")}</p>
+        )}
       </section>
 
       <section aria-labelledby="rider-documents" className="flex flex-col gap-2">
         <h3 id="rider-documents" className="text-base font-bold">{t("ui.controlTowerView.documentationAndSecurity")}</h3>
-        {application && <RiderOnboardingFile application={application} language={language} />}
-        <RiderDocumentReview
-          riderId={riderId}
-          role={role}
-          reviewer={reviewer}
-          language={language}
-          hasApplication={hasApplication}
-        />
+        {application && <RiderOnboardingFile application={application} />}
+        <RiderDocumentReview riderId={riderId} role={role} reviewer={reviewer} hasApplication={hasApplication} />
       </section>
 
 
@@ -3529,6 +3509,12 @@ const ADMIN_ROLE_LABELS: Record<AdminPreviewMode, string> = {
   moderator: "Moderador Principal",
   support: "Soporte",
 };
+
+/** Who reviewed, for the screen: the records keep the role with the label above, or a username. */
+function reviewerName(stored: string | null | undefined, t: (key: string) => string): string {
+  const role = Object.entries(ADMIN_ROLE_LABELS).find(([, label]) => label === stored)?.[0];
+  return role ? t(`operators.roles.${role}`) : stored ? `\u2068${stored}\u2069` : "—";
+}
 
 /**
  * Ticket inbox shared by the three Admin roles. Everyone can take a ticket
@@ -4476,7 +4462,7 @@ function OnboardingStatusBadge({ status }: { status: OperatorRequest["status"] }
         ? "bg-pi-gold-100 text-pi-gold-700"
         : "bg-destructive/10 text-destructive";
   return (
-    <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>
+    <span className={`inline-flex max-w-full shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>
       {t(status === "revoked" ? "operators.revoked" : `admin.promoStatus.${status}`)}
     </span>
   );
@@ -4490,15 +4476,13 @@ function OnboardingStatusBadge({ status }: { status: OperatorRequest["status"] }
 function OnboardingRequests({
   role,
   reviewer,
-  language,
   onOpenRider,
 }: {
   role: AdminPreviewMode;
   reviewer: string;
-  language: string;
   onOpenRider: (application: RiderApplication) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { ready, storageError, merchantApplications, riderApplications, reviewApplication } =
     useOnboardingApplications();
   const canReview = role === "owner" || role === "moderator";
@@ -4513,13 +4497,13 @@ function OnboardingRequests({
           {t("ui.controlTowerView.registrationRequests")}
           {pendingCount > 0 && (
             <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 text-xs font-bold text-pi-gold-700">
-              {pendingCount}{" "}{t("ui.controlTowerView.earring")}{pendingCount === 1 ? "" : "s"}
+              {t("admin.promoStatus.pending")}: {pendingCount}
             </span>
           )}
         </h3>
         <p className="text-xs text-muted-foreground">
-          {t("ui.controlTowerView.registrationsFromRegisterInCommerceAndRider")}
-          {canReview ? "" : " Solo Propietario o Moderador Principal pueden aprobar."}
+          {t("signup.demoNotice")}
+          {!canReview && ` ${t("ui.controlTowerView.approvalIsMadeByTheMainModerator")}`}
         </p>
       </div>
       {storageError && (
@@ -4535,40 +4519,45 @@ function OnboardingRequests({
         <ul className="flex flex-col gap-2">
           {merchantApplications.map((application) => (
             <li key={application.id} className="rounded-xl border border-border bg-card p-3">
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 text-sm font-semibold">
                     <Building2 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <span className="truncate">{application.storeName}</span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {t("ui.controlTowerView.commerce")}{" "}{t(`customer.categories.${application.category}`)}
+                    {t("nav.merchant")} · {t(`customer.categories.${application.category}`)}
                   </p>
                 </div>
                 <OnboardingStatusBadge status={application.status} />
               </div>
-              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-                <dt className="text-muted-foreground">{t("ui.controlTowerView.owner")}</dt>
-                <dd>{application.ownerName} ({application.piUsername})</dd>
-                <dt className="text-muted-foreground">{t("ui.controlTowerView.address")}</dt>
+              <dl className="mt-2 grid grid-cols-[fit-content(45%)_1fr] gap-x-3 gap-y-1 text-xs">
+                <dt className="text-muted-foreground">{t("previewAccess.ownerAccount")}</dt>
+                <dd>{application.ownerName} (<bdi dir="ltr">{application.piUsername}</bdi>)</dd>
+                <dt className="text-muted-foreground">{t("signup.address")}</dt>
                 <dd>{application.address}, {application.city}</dd>
-                <dt className="text-muted-foreground">{t("ui.controlTowerView.contact")}</dt>
-                <dd className="break-all">{application.contact}</dd>
-                <dt className="text-muted-foreground">{t("ui.controlTowerView.commission")}</dt>
+                <dt className="text-muted-foreground">{t("signup.contact")}</dt>
+                <dd className="break-all"><bdi dir="ltr">{application.contact}</bdi></dd>
+                <dt className="text-muted-foreground">{t("ui.orderSettlement.omnidropCommission")}</dt>
+                <dd>{application.commissionPercent}% · {formatDateTime(application.termsAcceptedAt, locale)}</dd>
+                <dt className="text-muted-foreground">
+                  {t(application.contractVersion && application.signedAt !== undefined ? "rider.agreementSigned" : "rider.agreementPending")}
+                </dt>
                 <dd>
-                  {application.commissionPercent}{t("ui.controlTowerView.acceptedOn")}{" "}{formatDateTime(application.termsAcceptedAt, language)}
-                </dd>
-                <dt className="text-muted-foreground">{t("ui.controlTowerView.contract")}</dt>
-                <dd>
-                  {application.contractVersion && application.signedAt !== undefined
-                    ? `Acuerdo Marco v. ${application.contractVersion} · firmado por ${application.signatureName ?? "—"} el ${formatDateTime(application.signedAt, language)}`
-                    : "Solicitud anterior a los contratos (sin firma)"}
+                  {application.contractVersion && application.signedAt !== undefined ? (
+                    <>
+                      v. {application.contractVersion} · <bdi>{application.signatureName ?? "—"}</bdi> ·{" "}
+                      <bdi>{formatDateTime(application.signedAt, locale)}</bdi>
+                    </>
+                  ) : (
+                    "—"
+                  )}
                 </dd>
                 {application.reviewedAt !== null && (
                   <>
-                    <dt className="text-muted-foreground">{t("ui.controlTowerView.review")}</dt>
+                    <dt className="text-muted-foreground">{t("operators.reviewedBy")}</dt>
                     <dd>
-                      {application.reviewedBy} · {formatDateTime(application.reviewedAt, language)}
+                      {reviewerName(application.reviewedBy, t)} · {formatDateTime(application.reviewedAt, locale)}
                     </dd>
                   </>
                 )}
@@ -4579,25 +4568,27 @@ function OnboardingRequests({
                 </p>
               )}
               {canReview && application.status === "pending" && (
-                <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="mt-3 flex flex-wrap gap-2">
                   <Button
                     type="button"
                     size="sm"
+                    className="flex-1 basis-32"
                     disabled={!ready}
                     onClick={() => reviewApplication("merchant", application.id, "approved", reviewer)}
                   >
                     <CheckCircle2 className="size-4" aria-hidden="true" />
-                    {t("ui.controlTowerView.approveLocal")}
+                    {t("admin.approvePromo")}
                   </Button>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
+                    className="flex-1 basis-32"
                     disabled={!ready}
                     onClick={() => reviewApplication("merchant", application.id, "rejected", reviewer)}
                   >
                     <X className="size-4" aria-hidden="true" />
-                    {t("ui.controlTowerView.reject")}
+                    {t("admin.rejectPromo")}
                   </Button>
                 </div>
               )}
@@ -4605,23 +4596,23 @@ function OnboardingRequests({
           ))}
           {riderApplications.map((application) => (
             <li key={application.id} className="rounded-xl border border-border bg-card p-3">
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 text-sm font-semibold">
                     <Bike className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <span className="min-w-0 break-words">{application.fullName}</span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {t("ui.controlTowerView.deliveryMan")}{" "}{t(`rider.vehicles.${application.vehicle}`)} · {application.piUsername}
+                    {t("nav.rider")} · {t(`rider.vehicles.${application.vehicle}`)} · <bdi dir="ltr">{application.piUsername}</bdi>
                   </p>
                 </div>
                 <OnboardingStatusBadge status={application.status} />
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                {t("ui.controlTowerView.contractV")}{" "}{application.contractVersion}{" "}{t("ui.controlTowerView.signedOn")}{" "}{formatDateTime(application.signedAt, language)}
+                {t("rider.agreementSigned")} · v. {application.contractVersion} · <bdi>{formatDateTime(application.signedAt, locale)}</bdi>
               </p>
-              <div className={`mt-3 grid gap-2 ${canReview && application.status === "pending" ? "grid-cols-3" : "grid-cols-1"}`}>
-                <Button type="button" size="sm" variant="outline" onClick={() => onOpenRider(application)}>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button type="button" size="sm" variant="outline" className="w-full" onClick={() => onOpenRider(application)}>
                   {t("ui.controlTowerView.seeFile")}
                 </Button>
                 {canReview && application.status === "pending" && (
@@ -4629,19 +4620,21 @@ function OnboardingRequests({
                     <Button
                       type="button"
                       size="sm"
+                      className="flex-1 basis-32"
                       disabled={!ready}
                       onClick={() => reviewApplication("rider", application.id, "approved", reviewer)}
                     >
-                      {t("ui.controlTowerView.approveRegistration")}
+                      {t("admin.approvePromo")}
                     </Button>
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
+                      className="flex-1 basis-32"
                       disabled={!ready}
                       onClick={() => reviewApplication("rider", application.id, "rejected", reviewer)}
                     >
-                      {t("ui.controlTowerView.reject")}
+                      {t("admin.rejectPromo")}
                     </Button>
                   </>
                 )}
@@ -5171,7 +5164,7 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
           {t("ui.controlTowerView.featuredPositioning")}
           {pendingCount > 0 && (
             <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 text-xs font-bold text-pi-gold-700">
-              {pendingCount}{" "}{t("ui.controlTowerView.earring")}{pendingCount === 1 ? "" : "s"}
+              {t("admin.promoStatus.pending")}: {pendingCount}
             </span>
           )}
         </h3>
@@ -5350,17 +5343,6 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
   );
 }
 
-const RIDER_DOCUMENT_STATUS_LABELS: Record<RiderDocumentStatus, string> = {
-  not_required: "No requerida · Bici",
-  pending_review: "Pendiente de revisión",
-  verified: "Documentación verificada ✓",
-};
-
-const RIDER_DOCUMENT_KIND_LABELS: Record<RiderDocumentKind, string> = {
-  license: "Licencia de conducir",
-  insurance: "Seguro y cédula del vehículo",
-};
-
 /**
  * Vehicle document check in the Rider file. Owner and Lead Moderator verify
  * pending documents; Support only reads. DEMO: only the file names, types and
@@ -5370,19 +5352,17 @@ function RiderDocumentReview({
   riderId,
   role,
   reviewer,
-  language,
   hasApplication,
 }: {
   riderId: string;
   role: AdminPreviewMode;
   reviewer: string;
-  language: string;
   /** The rider signed up through "Registrarme" (shows a notice if no record). */
   hasApplication: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { riderDocuments, verifyRiderDocuments } = useRiderOperations();
-  const [viewerMessage, setViewerMessage] = useState<string | null>(null);
+  const [fileMissing, setFileMissing] = useState(false);
   // R11: the file is shown inside the page (Pi Browser blocks new tabs).
   const [preview, setPreview] = useState<{ url: string; name: string; image: boolean } | null>(null);
   useEffect(() => () => {
@@ -5396,44 +5376,43 @@ function RiderDocumentReview({
    * (PDF) with a "Descargar" link. Pi Browser does not open new tabs.
    */
   async function openDocument(fileId: string, name: string) {
-    setViewerMessage(null);
+    setFileMissing(false);
     setPreview(null);
     try {
       const blob = await loadRiderDocumentFile(fileId);
       if (!blob) {
-        setViewerMessage("Este archivo no está guardado en este navegador (se adjuntó en otro dispositivo o se borraron los datos).");
+        setFileMissing(true);
         return;
       }
       setPreview({ url: URL.createObjectURL(blob), name, image: blob.type.startsWith("image/") });
     } catch (error) {
       console.error("Could not open the document:", error);
-      setViewerMessage("No se pudo abrir el archivo en este navegador.");
+      setFileMissing(true);
     }
   }
 
   if (!record) {
     return hasApplication ? (
       <DetailBlock title={t("ui.controlTowerView.vehicleDocumentation")}>
-        <p className="text-xs text-muted-foreground">
-          {t("ui.controlTowerView.thisDischargeWasRecordedBeforeTheDocuments")}
-        </p>
+        <p className="text-xs text-muted-foreground">{t("operators.docs.noFile")}</p>
       </DetailBlock>
     ) : null;
   }
   const tone =
-    record.status === "verified"
-      ? "bg-pi-violet-100 text-pi-violet-700"
-      : record.status === "pending_review"
-        ? "bg-pi-gold-100 text-pi-gold-700"
-        : "bg-muted text-muted-foreground";
+    record.status === "verified" ? "bg-pi-violet-100 text-pi-violet-700" : "bg-pi-gold-100 text-pi-gold-700";
   return (
     <DetailBlock title={t("ui.controlTowerView.vehicleDocumentation")}>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">{vehicleLabel(record.vehicle)}</span>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>
-          {RIDER_DOCUMENT_STATUS_LABELS[record.status]}
-        </span>
+        <span className="text-xs text-muted-foreground">{t(`rider.vehicles.${record.vehicle}`)}</span>
+        {record.status !== "not_required" && (
+          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>
+            {t(record.status === "verified" ? "admin.promoStatus.approved" : "admin.promoStatus.pending")}
+          </span>
+        )}
       </div>
+      {record.status === "not_required" && (
+        <p className="text-xs text-muted-foreground">{t("signup.vehicleRequirements")}</p>
+      )}
       {record.documents.length > 0 && (
         <ul className="flex flex-col gap-2">
           {record.documents.map((document) => (
@@ -5442,10 +5421,10 @@ function RiderDocumentReview({
               className="flex flex-col gap-2 rounded-xl border border-border p-3 text-sm"
             >
               <div>
-                <p className="text-xs text-muted-foreground">{RIDER_DOCUMENT_KIND_LABELS[document.kind]}</p>
+                <p className="text-xs text-muted-foreground">{t(`signup.${document.kind}File`)}</p>
                 <p className="break-all font-medium">{document.fileName}</p>
                 <p className="text-xs text-muted-foreground">
-                  {formatFileSize(document.sizeBytes)} · {formatDateTime(document.attachedAt, language)}
+                  {formatFileSize(document.sizeBytes)} · {formatDateTime(document.attachedAt, locale)}
                 </p>
               </div>
               {canReview &&
@@ -5473,7 +5452,7 @@ function RiderDocumentReview({
           <p className="break-all text-xs font-semibold">{preview.name}</p>
           {preview.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview.url} alt={`Documento: ${preview.name}`} className="max-h-[60vh] w-full rounded-lg object-contain" />
+            <img src={preview.url} alt={preview.name} className="max-h-[60vh] w-full rounded-lg object-contain" />
           ) : (
             <>
               <a
@@ -5493,21 +5472,21 @@ function RiderDocumentReview({
           </Button>
         </div>
       )}
-      {viewerMessage && (
+      {fileMissing && (
         <p role="alert" className="mt-1 text-xs text-destructive">
-          {viewerMessage}
+          {t("ui.controlTowerView.fileNotAvailableOnlyItsNameType")}
         </p>
       )}
       {record.status === "verified" && record.verifiedAt !== null && (
         <p className="mt-1 text-xs text-muted-foreground">
-          {t("ui.controlTowerView.verifiedBy")}{" "}{record.verifiedBy ?? "—"} el {formatDateTime(record.verifiedAt, language)}
+          {t("operators.reviewedBy")}: {reviewerName(record.verifiedBy, t)} · {formatDateTime(record.verifiedAt, locale)}
         </p>
       )}
       {record.status === "pending_review" && canReview && (
         <Button
           type="button"
           size="sm"
-          className="mt-2 w-full"
+          className="mt-2 h-auto min-h-8 w-full whitespace-normal"
           onClick={() => verifyRiderDocuments(riderId, reviewer)}
         >
           <CheckCircle2 className="size-4" aria-hidden="true" />
@@ -5520,61 +5499,50 @@ function RiderDocumentReview({
         </p>
       )}
       <p className="mt-2 text-xs text-muted-foreground">
-        {t("ui.controlTowerView.demoFilesAreSavedOnlyInThis")}
+        {t("signup.demoNotice")}
       </p>
     </DetailBlock>
   );
 }
 
-function vehicleLabel(vehicle: RiderVehicle): string {
-  return vehicle === "bike" ? "Bicicleta" : vehicle === "motorcycle" ? "Moto" : "Auto";
-}
-
 /** Sign-up documents and signed agreement, shown in the Rider file. */
-function RiderOnboardingFile({
-  application,
-  language,
-}: {
-  application: RiderApplication;
-  language: string;
-}) {
-  const { t } = useTranslation();
+function RiderOnboardingFile({ application }: { application: RiderApplication }) {
+  const { t, locale } = useTranslation();
   const motorized = application.vehicle !== "bike";
   return (
     <DetailBlock title={t("ui.controlTowerView.registrationAndOperatingContract")}>
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">{t("ui.controlTowerView.registrationByRegisterDemo")}</span>
+      <div className="mb-2 flex justify-end">
         <OnboardingStatusBadge status={application.status} />
       </div>
       <dl className="divide-y divide-border">
-      <DetailRow label="Nombre completo" value={application.fullName} />
-      <DetailRow label="Usuario Pi" value={application.piUsername} />
-      <DetailRow label="Vehículo" value={t(`rider.vehicles.${application.vehicle}`)} />
-      <DetailRow label="Documento (declarado)" value={application.documentMasked} />
-      <DetailRow
-        label="Licencia de conducir"
-        value={motorized ? (application.licenseConfirmed ? "Vigente (declarada)" : "Falta") : "No requerida (bicicleta)"}
-      />
-      <DetailRow
-        label="Seguro resp. civil"
-        value={motorized ? application.insurancePolicyNumber || "Falta" : "No requerido (bicicleta)"}
-      />
-      <DetailRow
-        label="Contacto de emergencia"
-        value={`${application.emergencyContactName} · ${application.emergencyContactPhone}`}
-      />
-      <DetailRow label="Contrato" value={`v. ${application.contractVersion}`} />
-      <DetailRow label="Seguridad vial aceptada" value={formatDateTime(application.safetyAcceptedAt, language)} />
-      <DetailRow
-        label="Firma digital (nombre escrito)"
-        value={`${application.signatureName} · ${formatDateTime(application.signedAt, language)}`}
-      />
-      {application.reviewedAt !== null && (
+        <DetailRow label={t("signup.fullName")} value={application.fullName} />
+        <DetailRow label={t("admin.piUsername")} value={<bdi dir="ltr">{application.piUsername}</bdi>} />
+        <DetailRow label={t("admin.riderVehicle")} value={t(`rider.vehicles.${application.vehicle}`)} />
+        <DetailRow label={t("signup.document")} value={<bdi dir="ltr">{application.documentMasked}</bdi>} />
+        {motorized && (
+          <>
+            <DetailRow label={t("signup.licenseConfirm")} value={application.licenseConfirmed ? "✓" : "—"} />
+            <DetailRow label={t("signup.insurance")} value={<bdi dir="ltr">{application.insurancePolicyNumber || "—"}</bdi>} />
+          </>
+        )}
+        <DetailRow label={t("signup.emergencyName")} value={application.emergencyContactName} />
+        <DetailRow label={t("signup.emergencyPhone")} value={<bdi dir="ltr">{application.emergencyContactPhone}</bdi>} />
+        {/* The signature covers the agreement and the road safety rules: one step, one moment. */}
         <DetailRow
-          label="Revisión"
-          value={`${application.reviewedBy} · ${formatDateTime(application.reviewedAt, language)}`}
+          label={t("signup.step2")}
+          value={
+            <>
+              v. {application.contractVersion} · <bdi>{application.signatureName}</bdi> ·{" "}
+              <bdi>{formatDateTime(application.signedAt, locale)}</bdi>
+            </>
+          }
         />
-      )}
+        {application.reviewedAt !== null && (
+          <DetailRow
+            label={t("operators.reviewedBy")}
+            value={`${reviewerName(application.reviewedBy, t)} · ${formatDateTime(application.reviewedAt, locale)}`}
+          />
+        )}
       </dl>
       <p className="mt-2 text-xs text-muted-foreground">
         {t("ui.controlTowerView.demoDeclaredDocumentsNotVerifiedTheSignature")}
@@ -5618,7 +5586,7 @@ export function ControlTowerView({
   } = useMerchantOperations();
   const { incidents, riderProfiles } = useRiderOperations();
   const { riderApplications } = useOnboardingApplications();
-  const { language, t } = useTranslation();
+  const { language, locale, t } = useTranslation();
   const {
     adminSupportUsername,
     ready: subAccountsReady,
@@ -5903,6 +5871,13 @@ export function ControlTowerView({
       Icon: Bike,
     })),
   ];
+  /** Closed or paused by the store itself, if so. */
+  const storeNote = (id: string) =>
+    isStoreClosed(id)
+      ? t("ui.merchantView.closed")
+      : getStorePause(id)
+        ? `${t("admin.actorPaused")} · ${t("ui.merchantView.highDemand")}`
+        : null;
   const onboardingReviewer = previewAccess?.username ?? ADMIN_ROLE_LABELS[adminPreviewMode];
   function getRiderApplication(riderId: string): RiderApplication | undefined {
     return riderApplications.find(
@@ -5944,13 +5919,7 @@ export function ControlTowerView({
           role={adminPreviewMode}
           language={language}
           commissionPercent={config.platformCommissionPercent}
-          statusNote={
-            isStoreClosed(merchantPageId)
-              ? "Cerrado por el comercio"
-              : getStorePause(merchantPageId)
-                ? "Pausado por demanda"
-                : null
-          }
+          statusNote={storeNote(merchantPageId)}
           onBack={() => setMerchantPageId(null)}
           onSetActive={(next) => setActorActive(merchantPageId, next)}
           offboarded={Boolean(offboarding[merchantPageId])}
@@ -6104,8 +6073,8 @@ export function ControlTowerView({
           <div className="grid grid-cols-2 gap-3">
             {(
               [
-                { tab: "stores", label: "Comercios", count: storeActors.length, Icon: Building2 },
-                { tab: "riders", label: "Riders", count: riderActors.length, Icon: Bike },
+                { tab: "stores", label: t("operators.stores"), count: storeActors.length, Icon: Building2 },
+                { tab: "riders", label: t("operators.riders"), count: riderActors.length, Icon: Bike },
               ] as const
             ).map(({ tab, label, count, Icon }) => (
               <button
@@ -6421,7 +6390,6 @@ export function ControlTowerView({
         <OnboardingRequests
           role={adminPreviewMode}
           reviewer={onboardingReviewer}
-          language={language}
           onOpenRider={(application) =>
             setSelectedActor({
               id: application.riderId,
@@ -6433,11 +6401,11 @@ export function ControlTowerView({
         />
       )}
       {/* Separate Comercios / Riders lists with their counts. */}
-      <div role="tablist" aria-label={t("ui.controlTowerView.actorType")} className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
+      <div role="tablist" aria-label={t("admin.sectionActors")} className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
         {(
           [
-            { tab: "stores", label: "Comercios", count: storeActors.length },
-            { tab: "riders", label: "Riders", count: riderActors.length },
+            { tab: "stores", label: t("operators.stores"), count: storeActors.length },
+            { tab: "riders", label: t("operators.riders"), count: riderActors.length },
           ] as const
         ).map(({ tab, label, count }) => (
           <button
@@ -6463,10 +6431,10 @@ export function ControlTowerView({
         }).length;
         return (
           <div className="grid grid-cols-3 gap-2">
-            <StatTile label={`Flota ${ACTIVE_CITY.name}`} value={String(riderActors.length)} />
-            <StatTile label="En turno ahora" value={String(onShiftNow)} />
+            <StatTile label={`${t("operators.riders")} · ${ACTIVE_CITY.name}`} value={String(riderActors.length)} />
+            <StatTile label={t("operators.onShiftNow")} value={String(onShiftNow)} />
             <StatTile
-              label="Activos (no pausados)"
+              label={t("admin.actorActive")}
               value={String(riderActors.filter((rider) => isActorActive(rider.id)).length)}
             />
           </div>
@@ -6494,7 +6462,7 @@ export function ControlTowerView({
             return (
               <li
                 key={id}
-                className="flex items-center gap-3 rounded-xl border border-border bg-card p-3"
+                className="flex flex-wrap items-center justify-end gap-3 rounded-xl border border-border bg-card p-3"
               >
                 <button
                   type="button"
@@ -6503,25 +6471,23 @@ export function ControlTowerView({
                       ? setMerchantPageId(id)
                       : setSelectedActor({ id, name, type, Icon })
                   }
-                  aria-label={`Ver ficha de ${name}`}
-                  className="flex min-w-0 flex-1 items-start gap-3 rounded-lg text-left hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-ring"
+                  aria-label={`${t("ui.controlTowerView.seeFile")}: ${name}`}
+                  className="flex min-w-28 flex-1 items-start gap-3 rounded-lg text-start hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-ring"
                 >
                 <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span className="min-w-0 flex-1">
-                  <span className="block break-words text-sm font-semibold underline-offset-2 hover:underline">{name}</span>
-                  <span className="text-xs text-muted-foreground">{type}</span>
-                  {type === "Comercio" && (isStoreClosed(id) || getStorePause(id)) && (
-                    <span className="mt-1 block text-xs font-semibold text-pi-gold-700">
-                      {isStoreClosed(id) ? "Cerrado por el comercio" : "Pausado por demanda"}
-                    </span>
+                <span className="min-w-0 flex-1 break-words">
+                  <span className="block text-sm font-semibold underline-offset-2 hover:underline">{name}</span>
+                  <span className="text-xs text-muted-foreground">{t(type === "Comercio" ? "nav.merchant" : "nav.rider")}</span>
+                  {type === "Comercio" && storeNote(id) && (
+                    <span className="mt-1 block text-xs font-semibold text-pi-gold-700">{storeNote(id)}</span>
                   )}
                   {isFleetRider(id) && (() => {
                     const fleetRider = DEMO_RIDER_FLEET.find((rider) => rider.id === id);
                     return fleetRider ? (
                       <span className="mt-1 block text-xs text-muted-foreground">
-                        {t(`rider.vehicles.${fleetRider.vehicle}`)} · {RIDER_SHIFT_PROFILES[fleetRider.profile].label}
-                        {isOnProfileShift(fleetRider.profile, Date.now()) ? " · En turno ahora" : ""}
-                        <span className="ml-1 rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold">
+                        {t(`rider.vehicles.${fleetRider.vehicle}`)} · {shiftProfileLabel(fleetRider.profile, locale)}
+                        {isOnProfileShift(fleetRider.profile, Date.now()) ? ` · ${t("operators.onShiftNow")}` : ""}{" "}
+                        <span className="inline-block max-w-full rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold">
                           {t("ui.controlTowerView.simulatedFleet")}
                         </span>
                       </span>
@@ -6536,18 +6502,18 @@ export function ControlTowerView({
                           {" · "}
                         </>
                       )}
-                      {riderApplication?.vehicle === "bike"
-                        ? "Contrato firmado · bicicleta, sin seguro requerido"
-                        : t(
-                            riderVerified
-                              ? "admin.riderAgreementVerified"
-                              : "admin.riderAgreementPending",
-                          )}
+                      {t(
+                        riderApplication?.vehicle === "bike"
+                          ? "rider.agreementSigned"
+                          : riderVerified
+                            ? "admin.riderAgreementVerified"
+                            : "admin.riderAgreementPending",
+                      )}
                     </span>
                   )}
                   {riderApplication && (
-                    <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                      {t("ui.controlTowerView.registrationByRegistration")}
+                    <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                      {t("ui.controlTowerView.registrationAndAuthorization")}
                       <OnboardingStatusBadge status={riderApplication.status} />
                     </span>
                   )}
@@ -6558,7 +6524,7 @@ export function ControlTowerView({
                 </button>
                 <span className="flex flex-col items-end gap-1">
                   <span className={active ? "text-xs text-primary" : "text-xs text-muted-foreground"}>
-                    {offboarding[id] ? "De baja" : active ? "Activo" : "Suspendido"}
+                    {t(offboarding[id] ? "operators.removed" : active ? "admin.actorActive" : "admin.actorPaused")}
                   </span>
                   {canManageActors && (
                     <span className="flex gap-1">
@@ -6569,14 +6535,13 @@ export function ControlTowerView({
                           size="sm"
                           disabled={!ready}
                           onClick={() => setActorActive(id, !active)}
-                          aria-label={`${active ? "Suspender" : "Reactivar"} ${name}`}
+                          aria-label={t(active ? "admin.pauseActor" : "admin.activateActor", { name })}
                         >
                           {active ? (
                             <Pause className="size-4" aria-hidden="true" />
                           ) : (
                             <Play className="size-4" aria-hidden="true" />
                           )}
-                          <span className="sr-only">{active ? "Suspender" : "Reactivar"}</span>
                         </Button>
                       )}
                       {offboardingConfirm === id ? (
@@ -6586,7 +6551,7 @@ export function ControlTowerView({
                           className="bg-destructive text-white hover:bg-destructive/90"
                           onClick={() => setActorOffboarded(id, true)}
                         >
-                          {t("ui.controlTowerView.confirmCancellation")}
+                          {t("ui.appHeader.yesConfirm")}
                         </Button>
                       ) : (
                         <Button
@@ -6598,7 +6563,7 @@ export function ControlTowerView({
                             offboarding[id] ? setActorOffboarded(id, false) : setOffboardingConfirm(id)
                           }
                         >
-                          {offboarding[id] ? "Reincorporar" : "Dar de baja"}
+                          {t(offboarding[id] ? "ui.controlTowerView.reinstate" : "ui.controlTowerView.unsubscribe")}
                         </Button>
                       )}
                     </span>

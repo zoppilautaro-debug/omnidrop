@@ -2,7 +2,7 @@
 
 ## Contexto para Nuevo Chat
 
-> **Corte del proyecto:** 23 de diciembre de 2026. Rama `main`, commit `4f284be`. Confirmar la revisión vigente al retomar porque puede haber trabajo posterior.
+> **Corte del proyecto:** 23 de diciembre de 2026. Rama `main`, base `d4c9478`, más las altas de `/admin` en 51 idiomas. Confirmar la revisión vigente al retomar porque puede haber trabajo posterior.
 
 OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi Network. El piloto comercial se centra en Mar del Plata, Argentina. Hay perfiles de ocho ciudades y 51 catálogos de idiomas. Solo la ciudad piloto está habilitada en la cotización actual de entregas. No anunciar operación mundial efectiva.
 
@@ -26,6 +26,7 @@ OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi
 - **Historial completo de pedidos.** El servidor entrega los pedidos antiguos por páginas. El Rider los carga en Pagos y ganancias, y el Propietario en la auditoría de pedidos.
 - **Dos entradas sin confusión.** Demo Local, de acceso libre a los tres roles, y Piloto Testnet, con cuenta Pi y altas aprobadas. La demo quedó aislada: ya no puede escribir en la configuración compartida del piloto aunque haya una sesión Pi abierta en el navegador.
 - **Guía para evaluadores.** La tarjeta Demo Local explica en tres pasos el recorrido Cliente, Comercio, Rider y Admin, en los 51 idiomas.
+- **Altas y bajas de `/admin` en 51 idiomas.** Solicitudes, aprobaciones, rechazos, pausas, bajas y fichas de comercio y rider, también en los idiomas que se leen de derecha a izquierda.
 
 **Riesgo de cancelación corregido (H-HOR-02).** En `8cf2a72`, `blockedByStore` (`app/api/pi/approve/route.ts:158-232`) vuelve a consultar Pi ante fallo o timeout, conserva los borradores si el pago ya fue aprobado o firmado, responde `503 store_cancel_unconfirmed` si Pi no confirma la cancelación y `503 store_cancel_write_failed` ante error o conflicto de escritura en Supabase. Solo responde `422 store_paused` después de confirmar y guardar la cancelación. Verificado en código con Pi y Supabase simulados, sin probar la API real de Pi. **Sigue prohibido operar con Pi real o Mainnet. R6 (`mainnet_blocked`) sigue activo** hasta ejecutar el bloque de Mainnet y completar las pruebas físicas con los 3 dispositivos. Restan también billeteras y liquidaciones.
 
@@ -35,11 +36,11 @@ OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi
 
 **Próximas decisiones.** Completar las pruebas físicas con los 3 dispositivos, verificar la privacidad del tracking, preparar un segundo origen verificable y un build independiente sin sustituir Testnet. Registrar otra app Pi Mainnet, separar Supabase y secretos, revisar el login propio frente a App Studio, confirmar KYC, App Wallet e Incoming Multisig. Resolver la autorización de salidas, liquidaciones, comisiones y devoluciones antes del primer cobro. Revisar requisitos de publicación, puntos `$OMNI`, conversiones informativas, enlaces externos, idiomas y páginas legales.
 
-**Evidencia.** En este corte: TypeScript 0 errores, 8/8 reglas críticas, 21/21 suites con 455 comprobaciones (34 en R03 Payments), i18n 12/12 pruebas con 51 idiomas, 1.831 claves y 0 errores, cabecera compacta 14/14 y build de producción exitoso con 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. La batería debe repetirse sobre el commit que se pretenda desplegar.
+**Evidencia.** En este corte: TypeScript 0 errores, 8/8 reglas críticas, 21/21 suites con 455 comprobaciones (34 en R03 Payments), i18n 12/12 pruebas con 51 idiomas, 1.816 claves y 0 errores, cabecera compacta 14/14 y build de producción exitoso con 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. La batería debe repetirse sobre el commit que se pretenda desplegar.
 
 **Forma de trabajo.** Verificar el alcance autorizado en la conversación, proteger los cambios de otros agentes y trabajar por bloques. Este archivo no autoriza cambios, publicación ni uso de fondos. No exponer credenciales o frases de recuperación. Preservar SDK Pi, `complete`, `supabase/schema.sql`, `rider-companion/` y `demo-video/` salvo que un trabajo autorizado los incluya. No hacer commit o push sin autorización.
 
-**Documentación para continuar.** Leer `AUDITORIA_ACTUALIZADA.md` y `CHECKLIST_MAINNET.md` para el diagnóstico y la transición. El plan histórico está en `OMNIDROP_MASTERPLAN_CONTINUIDAD.md`. Consultar `AUDITORIA_CRITICA_PRE_ENTREGA.md`, `PLAN_HORARIOS_COMERCIOS.md`, `OMNIDROP_I18N_STATUS.md` y `AUDITORIA_GPS_Y_SEGUNDO_PLANO.md` cuando corresponda. Si solo se dispone de este bloque, comenzar por el siguiente bloque pendiente de la sección 8 y pedir los archivos necesarios antes de dar por verificadas condiciones externas.
+**Documentación para continuar.** Leer `AUDITORIA_ACTUALIZADA.md` y `CHECKLIST_MAINNET.md` para el diagnóstico y la transición. El plan histórico está en `OMNIDROP_MASTERPLAN_CONTINUIDAD.md`. Consultar `OMNIDROP_I18N_STATUS.md` y `AUDITORIA_GPS_Y_SEGUNDO_PLANO.md` cuando corresponda. La auditoría crítica inicial y el plan de horarios los conserva el fundador fuera del repositorio. Si solo se dispone de este bloque, comenzar por el siguiente bloque pendiente de la sección 8 y pedir los archivos necesarios antes de dar por verificadas condiciones externas.
 
 ---
 
@@ -195,10 +196,11 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 | Idioma, NAV-3 y NAV-4 | `1545de5` | Selector de idioma en Cliente, pregunta en la primera visita y Atrás en Cliente y Comercio con aviso de cambios sin guardar. |
 | Altas, desglose y accesos | `d1553b2` | Aprobación de operadores en `/admin`, reparto contable por pedido, separación de Demo Local y Piloto Testnet, y demo aislada del piloto. |
 | Revocación, historial y guía | `4f284be` | Revocación de accesos desde `/admin`, 20 lugares de rider, historial de pedidos por páginas, secciones nuevas de `/admin` en 51 idiomas y guía para evaluadores en la bienvenida. |
+| Altas en 51 idiomas y video | Posterior a `d4c9478` | Solicitudes, aprobaciones, bajas y fichas de `/admin` en los 51 idiomas, enlaces de la documentación corregidos y video de presentación rehecho en borrador. |
 
 ### 6.1. Cierre-E, selector y carrito
 
-En este corte hay 1.831 claves por catálogo y 93.381 entradas (1.736 y 88.536 en Cierre-E). La carga bajo demanda evita incluir todos los diccionarios en el inicio. Se guarda la preferencia del usuario. Los nombres nativos del selector quedan alineados uniformemente y el documento ajusta su dirección. Persisten textos en español e inglés fuera de los diccionarios. Verificar en particular el resto de `/admin`, el formulario de alta Testnet, los horarios y el acceso por código.
+En este corte hay 1.816 claves por catálogo y 92.616 entradas. La carga bajo demanda evita incluir todos los diccionarios en el inicio. Se guarda la preferencia del usuario. Los nombres nativos del selector quedan alineados uniformemente y el documento ajusta su dirección. Persisten textos en español e inglés fuera de los diccionarios. Verificar en particular el resto de `/admin` (barra inferior, finanzas, analítica, tickets y mensajería), el formulario de alta Testnet, los horarios y el acceso por código.
 
 La interfaz de carrito mantiene dirección, contacto, productos, banner, desglose, modalidad y nota promocional en un solo scroll. El total y las acciones quedan disponibles en el pie. Se preservan decremento, eliminación y limpieza cuando un comercio deja de aceptar pedidos.
 
@@ -209,7 +211,7 @@ La interfaz de carrito mantiene dirección, contacto, productos, banner, desglos
 - El comercio confirma cada apertura programada. Los recordatorios actuales son visuales. La puntualidad admite cinco minutos de tolerancia, contempla franjas omitidas y queda separada de `$OMNI`.
 - Persistencia en `merchant_operations` mediante `storeSchedules`, `storeOpeningStates` y `storeOpeningMetrics`. Una lectura fallida no debe convertirse en permiso implícito.
 - El servidor rechaza cotizaciones y nuevas aprobaciones de locales indisponibles. HOR-E protege el reintento sin aprobación remota y conserva la recuperación de pagos ya aprobados. H-HOR-02 quedó corregido y verificado en código en `8cf2a72`: ante fallo o timeout se vuelve a consultar Pi, los borradores se conservan si el pago ya fue aprobado o firmado, `503 store_cancel_unconfirmed` cubre la cancelación no confirmada y `503 store_cancel_write_failed` el error o conflicto de escritura en Supabase. `422 store_paused` solo llega tras confirmar y guardar la cancelación. Las pruebas usaron Pi y Supabase simulados. No habilita fondos reales: R6 sigue activo.
-- Postpiloto, evaluar horarios por zona IANA, feriados y excepciones por fecha, historial auditable, avisos externos, reservas de disponibilidad y automatización según [el plan de horarios](PLAN_HORARIOS_COMERCIOS.md).
+- Postpiloto, evaluar horarios por zona IANA, feriados y excepciones por fecha, historial auditable, avisos externos, reservas de disponibilidad y automatización.
 
 ### 6.3. Roles y último cambio de privacidad
 
@@ -219,13 +221,17 @@ Para un cliente, la API de ubicación filtra por su UID, pedido `ready`, retiro 
 
 ## 7. Material del hackathon
 
-Último video informado en el espacio local, conservado fuera del control de versiones:
+El material está en `demo-video/`, en la computadora del fundador y fuera del repositorio:
 
 ```text
-demo-video/omnidrop-hackathon-vertical-en.mp4
+demo-video/omnidrop-hackathon-vertical-en-v2-draft.mp4   borrador nuevo
+demo-video/omnidrop-hackathon-vertical-en.mp4            video anterior, del 21 de diciembre
+demo-video/phones/                                       grabaciones de los 3 teléfonos (pendientes)
 ```
 
-Formato informado de 1080×1920, 9:16, 30 FPS, 2:40 y narración en inglés con Andrew Multilingual Neural. El video se preparó antes de los cambios finales. Revisar si corresponde volver a grabar el selector, carrito, horarios, acceso al local, portada y seguimiento. El archivo multimedia no se inspeccionó ni se modificó al preparar este documento.
+El borrador mide 1080×1920, dura 2:40 y está en inglés. Sus 11 escenas se capturaron con la app de este corte: 51 idiomas y lectura de derecha a izquierda, 10 monedas de referencia, cabecera compacta y Atrás, compra, preparación, turnos de 4,5 h, OmniDrop GPS v1.2.4, doble PIN, aprobación de altas y auditoría por pedido.
+
+Falta grabar los 3 teléfonos y generar la voz definitiva: la actual es provisoria. Cada grabación reemplaza a su escena al guardarla en `demo-video/phones/` con el nombre indicado en `LEEME.md`. El video anterior muestra pantallas que ya cambiaron.
 
 ## 8. Fases siguientes y responsables de decisión
 
@@ -269,9 +275,7 @@ pnpm build
 Antes de iniciar otro bloque, identificar revisión de partida, cambios ajenos, objetivo, archivos permitidos, restricciones, casos de prueba y criterio de cierre. Al terminar, documentar cambios, pruebas efectivamente realizadas, limitaciones y referencia del commit si se autorizó su creación. Mantener separados el estado del código, la publicación de una versión, las pruebas de campo y las aprobaciones externas.
 
 - [Master Plan histórico](OMNIDROP_MASTERPLAN_CONTINUIDAD.md)
-- [Auditoría crítica inicial](AUDITORIA_CRITICA_PRE_ENTREGA.md)
 - [Auditoría técnica actualizada](AUDITORIA_ACTUALIZADA.md)
-- [Plan de horarios comerciales](PLAN_HORARIOS_COMERCIOS.md)
 - [Internacionalización](OMNIDROP_I18N_STATUS.md)
 - [Auditoría de GPS](AUDITORIA_GPS_Y_SEGUNDO_PLANO.md)
 - [Preparación de Mainnet](CHECKLIST_MAINNET.md)

@@ -94,7 +94,7 @@ test("operator requests, order audit, older orders and evaluator tour in all 51 
   };
   const holes = text => (text.match(/\{\w+\}/g) ?? []).sort().join();
   const en = await texts("en");
-  assert.equal(en.size, 63);
+  assert.equal(en.size, 74);
   for (const {id, dir} of LANGUAGE_OPTIONS) {
     const own = await texts(id);
     assert.deepEqual([...own.keys()], [...en.keys()], id);
@@ -105,8 +105,8 @@ test("operator requests, order audit, older orders and evaluator tour in all 51 
       if (dir === "rtl") assert.match(text, /[\u0590-\u06ff]/, `${id} ${key}`);
       if (id !== "en" && text === en.get(key)) english.push(key);
     }
-    // "Date" is also the French word.
-    assert.deepEqual(english, id === "fr" ? ["operators.date"] : [], id);
+    // "Date" is also the French word, and the app says "Riders" in Spanish.
+    assert.deepEqual(english, { fr: ["operators.date"], es: ["operators.riders"] }[id] ?? [], id);
   }
 });
 test("the evaluator tour names buttons that exist, with their own text in every language", async () => {
@@ -127,11 +127,29 @@ test("the evaluator tour names buttons that exist, with their own text in every 
 test("the new /admin sections keep no text of their own", () => {
   const read = path => readFileSync(new URL(`../components/omnidrop/${path}`, import.meta.url), "utf8");
   const admin = read("control-tower-view.tsx");
-  const requests = admin.slice(admin.indexOf("const OPERATOR_REVIEW_PROBLEMS"), admin.indexOf("function AdPricingEditor("));
-  assert.ok(requests.length > 5000);
-  for (const source of [requests, read("order-settlement.tsx"), read("order-history.tsx"), read("evaluator-guide.tsx")]) {
+  const part = (start, end) => {
+    const from = admin.indexOf(start);
+    const to = admin.indexOf(end, from);
+    assert.ok(from >= 0 && to > from, start);
+    return admin.slice(from, to).replace(/^\s*(?:\/\*|\*|\/\/).*$/gm, "");
+  };
+  const own = [
+    // Approval of stores and riders, sign-ups of both kinds and rider documents.
+    part("function ApprovalStatusActions(", "/** Admin decision on a store"),
+    part("function OnboardingRequests(", "function AdPricingEditor("),
+    part("function RiderDocumentReview(", "export function ControlTowerView("),
+    read("order-settlement.tsx"), read("order-history.tsx"), read("evaluator-guide.tsx"),
+  ];
+  for (const source of own) {
     // `language` only knows es/en: texts, dates and amounts follow the real locale.
     assert.doesNotMatch(source, /\bes \?|\blanguage\b|[áéíóúñ¿¡]/i);
+  }
+  // The store file and the list of actors still hand `language` to panels of other blocks.
+  const files = part("function MerchantFullPage(", "/** Merit awards") + part('{activeSection === "actors" && (', '{activeSection === "audit" && (');
+  assert.doesNotMatch(files, /\bes \?|[áéíóúñ¿¡]/i);
+  for (const source of [...own.slice(0, 3), files]) {
+    // Words between tags, or in the props a person reads or hears.
+    assert.doesNotMatch(source, />\s*[A-Za-z]{3,}[^<>{}=;]*<\/|(?:label|title|alt|placeholder|value|aria-label)=\{?["`][A-Z]?[a-z]{2,}/);
   }
 });
 test("nested and blank fallback", () => {

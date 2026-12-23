@@ -1,6 +1,6 @@
 # OmniDrop π — Checklist de preparación y transición a Pi Mainnet
 
-**Base técnica:** commit `4f284be` · **Fecha de referencia:** 23 de diciembre de 2026  
+**Base técnica:** `d4c9478`, más las altas de `/admin` en 51 idiomas · **Fecha de referencia:** 23 de diciembre de 2026  
 **Estado:** preparación documental. El piloto funciona en Testnet. Los pedidos y cobros Mainnet siguen bloqueados. No hay autorización para mover Pi real.
 
 > **R6 (`mainnet_blocked`) sigue activo.** No se levanta hasta ejecutar el bloque de Mainnet y completar las pruebas físicas con los 3 dispositivos.
@@ -407,7 +407,7 @@ Consultar de nuevo los [requisitos oficiales de Mainnet Listing](https://develop
 
 - [ ] Preparar nombre, descripciones breve y extendida, categoría, identidad visual, logo e ícono.
 - [ ] Capturar Cliente, Comercio, Rider y seguimiento después del retiro. No incluir datos reales, credenciales ni códigos sensibles.
-- [ ] Revisar el video vertical frente a `faf2eff`. La guía inicial se retiró y cambiaron carrito, horarios, roles y tracking.
+- [ ] Terminar el video de presentación. El borrador nuevo ya muestra la app actual. Faltan las grabaciones de los 3 teléfonos y la voz definitiva. El video del 21 de diciembre muestra pantallas que ya cambiaron.
 - [ ] Completar dominio, soporte, políticas, idiomas y alcance geográfico. Diferenciar el piloto de los perfiles internacionales disponibles.
 - [ ] En el registro Mainnet correcto, abrir la solicitud de Ecosystem Listing cuando esté disponible. Completar todos los campos activos, revisar la vista previa y las declaraciones del portal.
 - [ ] Confirmar que la aplicación cumple los requisitos actuales. No enviar una pantalla bloqueada como producto comercial plenamente operativo.
@@ -449,7 +449,7 @@ pnpm build
 
 Registrar revisión, fecha y resultados reales. Repetir las pruebas móviles en Pi Browser.
 
-**Resultados en este corte (23 de diciembre de 2026).** TypeScript 0 errores · reglas críticas 8/8 · simulaciones 21/21 suites con 455 comprobaciones (34 en R03 Payments) · i18n 12/12 pruebas, 51 idiomas, 1.831 claves y 0 errores · cabecera compacta 14/14 · build de producción exitoso, 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. No reemplazan las pruebas en Pi Browser ni la evidencia de la tabla siguiente en el entorno real.
+**Resultados en este corte (23 de diciembre de 2026).** TypeScript 0 errores · reglas críticas 8/8 · simulaciones 21/21 suites con 455 comprobaciones (34 en R03 Payments) · i18n 12/12 pruebas, 51 idiomas, 1.816 claves y 0 errores · cabecera compacta 14/14 · build de producción exitoso, 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. No reemplazan las pruebas en Pi Browser ni la evidencia de la tabla siguiente en el entorno real.
 
 | Escenario | Evidencia exigida |
 |---|---|

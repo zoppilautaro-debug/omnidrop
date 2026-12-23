@@ -1,11 +1,11 @@
 # OmniDrop π — Auditoría técnica actualizada
 
-**Corte:** 23 de diciembre de 2026 · `main` · commit `4f284be`  
-**Alcance:** revisión documental y de código. Se conserva [la auditoría original](AUDITORIA_CRITICA_PRE_ENTREGA.md). El [plan maestro](MASTER_PLAN_ACTUALIZADO.md) organiza la continuidad y el [checklist Mainnet](CHECKLIST_MAINNET.md) reúne la preparación del despliegue.
+**Corte:** 23 de diciembre de 2026 · `main` · base `d4c9478`, más las altas de `/admin` en 51 idiomas  
+**Alcance:** revisión documental y de código. La auditoría original se conserva fuera del repositorio. El [plan maestro](MASTER_PLAN_ACTUALIZADO.md) organiza la continuidad y el [checklist Mainnet](CHECKLIST_MAINNET.md) reúne la preparación del despliegue.
 
 ## 1. Dictamen
 
-El repositorio incluye el recorrido del piloto Testnet, simulación local, custodia de pedidos, operación comercial, GPS y controles financieros. Se verificó el historial hasta `4f284be`, incluidas la integración de HOR-E en `0cf7c1f`, la corrección de H-HOR-02 en `8cf2a72` y la aprobación de operadores con el desglose contable en `d1553b2`. Este corte agrega la revocación de accesos, 20 lugares de rider, el historial de pedidos por páginas y la guía para evaluadores (secciones 7 y 8). **No autorizar la operación con Pi real en este corte.**
+El repositorio incluye el recorrido del piloto Testnet, simulación local, custodia de pedidos, operación comercial, GPS y controles financieros. Se verificó el historial hasta `4f284be`, incluidas la integración de HOR-E en `0cf7c1f`, la corrección de H-HOR-02 en `8cf2a72` y la aprobación de operadores con el desglose contable en `d1553b2`. `4f284be` agregó la revocación de accesos, 20 lugares de rider, el historial de pedidos por páginas y la guía para evaluadores (secciones 7 y 8). Este corte lleva a los 51 idiomas las altas, aprobaciones y bajas de `/admin`. **No autorizar la operación con Pi real en este corte.**
 
 El riesgo de la ruta de cancelación por indisponibilidad (H-HOR-02) quedó corregido y verificado en código en `8cf2a72`. El servidor ya no marca una operación registrada como cancelada ni elimina sus borradores sin que Pi confirme la cancelación (sección 6). La verificación usó Pi y Supabase simulados. **Sigue prohibido operar con Pi real o Mainnet. R6 (`mainnet_blocked`) sigue activo** hasta ejecutar el bloque de Mainnet y completar las pruebas físicas con los 3 dispositivos. Faltan evidencias de autenticación Mainnet, billeteras, liquidaciones y devoluciones. El APK público ya se verificó (sección 3).
 
@@ -236,12 +236,12 @@ En `app/api/rider-location/route.ts:144-155`, la lectura del cliente selecciona 
 
 ## 8. Internacionalización y experiencia móvil
 
-- **51 catálogos.** Las 46 incorporaciones se suman a cinco idiomas originales. En este corte hay 1.831 claves por catálogo, 93.381 entradas y cero faltantes estructurales (1.736 y 88.536 en el checkpoint Cierre-E). Distingue chino simplificado y tradicional. Árabe, hebreo, persa y urdu activan RTL en el documento. El selector conserva las filas alineadas a la izquierda.
-- **Traducciones corregidas.** En este corte se corrigieron 689 textos traducidos automáticamente en 50 idiomas: importes, auditoría de pedidos y botones que nombra la guía.
-- **Cobertura pendiente.** Hubo traducción automática, coincidencias con inglés y textos externos al catálogo. Revisar contratos, pagos, errores, horarios y acceso por código, con hablantes nativos en los idiomas principales. HOR-1 y las pantallas adicionales incluyen mensajes en español e inglés, y el formulario de alta Testnet está solo en esos dos idiomas. En `/admin`, Solicitudes de Operadores y la auditoría de pedidos ya están en los 51 idiomas. El resto conserva más de cien textos fijos en español, incluida la barra inferior. No declarar cobertura integral a partir del número de claves.
-- **Ancho de 360 px.** Se corrigieron desbordes en la fila superior de Comercio, en la cabecera con sesión Testnet y en `/admin`. El recorrido de la guía entra en 360 px en los 51 idiomas.
+- **51 catálogos.** Las 46 incorporaciones se suman a cinco idiomas originales. En este corte hay 1.816 claves por catálogo, 92.616 entradas y cero faltantes estructurales. Son 15 claves menos que en `4f284be`: se sumaron 11 y se quitaron 26 que ya no se usaban. Distingue chino simplificado y tradicional. Árabe, hebreo, persa y urdu activan RTL en el documento. El selector conserva las filas alineadas a la izquierda.
+- **Traducciones corregidas.** `4f284be` corrigió 689 textos traducidos automáticamente en 50 idiomas: importes, auditoría de pedidos y botones que nombra la guía. En este corte se corrigieron otros 317 de altas, documentos, vehículos y contacto. Falta la revisión de hablantes nativos.
+- **Cobertura pendiente.** Hubo traducción automática, coincidencias con inglés y textos externos al catálogo. Revisar contratos, pagos, errores, horarios y acceso por código, con hablantes nativos en los idiomas principales. HOR-1 y las pantallas adicionales incluyen mensajes en español e inglés, y el formulario de alta Testnet está solo en esos dos idiomas. En `/admin`, la gestión de altas, aprobaciones, rechazos, pausas y bajas, las fichas de documentación, Solicitudes de Operadores y la auditoría de pedidos ya están en los 51 idiomas. El resto conserva unos 240 textos fijos en español, contando datos de ejemplo: barra inferior, finanzas, analítica, tickets y mensajería. No declarar cobertura integral a partir del número de claves.
+- **Ancho de 360 px.** Se corrigieron desbordes en la fila superior de Comercio, en la cabecera con sesión Testnet y en `/admin`. El recorrido de la guía y la gestión de altas y bajas entran en 360 px en los 51 idiomas. En los idiomas que se leen de derecha a izquierda, teléfonos, usuarios y pólizas conservan su orden.
 - **Carrito.** Una zona desplazable reúne dirección, productos, precio garantizado, desglose y modalidad. Total y acciones permanecen fijos. El checkpoint móvil registró 342, 407 y 591 px útiles para pantallas de 320×568, 360×640 y 390×844. Repetir con teclado virtual, áreas seguras, textos largos y RTL en Pi Browser.
-- **Jurado.** El video preparado antes de los últimos cambios puede mostrar la tarjeta retirada, una vista anterior del carrito o tracking previo al retiro. Revisar concordancia antes de presentar. No se editó el video durante este trabajo.
+- **Jurado.** El guion, los textos y las escenas del video se rehicieron con la app de este corte. Hay un borrador vertical de 2:40 con voz provisoria. Faltan las grabaciones de los 3 teléfonos y la voz definitiva. El video del 21 de diciembre muestra pantallas que ya cambiaron. El material está en `demo-video/`, fuera del repositorio.
 
 ## 9. Condiciones pendientes para operar con Pi real
 
@@ -264,10 +264,11 @@ Resultados acreditados en este corte:
 - TypeScript: 0 errores.
 - Reglas críticas: 8/8.
 - Simulaciones: 21/21 suites, 455 comprobaciones (34 en R03 Payments, 24 en la aprobación y revocación de operadores, 9 en el historial por páginas).
-- i18n: 12/12 pruebas; 51 idiomas, 1.831 claves y 0 errores.
+- i18n: 12/12 pruebas; 51 idiomas, 1.816 claves y 0 errores.
 - Cabecera compacta: 14/14 pruebas.
 - Build de producción: exitoso, 10/10 páginas generadas.
-- Navegador, con respuestas simuladas: aprobación, rechazo, revocación, errores, desglose e historial sobre un build `pi_testnet`, y R6 sobre un build `pi_mainnet`.
+- Navegador, en modo demo y a 360 px: solicitudes, aprobación, pausa, baja, ficha de comercio y documentos de rider en los 51 idiomas. Rechazo y reincorporación, en español, inglés y árabe.
+- Navegador, sobre `4f284be` y con respuestas simuladas: aprobación, rechazo, revocación, errores, desglose e historial en un build `pi_testnet`, y R6 en un build `pi_mainnet`.
 - Guía para evaluadores: recorrido completo en los 51 idiomas a 360 px de ancho, con 25 toques en cada uno.
 
 Las pruebas corrieron con Pi y Supabase simulados. No acreditan el comportamiento de la API real de Pi, el estado del deploy ni las pruebas de la cuenta. Las cifras de cortes anteriores, como las 338 comprobaciones de `8cf2a72` o las 434 de `d1553b2`, son históricas.

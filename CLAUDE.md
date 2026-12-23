@@ -14,7 +14,7 @@ Diseño mobile-first para el visor vertical de Pi Browser.
 - Stack: Next.js 15, React 19, TypeScript estricto, Tailwind 4, Leaflet/OSM, pnpm.
 
 ## Referencias
-- Plan vigente: `OMNIDROP_MASTERPLAN_CONTINUIDAD.md`.
+- Documentos maestros vigentes: `MASTER_PLAN_ACTUALIZADO.md` (plan), `AUDITORIA_ACTUALIZADA.md` (estado del código) y `CHECKLIST_MAINNET.md` (pendientes para Mainnet).
 - Auditoría: `OMNIDROP_PASO_01_BASELINE.md`. Es **histórica**: no prueba el estado actual; verificar contra el código.
 - Reglas del fundador: `roorules.txt` (siguen vigentes).
 - `PLAN_DE_DESARROLLO v4 (1).md` y `00_AUDITORIA_CODIGO.md` son referencias antiguas.
