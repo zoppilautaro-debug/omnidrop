@@ -1,15 +1,15 @@
 # OmniDrop π — Auditoría técnica actualizada
 
-**Corte:** 22 de diciembre de 2026 · `main` · commit `feat(admin): add Merchant/Rider approval, per-order economic breakdown and sync docs`, posterior a `1545de5`  
+**Corte:** 23 de diciembre de 2026 · `main` · commit `4f284be`  
 **Alcance:** revisión documental y de código. Se conserva [la auditoría original](AUDITORIA_CRITICA_PRE_ENTREGA.md). El [plan maestro](MASTER_PLAN_ACTUALIZADO.md) organiza la continuidad y el [checklist Mainnet](CHECKLIST_MAINNET.md) reúne la preparación del despliegue.
 
 ## 1. Dictamen
 
-El repositorio incluye el recorrido del piloto Testnet, simulación local, custodia de pedidos, operación comercial, GPS y controles financieros. Se verificó el historial hasta `1545de5`, incluidas la integración de HOR-E en `0cf7c1f` y la corrección de H-HOR-02 en `8cf2a72`, más los cambios de este corte: aprobación de operadores, desglose contable por pedido y pantallas de acceso (sección 7). **No autorizar la operación con Pi real en este corte.**
+El repositorio incluye el recorrido del piloto Testnet, simulación local, custodia de pedidos, operación comercial, GPS y controles financieros. Se verificó el historial hasta `4f284be`, incluidas la integración de HOR-E en `0cf7c1f`, la corrección de H-HOR-02 en `8cf2a72` y la aprobación de operadores con el desglose contable en `d1553b2`. Este corte agrega la revocación de accesos, 20 lugares de rider, el historial de pedidos por páginas y la guía para evaluadores (secciones 7 y 8). **No autorizar la operación con Pi real en este corte.**
 
 El riesgo de la ruta de cancelación por indisponibilidad (H-HOR-02) quedó corregido y verificado en código en `8cf2a72`. El servidor ya no marca una operación registrada como cancelada ni elimina sus borradores sin que Pi confirme la cancelación (sección 6). La verificación usó Pi y Supabase simulados. **Sigue prohibido operar con Pi real o Mainnet. R6 (`mainnet_blocked`) sigue activo** hasta ejecutar el bloque de Mainnet y completar las pruebas físicas con los 3 dispositivos. Faltan evidencias de autenticación Mainnet, billeteras, liquidaciones y devoluciones. El APK público ya se verificó (sección 3).
 
-En este informe, «implementado» significa incorporado al código. Las verificaciones de checkpoints anteriores se identifican como históricas. Las pruebas de este corte figuran en la sección 10; las financieras corrieron con Pi y Supabase simulados. No se consultaron la base real ni la API de Pi, y no hubo movimientos de fondos. La única consulta externa fue la descarga pública del APK. No se verificó el estado del despliegue de Vercel.
+En este informe, «implementado» significa incorporado al código. Las verificaciones de checkpoints anteriores se identifican como históricas. Las pruebas de este corte figuran en la sección 10; las financieras corrieron con Pi y Supabase simulados. No se consultaron la base real ni la API de Pi, y no hubo movimientos de fondos. La única consulta externa fue la descarga pública del APK, el 22 de diciembre de 2026. No se verificó el estado del despliegue de Vercel.
 
 ## 2. Remediación R1–R11
 
@@ -101,7 +101,8 @@ Esto acredita el binario que se descarga. No acredita su comportamiento en un te
 | NAV-1 y NAV-2 | `09c3194` | Historial único de navegación, botón Volver y protección del Atrás de Android en Rider. |
 | Cabecera compacta | `d16fb5a` | Una sola fila en Cliente, Comercio y Rider. Idioma y moneda pasan al perfil o a la cuenta. |
 | Idioma, NAV-3 y NAV-4 | `1545de5` | Selector de idioma en Cliente, pregunta en la primera visita y Atrás en Cliente y Comercio con aviso de cambios sin guardar. |
-| Altas, desglose y accesos | Este corte | Aprobación de operadores en `/admin`, reparto contable por pedido, separación de Demo Local y Piloto Testnet, y demo aislada del piloto. |
+| Altas, desglose y accesos | `d1553b2` | Aprobación de operadores en `/admin`, reparto contable por pedido, separación de Demo Local y Piloto Testnet, y demo aislada del piloto. |
+| Revocación, historial y guía | `4f284be` | Revocación de accesos desde `/admin`, 20 lugares de rider, historial de pedidos por páginas, secciones nuevas de `/admin` en 51 idiomas y guía para evaluadores en la bienvenida. |
 
 ### Trazabilidad de hallazgos
 
@@ -116,12 +117,12 @@ Esto acredita el binario que se descarga. No acredita su comportamiento en un te
 | H07 · Cierre global incompleto | B distingue cierre local y confirmación en otros dispositivos | Probar fallo de revocación remota. |
 | H08 · Turnos | F6.2 y R8 implementados | Pruebas físicas y de continuidad del reparto. |
 | H09 · GPS y alarma | OmniDrop GPS v1.2.4 publicado y verificado (sección 3) | Comportamiento real en segundo plano con los 3 dispositivos. |
-| H10 · Presentación de Mainnet bloqueado | C mejora el acceso al piloto y el manejo de errores. Este corte separa Demo Local y Piloto Testnet en la bienvenida | Sigue bloqueado el flujo comercial Mainnet. |
+| H10 · Presentación de Mainnet bloqueado | C mejora el acceso al piloto y el manejo de errores. `d1553b2` separa Demo Local y Piloto Testnet en la bienvenida | Sigue bloqueado el flujo comercial Mainnet. |
 | H11 · Documentación legal, apartado 2.5 | C publicó textos para Testnet | Revisar condiciones para fondos reales y la atención del canal de soporte. |
 | H12 · Controles y recorrido, apartados 2.2 y 2.6 | D mejoró mapa y guía | El cartel se eliminó deliberadamente en `faf2eff`. Adaptar demo y capturas. |
 | H-HOR-01 · Lectura desconocida | HOR-1 devuelve un error recuperable en vez de cotizar por defecto tras un fallo de lectura | Mantener distinción entre error y ausencia legítima de horarios. |
 | H-HOR-02 · Cierre entre cotización y pago | HOR-E revalida antes de aprobar. `8cf2a72` confirma la cancelación en Pi antes de eliminar borradores | **Corregido y verificado en código**, con Pi y Supabase simulados. Resta ensayarlo en Pi Testnet. La lectura comercial y el llamado a Pi no son atómicos. |
-| H-DEMO-01 · La demo podía escribir en el piloto | Encontrado y corregido en este corte. Con la cookie de una sesión Pi todavía abierta, un cambio hecho en la demo se guardaba en la configuración compartida con el rol de esa persona | **Corregido y verificado en navegador** con respuestas simuladas: 0 llamadas al piloto desde la demo. Revisar en `/admin` que la comisión y las tarifas del piloto sean las esperadas. |
+| H-DEMO-01 · La demo podía escribir en el piloto | Encontrado y corregido en `d1553b2`. Con la cookie de una sesión Pi todavía abierta, un cambio hecho en la demo se guardaba en la configuración compartida con el rol de esa persona | **Corregido y verificado en navegador** con respuestas simuladas: 0 llamadas al piloto desde la demo. Revisar en `/admin` que la comisión y las tarifas del piloto sean las esperadas. |
 
 H11 y H12 son identificadores de seguimiento para los apartados de experiencia de usuario y documentos de la auditoría original.
 
@@ -169,7 +170,7 @@ Las simulaciones de `scripts/simulations/r03-payments.mjs:441-659` incluyen cier
 
 **Riesgo residual.** La lectura comercial y el llamado a Pi no conforman una transacción atómica. Evaluar reservas temporales si el volumen o los requisitos del piloto lo exigen. Este cierre técnico no habilita fondos reales: R6 sigue activo y faltan la autenticación Mainnet, billeteras y liquidaciones, y las pruebas físicas con los 3 dispositivos (sección 9).
 
-## 7. Operadores, desglose contable y privacidad del seguimiento
+## 7. Operadores, desglose contable, historial y privacidad del seguimiento
 
 ### Altas de Comercio y Rider en Testnet
 
@@ -177,15 +178,24 @@ Las simulaciones de `scripts/simulations/r03-payments.mjs:441-659` incluyen cier
 2. El Propietario ve el aviso en el Tablero de `/admin` y abre **Actores → Solicitudes de Operadores (Comercios y Riders)**. Cada solicitud muestra nombre, usuario Pi, rol pedido, detalle, fecha y estado.
 3. Al aprobar, elige el comercio o rider. `POST /api/admin/operator-requests` marca `approved`, guarda `actorId` y actualiza `role` y `actor_id` en `omnidrop_users`. Al rechazar, marca `rejected` y no toca la cuenta.
 4. La persona ya puede ingresar con la clave que eligió.
+5. Para quitar un acceso, el Propietario abre **Con acceso hoy**, toca **Revocar acceso** y confirma. La cuenta vuelve a `customer` sin `actor_id` y la solicitud queda en `revoked`. A un rider también se le corta el turno, se le desvincula el teléfono y se liberan los pedidos que no retiró. **Volver a dar acceso** lo restituye con la misma clave.
 
 Controles de `app/api/admin/operator-requests/route.ts`:
 
 - Solo responde en `pi_testnet` y a una sesión Pi con rol `admin`, leído de la base en cada llamada. Moderación, Soporte y la clave de demo reciben un rechazo.
 - Nunca devuelve la clave, su hash ni su sal. Las respuestas salen de una lista cerrada de campos.
-- No cambia cuentas de administración, suspendidas o con otro rol operativo. Cada rider del piloto admite una sola cuenta.
-- Dos revisiones simultáneas no se pisan. Si falla la segunda escritura, la solicitud vuelve a su estado anterior.
+- No aprueba cuentas de administración, suspendidas o con otro rol operativo. Revocar quita solo el rol de Comercio o Rider. Cada rider del piloto admite una sola cuenta.
+- Dos revisiones simultáneas no se pisan. Si falla la segunda escritura de una aprobación, la solicitud vuelve a su estado anterior. Revocar cierra primero la cuenta: si algo falla después, el acceso ya quedó cerrado.
+- El servidor rechaza de inmediato a la cuenta revocada, porque lee su rol en cada llamada. La pantalla que tenía abierta se cierra en unos 30 segundos.
 
-**Límites actuales.** El piloto tiene dos perfiles de rider (`rider-demo-001` y `rider-demo-002`). Una cuenta Pi tiene un solo rol: al aprobarla deja de comprar como Cliente. Quitar un acceso ya aprobado todavía se hace en Supabase.
+**Límites actuales**
+
+- El piloto admite 20 riders (`RIDER_SLOTS` en `lib/omnidrop/data.ts`). Los lugares agregados no muestran insignia de KYC.
+- El lugar de un rider queda reservado para quien lo usó, aunque se le revoque el acceso: sus pedidos y ganancias dependen de ese lugar.
+- Una cuenta Pi tiene un solo rol. Al aprobarla deja de comprar como Cliente y al revocarla vuelve a serlo.
+- Los pedidos que un rider ya retiró siguen a su nombre. `/admin` lo advierte antes de confirmar: conviene esperar la entrega.
+- El teléfono de una cuenta revocada conserva la copia de los pedidos que ya había recibido.
+- La aprobación y la revocación se probaron con Supabase simulado. Falta ensayarlas en Testnet con cuentas reales.
 
 ### Desglose contable por pedido
 
@@ -193,9 +203,19 @@ En `/admin`, **Auditoría → Auditoría de pedidos (desglose)** muestra el repa
 
 La conciliación con Pi muestra estado del pago, red, `paymentId`, `txid` e importe, y lo compara con todos los pedidos del mismo carrito. **Es información contable. No liquida, no retiene ni reparte fondos.** Un pago que nunca generó un pedido no aparece en ningún pedido: hay que buscarlo en `omnidrop_payments`.
 
+### Historial de pedidos por páginas
+
+`GET /api/orders` acepta `limit` (de 1 a 150), `offset` y `before`, y devuelve `nextBefore` para pedir la página siguiente. Un valor inválido recibe `422 invalid_page`. Sin parámetros responde igual que antes: pedidos activos y de las últimas 24 horas, hasta 150.
+
+- Cada rol recibe solo los pedidos que ya podía ver. En el historial, los pedidos terminados le llegan al rider sin nombre, teléfono ni dirección del cliente.
+- **Cargar pedidos anteriores** trae el historial de a 50 en **Pagos y ganancias** del Rider y en la auditoría de pedidos de `/admin`. Aparece solo cuando hay sincronización con el servidor.
+- Los totales del Tablero siguen sumando solo los pedidos que tiene el dispositivo.
+
 ### Demo Local y Piloto Testnet
 
 La bienvenida presenta dos entradas separadas. **Demo Local** es de acceso libre a Cliente, Comercio y Rider con saldo simulado. **Piloto Testnet** usa la cuenta Pi, y Comercio y Rider requieren un alta aprobada. Cada pantalla de acceso nombra su entorno y ofrece la puerta al otro. `/?demo=1` abre la demo directamente. En un build `pi_mainnet` la bienvenida sigue ofreciendo solo la demo y no llama al SDK de Pi.
+
+La tarjeta Demo Local incluye una guía para evaluadores en el idioma activo: tres pasos que recorren Cliente, Comercio, Rider y Admin. Cada pantalla de acceso de la demo repite su parte. Los nombres de los botones salen del mismo catálogo que los botones (`components/omnidrop/evaluator-guide.tsx`).
 
 ### Acceso por rol y por código
 
@@ -216,8 +236,10 @@ En `app/api/rider-location/route.ts:144-155`, la lectura del cliente selecciona 
 
 ## 8. Internacionalización y experiencia móvil
 
-- **51 catálogos.** Las 46 incorporaciones se suman a cinco idiomas originales. En este corte hay 1.766 claves por catálogo, 90.066 entradas y cero faltantes estructurales (1.736 y 88.536 en el checkpoint Cierre-E). Distingue chino simplificado y tradicional. Árabe, hebreo, persa y urdu activan RTL en el documento. El selector conserva las filas alineadas a la izquierda.
-- **Cobertura pendiente.** Hubo traducción automática, coincidencias con inglés y textos externos al catálogo. Revisar contratos, pagos, errores, horarios y acceso por código. HOR-1 y las pantallas adicionales incluyen mensajes en español e inglés. La revisión de altas en `/admin` está solo en español. No declarar cobertura integral a partir del número de claves.
+- **51 catálogos.** Las 46 incorporaciones se suman a cinco idiomas originales. En este corte hay 1.831 claves por catálogo, 93.381 entradas y cero faltantes estructurales (1.736 y 88.536 en el checkpoint Cierre-E). Distingue chino simplificado y tradicional. Árabe, hebreo, persa y urdu activan RTL en el documento. El selector conserva las filas alineadas a la izquierda.
+- **Traducciones corregidas.** En este corte se corrigieron 689 textos traducidos automáticamente en 50 idiomas: importes, auditoría de pedidos y botones que nombra la guía.
+- **Cobertura pendiente.** Hubo traducción automática, coincidencias con inglés y textos externos al catálogo. Revisar contratos, pagos, errores, horarios y acceso por código, con hablantes nativos en los idiomas principales. HOR-1 y las pantallas adicionales incluyen mensajes en español e inglés, y el formulario de alta Testnet está solo en esos dos idiomas. En `/admin`, Solicitudes de Operadores y la auditoría de pedidos ya están en los 51 idiomas. El resto conserva más de cien textos fijos en español, incluida la barra inferior. No declarar cobertura integral a partir del número de claves.
+- **Ancho de 360 px.** Se corrigieron desbordes en la fila superior de Comercio, en la cabecera con sesión Testnet y en `/admin`. El recorrido de la guía entra en 360 px en los 51 idiomas.
 - **Carrito.** Una zona desplazable reúne dirección, productos, precio garantizado, desglose y modalidad. Total y acciones permanecen fijos. El checkpoint móvil registró 342, 407 y 591 px útiles para pantallas de 320×568, 360×640 y 390×844. Repetir con teclado virtual, áreas seguras, textos largos y RTL en Pi Browser.
 - **Jurado.** El video preparado antes de los últimos cambios puede mostrar la tarjeta retirada, una vista anterior del carrito o tracking previo al retiro. Revisar concordancia antes de presentar. No se editó el video durante este trabajo.
 
@@ -228,7 +250,7 @@ En `app/api/rider-location/route.ts:144-155`, la lectura del cliente selecciona 
 | P0 | Cancelación incierta y duplicados | H-HOR-02 corregido y verificado en código en `8cf2a72` con Pi y Supabase simulados (sección 6). Falta el ensayo en Pi Testnet y la conciliación documentada. |
 | P0 | Autenticación Mainnet | Resolver `usesOwnPiLogin()` y la ruta heredada App Studio. Verificar UID, roles, sesión y revocación. |
 | P0 | Separación de entornos | Dos registros Pi, URLs distintas, secretos y datos aislados. Mantener `mainnet_blocked` y `payments_disabled` durante la preparación. |
-| P0 | Control de acceso | Validar UID de fundador y permisos de servidor. No depender de `PI_ADMIN_UID`, rutas directas o códigos locales. Ensayar en Testnet un alta real aprobada y otra rechazada desde `/admin`. |
+| P0 | Control de acceso | Validar UID de fundador y permisos de servidor. No depender de `PI_ADMIN_UID`, rutas directas o códigos locales. Ensayar en Testnet, desde `/admin` y con cuentas reales, una aprobación, un rechazo y una revocación. |
 | P0 | Recepción, liquidación y devoluciones | Multisig entrante aprobada, mecanismo de salida autorizado, conciliación U2A/A2U, fondos de terceros y devoluciones ensayadas. |
 | P0 | Protección de datos y continuidad | RLS, permisos RPC y APIs, recuperación probada, registros sin secretos y ámbito de GPS verificado. |
 | P1 | APK y GPS | Binario v1.2.4 verificado (sección 3). Faltan los ensayos físicos de H08 y H09 con los 3 dispositivos. |
@@ -241,13 +263,14 @@ Resultados acreditados en este corte:
 
 - TypeScript: 0 errores.
 - Reglas críticas: 8/8.
-- Simulaciones: 20/20 suites, 434 comprobaciones (34 en R03 Payments, 15 en la aprobación de operadores).
-- i18n: 9/9 pruebas; 51 idiomas, 1.766 claves y 0 errores.
+- Simulaciones: 21/21 suites, 455 comprobaciones (34 en R03 Payments, 24 en la aprobación y revocación de operadores, 9 en el historial por páginas).
+- i18n: 12/12 pruebas; 51 idiomas, 1.831 claves y 0 errores.
 - Cabecera compacta: 14/14 pruebas.
 - Build de producción: exitoso, 10/10 páginas generadas.
-- Navegador, sobre builds `pi_testnet` y `pi_mainnet` con respuestas simuladas: accesos, aprobación, rechazo, errores, desglose, demo aislada y R6.
+- Navegador, con respuestas simuladas: aprobación, rechazo, revocación, errores, desglose e historial sobre un build `pi_testnet`, y R6 sobre un build `pi_mainnet`.
+- Guía para evaluadores: recorrido completo en los 51 idiomas a 360 px de ancho, con 25 toques en cada uno.
 
-Las pruebas corrieron con Pi y Supabase simulados. No acreditan el comportamiento de la API real de Pi, el estado del deploy ni las pruebas de la cuenta. Las cifras de cortes anteriores, como las 338 comprobaciones de `8cf2a72`, son históricas.
+Las pruebas corrieron con Pi y Supabase simulados. No acreditan el comportamiento de la API real de Pi, el estado del deploy ni las pruebas de la cuenta. Las cifras de cortes anteriores, como las 338 comprobaciones de `8cf2a72` o las 434 de `d1553b2`, son históricas.
 
 **R6 (`mainnet_blocked`) sigue activo** hasta ejecutar el bloque de Mainnet y completar las pruebas físicas con los 3 dispositivos.
 

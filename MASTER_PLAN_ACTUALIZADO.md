@@ -2,7 +2,7 @@
 
 ## Contexto para Nuevo Chat
 
-> **Corte del proyecto:** 22 de diciembre de 2026. Rama `main`, commit `feat(admin): add Merchant/Rider approval, per-order economic breakdown and sync docs`, posterior a `1545de5`. Confirmar la revisión vigente al retomar porque puede haber trabajo posterior.
+> **Corte del proyecto:** 23 de diciembre de 2026. Rama `main`, commit `4f284be`. Confirmar la revisión vigente al retomar porque puede haber trabajo posterior.
 
 OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi Network. El piloto comercial se centra en Mar del Plata, Argentina. Hay perfiles de ocho ciudades y 51 catálogos de idiomas. Solo la ciudad piloto está habilitada en la cotización actual de entregas. No anunciar operación mundial efectiva.
 
@@ -21,19 +21,21 @@ OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi
 - `faf2eff` retira el cartel de portada y restringe el tracking visible al cliente a sus pedidos `ready` con rider asignado y `picked_up = true`. El trayecto al comercio es privado. La guía de Cierre-D ya no debe describirse como portada vigente.
 - `8cf2a72` corrige H-HOR-02 en HOR-E: confirma la cancelación en Pi antes de eliminar borradores y conserva la recuperación de pagos aprobados o firmados. Verificado en código con Pi y Supabase simulados.
 - `fcfc05b` y `05ef829` añaden el registro y el ingreso de Comercio y Rider con cuenta Pi, validados en servidor. `09c3194` y `1545de5` ordenan el Atrás en los tres roles. `d16fb5a` compacta la cabecera.
-- **Altas en `/admin`.** El Propietario aprueba o rechaza las solicitudes de Comercio y Rider desde Actores, sin editar tablas. Aprobar vincula la cuenta a un comercio o rider. Las claves y sus hashes nunca llegan al navegador.
+- **Altas y revocaciones en `/admin`.** El Propietario aprueba, rechaza o revoca el acceso de Comercio y Rider desde Actores, sin editar tablas. Aprobar vincula la cuenta a un comercio o a uno de los 20 riders del piloto. Revocar la devuelve a Cliente y libera los pedidos que el rider no retiró. Las claves y sus hashes nunca llegan al navegador.
 - **Desglose por pedido en `/admin`.** Reparto calculado con `lib/omnidrop/financials.ts`, control de que las partes sumen el total y conciliación con `paymentId`, `txid` y estado del pago. Es información contable, no una liquidación.
+- **Historial completo de pedidos.** El servidor entrega los pedidos antiguos por páginas. El Rider los carga en Pagos y ganancias, y el Propietario en la auditoría de pedidos.
 - **Dos entradas sin confusión.** Demo Local, de acceso libre a los tres roles, y Piloto Testnet, con cuenta Pi y altas aprobadas. La demo quedó aislada: ya no puede escribir en la configuración compartida del piloto aunque haya una sesión Pi abierta en el navegador.
+- **Guía para evaluadores.** La tarjeta Demo Local explica en tres pasos el recorrido Cliente, Comercio, Rider y Admin, en los 51 idiomas.
 
 **Riesgo de cancelación corregido (H-HOR-02).** En `8cf2a72`, `blockedByStore` (`app/api/pi/approve/route.ts:158-232`) vuelve a consultar Pi ante fallo o timeout, conserva los borradores si el pago ya fue aprobado o firmado, responde `503 store_cancel_unconfirmed` si Pi no confirma la cancelación y `503 store_cancel_write_failed` ante error o conflicto de escritura en Supabase. Solo responde `422 store_paused` después de confirmar y guardar la cancelación. Verificado en código con Pi y Supabase simulados, sin probar la API real de Pi. **Sigue prohibido operar con Pi real o Mainnet. R6 (`mainnet_blocked`) sigue activo** hasta ejecutar el bloque de Mainnet y completar las pruebas físicas con los 3 dispositivos. Restan también billeteras y liquidaciones.
 
 **Protecciones vigentes.** `NEXT_PUBLIC_OMNIDROP_ENV` acepta `demo_local`, `pi_testnet` o `pi_mainnet`. El último está bloqueado. R6 devuelve `mainnet_blocked` en creación de pedidos y el control de pagos devuelve `payments_disabled` fuera de Testnet. `NEXT_PUBLIC_PI_SANDBOX=false` corresponde a Pi Browser. No levantar las protecciones como atajo para el registro en Pi. No otorgar privilegios mediante una supuesta variable `PI_ADMIN_UID`. La identidad y el rol se comprueban en `omnidrop_users`.
 
-**Accesos y responsabilidades.** `/` abre la experiencia principal, `/merchant` Comercio, `/rider` Rider, `/admin` la torre de control, `/privacy` y `/terms` los textos públicos. Roles internos: `customer`, `merchant`, `rider`, `admin`, `moderator` y `support`. Las rutas inicializan una vista y no conceden permisos. El rol de operador se obtiene al aprobar el alta en `/admin`. Quitar un acceso ya aprobado todavía se hace en Supabase.
+**Accesos y responsabilidades.** `/` abre la experiencia principal, `/merchant` Comercio, `/rider` Rider, `/admin` la torre de control, `/privacy` y `/terms` los textos públicos. Roles internos: `customer`, `merchant`, `rider`, `admin`, `moderator` y `support`. Las rutas inicializan una vista y no conceden permisos. El rol de operador se obtiene al aprobar el alta en `/admin` y se quita con **Revocar acceso**, en la misma pantalla.
 
 **Próximas decisiones.** Completar las pruebas físicas con los 3 dispositivos, verificar la privacidad del tracking, preparar un segundo origen verificable y un build independiente sin sustituir Testnet. Registrar otra app Pi Mainnet, separar Supabase y secretos, revisar el login propio frente a App Studio, confirmar KYC, App Wallet e Incoming Multisig. Resolver la autorización de salidas, liquidaciones, comisiones y devoluciones antes del primer cobro. Revisar requisitos de publicación, puntos `$OMNI`, conversiones informativas, enlaces externos, idiomas y páginas legales.
 
-**Evidencia.** En este corte: TypeScript 0 errores, 8/8 reglas críticas, 20/20 suites con 434 comprobaciones (34 en R03 Payments), i18n 9/9 pruebas con 51 idiomas, 1.766 claves y 0 errores, cabecera compacta 14/14 y build de producción exitoso con 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. La batería debe repetirse sobre el commit que se pretenda desplegar.
+**Evidencia.** En este corte: TypeScript 0 errores, 8/8 reglas críticas, 21/21 suites con 455 comprobaciones (34 en R03 Payments), i18n 12/12 pruebas con 51 idiomas, 1.831 claves y 0 errores, cabecera compacta 14/14 y build de producción exitoso con 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. La batería debe repetirse sobre el commit que se pretenda desplegar.
 
 **Forma de trabajo.** Verificar el alcance autorizado en la conversación, proteger los cambios de otros agentes y trabajar por bloques. Este archivo no autoriza cambios, publicación ni uso de fondos. No exponer credenciales o frases de recuperación. Preservar SDK Pi, `complete`, `supabase/schema.sql`, `rider-companion/` y `demo-video/` salvo que un trabajo autorizado los incluya. No hacer commit o push sin autorización.
 
@@ -85,7 +87,7 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 - Comercio con vista de propietario y mostrador, preparación por minutos, demora, pausa, stock, menú, promociones y solicitudes de publicidad.
 - Rider con turnos, cupos por zona, grupos de rendimiento, pausas, oportunidades, ganancias, ayuda y registro de incidencias.
 - Cliente con carrito por comercio, dirección, teléfono opcional, cupones, seguimiento, chat y recibos. Mandados mantienen un recorrido propio.
-- Administración con embudo operativo, tesorería, soporte, auditoría cronológica, desglose contable por pedido, gestión de actores, aprobación de altas y promociones.
+- Administración con embudo operativo, tesorería, soporte, auditoría cronológica, desglose contable por pedido, gestión de actores, aprobación y revocación de accesos, y promociones.
 
 ### 3.2. Componentes de referencia
 
@@ -93,7 +95,7 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 |---|---|
 | Entorno y SDK | `lib/system-config.ts`, `lib/pi.ts`, `contexts/pi-auth-context.tsx` |
 | Sesión y roles | `app/api/session/route.ts`, `app/api/orders/shared.ts`, `components/omnidrop/preview-access-screen.tsx` |
-| Bienvenida y accesos | `components/auth-loading-screen.tsx`, `components/omnidrop/testnet-access.tsx`, `components/omnidrop/preview-access-screen.tsx` |
+| Bienvenida y accesos | `components/auth-loading-screen.tsx`, `components/omnidrop/testnet-access.tsx`, `components/omnidrop/preview-access-screen.tsx`, `components/omnidrop/evaluator-guide.tsx` |
 | Altas de operadores | `app/api/operator-access/`, `app/api/admin/operator-requests/` y la sección Actores de `control-tower-view.tsx` |
 | Navegación y Atrás | `contexts/omnidrop-navigation-context.tsx`, `lib/omnidrop/navigation-stack.ts` |
 | Núcleo cliente | `lib/omnidrop/store.tsx`, `components/omnidrop/omnidrop-app.tsx` |
@@ -104,6 +106,7 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 | Precio y cotización | `lib/omnidrop/pricing.ts`, `app/api/quotes/route.ts` |
 | Pedidos y custodia | `app/api/orders/route.ts`, `app/api/orders/order-rules.ts`, `app/api/orders/custody/` y `app/api/orders/codes/` |
 | Desglose contable | `lib/omnidrop/financials.ts`, `components/omnidrop/order-settlement.tsx` |
+| Historial de pedidos | `app/api/orders/route.ts`, `components/omnidrop/order-history.tsx` |
 | Pagos y ledger | `app/api/pi/payments.ts`, `app/api/pi/approve/`, `app/api/pi/complete/`, `lib/omnidrop/pi-payment-client.ts`, `lib/omnidrop/ledger-server.ts` |
 | Reparto | `components/omnidrop/rider-view.tsx`, `components/omnidrop/rider-map.tsx`, `app/api/rider-location/`, `app/api/rider-device/` |
 | Android | `rider-companion/`, proyecto independiente de la web |
@@ -190,11 +193,12 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 | NAV-1 y NAV-2 | `09c3194` | Historial único de navegación, botón Volver y protección del Atrás de Android en Rider. |
 | Cabecera compacta | `d16fb5a` | Una sola fila en Cliente, Comercio y Rider. Idioma y moneda pasan al perfil o a la cuenta. |
 | Idioma, NAV-3 y NAV-4 | `1545de5` | Selector de idioma en Cliente, pregunta en la primera visita y Atrás en Cliente y Comercio con aviso de cambios sin guardar. |
-| Altas, desglose y accesos | Este corte | Aprobación de operadores en `/admin`, reparto contable por pedido, separación de Demo Local y Piloto Testnet, y demo aislada del piloto. |
+| Altas, desglose y accesos | `d1553b2` | Aprobación de operadores en `/admin`, reparto contable por pedido, separación de Demo Local y Piloto Testnet, y demo aislada del piloto. |
+| Revocación, historial y guía | `4f284be` | Revocación de accesos desde `/admin`, 20 lugares de rider, historial de pedidos por páginas, secciones nuevas de `/admin` en 51 idiomas y guía para evaluadores en la bienvenida. |
 
 ### 6.1. Cierre-E, selector y carrito
 
-En este corte hay 1.766 claves por catálogo y 90.066 entradas (1.736 y 88.536 en Cierre-E). La carga bajo demanda evita incluir todos los diccionarios en el inicio. Se guarda la preferencia del usuario. Los nombres nativos del selector quedan alineados uniformemente y el documento ajusta su dirección. Persisten textos en español e inglés fuera de los diccionarios. Verificar en particular los agregados posteriores de horarios y acceso por código.
+En este corte hay 1.831 claves por catálogo y 93.381 entradas (1.736 y 88.536 en Cierre-E). La carga bajo demanda evita incluir todos los diccionarios en el inicio. Se guarda la preferencia del usuario. Los nombres nativos del selector quedan alineados uniformemente y el documento ajusta su dirección. Persisten textos en español e inglés fuera de los diccionarios. Verificar en particular el resto de `/admin`, el formulario de alta Testnet, los horarios y el acceso por código.
 
 La interfaz de carrito mantiene dirección, contacto, productos, banner, desglose, modalidad y nota promocional en un solo scroll. El total y las acciones quedan disponibles en el pie. Se preservan decremento, eliminación y limpieza cuando un comercio deja de aceptar pedidos.
 
@@ -228,7 +232,7 @@ Formato informado de 1080×1920, 9:16, 30 FPS, 2:40 y narración en inglés con 
 | Orden | Bloque propuesto | Entrega y condición de salida |
 |---:|---|---|
 | 1 | HOR-E · Cancelación segura | Hecho en `8cf2a72`: fallos inyectados en simulación sin pérdida de borradores. El ensayo con Pi Testnet queda en MN-7. |
-| 2 | ADM · Altas, desglose y accesos | Hecho en este corte: aprobación en `/admin`, reparto por pedido y separación de Demo Local y Piloto Testnet. Falta aprobar una cuenta real en Testnet. |
+| 2 | ADM · Altas, desglose y accesos | Hecho en `d1553b2` y `4f284be`: aprobación y revocación en `/admin`, 20 riders, reparto e historial de pedidos, y separación de Demo Local y Piloto Testnet. Falta aprobar y revocar una cuenta real en Testnet. |
 | 3 | QA · 3 dispositivos | Instalar OmniDrop GPS v1.2.4, ya verificado, y probar con Cliente, Comercio y Rider: roles, aislamiento de locales, turno, GPS con pantalla bloqueada, alarma y tracking. |
 | 4 | DOC · Continuidad | Mantener este archivo, auditoría y checklist alineados con cada checkpoint y resultados acreditados. |
 | 5 | MN-1 · Infraestructura | Conservar Testnet y preparar origen Mainnet con build y secretos independientes. Verificar cupo y uso comercial del hosting. |

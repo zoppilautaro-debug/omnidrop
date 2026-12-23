@@ -1,6 +1,6 @@
 # OmniDrop π — Checklist de preparación y transición a Pi Mainnet
 
-**Base técnica:** commit `feat(admin): add Merchant/Rider approval, per-order economic breakdown and sync docs`, posterior a `1545de5` · **Fecha de referencia:** 22 de diciembre de 2026  
+**Base técnica:** commit `4f284be` · **Fecha de referencia:** 23 de diciembre de 2026  
 **Estado:** preparación documental. El piloto funciona en Testnet. Los pedidos y cobros Mainnet siguen bloqueados. No hay autorización para mover Pi real.
 
 > **R6 (`mainnet_blocked`) sigue activo.** No se levanta hasta ejecutar el bloque de Mainnet y completar las pruebas físicas con los 3 dispositivos.
@@ -194,7 +194,7 @@ El modelo de `supabase/schema.sql` usa `omnidrop_users.pi_uid`, `role` y `actor_
 3. [ ] Asignar `admin` mediante un procedimiento autorizado, registrado y limitado al entorno correcto.
 4. [ ] Renovar la sesión y verificar `/admin` y `/api/health/supabase`.
 5. [ ] Confirmar que una segunda identidad sin permisos quede excluida, incluso con una URL directa.
-6. [ ] Vincular comercios y riders a sus identificadores. En Testnet, el Propietario aprueba o rechaza cada alta en `/admin`, sección Actores. La ruta responde `403 testnet_only` fuera de Testnet: definir el procedimiento equivalente para Mainnet. Probar acceso cruzado y revocación. Quitar un acceso ya aprobado todavía se hace en Supabase.
+6. [ ] Vincular comercios y riders a sus identificadores. En Testnet, el Propietario aprueba, rechaza o revoca cada acceso en `/admin`, sección Actores, con un máximo de 20 riders. La ruta responde `403 testnet_only` fuera de Testnet: definir el procedimiento equivalente para Mainnet. Probar acceso cruzado y revocación.
 7. [ ] Revisar el acceso por código de Comercio. Un código resuelto en el cliente no sustituye las comprobaciones de rol y local en servidor.
 
 No importar automáticamente administradores de Testnet ni usar el selector visual como prueba de autorización.
@@ -249,14 +249,14 @@ HOR-1 almacena `storeSchedules`, `storeOpeningStates` y `storeOpeningMetrics` en
 | Portada y páginas legales | Accesibles por HTTPS, con descripción honesta de la etapa |
 | Demostración | Aislada, sin emitir cobros ni crear pedidos económicos. Sin escribir en la configuración compartida, aunque haya una sesión Pi abierta |
 | Bienvenida con `pi_mainnet` | Solo ofrece la demo simulada. No carga el SDK de Pi ni inicia sesión |
-| `/api/operator-access` y `/api/admin/operator-requests` fuera de Testnet | `403`, sin registrar ni aprobar operadores |
+| `/api/operator-access` y `/api/admin/operator-requests` fuera de Testnet | `403`, sin registrar, aprobar ni revocar operadores |
 | POST `/api/orders` en Mainnet | `403 mainnet_blocked` cuando se alcanza la guarda de R6 con sesión válida |
 | `/api/pi/approve` y `/api/pi/complete` fuera de Testnet | `403 payments_disabled` al alcanzar `openPaymentRequest` |
 | Aprobación con red diferente de Pi Testnet | La ruta conserva la comprobación de red |
 | Autenticación con clave compartida de demo | Sin acceso fuera de `demo_local` |
 | Salidas a terceros | Sin distribución de Pi real |
 
-Referencias del código: `app/api/orders/route.ts:363`, `app/api/pi/payments.ts:59-60`, `app/api/pi/approve/route.ts:296-297` y `lib/system-config.ts`. No habilitar cobros quitando una guarda o cambiando solo una variable.
+Referencias del código: `app/api/orders/route.ts:410`, `app/api/pi/payments.ts:59-60`, `app/api/pi/approve/route.ts:296-297` y `lib/system-config.ts`. No habilitar cobros quitando una guarda o cambiando solo una variable.
 
 En este corte se comprobó en un build local `pi_mainnet` que la bienvenida no llama a Pi, y en simulación que las rutas de operadores rechazan todo fuera de Testnet. Repetirlo en el despliegue real.
 
@@ -449,7 +449,7 @@ pnpm build
 
 Registrar revisión, fecha y resultados reales. Repetir las pruebas móviles en Pi Browser.
 
-**Resultados en este corte (22 de diciembre de 2026).** TypeScript 0 errores · reglas críticas 8/8 · simulaciones 20/20 suites con 434 comprobaciones (34 en R03 Payments) · i18n 9/9 pruebas, 51 idiomas, 1.766 claves y 0 errores · cabecera compacta 14/14 · build de producción exitoso, 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. No reemplazan las pruebas en Pi Browser ni la evidencia de la tabla siguiente en el entorno real.
+**Resultados en este corte (23 de diciembre de 2026).** TypeScript 0 errores · reglas críticas 8/8 · simulaciones 21/21 suites con 455 comprobaciones (34 en R03 Payments) · i18n 12/12 pruebas, 51 idiomas, 1.831 claves y 0 errores · cabecera compacta 14/14 · build de producción exitoso, 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. No reemplazan las pruebas en Pi Browser ni la evidencia de la tabla siguiente en el entorno real.
 
 | Escenario | Evidencia exigida |
 |---|---|
