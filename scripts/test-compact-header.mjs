@@ -25,7 +25,11 @@ const MOCKS = {
   "@/contexts/merchant-operations-context":
     "export const useMerchantOperations = () => ({ resetMerchantDemoState() {} });",
   "@/contexts/omnidrop-navigation-context":
-    "export const useOmniNavigation = () => globalThis.__test.nav;",
+    `export const useOmniNavigation = () => globalThis.__test.nav;
+export const useNavigationWindow = (id) => id === undefined ? [false, () => {}] : [
+  globalThis.__test.nav.top === id,
+  (open) => (open ? globalThis.__test.nav.open(id) : globalThis.__test.nav.close(id)),
+];`,
   "@/lib/i18n": `export { LANGUAGE_OPTIONS } from ${JSON.stringify(`${ROOT}lib/i18n/languages.ts`)};
 export const useTranslation = () => globalThis.__test.i18n;`,
   // Keeps the language dialog's props, so its open state and onOpenChange can be checked.
@@ -398,7 +402,7 @@ test("amounts and typed rates follow each language's separators, with Latin digi
   assert.equal(currencyName("USD", "en"), "US Dollar");
 });
 
-test("language dialog: in Rider it is a screen of the stack; elsewhere it keeps its own state", async () => {
+test("language dialog: a screen of the stack when it has a path; without one it keeps its own state", async () => {
   await speak("en");
   globalThis.__test.nav = navStub("hub/settings");
   const closed = render(h(LanguageSelector, { screen: "hub/settings/language" }));
@@ -427,7 +431,7 @@ test("language dialog: in Rider it is a screen of the stack; elsewhere it keeps 
   render(h(SpiedSelector));
   globalThis.__test.dialog.onOpenChange(true);
   globalThis.__test.dialog.onOpenChange(false);
-  assert.deepEqual(elsewhere.calls, [], "Account and Demo add no history entry");
+  assert.deepEqual(elsewhere.calls, [], "without a path it adds no history entry");
   globalThis.__test.nav = navStub(null);
   // Choosing a language closes the dialog the same way.
   assert.match(read("components/omnidrop/language-selector.tsx"), /setLanguage\(id\); setOpen\(false\);/);

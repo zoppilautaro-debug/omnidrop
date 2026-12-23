@@ -39,7 +39,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [load]);
 
   useEffect(() => {
-    select(readPreference());
+    select(readPreference(undefined, navigator.languages ?? [navigator.language]));
   }, [select]);
 
   useEffect(() => {

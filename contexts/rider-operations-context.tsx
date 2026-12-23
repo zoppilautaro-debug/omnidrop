@@ -134,7 +134,8 @@ const MAX_ACCOUNT_REVIEWS = 50;
 /** Rejections in a row that trigger the automatic pause. */
 export const AUTO_PAUSE_REJECTION_LIMIT = 3;
 export const AUTO_PAUSE_MINUTES = 10;
-export const AUTO_PAUSE_REASON = "Pausa automática por 3 rechazos seguidos";
+/** Key of the texts, saved as the reason of the pause. */
+export const AUTO_PAUSE_REASON = "ui.riderStatusSheet.automaticPauseForRejections";
 const MAX_INCIDENTS = 100;
 const MAX_SHIFT_SESSIONS = 300;
 /** Highest number of riders the Owner can offer in one slot. */
@@ -218,6 +219,7 @@ export interface WeeklyHistory {
   noShowCount: number;
 }
 
+/** `message` is a key of the texts. */
 export interface ShiftActionResult {
   ok: boolean;
   message?: string;
@@ -1564,7 +1566,7 @@ export function RiderOperationsProvider({
               id: `AR-${now}-${Math.random().toString(36).slice(2, 8)}`,
               kind: "auto_pause_rejections",
               createdAt: now,
-              note: `${AUTO_PAUSE_REASON} (último: ${orderId}). Pausa de ${AUTO_PAUSE_MINUTES} min.`,
+              note: `Pausa automática por ${AUTO_PAUSE_REJECTION_LIMIT} rechazos seguidos (último: ${orderId}). Pausa de ${AUTO_PAUSE_MINUTES} min.`,
             }
           : null;
         return {
@@ -1824,13 +1826,13 @@ export function RiderOperationsProvider({
         current.takenByOthers,
         current.capacityOverrides,
       ).find((item) => item.id === slotId);
-      if (!slot) return { ok: false, message: "Ese horario no está disponible." };
-      if (slot.bookingId) return { ok: false, message: "Ya tenés este horario agendado." };
-      if (slot.availableSlots <= 0) return { ok: false, message: "Sin cupos en este horario." };
+      if (!slot) return { ok: false, message: "shift.messages.unavailable" };
+      if (slot.bookingId) return { ok: false, message: "shift.messages.alreadyBooked" };
+      if (slot.availableSlots <= 0) return { ok: false, message: "ui.riderView.full" };
       if (hasBandBooking(current.bookings, slot.dayOfWeek, slot.band)) {
         return {
           ok: false,
-          message: "Ya tenés un horario en esa franja ese día (en otra zona).",
+          message: "shift.messages.alreadyBooked",
         };
       }
       const booking: ShiftBooking = {
@@ -1848,7 +1850,7 @@ export function RiderOperationsProvider({
         // A new booking invalidates a demo time jump made for another shift.
         simulatedClockOffsetMs: latest.isOnline ? latest.simulatedClockOffsetMs : 0,
       }));
-      return saved ? { ok: true } : { ok: false, message: "No se pudo guardar el horario." };
+      return saved ? { ok: true } : { ok: false, message: "shift.messages.notSaved" };
     },
     [commit],
   );
@@ -1857,11 +1859,11 @@ export function RiderOperationsProvider({
     (bookingId: string, offered: boolean): ShiftActionResult => {
       const current = stateRef.current;
       const booking = current.bookings.find((item) => item.id === bookingId);
-      if (!booking) return { ok: false, message: "Ese horario ya no es tuyo." };
+      if (!booking) return { ok: false, message: "shift.messages.unavailable" };
       if (offered && current.isOnline && current.activeBooking?.bookingId === bookingId) {
         return {
           ok: false,
-          message: "Estás conectado en este turno; no se puede ofrecer en swap ahora.",
+          message: "shift.messages.inUse",
         };
       }
       if (booking.offeredForSwap === offered) return { ok: true };
@@ -1889,15 +1891,15 @@ export function RiderOperationsProvider({
   const simulateSwapTaken = useCallback(
     (bookingId: string): ShiftActionResult => {
       if (!previewModeRef.current) {
-        return { ok: false, message: "Solo disponible en modo demo." };
+        return { ok: false, message: "shift.messages.unavailable" };
       }
       const current = stateRef.current;
       const booking = current.bookings.find((item) => item.id === bookingId);
       if (!booking?.offeredForSwap) {
-        return { ok: false, message: "Ese horario no está ofrecido en swap." };
+        return { ok: false, message: "shift.messages.unavailable" };
       }
       if (current.activeBooking?.bookingId === bookingId) {
-        return { ok: false, message: "Estás conectado en este turno." };
+        return { ok: false, message: "shift.messages.inUse" };
       }
       // The shift moves to another rider: the slot stays covered, this rider
       // is released without penalty and it leaves their history.
@@ -1931,7 +1933,7 @@ export function RiderOperationsProvider({
   const adjustSlotsCapacity = useCallback(
     (slotIds: string[], delta: number): ShiftActionResult => {
       if (!Number.isInteger(delta) || delta === 0) {
-        return { ok: false, message: "Cambio de cupos inválido." };
+        return { ok: false, message: "shift.messages.notSaved" };
       }
       const current = stateRef.current;
       const grid = buildShiftSlotGrid(
@@ -1941,7 +1943,7 @@ export function RiderOperationsProvider({
       );
       const targets = grid.filter((slot) => slotIds.includes(slot.id));
       if (targets.length === 0) {
-        return { ok: false, message: "Ese horario no existe." };
+        return { ok: false, message: "shift.messages.unavailable" };
       }
       const overrides = { ...current.capacityOverrides };
       let changed = 0;
@@ -1961,17 +1963,16 @@ export function RiderOperationsProvider({
           ok: false,
           message:
             delta < 0
-              ? "No se puede bajar: esos cupos ya están reservados o en 0."
-              : `Ya está en el máximo de ${MAX_SLOT_CAPACITY} cupos.`,
+              ? "shift.messages.belowBooked"
+              : "shift.messages.atMaximum",
         };
       }
       const saved = commit((latest) => ({ ...latest, capacityOverrides: overrides }));
-      if (!saved) return { ok: false, message: "No se pudieron guardar los cupos." };
+      if (!saved) return { ok: false, message: "shift.messages.notSaved" };
       return limited
         ? {
             ok: true,
-            message:
-              "Algunas franjas no cambiaron del todo: no se baja de lo reservado ni se pasa del máximo.",
+            message: "shift.messages.partial",
           }
         : { ok: true };
     },

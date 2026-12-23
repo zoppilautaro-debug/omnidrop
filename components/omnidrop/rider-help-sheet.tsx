@@ -34,6 +34,7 @@ import {
 } from "@/contexts/rider-operations-context";
 import { RIDER_ZONES, type Order, type RiderZoneId } from "@/lib/omnidrop/data";
 import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
+import { savedNote } from "@/lib/omnidrop/saved-notes";
 import {
   getSupportTicketStatus,
   useOmnidrop,
@@ -63,7 +64,6 @@ export function RiderHelpSheet({
   open,
   onOpenChange,
   riderId,
-  language,
   activeOrder,
   isPaused,
   storeWait,
@@ -77,7 +77,6 @@ export function RiderHelpSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   riderId: string;
-  language: "es" | "en";
   /** Order the rider is working on, if any. */
   activeOrder: Order | null;
   isPaused: boolean;
@@ -110,8 +109,6 @@ export function RiderHelpSheet({
     riderProfiles[riderId]?.vehicle ?? "bike",
   );
   const [zone, setZone] = useState<RiderZoneId>(RIDER_ZONES[0].id);
-  const es = language === "es";
-  const tx = (spanish: string, english: string) => (es ? spanish : english);
 
   const myTickets = supportTickets
     .filter(
@@ -125,17 +122,17 @@ export function RiderHelpSheet({
   ).length;
   const autoPauseReviews = riderMetrics[riderId]?.accountReviews ?? [];
 
+  /** Category, issue and fixed details are keys of the texts; without details, what the rider wrote. */
   function send(
     input: Omit<CreateSupportTicketInput, "source" | "riderId" | "details"> & {
-      details: string;
+      details?: string;
     },
   ): string | null {
-    const extra = details.trim();
     const response = createSupportTicket({
       ...input,
       source: "rider",
       riderId,
-      details: (extra ? `${input.details} · Rider: ${extra}` : input.details).slice(0, 500),
+      details: input.details ?? (details.trim() || input.issue),
     });
     if (!response.ok || !response.ticketId) {
       setResult({
@@ -162,55 +159,48 @@ export function RiderHelpSheet({
     setOpenQuick(action);
     const key = `${action}-${activeOrder.id}`;
     if (sentQuick[key]) return;
-    const now = new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
     let ticketId: string | null = null;
     if (action === "store") {
       reportIncident("store_problem", activeOrder.id);
       ticketId = send({
         ...orderFields,
-        category: "Comercio",
-        issue: "Comercio cerrado o demora extrema",
-        details: activeOrder.pickedUp
-          ? "Problema con el comercio después del retiro."
-          : `Aviso del rider a las ${now}: el comercio está cerrado o el pedido no sale.`,
+        category: "nav.merchant",
+        issue: "ui.riderHelpSheet.storeClosedOrExtremeDelay",
+        details: activeOrder.pickedUp ? "riderHelp.hasTheOrder" : "riderHelp.notPickedUp",
       });
     } else if (action === "emergency") {
       reportIncident("safety", activeOrder.id);
       const paused = isOnline && !isPaused && pauseShift(SAFETY_PAUSE_MINUTES);
       ticketId = send({
         ...orderFields,
-        category: "Incidentes y Seguridad",
-        issue: "Rotura de vehículo / Emergencia en calle",
+        category: "ui.riderHelpSheet.incidentsAndSafety",
+        issue: "ui.riderHelpSheet.vehicleBreakdownStreetEmergency",
         priority: "urgent",
-        details: `${
-          activeOrder.pickedUp
-            ? "El rider tiene el pedido en custodia: se necesita relevo de custodia."
-            : "Pedido todavía sin retirar."
-        } Pausa de seguridad ${paused ? `de ${SAFETY_PAUSE_MINUTES} min activada` : "no aplicada (ya en pausa o sin turno)"}. Hora ${now}.`,
+        details: activeOrder.pickedUp ? "riderHelp.needsRelief" : "riderHelp.notPickedUp",
       });
       if (ticketId) {
         onNotice(
-          tx(
-            `🚨 Ticket urgente ${ticketId} enviado. ${paused ? `Pausa de seguridad de ${SAFETY_PAUSE_MINUTES} min activada.` : ""} Si estás en peligro, llamá al ${ACTIVE_CITY.emergency.primary} (${ACTIVE_CITY.name}).`,
-            `🚨 Urgent ticket ${ticketId} sent. ${paused ? `Safety pause of ${SAFETY_PAUSE_MINUTES} min started.` : ""} If you are in danger, call ${ACTIVE_CITY.emergency.primary} (${ACTIVE_CITY.name}).`,
-          ),
+          t(paused ? "riderHelp.urgentSentPaused" : "riderHelp.urgentSent", {
+            ticket: ticketId,
+            minutes: SAFETY_PAUSE_MINUTES,
+            number: ACTIVE_CITY.emergency.primary,
+            city: ACTIVE_CITY.name,
+          }),
         );
       }
     } else if (action === "customer") {
       ticketId = send({
         ...orderFields,
-        category: "Cliente",
-        issue: "Cliente no responde / Dirección incorrecta",
-        details: `El rider espera en el domicilio desde las ${now}. Dirección: ${activeOrder.address}.`,
+        category: "nav.customer",
+        issue: "ui.riderHelpSheet.customerNotAnsweringWrongAddress",
+        details: activeOrder.address,
       });
     } else {
       ticketId = send({
         ...orderFields,
-        category: "Pedido",
-        issue: "Problema con PIN o QR de entrega",
-        details: activeOrder.pickedUp
-          ? "El PIN de entrega del cliente no funciona."
-          : "El PIN o QR de retiro del comercio no funciona.",
+        category: "merchant.orderNumber",
+        issue: "ui.riderHelpSheet.problemWithDeliveryPINOrQR",
+        details: activeOrder.pickedUp ? "riderHelp.deliveryPinFails" : "riderHelp.pickupPinFails",
       });
     }
     if (ticketId) setSentQuick((current) => ({ ...current, [key]: ticketId as string }));
@@ -292,21 +282,20 @@ export function RiderHelpSheet({
   );
 
   const ticketButton = (
-    label: string,
     input: Parameters<typeof send>[0],
     after?: () => void,
     variant: "default" | "outline" = "outline",
   ) => (
     <Button
-      key={label}
+      key={input.issue}
       type="button"
       variant={variant}
       onClick={() => {
         if (send(input)) after?.();
       }}
-      className="h-auto justify-start whitespace-normal rounded-xl py-2.5 text-left"
+      className="h-auto justify-start whitespace-normal rounded-xl py-2.5 text-start"
     >
-      {label}
+      {t(input.issue)}
     </Button>
   );
 
@@ -431,7 +420,11 @@ export function RiderHelpSheet({
               {t("ui.riderHelpSheet.emergencyInValue1CallValue2", { value1: ACTIVE_CITY.name, value2: ACTIVE_CITY.emergency.primary })}
             </span>
             <span className="block text-xs">
-              {t("ui.riderHelpSheet.localEmergencyServicesValue1", { value1: ACTIVE_CITY.emergency.detail })}
+              {t("ui.riderHelpSheet.localEmergencyServicesValue1", {
+                value1: ACTIVE_CITY.emergency.services
+                  .map(({ number, use }) => `${number} ${t(`emergency.${use}`)}`)
+                  .join(" · "),
+              })}
             </span>
           </span>
           <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
@@ -456,27 +449,16 @@ export function RiderHelpSheet({
     return (
       <div className="flex flex-col gap-2">
         {detailsField}
-        {ticketButton(t("ui.riderHelpSheet.unsafeArea"), {
-          category: "Incidentes y Seguridad",
-          issue: "Zona insegura",
-          details: "El rider reporta una zona insegura.",
+        {ticketButton({
+          category: "ui.riderHelpSheet.incidentsAndSafety",
+          issue: "ui.riderHelpSheet.unsafeArea",
           priority: "urgent",
         }, () => reportIncident("safety"))}
-        {ticketButton(t("ui.riderHelpSheet.vehicleBreakdown"), {
-          category: "Incidentes y Seguridad",
-          issue: "Rotura de vehículo",
-          details: "El rider reporta una rotura de vehículo sin pedido activo.",
-        })}
-        {ticketButton(t("ui.riderHelpSheet.appFailure"), {
-          category: "Incidentes y Seguridad",
-          issue: "Falla en la app",
-          details: "El rider reporta una falla en la app.",
-        })}
-        {ticketButton(t("ui.riderHelpSheet.iAmNotGettingOrders"), {
-          category: "Incidentes y Seguridad",
-          issue: "No recibo pedidos",
-          details: `El rider no recibe pedidos (turno ${isOnline ? "activo" : "sin iniciar"}).`,
-        })}
+        {(["vehicleBreakdown", "appFailure", "iAmNotGettingOrders"] as const).map((issue) =>
+          ticketButton({
+            category: "ui.riderHelpSheet.incidentsAndSafety",
+            issue: `ui.riderHelpSheet.${issue}`,
+          }))}
       </div>
     );
   }
@@ -496,7 +478,7 @@ export function RiderHelpSheet({
         t("ui.riderHelpSheet.thePerformanceBonusDependsOnYourLevel"),
       ],
       [
-        tx("100% digital", "100% digital"),
+        t("riderHelp.digital"),
         t("ui.riderHelpSheet.noStreetCashOrBankAccountsIn"),
       ],
     ];
@@ -509,21 +491,16 @@ export function RiderHelpSheet({
           </article>
         ))}
         {detailsField}
-        {ticketButton(t("ui.riderHelpSheet.askAboutAPaymentOrReward"), {
-          category: "Pagos Pi y Recompensas $OMNI",
-          issue: "Consulta de pago o recompensa",
-          details: "El rider tiene una consulta sobre un pago o recompensa.",
+        {ticketButton({
+          category: "ui.riderHelpSheet.piPaymentsAndOMNIRewards",
+          issue: "ui.riderHelpSheet.askAboutAPaymentOrReward",
         })}
       </div>
     );
   }
 
   function renderProfile() {
-    const vehicleNames: Record<RiderVehicle, string> = {
-      bike: t("ui.riderHelpSheet.bike"),
-      motorcycle: t("ui.riderHelpSheet.motorcycle"),
-      car: t("ui.riderHelpSheet.car"),
-    };
+    const vehicles: readonly RiderVehicle[] = ["bike", "motorcycle", "car"];
     return (
       <div className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-xs font-semibold">
@@ -533,17 +510,17 @@ export function RiderHelpSheet({
             onChange={(event) => setVehicle(event.target.value as RiderVehicle)}
             className="rounded-xl border border-input bg-background px-3 py-2 text-sm font-normal"
           >
-            {(Object.keys(vehicleNames) as RiderVehicle[]).map((option) => (
+            {vehicles.map((option) => (
               <option key={option} value={option}>
-                {vehicleNames[option]}
+                {t(`ui.riderHelpSheet.${option}`)}
               </option>
             ))}
           </select>
         </label>
-        {ticketButton(t("ui.riderHelpSheet.requestVehicleChange"), {
-          category: "Mi Perfil y Vehículo",
-          issue: `Cambio de vehículo a ${vehicleNames[vehicle]}`,
-          details: `Vehículo actual: ${vehicleNames[riderProfiles[riderId]?.vehicle ?? "bike"]}. Solicita: ${vehicleNames[vehicle]}.`,
+        {ticketButton({
+          category: "ui.riderHelpSheet.myProfileAndVehicle",
+          issue: "ui.riderHelpSheet.requestVehicleChange",
+          details: `ui.riderHelpSheet.${vehicle}`,
         }, undefined, "default")}
         <label className="flex flex-col gap-1 text-xs font-semibold">
           {t("ui.riderHelpSheet.preferredZone")}
@@ -559,10 +536,10 @@ export function RiderHelpSheet({
             ))}
           </select>
         </label>
-        {ticketButton(t("ui.riderHelpSheet.requestZoneUpdate"), {
-          category: "Mi Perfil y Vehículo",
-          issue: "Actualización de zona",
-          details: `Zona solicitada: ${RIDER_ZONES.find((item) => item.id === zone)?.name ?? zone}.`,
+        {ticketButton({
+          category: "ui.riderHelpSheet.myProfileAndVehicle",
+          issue: "ui.riderHelpSheet.requestZoneUpdate",
+          details: RIDER_ZONES.find((item) => item.id === zone)?.name ?? zone,
         })}
         <p className="text-xs text-muted-foreground">
           {t("ui.riderHelpSheet.supportReviewsTheRequestInsuranceAndDocuments")}
@@ -591,18 +568,16 @@ export function RiderHelpSheet({
           <ul className="flex flex-col gap-1 text-xs">
             {autoPauseReviews.slice(0, 5).map((review) => (
               <li key={review.id} className="rounded-xl bg-secondary/60 p-2">
-                {review.note}
+                {savedNote(review.note, t)}
               </li>
             ))}
           </ul>
         )}
         {detailsField}
-        {ticketButton(t("ui.riderHelpSheet.sendReviewAppeal"), {
-          category: "Rendimiento y Grupos",
-          issue: "Apelación de pausa automática o grupo",
-          details: autoPauseReviews[0]
-            ? `Apela: ${autoPauseReviews[0].note}`
-            : "El rider apela su grupo semanal.",
+        {ticketButton({
+          category: "ui.riderHelpSheet.performanceAndGroups",
+          issue: "ui.riderHelpSheet.sendReviewAppeal",
+          ...(!details.trim() && autoPauseReviews[0] ? { details: autoPauseReviews[0].note } : {}),
           appeal: true,
         }, undefined, "default")}
         <p className="text-xs text-muted-foreground">

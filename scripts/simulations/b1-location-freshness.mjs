@@ -9,6 +9,11 @@ import assert from "node:assert/strict";
 
 const ROOT = pathToFileURL(`${process.cwd()}/`).href;
 const f = await import(`${ROOT}lib/omnidrop/location-freshness.ts`);
+/** The texts of the app in one language, as the screens get them. */
+async function texts(locale) {
+  const { default: map } = await import(`${ROOT}lib/i18n/locales/${locale}.ts`);
+  return (key, values = {}) => key.split(".").reduce((node, part) => node[part], map).replace(/\{(\w+)\}/g, (_, name) => values[name]);
+}
 const results = [];
 const ok = (label) => results.push(`ok  ${label}`);
 const S = 1000;
@@ -40,23 +45,21 @@ const tiers = [
   [121 * S, "stale", "Sin señal reciente · última hace 2 min"],
   [9 * 60 * S, "stale", "Sin señal reciente · última hace 9 min"],
 ];
+const es = await texts("es");
 for (const [age, tier, label] of tiers) {
   assert.equal(f.locationFreshness(age), tier, `${age}`);
-  assert.equal(f.freshnessLabel(age, "es"), label, `${age}`);
+  assert.equal(f.freshnessLabel(age, es), label, `${age}`);
 }
 ok("tiers: <=15 s En vivo, 16-60 s 'Hace X s', 61-120 s señal débil, >120 s sin señal reciente");
-assert.equal(f.freshnessLabel(5 * S, "en"), "Live");
-assert.equal(f.freshnessLabel(30 * S, "zh"), "30 s ago");
-ok("English labels for English and any other app language");
+assert.equal(f.freshnessLabel(5 * S, await texts("en")), "Live");
+assert.match(f.freshnessLabel(30 * S, await texts("zh")), /30.*前/);
+ok("the label comes in the language of the app (English, Chinese)");
 
 // ----- precision and arrival -----
 assert.equal(f.isLowAccuracy(100), false);
 assert.equal(f.isLowAccuracy(101), true);
 assert.equal(f.isLowAccuracy(null), false);
 ok("precision worse than 100 m -> low-precision notice; unknown precision -> no notice");
-assert.match(f.lowAccuracyNotice("es"), /^La ubicación tiene baja precisión\. Revisá ubicación precisa/);
-assert.equal(f.lowAccuracyNotice("es").includes("permiso"), false);
-ok("low-precision notice never claims a permission problem");
 assert.equal(f.usableForArrival(30 * S, 20), true);
 assert.equal(f.usableForArrival(31 * S, 20), false);
 assert.equal(f.usableForArrival(5 * S, 150), false);

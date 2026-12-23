@@ -11,12 +11,12 @@ export function riderApkAction(device?: {
   return device.lastSeenAt ? "update" : "download";
 }
 
-const messages = {
-  en: { download: "Download app", update: "Update app", current: "App up to date", busy: "Downloading…" },
-  es: { download: "Descargar app", update: "Actualizar app", current: "App actualizada", busy: "Descargando…" },
-};
-
-export function riderApkLabel(language: "es" | "en", action: ReturnType<typeof riderApkAction>, busy: boolean) {
-  const labels = messages[language];
-  return busy && action !== "current" ? labels.busy : `${labels[action]} · OmniDrop GPS (v${target.name})`;
+export function riderApkLabel(
+  t: (key: string) => string,
+  action: ReturnType<typeof riderApkAction>,
+  busy: boolean,
+) {
+  return busy && action !== "current"
+    ? t("rider.apk.busy")
+    : `${t(`rider.apk.${action}`)} · OmniDrop GPS (v${target.name})`;
 }

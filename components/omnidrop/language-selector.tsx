@@ -5,7 +5,7 @@ import { Check, ChevronDown, Globe, X } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { LANGUAGE_OPTIONS, useTranslation, type Language } from "@/lib/i18n";
 import { attributes } from "@/lib/i18n/languages";
-import { useOmniNavigation } from "@/contexts/omnidrop-navigation-context";
+import { useNavigationWindow } from "@/contexts/omnidrop-navigation-context";
 
 function normalize(text: string) {
   return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -43,19 +43,12 @@ export function LanguageList({ selected, onPick, t }: {
 
 /**
  * `compact`: globe and code pill (Customer Home, next to the cart; sign-in).
- * `screen` (Rider, Customer, Merchant): the dialog is one more screen of the navigation stack,
- * so Android Back closes only the dialog, not the sheet under it.
+ * `screen` (Rider, Customer, Merchant, their header): the dialog is one more screen of the
+ * navigation stack, so Android Back closes only the dialog, not what is under it.
  */
 export function LanguageSelector({ compact = false, screen }: { compact?: boolean; screen?: string }) {
   const { locale, setLanguage, status, t } = useTranslation();
-  const nav = useOmniNavigation();
-  const [localOpen, setLocalOpen] = useState(false);
-  const open = screen ? nav.top === screen : localOpen;
-  const setOpen = (value: boolean) => {
-    if (!screen) setLocalOpen(value);
-    else if (value) nav.open(screen);
-    else nav.close(screen);
-  };
+  const [open, setOpen] = useNavigationWindow(screen);
   const selected = LANGUAGE_OPTIONS.find(o => o.id === locale) ?? LANGUAGE_OPTIONS[0];
   return (
     <Dialog open={open} onOpenChange={setOpen}>

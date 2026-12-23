@@ -89,12 +89,14 @@ import {
   useRiderOperations,
   type ShiftActionResult,
 } from "@/contexts/rider-operations-context";
-import { useTranslation } from "@/lib/i18n";
+import { useTranslation, type Language } from "@/lib/i18n";
+import { formatLocale, weekdayInitials, weekdayName } from "@/lib/i18n/languages";
 import {
   formatFileSize,
   useOnboardingApplications,
   type OnboardingStatus,
   type RiderApplication,
+  maskedDocumentText,
 } from "@/components/omnidrop/role-onboarding-form";
 import {
   AD_SLOTS,
@@ -108,6 +110,7 @@ import {
   useSubAccounts,
 } from "@/contexts/subaccount-context";
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { actorName, savedNote } from "@/lib/omnidrop/saved-notes";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 
 /**
@@ -119,17 +122,15 @@ function useDemoMode(): boolean {
   return usePiAuth().previewMode;
 }
 
-/** Label for figures that include a simulated base. */
-function simulatedBaseLabel(language: string): string {
-  return language === "es" ? "Base simulada · Demo" : "Simulated base · Demo";
-}
-
 type SupportActor = {
   id: string;
   name: string;
-  type: "Comercio" | "Repartidor";
+  type: "merchant" | "rider";
   Icon: typeof Activity;
 };
+
+/** Buttons side by side, or one under the other in the languages whose words do not fit. */
+const BUTTON_ROW = "flex flex-wrap gap-2 [&>button]:flex-auto";
 
 type AdminSection =
   | "dashboard"
@@ -149,7 +150,7 @@ const WEEKEND_NIGHT_BOOST = 2;
  * at once to "Horarios disponibles" in Rider (same browser; demo data).
  */
 function ShiftCapacityPanel() {
-  const { t, language } = useTranslation();
+  const { t, locale } = useTranslation();
   const {
     shiftSlotGrid,
     capacityOverrides,
@@ -178,17 +179,14 @@ function ShiftCapacityPanel() {
     .filter((slot) => slot.band === "night" && WEEKEND_NIGHT_DAYS.includes(slot.dayOfWeek))
     .map((slot) => slot.id);
   const adjustedCount = Object.keys(capacityOverrides).length;
-  const dayName = (dayOfWeek: number) =>
-    SHIFT_WEEK_DAYS.find((item) => item.dayOfWeek === dayOfWeek)?.name ?? "";
-  const bandName = (band: string) => language === "es"
-    ? SHIFT_BANDS.find((item) => item.id === band)?.name ?? band
-    : band.charAt(0).toUpperCase() + band.slice(1);
+  const bandName = (band: string) => t(`shift.bands.${band}`);
+  const initials = weekdayInitials(locale);
 
   function report(result: ShiftActionResult, okText: string) {
     setNotice(
       result.ok
-        ? { ok: true, text: result.message ?? okText }
-        : { ok: false, text: result.message ?? "No se pudo cambiar el cupo." },
+        ? { ok: true, text: result.message ? t(result.message) : okText }
+        : { ok: false, text: t(result.message ?? "shift.messages.notSaved", { count: MAX_SLOT_CAPACITY }) },
     );
   }
 
@@ -203,7 +201,9 @@ function ShiftCapacityPanel() {
           {t("ui.controlTowerView.shiftAndQuotaManagement")}
         </h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          {t("ui.controlTowerView.adjustHowManyRidersAreOfferedPer")}
+          {t("ui.controlTowerView.adjustHowManyRidersAreOfferedPer", {
+            value1: t("ui.riderView.available"),
+          })}
         </p>
       </div>
 
@@ -211,7 +211,7 @@ function ShiftCapacityPanel() {
         <p className="text-xs font-semibold text-pi-violet-900 dark:text-pi-violet-100">
           {t("ui.controlTowerView.rapidDemandReinforcement")}
         </p>
-        <div className="grid grid-cols-2 gap-2">
+        <div className={BUTTON_ROW}>
           <Button
             type="button"
             size="sm"
@@ -219,7 +219,7 @@ function ShiftCapacityPanel() {
             onClick={() =>
               report(
                 adjustSlotsCapacity(weekendNightIds, WEEKEND_NIGHT_BOOST),
-                `Listo: +${WEEKEND_NIGHT_BOOST} cupos en cada zona las noches de viernes, sábado y domingo.`,
+                t("tower.shifts.weekendDone", { change: `+${WEEKEND_NIGHT_BOOST}` }),
               )
             }
           >
@@ -234,7 +234,7 @@ function ShiftCapacityPanel() {
             onClick={() =>
               report(
                 adjustSlotsCapacity(weekendNightIds, -WEEKEND_NIGHT_BOOST),
-                `Listo: −${WEEKEND_NIGHT_BOOST} cupos en cada zona las noches de viernes, sábado y domingo.`,
+                t("tower.shifts.weekendDone", { change: `−${WEEKEND_NIGHT_BOOST}` }),
               )
             }
           >
@@ -250,22 +250,22 @@ function ShiftCapacityPanel() {
           className="w-fit"
           onClick={() => {
             resetSlotCapacities();
-            setNotice({ ok: true, text: "Cupos de vuelta a su valor base según la demanda." });
+            setNotice({ ok: true, text: t("tower.shifts.reset") });
           }}
         >
           <RotateCcw className="size-4" aria-hidden="true" />
           {t("ui.controlTowerView.returnToBaseQuotas")}
-          {adjustedCount > 0 && ` (${adjustedCount} ajustados)`}
+          {adjustedCount > 0 && ` (${t("tower.shifts.adjusted", { count: adjustedCount })})`}
         </Button>
       </div>
 
       <div className="grid grid-cols-7 gap-1" role="group" aria-label={t("ui.controlTowerView.day")}>
-        {SHIFT_WEEK_DAYS.map(({ dayOfWeek, short, name }) => (
+        {SHIFT_WEEK_DAYS.map(({ dayOfWeek }) => (
           <button
             key={dayOfWeek}
             type="button"
             aria-pressed={day === dayOfWeek}
-            aria-label={name}
+            aria-label={weekdayName(dayOfWeek, t)}
             onClick={() => setDay(dayOfWeek)}
             className={`rounded-xl py-2 text-xs font-bold uppercase ${
               day === dayOfWeek
@@ -273,11 +273,11 @@ function ShiftCapacityPanel() {
                 : "bg-white text-pi-violet-900 ring-1 ring-pi-violet-100 dark:bg-pi-violet-900 dark:text-pi-violet-100 dark:ring-pi-violet-900"
             }`}
           >
-            {short}
+            {initials[dayOfWeek]}
           </button>
         ))}
       </div>
-      <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label={t("ui.controlTowerView.area")}>
+      <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label={t("ui.riderView.zone")}>
         {(["all", ...RIDER_ZONES.map((item) => item.id)] as const).map((item) => (
           <button
             key={item}
@@ -290,16 +290,16 @@ function ShiftCapacityPanel() {
                 : "border border-pi-violet-100 bg-white text-pi-violet-900 dark:border-pi-violet-900 dark:bg-pi-violet-900 dark:text-pi-violet-100"
             }`}
           >
-            {item === "all" ? "Todas" : getRiderZoneName(item)}
+            {item === "all" ? t("ui.riderView.all2") : getRiderZoneName(item)}
           </button>
         ))}
       </div>
 
       <div className="grid grid-cols-3 gap-2 text-center">
         {[
-          { label: "Ofertados", value: summary.offered },
-          { label: "Reservados", value: summary.reserved },
-          { label: "Libres", value: summary.free },
+          { label: t("tower.shifts.offered"), value: summary.offered },
+          { label: t("tower.shifts.booked"), value: summary.reserved },
+          { label: t("tower.shifts.free"), value: summary.free },
         ].map(({ label, value }) => (
           <div key={label} className="rounded-xl border border-border p-2">
             <p className="text-lg font-bold tabular-nums">{value}</p>
@@ -308,8 +308,7 @@ function ShiftCapacityPanel() {
         ))}
       </div>
       <p className="text-[11px] text-muted-foreground">
-        {dayName(day)}
-        {zone === "all" ? " · todas las zonas" : ` · ${getRiderZoneName(zone)}`}
+        {weekdayName(day, t)} · {zone === "all" ? t("tower.shifts.allZones") : getRiderZoneName(zone)}
       </p>
 
       {notice && (
@@ -346,26 +345,16 @@ function ShiftCapacityPanel() {
                 <p className="text-xs text-muted-foreground">
                   {getRiderZoneName(slot.zone)}
                   {" · "}
-                  {slot.demand === "high"
-                    ? "Alta demanda"
-                    : slot.demand === "low"
-                      ? "Demanda baja"
-                      : "Demanda media"}
+                  {t(`ui.riderView.${slot.demand}Demand`)}
                 </p>
                 <p className="mt-1 text-xs tabular-nums">
                   {slot.totalSlots === 0 ? (
                     <span className="font-semibold text-muted-foreground">{t("ui.controlTowerView.closed0Places")}</span>
                   ) : (
-                    <>
-                      <span className="font-semibold">{slot.reservedSlots}</span>{" "}{t("ui.controlTowerView.reserved")}{" "}
-                      <span className="font-semibold text-pi-violet-700 dark:text-pi-violet-100">
-                        {slot.availableSlots}
-                      </span>{" "}
-                      {t("ui.controlTowerView.free")}
-                    </>
+                    t("tower.shifts.count", { booked: slot.reservedSlots, free: slot.availableSlots })
                   )}
                   {adjusted && (
-                    <span className="text-muted-foreground">{" "}{t("ui.controlTowerView.base")}{" "}{slot.baseSlots}</span>
+                    <span className="text-muted-foreground"> · {t("tower.shifts.base", { count: slot.baseSlots })}</span>
                   )}
                 </p>
               </div>
@@ -376,14 +365,14 @@ function ShiftCapacityPanel() {
                   variant="outline"
                   className="size-8 rounded-full"
                   disabled={slot.totalSlots <= slot.reservedSlots}
-                  aria-label={`Quitar un cupo: ${label}`}
-                  onClick={() => report(adjustSlotCapacity(slot.id, -1), `${label}: −1 cupo.`)}
+                  aria-label={t("tower.shifts.removeOne", { name: label })}
+                  onClick={() => report(adjustSlotCapacity(slot.id, -1), `${label}: −1`)}
                 >
                   <Minus className="size-4" aria-hidden="true" />
                 </Button>
                 <span
                   className="w-7 text-center text-base font-bold tabular-nums"
-                  aria-label={`${slot.totalSlots} cupos ofertados`}
+                  aria-label={`${t("tower.shifts.offered")}: ${slot.totalSlots}`}
                 >
                   {slot.totalSlots}
                 </span>
@@ -392,8 +381,8 @@ function ShiftCapacityPanel() {
                   size="icon"
                   className="size-8 rounded-full bg-pi-violet-700 text-white hover:bg-pi-violet-700"
                   disabled={slot.totalSlots >= MAX_SLOT_CAPACITY}
-                  aria-label={`Sumar un cupo: ${label}`}
-                  onClick={() => report(adjustSlotCapacity(slot.id, 1), `${label}: +1 cupo.`)}
+                  aria-label={t("tower.shifts.addOne", { name: label })}
+                  onClick={() => report(adjustSlotCapacity(slot.id, 1), `${label}: +1`)}
                 >
                   <Plus className="size-4" aria-hidden="true" />
                 </Button>
@@ -459,9 +448,8 @@ function getCancelledAt(order: Order) {
   return Number.isFinite(parsed) ? parsed : order.createdAt;
 }
 
-function formatDateTime(timestamp: number, language: string) {
-  const locale = language === "es" ? "es-AR" : language === "en" ? "en-US" : language;
-  return new Date(timestamp).toLocaleString(locale, {
+function formatDateTime(timestamp: number | string, locale: Language) {
+  return new Date(timestamp).toLocaleString(formatLocale(locale), {
     dateStyle: "short",
     timeStyle: "short",
   });
@@ -472,7 +460,7 @@ type OrderFinancials = ReturnType<typeof calculateOrderFinancials>;
 function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-xl border border-border bg-pi-violet-50 p-3">
-      <p className="text-lg font-extrabold tabular-nums text-pi-violet-900">{value}</p>
+      <p className="text-lg font-extrabold tabular-nums text-pi-violet-900"><bdi>{value}</bdi></p>
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
       {hint && <p className="mt-0.5 text-[10px] text-muted-foreground">{hint}</p>}
     </div>
@@ -551,23 +539,23 @@ function CancelRefundButton({
   function run() {
     const result = cancelOrder(
       order.id,
-      `Cancelado y reembolsado por ${ADMIN_ROLE_LABELS[role]}: ${reason}`,
+      t("tower.refund.reason", { role: t(`operators.roles.${role}`), reason }),
       `admin_${role}`,
     );
     if (!result.ok) {
-      setError("No se pudo cancelar: el pedido ya fue retirado, entregado o cancelado.");
+      setError(t("tower.refund.failed"));
       setConfirming(false);
       return;
     }
     setError(null);
     setConfirming(false);
-    onDone?.(`Pedido ${order.id} cancelado y reembolsado al cliente.`);
+    onDone?.(t("tower.refund.done", { id: order.id }));
   }
 
   return (
     <div className="flex flex-col gap-1">
       {confirming ? (
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className={BUTTON_ROW}>
           <Button type="button" size="sm" variant="destructive" onClick={run}>
             {t("ui.controlTowerView.confirmRefund")}
           </Button>
@@ -621,7 +609,7 @@ function StaleReadyOrders({ orders, role }: { orders: Order[]; role: AdminPrevie
       className="flex flex-col gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 p-4"
     >
       <h3 id="admin-stale-ready" className="text-sm font-bold text-destructive">
-        {t("ui.controlTowerView.readyWithoutRiderMoreThan10Min")}{stale.length})
+        {t("tower.stale.title", { count: stale.length })}
       </h3>
       {notice && (
         <p role="status" className="rounded-lg bg-card p-2 text-xs text-primary">
@@ -635,15 +623,14 @@ function StaleReadyOrders({ orders, role }: { orders: Order[]; role: AdminPrevie
               {order.id} · {getStore(order.storeId)?.name ?? order.storeId}
             </p>
             <p className="text-xs text-muted-foreground">
-              {t("ui.controlTowerView.readyAgo")}{" "}{Math.floor((now - getReadySince(order)) / 60_000)} min
-              {(order.previousRiderAssignments?.length ?? 0) > 0
-                ? ` · liberado ${order.previousRiderAssignments?.length} vez/veces`
-                : ""}
+              {t("tower.stale.since", { minutes: Math.floor((now - getReadySince(order)) / 60_000) })}
+              {(order.previousRiderAssignments?.length ?? 0) > 0 &&
+                ` · ${t("tower.stale.released", { count: order.previousRiderAssignments?.length })}`}
             </p>
             <CancelRefundButton
               order={order}
               role={role}
-              reason="pedido listo sin rider disponible"
+              reason={t("tower.stale.reason")}
               onDone={setNotice}
             />
           </li>
@@ -669,23 +656,24 @@ function OperationalFunnel({
     ? demoLivePipeline(now)
     : { created: 0, preparing: 0, readyWithoutRider: 0, onTheWay: 0 };
   const stages = [
-    { label: "Nuevos", count: pipeline.created + orders.filter((order) => order.status === "new").length },
+    { label: t("ui.merchantView.new"), count: pipeline.created + orders.filter((order) => order.status === "new").length },
     {
-      label: "Preparando",
+      label: t("ui.merchantView.preparing"),
       count: pipeline.preparing + orders.filter((order) => order.status === "preparing").length,
     },
     {
-      label: "Listos sin rider",
+      label: t("tower.funnel.noRider"),
+      attention: true,
       count:
         pipeline.readyWithoutRider +
         orders.filter((order) => order.status === "ready" && !order.claimed).length,
     },
     {
-      label: "En camino",
+      label: t("orders.steps.onTheWay"),
       count: pipeline.onTheWay + orders.filter((order) => order.status === "ready" && order.claimed).length,
     },
-    { label: "Entregados hoy", count: last24h.delivered },
-    { label: "Cancelados hoy", count: last24h.cancelled },
+    { label: t("tower.funnel.deliveredToday"), count: last24h.delivered },
+    { label: t("tower.funnel.cancelledToday"), count: last24h.cancelled },
   ];
   return (
     <section aria-labelledby="admin-funnel" className="flex flex-col gap-2">
@@ -697,8 +685,8 @@ function OperationalFunnel({
         <p className="text-xs text-muted-foreground">
           {t("ui.controlTowerView.ordersAtEveryStageNowOnThe")}{" "}
           {demo
-            ? "Base simulada · Demo: incluye operación simulada del turno más los pedidos reales."
-            : "Solo pedidos reales."}
+            ? t("tower.funnel.simulated")
+            : t("tower.realOnly")}
         </p>
       </div>
       <ol className="grid grid-cols-3 gap-2">
@@ -706,7 +694,7 @@ function OperationalFunnel({
           <li
             key={stage.label}
             className={`rounded-xl border p-3 ${
-              stage.label === "Listos sin rider" && stage.count > 0
+              stage.attention && stage.count > 0
                 ? "border-pi-gold-400 bg-pi-gold-100 text-pi-gold-700"
                 : "border-border bg-card"
             }`}
@@ -721,10 +709,10 @@ function OperationalFunnel({
 }
 
 const DEMAND_HOUR_BANDS = [
-  { label: "Mañana (06–12)", from: 6, to: 12 },
-  { label: "Mediodía (12–16)", from: 12, to: 16 },
-  { label: "Tarde (16–20)", from: 16, to: 20 },
-  { label: "Noche (20–06)", from: 20, to: 30 },
+  { id: "morning", hours: "06–12", from: 6, to: 12 },
+  { id: "midday", hours: "12–16", from: 12, to: 16 },
+  { id: "afternoon", hours: "16–20", from: 16, to: 20 },
+  { id: "night", hours: "20–06", from: 20, to: 30 },
 ];
 
 /**
@@ -771,14 +759,14 @@ function AudienceInsights({
   }
   const zoneRows = [
     ...RIDER_ZONES.map((zone) => ({ label: zone.name, count: zoneCounts.get(zone.id) ?? 0 })),
-    { label: "Fuera de las zonas piloto", count: zoneCounts.get("other") ?? 0 },
+    { label: t("tower.outsideZones"), count: zoneCounts.get("other") ?? 0 },
     ...((zoneCounts.get("unknown") ?? 0) > 0
-      ? [{ label: "Sin ubicación", count: zoneCounts.get("unknown") ?? 0 }]
+      ? [{ label: t("tower.audience.noLocation"), count: zoneCounts.get("unknown") ?? 0 }]
       : []),
   ];
 
   const bandRows = DEMAND_HOUR_BANDS.map((band) => ({
-    label: band.label,
+    label: `${t(`shift.bands.${band.id}`)} (${band.hours})`,
     count: placed.filter((order) => {
       const hour = new Date(order.createdAt).getHours();
       const shifted = hour < 6 ? hour + 24 : hour;
@@ -803,7 +791,7 @@ function AudienceInsights({
       <div>
         <h3 id="admin-audience" className="flex items-center gap-2 text-base font-bold">
           <Users className="size-4 text-primary" aria-hidden="true" />
-          {t("ui.controlTowerView.hearingAndLawsuitPrivacyProtected")}
+          {t("tower.audience.title")}
         </h3>
         <p className="text-xs text-muted-foreground">
           {t("ui.controlTowerView.totalsAndPercentagesOnlyNoNamesAddresses")}
@@ -811,17 +799,17 @@ function AudienceInsights({
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <StatTile label="Clientes únicos" value={String(customers.size)} />
-        <StatTile label="Activos (30 días)" value={String(activeCustomers)} />
+        <StatTile label={t("tower.audience.unique")} value={String(customers.size)} />
+        <StatTile label={t("tower.audience.active")} value={String(activeCustomers)} />
         <StatTile
-          label="Recurrentes"
+          label={t("tower.audience.returning")}
           value={String(recurringCustomers)}
-          hint="2 pedidos o más"
+          hint={t("tower.audience.returningHint")}
         />
         <StatTile
-          label="Ticket promedio"
+          label={t("tower.audience.average")}
           value={`π ${formatPi(averageTicket)}`}
-          hint="Productos, pedidos entregados"
+          hint={t("tower.audience.averageHint")}
         />
       </div>
 
@@ -860,14 +848,14 @@ function AudienceInsights({
 
       <div className="grid grid-cols-2 gap-2">
         <StatTile
-          label="Pedidos con promoción"
+          label={t("tower.audience.withPromo")}
           value={placed.length > 0 ? `${Math.round((promoOrders / placed.length) * 100)}%` : "0%"}
-          hint={`${promoOrders} de ${placed.length}`}
+          hint={t("tower.countOf", { count: promoOrders, total: placed.length })}
         />
         <StatTile
-          label="Canjes $OMNI de clientes"
+          label={t("tower.audience.redemptions")}
           value={String(customerRedemptions.length)}
-          hint={`${customerOmniEarned} $OMNI ganados en total`}
+          hint={t("tower.audience.earned", { count: customerOmniEarned })}
         />
       </div>
       <p className="text-[11px] text-muted-foreground">
@@ -906,7 +894,6 @@ function MerchantDetail({
   active,
   isSupport,
   hideStats = false,
-  language,
 }: {
   storeId: string;
   orders: Order[];
@@ -918,9 +905,8 @@ function MerchantDetail({
   isSupport: boolean;
   /** Support role: no performance numbers, only operational data. */
   hideStats?: boolean;
-  language: string;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const store = getStoreDetails(storeId);
   if (!store) return <p className="text-sm text-muted-foreground">{t("ui.controlTowerView.tradeNotFound")}</p>;
   const storeOrders = orders.filter((order) => order.storeId === storeId);
@@ -954,53 +940,53 @@ function MerchantDetail({
     <div className="flex flex-col gap-3">
       <DetailBlock title={t("ui.controlTowerView.local")}>
         <dl className="divide-y divide-border">
-          <DetailRow label="Dirección del local" value={store.address} />
+          <DetailRow label={t("orders.addressLabel")} value={store.address} />
           <DetailRow
-            label="Zona"
-            value={zone ? getRiderZoneName(zone) : "Fuera de las zonas piloto"}
+            label={t("ui.riderView.zone")}
+            value={zone ? getRiderZoneName(zone) : t("tower.outsideZones")}
           />
-          <DetailRow label="Rubro" value={store.category} />
+          <DetailRow label={t("signup.category")} value={t(`customer.categories.${store.categories[0]}`)} />
           <DetailRow
-            label="Estado"
+            label={t("ui.riderStatusSheet.status")}
             value={
               <span className={active ? "text-primary" : "text-muted-foreground"}>
-                {active ? "Activo" : "Pausado"}
+                {t(active ? "admin.actorActive" : "admin.actorPaused")}
               </span>
             }
           />
-          <DetailRow label="KYC" value={store.kycVerified ? "Verificado" : "Pendiente"} />
+          <DetailRow label="KYC" value={t(store.kycVerified ? "ui.orderCard.kycVerified" : "admin.promoStatus.pending")} />
         </dl>
       </DetailBlock>
 
       {!hideStats && (
       <div className="grid grid-cols-3 gap-2">
-        <StatTile label="Entregados" value={String(delivered.length)} />
-        <StatTile label="Cancelados" value={String(cancelled.length)} />
-        <StatTile label="En curso" value={String(inProgress)} />
+        <StatTile label={t("ui.controlTowerView.delivered")} value={String(delivered.length)} />
+        <StatTile label={t("ui.controlTowerView.cancelled")} value={String(cancelled.length)} />
+        <StatTile label={t("ui.riderHubSheets.inProgress")} value={String(inProgress)} />
       </div>
       )}
 
       {!isSupport && (
         <div className="grid grid-cols-2 gap-2">
-          <StatTile label="GMV total (productos)" value={`π ${formatPi(money.gmv)}`} />
-          <StatTile label="Comisiones generadas" value={`π ${formatPi(money.commission)}`} />
-          <StatTile label="Neto al comercio" value={`π ${formatPi(money.merchantNet)}`} hint="Cálculo local, sin liquidar" />
+          <StatTile label={t("tower.store.sales")} value={`π ${formatPi(money.gmv)}`} />
+          <StatTile label={t("tower.store.commissions")} value={`π ${formatPi(money.commission)}`} />
+          <StatTile label={t("tower.store.net")} value={`π ${formatPi(money.merchantNet)}`} hint={t("tower.notSettled")} />
         </div>
       )}
 
-      <DetailBlock title={`Promociones vigentes (${activePromotions.length})`}>
+      <DetailBlock title={t("tower.store.promos", { count: activePromotions.length })}>
         {activePromotions.length === 0 ? (
           <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.noApprovedPromotions")}</p>
         ) : (
           <ul className="flex flex-col gap-1 text-sm">
             {activePromotions.map((promotion) => (
               <li key={promotion.id}>
-                {promotion.title}
+                {t(promotion.title)}
                 <span className="text-xs text-muted-foreground">
                   {" · "}
                   {promotion.kind === "discount"
-                    ? `${promotion.discountPercent ?? 0}% de descuento`
-                    : "Envío gratis"}
+                    ? t("admin.promoDiscount", { percent: promotion.discountPercent ?? 0 })
+                    : t("customer.promotions.freeDelivery")}
                 </span>
               </li>
             ))}
@@ -1008,26 +994,26 @@ function MerchantDetail({
         )}
         {pendingPromotions.length > 0 && (
           <p className="text-xs text-muted-foreground">
-            {pendingPromotions.length}{" "}{t("ui.controlTowerView.pendingReviewS")}
+            {t("admin.promoStatus.pending")}: {pendingPromotions.length}
           </p>
         )}
       </DetailBlock>
 
-      <DetailBlock title={`${isSupport ? "Reclamos abiertos" : "Reclamos y tickets"} (${tickets.length})`}>
+      <DetailBlock title={`${t(isSupport ? "tower.store.openRequests" : "tower.store.requests")} (${tickets.length})`}>
         {tickets.length === 0 ? (
           <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.noLinkedClaims")}</p>
         ) : (
           <ul className="flex flex-col gap-2 text-sm">
             {tickets.map((ticket) => (
               <li key={ticket.id} className="flex flex-col">
-                <span className="font-medium">{ticket.issue}</span>
+                <span className="font-medium">{t(ticket.issue)}</span>
                 <span className="text-xs text-muted-foreground">
-                  {ticket.category}
-                  {ticket.orderId ? ` · Pedido ${ticket.orderId}` : ""}
+                  {t(ticket.category)}
+                  {ticket.orderId ? ` · ${t("admin.incidentOrder", { id: ticket.orderId })}` : ""}
                   {" · "}
-                  {formatDateTime(ticket.createdAt, language)}
+                  {formatDateTime(ticket.createdAt, locale)}
                   {" · "}
-                  {ticket.resolvedAt === undefined ? "Abierto" : "Resuelto"}
+                  {t(ticket.resolvedAt === undefined ? "admin.ticketOpen" : "admin.ticketResolved")}
                 </span>
               </li>
             ))}
@@ -1047,13 +1033,14 @@ function MerchantDetail({
 
 export type AnalyticsPeriod = "today" | "7d" | "30d" | "6m" | "1y" | "all";
 
-const ANALYTICS_PERIODS: { id: AnalyticsPeriod; es: string; en: string }[] = [
-  { id: "today", es: "Hoy", en: "Today" },
-  { id: "7d", es: "7d", en: "7d" },
-  { id: "30d", es: "30d", en: "30d" },
-  { id: "6m", es: "6m", en: "6m" },
-  { id: "1y", es: "1a", en: "1y" },
-  { id: "all", es: "Todo", en: "All" },
+/** `amount` and `unit` give the short label of each language ("7d", "6m", "1y"). */
+const ANALYTICS_PERIODS: { id: AnalyticsPeriod; amount?: number; unit?: "day" | "month" | "year" }[] = [
+  { id: "today" },
+  { id: "7d", amount: 7, unit: "day" },
+  { id: "30d", amount: 30, unit: "day" },
+  { id: "6m", amount: 6, unit: "month" },
+  { id: "1y", amount: 1, unit: "year" },
+  { id: "all" },
 ];
 
 const ANALYTICS_DAY_MS = 24 * 60 * 60 * 1000;
@@ -1299,7 +1286,6 @@ export function PeriodAnalyticsPanel({
   commissionPercent,
   audience,
   showMoney,
-  language,
   defaultPeriod = "7d",
 }: {
   title: string;
@@ -1310,14 +1296,12 @@ export function PeriodAnalyticsPanel({
   /** "admin" shows the OmniDrop commission; "merchant" shows the store's net income. */
   audience: "admin" | "merchant";
   showMoney: boolean;
-  language: string;
   defaultPeriod?: AnalyticsPeriod;
 }) {
-  const { t } = useTranslation();
+  const { t, locale: language } = useTranslation();
   const [period, setPeriod] = useState<AnalyticsPeriod>(defaultPeriod);
   const demo = useDemoMode();
-  const es = language === "es";
-  const locale = es ? "es-AR" : "en-US";
+  const locale = formatLocale(language);
   const { rows, totals } = buildPeriodAnalytics({
     storeIds,
     orders,
@@ -1328,7 +1312,7 @@ export function PeriodAnalyticsPanel({
     includeBase: demo,
   });
   const secondLine = audience === "admin" ? "comision" : "neto";
-  const secondLabel = audience === "admin" ? (t("ui.controlTowerView.omnidropCommission")) : t("ui.controlTowerView.netIncome");
+  const secondLabel = audience === "admin" ? (t("ui.orderSettlement.omnidropCommission")) : t("ui.controlTowerView.netIncome");
   const secondTotal = audience === "admin" ? totals.commission : totals.gmv - totals.commission;
 
   return (
@@ -1338,14 +1322,14 @@ export function PeriodAnalyticsPanel({
           {title}
           {demo && (
             <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 text-[10px] font-semibold text-pi-gold-700">
-              {simulatedBaseLabel(language)}
+              {t("ui.controlTowerView.simulatedBaseDemo")}
             </span>
           )}
         </p>
         <div
           role="group"
           aria-label={t("ui.controlTowerView.analyticsPeriod")}
-          className="grid grid-cols-6 gap-0.5 rounded-xl border border-border bg-pi-violet-50 p-0.5"
+          className="flex gap-0.5 rounded-xl border border-border bg-pi-violet-50 p-0.5"
         >
           {ANALYTICS_PERIODS.map((item) => (
             <button
@@ -1353,11 +1337,13 @@ export function PeriodAnalyticsPanel({
               type="button"
               aria-pressed={period === item.id}
               onClick={() => setPeriod(item.id)}
-              className={`rounded-lg px-1 py-1 text-xs font-semibold transition-colors ${
+              className={`flex-auto rounded-lg px-1 py-1 text-xs font-semibold transition-colors ${
                 period === item.id ? "bg-pi-violet-700 text-white shadow-xs" : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {es ? item.es : item.en}
+              {item.unit
+                ? new Intl.NumberFormat(language, { style: "unit", unit: item.unit, unitDisplay: "narrow" }).format(item.amount ?? 1)
+                : t(`tower.periods.${item.id}`)}
             </button>
           ))}
         </div>
@@ -1417,13 +1403,7 @@ export function PeriodAnalyticsPanel({
       </div>
 
       <p className="text-[11px] text-muted-foreground">
-        {es
-          ? demo
-            ? "Incluye histórico base de demostración (simulado) más los pedidos reales de esta demo. Cálculo local, no es una liquidación."
-            : "Solo pedidos reales. Cálculo local, no es una liquidación."
-          : demo
-            ? "Includes simulated demo base history plus the real orders of this demo. Local calculation, not a settlement."
-            : "Real orders only. Local calculation, not a settlement."}
+        {t(demo ? "tower.simulatedAndReal" : "tower.realOnly")} {t("tower.localOnly")}
       </p>
     </section>
   );
@@ -1447,12 +1427,9 @@ const INTERNAL_MESSAGES_STORAGE_KEY = "omnidrop_internal_messages";
 const INTERNAL_MESSAGES_EVENT = "omnidrop-internal-messages";
 const INTERNAL_MESSAGE_MAX_LENGTH = 500;
 
-const INTERNAL_CHANNELS: Record<
-  InternalChannelId,
-  { title: string; members: AdminPreviewMode[] }
-> = {
-  "support-moderator": { title: "Soporte ↔ Moderador Principal", members: ["support", "moderator"] },
-  "moderator-owner": { title: "Moderador Principal ↔ Propietario", members: ["moderator", "owner"] },
+const INTERNAL_CHANNELS: Record<InternalChannelId, AdminPreviewMode[]> = {
+  "support-moderator": ["support", "moderator"],
+  "moderator-owner": ["moderator", "owner"],
 };
 
 function readInternalMessages(): Record<InternalChannelId, InternalMessage[]> {
@@ -1486,7 +1463,7 @@ function readInternalMessages(): Record<InternalChannelId, InternalMessage[]> {
 /** Adds a message if the sender belongs to the channel. Returns false otherwise. */
 function postInternalMessage(channel: InternalChannelId, from: AdminPreviewMode, rawText: string): boolean {
   const text = rawText.trim().slice(0, INTERNAL_MESSAGE_MAX_LENGTH);
-  if (!text || !INTERNAL_CHANNELS[channel].members.includes(from)) return false;
+  if (!text || !INTERNAL_CHANNELS[channel].includes(from)) return false;
   try {
     const current = readInternalMessages();
     current[channel] = [
@@ -1526,19 +1503,17 @@ function useInternalMessages() {
 function InternalChannel({
   channel,
   role,
-  language,
   readOnly = false,
 }: {
   channel: InternalChannelId;
   role: AdminPreviewMode;
-  language: string;
   readOnly?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const messages = useInternalMessages()[channel];
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const info = INTERNAL_CHANNELS[channel];
+  const title = INTERNAL_CHANNELS[channel].map((member) => t(`operators.roles.${member}`)).join(" ↔ ");
 
   function send(event: FormEvent) {
     event.preventDefault();
@@ -1546,7 +1521,7 @@ function InternalChannel({
       setDraft("");
       setError(null);
     } else {
-      setError("No se pudo enviar el mensaje.");
+      setError(t("tower.chat.failed"));
     }
   }
 
@@ -1554,7 +1529,7 @@ function InternalChannel({
     <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
       <h3 className="flex items-center gap-2 text-base font-bold">
         <MessageSquare className="size-4 text-primary" aria-hidden="true" />
-        {info.title}
+        {title}
       </h3>
       {readOnly && (
         <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.monitoringReadOnlySupportReportsToThe")}</p>
@@ -1568,10 +1543,10 @@ function InternalChannel({
             return (
               <li
                 key={message.id}
-                className={`rounded-xl p-2.5 ${mine ? "ml-8 bg-pi-violet-700 text-white" : "mr-8 bg-secondary"}`}
+                className={`rounded-xl p-2.5 ${mine ? "ms-8 bg-pi-violet-700 text-white" : "me-8 bg-secondary"}`}
               >
                 <p className={`text-[11px] font-semibold ${mine ? "text-white/75" : "text-muted-foreground"}`}>
-                  {ADMIN_ROLE_LABELS[message.from]} · {formatDateTime(message.at, language)}
+                  {t(`operators.roles.${message.from}`)} · {formatDateTime(message.at, locale)}
                 </p>
                 <p className="whitespace-pre-wrap break-words">{message.text}</p>
               </li>
@@ -1582,7 +1557,7 @@ function InternalChannel({
       {!readOnly && (
         <form onSubmit={send} className="flex flex-col gap-2">
           <label className="sr-only" htmlFor={`internal-${channel}`}>
-            {t("ui.controlTowerView.messageIn")}{" "}{info.title}
+            {t("ui.controlTowerView.writeAnInternalMessage")} {title}
           </label>
           <textarea
             id={`internal-${channel}`}
@@ -1594,7 +1569,7 @@ function InternalChannel({
             className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
           />
           <Button type="submit" size="sm" disabled={!draft.trim()}>
-            {t("ui.controlTowerView.sendAs")}{" "}{ADMIN_ROLE_LABELS[role]}
+            {t("tower.chat.sendAs", { role: t(`operators.roles.${role}`) })}
           </Button>
           {error && (
             <p role="alert" className="text-xs text-destructive">
@@ -1612,24 +1587,24 @@ function InternalChannel({
  * Support); the Owner talks with the Moderator and only reads the support
  * channel as supervision.
  */
-function InternalMessagesPanel({ role, language }: { role: AdminPreviewMode; language: string }) {
+function InternalMessagesPanel({ role }: { role: AdminPreviewMode }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-3">
       <p className="text-xs text-muted-foreground">
         {t("ui.controlTowerView.internalChainSupportMainModeratorOwnerDemo")}
       </p>
-      {role === "support" && <InternalChannel channel="support-moderator" role={role} language={language} />}
+      {role === "support" && <InternalChannel channel="support-moderator" role={role} />}
       {role === "moderator" && (
         <>
-          <InternalChannel channel="moderator-owner" role={role} language={language} />
-          <InternalChannel channel="support-moderator" role={role} language={language} />
+          <InternalChannel channel="moderator-owner" role={role} />
+          <InternalChannel channel="support-moderator" role={role} />
         </>
       )}
       {role === "owner" && (
         <>
-          <InternalChannel channel="moderator-owner" role={role} language={language} />
-          <InternalChannel channel="support-moderator" role={role} language={language} readOnly />
+          <InternalChannel channel="moderator-owner" role={role} />
+          <InternalChannel channel="support-moderator" role={role} readOnly />
         </>
       )}
     </div>
@@ -1705,32 +1680,22 @@ function readActorDirectMessages(): Record<string, ActorDirectMessage[]> {
 }
 
 /** Short simulated past conversation, stable per actor (shown as demo history). */
-function demoChatHistory(target: ActorChatTarget) {
+function demoChatHistory(target: ActorChatTarget, t: (key: string) => string) {
   const now = Date.now();
   const daysAgo = 2 + Math.floor(seededUnit(`${target.id}:chat`) * 5);
   const start = localDayStart(now) - daysAgo * ANALYTICS_DAY_MS + 10 * 60 * 60 * 1000;
-  const lines =
-    target.type === "merchant"
-      ? [
-          { side: "actor" as const, text: "Hola, ¿pueden confirmar si el horario de cierre del sábado quedó actualizado en la app?" },
-          { side: "admin" as const, text: "Hola. Sí, quedó actualizado: el sábado cierran 23:30. Cualquier cambio lo podés hacer desde Tu local." },
-          { side: "actor" as const, text: "Perfecto, gracias. También queríamos saber cuándo se revisa la promo de la semana." },
-          { side: "admin" as const, text: "Se revisa dentro de las 24 h hábiles. Te avisamos por este canal." },
-        ]
-      : [
-          { side: "actor" as const, text: "Hola, ayer tuve una demora en el retiro por un local con mucha demanda." },
-          { side: "admin" as const, text: "Gracias por avisar. Quedó registrado y no afecta tu grupo semanal." },
-          { side: "actor" as const, text: "Genial. ¿Puedo tomar un turno extra el viernes a la noche?" },
-          { side: "admin" as const, text: "Sí, hay cupos disponibles en la franja nocturna. Reservalo desde Turnos." },
-        ];
-  return lines.map((line, index) => ({
-    id: `demo-${target.id}-${index}`,
-    at: start + index * 7 * 60 * 1000,
-    side: line.side,
-    author: line.side === "admin" ? "Soporte" : target.name,
-    text: line.text,
-    source: "demo" as const,
-  }));
+  // The actor asks, Support answers, twice.
+  return (["ask1", "answer1", "ask2", "answer2"] as const).map((line, index) => {
+    const side = index % 2 === 0 ? ("actor" as const) : ("admin" as const);
+    return {
+      id: `demo-${target.id}-${index}`,
+      at: start + index * 7 * 60 * 1000,
+      side,
+      author: side === "admin" ? t("operators.roles.support") : target.name,
+      text: t(`tower.demoChat.${target.type}.${line}`),
+      source: "demo" as const,
+    };
+  });
 }
 
 function ActorChatScreen({
@@ -1738,7 +1703,6 @@ function ActorChatScreen({
   supportTickets,
   orders,
   role,
-  language,
   active,
   onBack,
 }: {
@@ -1746,11 +1710,10 @@ function ActorChatScreen({
   supportTickets: SupportTicket[];
   orders: Order[];
   role: AdminPreviewMode;
-  language: string;
   active: boolean;
   onBack: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { replySupportTicket } = useOmnidrop();
   const demo = useDemoMode();
   const [directMessages, setDirectMessages] = useState<Record<string, ActorDirectMessage[]>>({});
@@ -1758,7 +1721,7 @@ function ActorChatScreen({
   const [status, setStatus] = useState<string | null>(null);
   const listRef = React.useRef<HTMLDivElement | null>(null);
   const actorKey = `${target.type}:${target.id}`;
-  const author = ADMIN_ROLE_LABELS[role];
+  const author = `operators.roles.${role}`;
 
   useEffect(() => {
     setDirectMessages(readActorDirectMessages());
@@ -1779,21 +1742,21 @@ function ActorChatScreen({
   const openTicket = tickets.find((ticket) => ticket.resolvedAt === undefined) ?? null;
 
   const lines = [
-    ...(demo ? demoChatHistory(target) : []),
+    ...(demo ? demoChatHistory(target, t) : []),
     ...tickets.flatMap((ticket) => [
       {
         id: ticket.id,
         at: ticket.createdAt,
         side: "actor" as const,
         author: target.name,
-        text: `${ticket.issue}${ticket.details ? ` — ${ticket.details}` : ""}`,
+        text: `${t(ticket.issue)}${ticket.details ? ` — ${savedNote(ticket.details, t)}` : ""}`,
         source: "ticket" as const,
       },
       ...(ticket.replies ?? []).map((reply) => ({
         id: reply.id,
         at: reply.at,
         side: "admin" as const,
-        author: reply.author,
+        author: reviewerName(reply.author, t),
         text: reply.text,
         source: "ticket" as const,
       })),
@@ -1802,7 +1765,7 @@ function ActorChatScreen({
       id: message.id,
       at: message.at,
       side: "admin" as const,
-      author: message.author,
+      author: reviewerName(message.author, t),
       text: message.text,
       source: "direct" as const,
     })),
@@ -1822,7 +1785,7 @@ function ActorChatScreen({
     if (openTicket) {
       const result = replySupportTicket(openTicket.id, author, text);
       if (!result.ok) {
-        setStatus(result.message ?? "No se pudo enviar el mensaje.");
+        setStatus(t("tower.chat.failed"));
         return;
       }
     } else {
@@ -1848,24 +1811,26 @@ function ActorChatScreen({
     const ok = postInternalMessage(
       "support-moderator",
       "support",
-      `Escalamiento: conversación con ${target.name} (${target.type === "merchant" ? "comercio" : "rider"} ${target.id})${
-        openTicket ? `, ticket "${openTicket.issue}"` : ""
-      }. ${draft.trim()}`,
+      [
+        t("tower.chat.escalation", { name: target.name, id: target.id }),
+        openTicket && t(openTicket.issue),
+        draft.trim(),
+      ].filter(Boolean).join("\n"),
     );
-    setStatus(ok ? "Escalado al Moderador Principal (Mensajería interna)." : "No se pudo escalar.");
+    setStatus(t(ok ? "tower.chat.escalated" : "tower.chat.failed"));
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <header className="flex items-start gap-3 rounded-2xl border border-border bg-card p-3">
+      <header className="flex flex-wrap items-start gap-3 rounded-2xl border border-border bg-card p-3">
         <Button type="button" variant="outline" size="sm" onClick={onBack} className="shrink-0">
-          <ArrowLeft className="size-4" aria-hidden="true" />
+          <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
           {t("ui.controlTowerView.back")}
         </Button>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_7rem]">
           <h2 className="break-words text-lg font-bold leading-tight">{target.name}</h2>
           <p className="text-xs text-muted-foreground">
-            {target.type === "merchant" ? "Comercio" : "Rider"} · ID {target.id}
+            {t(`nav.${target.type}`)} · ID <bdi>{target.id}</bdi>
           </p>
         </div>
         <span
@@ -1873,14 +1838,14 @@ function ActorChatScreen({
             active ? "bg-pi-violet-100 text-pi-violet-700" : "bg-pi-gold-100 text-pi-gold-700"
           }`}
         >
-          {active ? "Activo" : "Suspendido"}
+          {t(active ? "admin.actorActive" : "admin.actorPaused")}
         </span>
       </header>
 
       <div
         ref={listRef}
         role="log"
-        aria-label={`Conversación con ${target.name}`}
+        aria-label={t("tower.chat.with", { name: target.name })}
         className="flex max-h-[58dvh] min-h-64 flex-col gap-2 overflow-y-auto rounded-2xl border border-border bg-secondary/40 p-3"
       >
         {lines.map((line, index) => {
@@ -1890,12 +1855,12 @@ function ActorChatScreen({
               <div className={`flex ${admin ? "justify-end" : "justify-start"}`}>
                 <div
                   className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow-xs ${
-                    admin ? "rounded-br-md bg-pi-violet-700 text-white" : "rounded-bl-md border border-border bg-card"
+                    admin ? "rounded-ee-md bg-pi-violet-700 text-white" : "rounded-es-md border border-border bg-card"
                   }`}
                 >
                   <p className={`text-[11px] font-semibold ${admin ? "text-white/75" : "text-muted-foreground"}`}>
-                    {line.author} · {formatDateTime(line.at, language)}
-                    {line.source === "ticket" && !admin ? " · Ticket" : ""}
+                    {line.author} · {formatDateTime(line.at, locale)}
+                    {line.source === "ticket" && !admin ? ` · ${t("tower.ticket")}` : ""}
                   </p>
                   <p className="whitespace-pre-wrap break-words">{line.text}</p>
                 </div>
@@ -1912,7 +1877,7 @@ function ActorChatScreen({
 
       <form onSubmit={send} className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
         <label className="sr-only" htmlFor="actor-chat-input">
-          {t("ui.controlTowerView.messageTo")}{" "}{target.name}
+          {t("tower.chat.write", { name: target.name })}
         </label>
         <div className="flex items-end gap-2">
           <textarea
@@ -1921,7 +1886,7 @@ function ActorChatScreen({
             onChange={(event) => setDraft(event.target.value)}
             maxLength={ACTOR_CHAT_MAX_LENGTH}
             rows={2}
-            placeholder={`Escribí un mensaje para ${target.name}`}
+            placeholder={t("tower.chat.write", { name: target.name })}
             className="min-w-0 flex-1 resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm"
           />
           <Button type="submit" disabled={!draft.trim()} className="shrink-0">
@@ -1930,8 +1895,8 @@ function ActorChatScreen({
         </div>
         <p className="text-[11px] text-muted-foreground">
           {openTicket
-            ? `Se envía como respuesta al ticket "${openTicket.issue}": ${target.name} lo ve en su lista de tickets.`
-            : `Sin ticket abierto: el mensaje queda registrado en /admin (${target.type === "merchant" ? "el comercio" : "el rider"} todavía no tiene bandeja de mensajes en su vista).`}
+            ? t("tower.chat.asReply", { ticket: t(openTicket.issue), name: target.name })
+            : t("tower.chat.noTicket")}
         </p>
         {role === "support" && (
           <Button type="button" variant="outline" size="sm" onClick={escalate}>
@@ -2102,7 +2067,6 @@ function MerchantFullPage({
   getFinancials,
   active,
   role,
-  language,
   commissionPercent,
   statusNote,
   onBack,
@@ -2119,7 +2083,6 @@ function MerchantFullPage({
   getFinancials: (order: Order) => OrderFinancials;
   active: boolean;
   role: AdminPreviewMode;
-  language: string;
   /** Platform commission (%) used for the simulated base history. */
   commissionPercent: number;
   /** Closed or paused by the store itself, if so. */
@@ -2141,13 +2104,13 @@ function MerchantFullPage({
   const store = getStoreDetails(storeId);
   const showMoney = role === "owner";
   const canDecide = role !== "support";
-  const reviewer = ADMIN_ROLE_LABELS[role];
+  const reviewer = `operators.roles.${role}`;
   const storeOrders = orders.filter((order) => order.storeId === storeId);
 
   if (!store) {
     return (
       <Button type="button" variant="outline" className="h-auto min-h-9 w-fit max-w-full whitespace-normal" onClick={onBack}>
-        <ArrowLeft className="size-4" aria-hidden="true" />
+        <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
         {t("ui.controlTowerView.returnToShops")}
       </Button>
     );
@@ -2182,7 +2145,7 @@ function MerchantFullPage({
   return (
     <div className="flex flex-col gap-4">
       <Button type="button" variant="outline" className="h-auto min-h-9 w-fit max-w-full whitespace-normal" onClick={onBack}>
-        <ArrowLeft className="size-4" aria-hidden="true" />
+        <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
         {t("ui.controlTowerView.returnToShops")}
       </Button>
 
@@ -2229,7 +2192,6 @@ function MerchantFullPage({
         commissionPercent={commissionPercent}
         audience="admin"
         showMoney={showMoney}
-        language={language}
       />
       )}
 
@@ -2281,7 +2243,6 @@ function MerchantFullPage({
           active={active}
           isSupport={!showMoney}
           hideStats={role === "support"}
-          language={language}
         />
       </section>
     </div>
@@ -2298,20 +2259,26 @@ interface RiderAwardRecord {
   by: string;
 }
 const RIDER_AWARDS_STORAGE_KEY = "omnidrop_rider_awards";
-const WEEK_DAY_LABELS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const HOUR_MS = 60 * 60 * 1000;
 const WEEKLY_HOURS_GOAL = 40;
 const DELIVERY_MILESTONES = [
-  { id: "deliveries-100", target: 100, prize: "Bono +50 $OMNI" },
-  { id: "deliveries-500", target: 500, prize: "Insignia Rider Élite + prioridad de despacho" },
-  { id: "deliveries-1000", target: 1000, prize: "Bono operativo 25 π (fondo de plataforma)" },
-] as const;
-const TIME_BANDS = [
-  { label: "Mañana (6-12 h)", from: 6, to: 12 },
-  { label: "Mediodía (12-16 h)", from: 12, to: 16 },
-  { label: "Tarde (16-20 h)", from: 16, to: 20 },
-  { label: "Noche (20-6 h)", from: 20, to: 30 },
-] as const;
+  { id: "deliveries-100", target: 100, bonus: "+50 $OMNI" },
+  { id: "deliveries-500", target: 500, bonus: null },
+  { id: "deliveries-1000", target: 1000, bonus: "+25 π" },
+];
+
+/** Name and prize of a milestone in the reader's language; saved awards keep only its id as reference. */
+function milestoneTexts(id: string, t: (key: string, values?: Record<string, string | number>) => string) {
+  const item = DELIVERY_MILESTONES.find((milestone) => milestone.id === id);
+  return {
+    label: item
+      ? t("tower.milestones.deliveries", { count: item.target })
+      : t("tower.milestones.weekly", { hours: WEEKLY_HOURS_GOAL }),
+    prize: item && !item.bonus
+      ? t("tower.milestones.badge")
+      : t("tower.milestones.bonus", { amount: item?.bonus ?? "+20 $OMNI" }),
+  };
+}
 
 function readRiderAwards(): Record<string, RiderAwardRecord[]> {
   try {
@@ -2456,10 +2423,10 @@ function riderBaseBetween(riderId: string, profile: RiderShiftProfileId, from: n
 function riderBaseWeeklyShape(riderId: string, profile: RiderShiftProfileId) {
   const shape = RIDER_SHIFT_PROFILES[profile];
   const attendance = 0.91;
-  const perDay = WEEK_DAY_LABELS.map((_, weekday) =>
+  const perDay = SHIFT_WEEK_DAYS.map((_, weekday) =>
     shape.days.includes(weekday) ? (shape.to - shape.from) * attendance : 0,
   );
-  const perBand = TIME_BANDS.map((band) => {
+  const perBand = DEMAND_HOUR_BANDS.map((band) => {
     let hours = 0;
     for (let hour = shape.from; hour < shape.to; hour += 1) {
       if ((hour >= band.from && hour < band.to) || (band.to > 24 && hour < band.to - 24)) hours += 1;
@@ -2500,7 +2467,6 @@ function RiderFullPage({
   getFinancials,
   active,
   role,
-  language,
   reviewer,
   application,
   hasApplication,
@@ -2520,7 +2486,6 @@ function RiderFullPage({
   getFinancials: (order: Order) => OrderFinancials;
   active: boolean;
   role: AdminPreviewMode;
-  language: string;
   reviewer: string;
   application: RiderApplication | undefined;
   hasApplication: boolean;
@@ -2614,8 +2579,8 @@ function RiderFullPage({
   // Weekly pattern: average hours per weekday over the weeks with history.
   const firstSession = sessions.reduce((min, session) => Math.min(min, session.startedAt), now);
   const weeksObserved = Math.max(1, Math.ceil((now - startOfWeek(firstSession)) / (7 * 24 * HOUR_MS)));
-  const dayHours = WEEK_DAY_LABELS.map(() => 0);
-  const bandHours: number[] = TIME_BANDS.map(() => 0);
+  const dayHours = SHIFT_WEEK_DAYS.map(() => 0);
+  const bandHours: number[] = DEMAND_HOUR_BANDS.map(() => 0);
   for (const session of sessions) {
     let cursor = session.startedAt;
     while (cursor < session.endedAt) {
@@ -2624,20 +2589,21 @@ function RiderFullPage({
       const date = new Date(cursor);
       dayHours[(date.getDay() + 6) % 7] += hours;
       const hour = date.getHours();
-      const bandIndex = TIME_BANDS.findIndex(
+      const bandIndex = DEMAND_HOUR_BANDS.findIndex(
         (band) => (hour >= band.from && hour < band.to) || (band.to > 24 && hour < band.to - 24),
       );
       if (bandIndex >= 0) bandHours[bandIndex] += hours;
       cursor = hourEnd;
     }
   }
-  const deliveriesByDay = WEEK_DAY_LABELS.map(() => 0);
+  const deliveriesByDay = SHIFT_WEEK_DAYS.map(() => 0);
   for (const order of delivered) deliveriesByDay[(new Date(deliveredAt(order)).getDay() + 6) % 7] += 1;
   // Weekly averages: live sessions over the observed weeks + the base profile.
   const avgDayHours = dayHours.map((hours, index) => hours / weeksObserved + (base?.shape.perDay[index] ?? 0));
   const avgBandHours = bandHours.map((hours, index) => hours / weeksObserved + (base?.shape.perBand[index] ?? 0));
-  const patternData = WEEK_DAY_LABELS.map((day, index) => ({
-    day,
+  const initials = weekdayInitials(locale);
+  const patternData = SHIFT_WEEK_DAYS.map(({ dayOfWeek }, index) => ({
+    day: initials[dayOfWeek],
     horas: Math.round(avgDayHours[index] * 10) / 10,
     entregas:
       Math.round((deliveriesByDay[index] / weeksObserved + (base?.shape.perDay[index] ?? 0) * deliveriesPerHour) * 10) / 10,
@@ -2646,19 +2612,18 @@ function RiderFullPage({
   const totalPatternHours = avgWeeklyHours;
   const weekdayShare = avgWeeklyHours > 0 ? avgDayHours.slice(0, 5).reduce((a, b) => a + b, 0) / avgWeeklyHours : 0;
   const weekendShare = avgWeeklyHours > 0 ? (avgDayHours[4] + avgDayHours[5] + avgDayHours[6]) / avgWeeklyHours : 0;
-  const topBand = avgBandHours.some((hours) => hours > 0)
-    ? TIME_BANDS[avgBandHours.indexOf(Math.max(...avgBandHours))].label
-    : null;
+  const profileKind =
+    weekdayShare >= 0.7 && avgWeeklyHours >= 30
+      ? "fullTime"
+      : avgBandHours[3] >= avgWeeklyHours * 0.6
+        ? "nights"
+        : weekendShare >= 0.6
+          ? "weekends"
+          : "partTime";
   const profileBadge =
     totalPatternHours === 0
-      ? "Sin historial de conexión"
-      : weekdayShare >= 0.7 && avgWeeklyHours >= 30
-        ? `Turno completo L-V · ~${Math.round(avgWeeklyHours)} h/sem`
-        : avgBandHours[3] >= avgWeeklyHours * 0.6
-          ? `Turno nocturno · ~${Math.round(avgWeeklyHours)} h/sem`
-        : weekendShare >= 0.6
-          ? `Refuerzo fin de semana V-D · ~${Math.round(avgWeeklyHours)} h/sem`
-          : `Turnos parciales · ~${Math.round(avgWeeklyHours * 10) / 10} h/sem`;
+      ? t("tower.rider.noHistory")
+      : `${t(`tower.rider.${profileKind}`)} · ~${Math.round(avgWeeklyHours)} ${t("ui.controlTowerView.hWeek")}`;
 
   // Milestones: deliveries (all time) and this week's hours.
   const riderAwards = awards[riderId] ?? [];
@@ -2666,21 +2631,17 @@ function RiderFullPage({
   const milestones = [
     ...DELIVERY_MILESTONES.map((item) => ({
       id: item.id,
-      label: `${item.target.toLocaleString("es-AR")} entregas acumuladas`,
       current: delivered.length + (base?.all.deliveries ?? 0),
       target: item.target,
-      unit: "entregas",
-      prize: item.prize,
+      unit: "",
     })),
     {
       id: weekMilestoneId,
-      label: `Meta semanal: ${WEEKLY_HOURS_GOAL} h conectado`,
       current: Math.round(weekHours * 10) / 10,
       target: WEEKLY_HOURS_GOAL,
-      unit: "h",
-      prize: "Bono +20 $OMNI de la semana",
+      unit: " h",
     },
-  ];
+  ].map((milestone) => ({ ...milestone, ...milestoneTexts(milestone.id, t) }));
 
   function grantAward(milestone: (typeof milestones)[number]) {
     const record: RiderAwardRecord = {
@@ -2695,9 +2656,9 @@ function RiderFullPage({
     setAwards(next);
     try {
       window.localStorage.setItem(RIDER_AWARDS_STORAGE_KEY, JSON.stringify(next));
-      setAwardMessage(`Premio registrado: ${milestone.prize}.`);
+      setAwardMessage(t("tower.milestones.saved", { prize: milestone.prize }));
     } catch {
-      setAwardMessage("No se pudo guardar el premio en este navegador.");
+      setAwardMessage(t("tower.milestones.failed"));
     }
   }
 
@@ -2705,7 +2666,7 @@ function RiderFullPage({
   return (
     <div className="flex flex-col gap-4">
       <Button type="button" variant="outline" className="h-auto min-h-9 w-fit max-w-full whitespace-normal" onClick={onBack}>
-        <ArrowLeft className="size-4" aria-hidden="true" />
+        <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
         {t("ui.controlTowerView.returnToRiders")}
       </Button>
 
@@ -2725,7 +2686,7 @@ function RiderFullPage({
           </span>
           <span className="rounded-full bg-secondary px-2 py-0.5 font-medium">
             {t("ui.controlTowerView.group")}{" "}{groupSummary.group}
-            {groupSummary.simulated ? " (forzado en demo)" : ""}
+            {groupSummary.simulated && " (Demo)"}
           </span>
           {!showMoney && <span className="text-muted-foreground">{t("ui.controlTowerView.viewWithoutMoneyFigures")}</span>}
         </p>
@@ -2740,28 +2701,28 @@ function RiderFullPage({
       <section aria-labelledby="rider-kpis" className="flex flex-col gap-2">
         <h3 id="rider-kpis" className="text-base font-bold">{t("ui.controlTowerView.activityWeekAndYear")}</h3>
         <div className="grid grid-cols-2 gap-2">
-          <StatTile label="Entregas hoy" value={String(todayDelivered.length + (base?.today.deliveries ?? 0))} />
-          <StatTile label="Entregas esta semana" value={String(weekDelivered.length + (base?.week.deliveries ?? 0))} />
+          <StatTile label={t("tower.rider.today")} value={String(todayDelivered.length + (base?.today.deliveries ?? 0))} />
+          <StatTile label={t("tower.rider.thisWeek")} value={String(weekDelivered.length + (base?.week.deliveries ?? 0))} />
           <StatTile
-            label={`Entregas ${new Date(now).getFullYear()}`}
+            label={`${t("ui.riderHubSheets.deliveries")} · ${new Date(now).getFullYear()}`}
             value={String(yearDelivered.length + (base?.year.deliveries ?? 0))}
           />
           <StatTile
-            label="Aceptación"
+            label={t("ui.riderStatusSheet.acceptance")}
             value={acceptanceRate === null ? "—" : `${acceptanceRate}%`}
-            hint={`${accepted} aceptados · ${rejected} rechazos`}
+            hint={t("tower.rider.decisions", { accepted, rejected })}
           />
-          <StatTile label="Horas esta semana" value={`${weekHours.toFixed(1)} h`} hint={`Año: ${yearHours.toFixed(1)} h`} />
+          <StatTile label={t("tower.rider.hoursWeek")} value={`${weekHours.toFixed(1)} h`} hint={t("tower.rider.hoursYear", { hours: yearHours.toFixed(1) })} />
           {showMoney && (
             <>
               <StatTile
-                label="Ganancias esta semana"
+                label={t("ui.riderHubSheets.thisWeekSEarnings")}
                 value={`π ${formatPi(earnings(weekDelivered) + (base?.week.earnings ?? 0))}`}
               />
               <StatTile
-                label="Ganancias del año"
+                label={t("tower.rider.earningsYear")}
                 value={`π ${formatPi(earnings(yearDelivered) + (base?.year.earnings ?? 0))}`}
-                hint="Cálculo local, sin liquidar"
+                hint={t("tower.notSettled")}
               />
             </>
           )}
@@ -2771,7 +2732,7 @@ function RiderFullPage({
       <section aria-labelledby="rider-pattern" className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
         <h3 id="rider-pattern" className="text-base font-bold">{t("ui.controlTowerView.weeklyConnectionPattern")}</h3>
         <p className="text-xs text-muted-foreground">
-          {t("ui.controlTowerView.averageHoursPerDayMonToSun")}{" "}{weeksObserved}{" "}{t("ui.controlTowerView.week")}{weeksObserved === 1 ? "" : "s"}{t("ui.controlTowerView.withHistoryAndDeliveriesPerDay")}{topBand ? ` Franja más frecuente: ${topBand}.` : ""}
+          {t("tower.rider.pattern", { weeks: weeksObserved })}
         </p>
         <div className="h-48 w-full">
           <ResponsiveContainer width="100%" height="100%">
@@ -2781,24 +2742,24 @@ function RiderFullPage({
               <YAxis tick={{ fontSize: 10 }} />
               <Tooltip />
               <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Bar dataKey="horas" name="Horas promedio" fill="#154036" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="entregas" name="Entregas" fill="#D69E4E" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="horas" name={t("tower.rider.averageHours")} fill="#154036" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="entregas" name={t("ui.riderHubSheets.deliveries")} fill="#D69E4E" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
         <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-          {TIME_BANDS.map((band, index) => (
-            <div key={band.label} className="flex justify-between gap-2">
-              <dt className="text-muted-foreground">{band.label}</dt>
+          {DEMAND_HOUR_BANDS.map((band, index) => (
+            <div key={band.id} className="flex justify-between gap-2">
+              <dt className="text-muted-foreground">{t(`shift.bands.${band.id}`)} <bdi>({band.hours})</bdi></dt>
               <dd className="font-semibold tabular-nums">{avgBandHours[index].toFixed(1)}{" "}{t("ui.controlTowerView.hWeek")}</dd>
             </div>
           ))}
         </dl>
         <p className="text-[11px] text-muted-foreground">
           {base
-            ? `Incluye historial base simulado (perfil "${shiftProfileLabel(baseProfile ?? "partial", language)}") más la actividad real de esta demo.`
-            : "Demo: el historial de turnos es uno solo en este dispositivo y lo comparten los riders de prueba; las entregas sí son de este rider."}
-          {isFleetRider(riderId) ? " Flota simulada: este rider no toma pedidos en la demo." : ""}
+            ? t("tower.rider.simulatedProfile", { profile: shiftProfileLabel(baseProfile ?? "partial", locale) })
+            : t("tower.rider.sharedHistory")}
+          {isFleetRider(riderId) && ` ${t("tower.rider.fleetNote")}`}
         </p>
       </section>
 
@@ -2814,7 +2775,7 @@ function RiderFullPage({
                 <div className="flex items-baseline justify-between gap-2 text-sm">
                   <span className="font-semibold">{milestone.label}</span>
                   <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                    {milestone.current}/{milestone.target} {milestone.unit}
+                    <bdi>{milestone.current}/{milestone.target}{milestone.unit}</bdi>
                   </span>
                 </div>
                 <div
@@ -2834,7 +2795,7 @@ function RiderFullPage({
                   <span className="text-muted-foreground">{t("ui.controlTowerView.award")}{" "}{milestone.prize}</span>
                   {granted ? (
                     <span className="shrink-0 font-semibold text-primary">
-                      {t("ui.controlTowerView.awarded")}{" "}{formatDateTime(granted.at, language)}
+                      {t("ui.controlTowerView.awarded")}{" "}{formatDateTime(granted.at, locale)}
                     </span>
                   ) : isOwner ? (
                     <Button
@@ -2849,7 +2810,7 @@ function RiderFullPage({
                     </Button>
                   ) : (
                     <span className="shrink-0 text-muted-foreground">
-                      {reached ? "Lo otorga el Propietario" : "En progreso"}
+                      {t(reached ? "tower.milestones.byOwner" : "ui.riderHubSheets.inProgress")}
                     </span>
                   )}
                 </div>
@@ -2871,11 +2832,14 @@ function RiderFullPage({
               {t("ui.controlTowerView.awardsHistory")}
             </p>
             <ul className="flex flex-col gap-1 text-xs">
-              {riderAwards.map((award) => (
-                <li key={award.id}>
-                  {award.prize} · {award.label} · {award.by} · {formatDateTime(award.at, language)}
-                </li>
-              ))}
+              {riderAwards.map((award) => {
+                const { label, prize } = milestoneTexts(award.milestoneId, t);
+                return (
+                  <li key={award.id}>
+                    {prize} · {label} · {reviewerName(award.by, t)} · {formatDateTime(award.at, locale)}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}
@@ -2924,7 +2888,6 @@ function RiderFullPage({
           getFinancials={getFinancials}
           active={active}
           isSupport={!showMoney}
-          language={language}
           registeredName={application?.fullName ?? (isFleetRider(riderId) ? name : undefined)}
           hideStats={role === "support"}
         />
@@ -2946,7 +2909,6 @@ function RiderDetail({
   getFinancials,
   active,
   isSupport,
-  language,
   registeredName,
   hideStats = false,
 }: {
@@ -2957,13 +2919,12 @@ function RiderDetail({
   getFinancials: (order: Order) => OrderFinancials;
   active: boolean;
   isSupport: boolean;
-  language: string;
   /** Name of a rider registered through "Registrarme" (not a demo rider). */
   registeredName?: string;
   /** Support role: no group score or performance numbers. */
   hideStats?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const {
     riderProfiles,
     incidents,
@@ -2981,7 +2942,7 @@ function RiderDetail({
   const rider =
     DEMO_RIDERS.find((item) => item.id === riderId) ??
     (registeredName ? { id: riderId, name: registeredName, kycVerified: false } : undefined);
-  if (!rider) return <p className="text-sm text-muted-foreground">{t("ui.controlTowerView.deliveryManNotFound")}</p>;
+  if (!rider) return <p className="text-sm text-muted-foreground">{t("tower.rider.notFound")}</p>;
   const profile = riderProfiles[riderId];
   const mine = orders.filter((order) => getOrderRiderId(order) === riderId);
   const delivered = mine.filter((order) => order.status === "delivered");
@@ -3022,17 +2983,16 @@ function RiderDetail({
     ...(riderMetrics[riderId]?.accountReviews ?? []).map((review) => ({
       id: review.id,
       at: review.createdAt,
-      title: "Pausa automática por rechazos",
-      detail: review.note,
+      title: t("ui.riderStatusSheet.automaticPauseForRejections"),
+      detail: savedNote(review.note, t),
     })),
     ...releases.map((item) => ({
       id: `release-${item.orderId}-${item.releasedAt}`,
       at: item.releasedAt,
-      title: `Pedido ${item.orderId} liberado`,
-      detail: item.reason,
+      title: t("ui.riderStatusSheet.orderValue1Released", { value1: item.orderId }),
+      detail: savedNote(item.reason, t),
     })),
   ].sort((a, b) => b.at - a.at);
-  const weekdayNames = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
   return (
     <div className="flex flex-col gap-3">
@@ -3040,25 +3000,21 @@ function RiderDetail({
         <dl className="divide-y divide-border">
           <DetailRow label="ID" value={<span className="font-mono text-xs">{rider.id}</span>} />
           <DetailRow
-            label="Estado en plataforma"
+            label={t("tower.rider.platformStatus")}
             value={
               <span className={active ? "text-primary" : "text-muted-foreground"}>
-                {active ? "Activo" : "Pausado"}
+                {t(active ? "admin.actorActive" : "admin.actorPaused")}
               </span>
             }
           />
           <DetailRow
-            label="Vehículo"
-            value={
-              profile
-                ? { bike: "Bicicleta", motorcycle: "Moto", car: "Auto" }[profile.vehicle]
-                : "Sin cargar"
-            }
+            label={t("admin.riderVehicle")}
+            value={profile ? t(`signup.vehicles.${profile.vehicle}`) : "—"}
           />
-          <DetailRow label="KYC" value={rider.kycVerified ? "Verificado" : "Pendiente"} />
+          <DetailRow label="KYC" value={t(rider.kycVerified ? "ui.orderCard.kycVerified" : "admin.promoStatus.pending")} />
           <DetailRow
-            label="Seguro y acuerdo"
-            value={verified ? "Póliza cargada y acuerdo firmado" : "Pendiente"}
+            label={t("tower.rider.insurance")}
+            value={t(verified ? "admin.riderAgreementVerified" : "admin.promoStatus.pending")}
           />
         </dl>
       </DetailBlock>
@@ -3066,20 +3022,20 @@ function RiderDetail({
       <DetailBlock title={t("ui.controlTowerView.shiftAndZoneSharedDemo")}>
         <dl className="divide-y divide-border">
           <DetailRow
-            label="Estado"
-            value={isOnline ? (paused ? "En pausa" : "En turno") : "Sin turno"}
+            label={t("ui.riderStatusSheet.status")}
+            value={t(isOnline ? (paused ? "ui.riderStatusSheet.paused" : "operators.onShiftNow") : "ui.riderStatusSheet.offShift")}
           />
           <DetailRow
-            label="Zona actual"
-            value={activeZone ? getRiderZoneName(activeZone) : isOnline ? "Reparto libre" : "—"}
+            label={t("ui.riderView.zone")}
+            value={activeZone ? getRiderZoneName(activeZone) : isOnline ? t("ui.riderStatusSheet.freeDeliveryHighDemand") : "—"}
           />
-          <DetailRow label="Horarios agendados" value={String(bookings.length)} />
+          <DetailRow label={t("tower.rider.bookedShifts")} value={String(bookings.length)} />
         </dl>
         <p className="text-[11px] text-muted-foreground">
-          {t("ui.controlTowerView.theDemoSavesASingleTurnIn")}
+          {t("tower.rider.sharedShift")}
         </p>
         {paused && pauseReason && (
-          <p className="text-[11px] font-semibold text-pi-gold-700">{t("ui.controlTowerView.reasonForPause")}{" "}{pauseReason}</p>
+          <p className="text-[11px] font-semibold text-pi-gold-700">{t("ui.controlTowerView.reasonForPause")}{" "}{savedNote(pauseReason, t)}</p>
         )}
       </DetailBlock>
 
@@ -3094,41 +3050,41 @@ function RiderDetail({
         </div>
         <dl className="divide-y divide-border">
           <DetailRow
-            label="Aceptación"
+            label={t("ui.riderStatusSheet.acceptance")}
             value={
               groupSummary.acceptanceRate === null
-                ? "Sin decisiones"
-                : `${groupSummary.acceptanceRate}% de ${groupSummary.decisions}`
+                ? "—"
+                : t("tower.countOf", { count: `${groupSummary.acceptanceRate}%`, total: groupSummary.decisions })
             }
           />
           <DetailRow
-            label="Cumplimiento de turnos (7 días)"
+            label={t("tower.rider.compliance")}
             value={
               groupSummary.compliancePercent === null
-                ? "Sin turnos vencidos"
-                : `${groupSummary.compliancePercent}% · ${groupSummary.workedHours} de ${groupSummary.plannedHours} h`
+                ? "—"
+                : `${groupSummary.compliancePercent}% · ${t("tower.countOf", { count: groupSummary.workedHours, total: `${groupSummary.plannedHours} h` })}`
             }
           />
           <DetailRow
-            label="Horas especiales (noche y fin de semana)"
-            value={`${groupSummary.specialHours} h`}
+            label={t("ui.riderStatusSheet.specialHours")}
+            value={<bdi>{groupSummary.specialHours} h</bdi>}
           />
           <DetailRow
-            label="Rechazos seguidos"
-            value={`${groupSummary.consecutiveRejections} de 3`}
+            label={t("tower.rider.rejections")}
+            value={t("tower.countOf", { count: groupSummary.consecutiveRejections, total: 3 })}
           />
           <DetailRow
-            label="Puntaje"
-            value={groupSummary.score === null ? "Sin historial (Grupo 4 inicial)" : `${groupSummary.score} / 100`}
+            label={t("tower.rider.score")}
+            value={groupSummary.score === null ? t("ui.riderStatusSheet.noHistoryYouStartInGroup4") : <bdi>{groupSummary.score} / 100</bdi>}
           />
           <DetailRow
-            label="Habilita reservas"
-            value={`${weekdayNames[groupSummary.bookingOpening.dayOfWeek]} ${groupSummary.bookingOpening.time} · próxima ${formatDateTime(groupSummary.nextBookingOpensAt, language)}`}
+            label={t("ui.riderStatusSheet.bookingOpens")}
+            value={formatDateTime(groupSummary.nextBookingOpensAt, locale)}
           />
         </dl>
         {groupSummary.simulated && (
           <p className="text-[11px] text-muted-foreground">
-            {t("ui.controlTowerView.calculatedGroup")}{" "}{groupSummary.computedGroup}{t("ui.controlTowerView.theGroupShownIsADemoSimulation")}
+            {t("tower.rider.computedGroup", { group: groupSummary.computedGroup })}
           </p>
         )}
         <p className="text-[11px] text-muted-foreground">
@@ -3161,7 +3117,7 @@ function RiderDetail({
       </DetailBlock>
       )}
 
-      <DetailBlock title={`Revisiones de cuenta (${accountReviews.length})`}>
+      <DetailBlock title={`${t("ui.riderStatusSheet.accountReviews")} (${accountReviews.length})`}>
         {accountReviews.length === 0 ? (
           <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.noAlertsOrReviews")}</p>
         ) : (
@@ -3170,7 +3126,7 @@ function RiderDetail({
               <li key={review.id} className="flex flex-col">
                 <span className="font-medium">{review.title}</span>
                 <span className="text-xs text-muted-foreground">
-                  {formatDateTime(review.at, language)} · {review.detail}
+                  {formatDateTime(review.at, locale)} · {review.detail}
                 </span>
               </li>
             ))}
@@ -3180,37 +3136,37 @@ function RiderDetail({
 
       {!hideStats && (
       <div className="grid grid-cols-3 gap-2">
-        <StatTile label="Entregas" value={String(delivered.length)} />
-        <StatTile label="En curso" value={String(current.length)} />
-        <StatTile label="Liberados" value={String(releases.length)} />
+        <StatTile label={t("ui.riderHubSheets.deliveries")} value={String(delivered.length)} />
+        <StatTile label={t("ui.riderHubSheets.inProgress")} value={String(current.length)} />
+        <StatTile label={t("tower.rider.released")} value={String(releases.length)} />
       </div>
       )}
 
       <div className="grid grid-cols-2 gap-2">
         <StatTile
-          label="$OMNI acumulados"
+          label={t("tower.rider.omniEarned")}
           value={String(omniEarned)}
-          hint={`Saldo actual ${getOmniBalance(roleKey)}${omniPenalties > 0 ? ` · penalidades ${omniPenalties}` : ""}`}
+          hint={t("tower.rider.omniBalance", { balance: getOmniBalance(roleKey), penalties: omniPenalties })}
         />
         {!isSupport && (
           <StatTile
-            label="Ganancias de reparto"
+            label={t("rider.earnedReward")}
             value={`π ${formatPi(earnings)}`}
-            hint="Tarifa + bono, cálculo local"
+            hint={t("tower.notSettled")}
           />
         )}
       </div>
 
-      <DetailBlock title={`Pedidos liberados (${releases.length})`}>
+      <DetailBlock title={`${t("tower.rider.releasedOrders")} (${releases.length})`}>
         {releases.length === 0 ? (
-          <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.didNotReleaseOrders")}</p>
+          <p className="text-xs text-muted-foreground">{t("tower.rider.noReleased")}</p>
         ) : (
           <ul className="flex flex-col gap-2 text-sm">
             {releases.map((item) => (
               <li key={`${item.orderId}-${item.releasedAt}`} className="flex flex-col">
-                <span className="font-medium">{t("ui.controlTowerView.order")}{" "}{item.orderId}</span>
+                <span className="font-medium">{t("admin.incidentOrder", { id: item.orderId })}</span>
                 <span className="text-xs text-muted-foreground">
-                  {formatDateTime(item.releasedAt, language)} · {item.reason}
+                  {formatDateTime(item.releasedAt, locale)} · {savedNote(item.reason, t)}
                 </span>
               </li>
             ))}
@@ -3218,23 +3174,18 @@ function RiderDetail({
         )}
       </DetailBlock>
 
-      <DetailBlock title={`Incidentes reportados (${riderIncidents.length})`}>
+      <DetailBlock title={`${t("tower.rider.incidents")} (${riderIncidents.length})`}>
         {riderIncidents.length === 0 ? (
-          <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.withoutIncidentsInYourOrders")}</p>
+          <p className="text-xs text-muted-foreground">{t("tower.rider.noIncidents")}</p>
         ) : (
           <ul className="flex flex-col gap-2 text-sm">
             {riderIncidents.map((incident) => (
               <li key={incident.id} className="flex flex-col">
                 <span className="font-medium">
-                  {{
-                    cancellation: "Cancelación",
-                    store_problem: "Problema en el comercio",
-                    safety: "Seguridad",
-                    merchant_help: "Ayuda a comercio",
-                  }[incident.type]}
+                  {t(INCIDENT_LABELS[incident.type])}
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  {t("ui.controlTowerView.order")}{" "}{incident.orderId} · {formatDateTime(incident.createdAt, language)}
+                  {t("admin.incidentOrder", { id: incident.orderId ?? "" })} · {formatDateTime(incident.createdAt, locale)}
                 </span>
               </li>
             ))}
@@ -3242,7 +3193,7 @@ function RiderDetail({
         )}
         {unattributed > 0 && (
           <p className="text-[11px] text-muted-foreground">
-            {unattributed}{" "}{t("ui.controlTowerView.unorderedIncidentSCannotBeAttributedTo")}
+            {t("tower.rider.unattributed", { count: unattributed })}
           </p>
         )}
       </DetailBlock>
@@ -3255,17 +3206,16 @@ function PromotionReview({
   getStoreDetails,
   setPromotionApproval,
   ready,
-  t,
   canReview,
 }: {
   promotions: ReturnType<typeof useMerchantOperations>["promotions"];
   getStoreDetails: ReturnType<typeof useMerchantOperations>["getStoreDetails"];
   setPromotionApproval: ReturnType<typeof useMerchantOperations>["setPromotionApproval"];
   ready: boolean;
-  t: (key: string) => string;
   /** Owner and Main Moderator; Support only sees the status. */
   canReview: boolean;
 }) {
+  const { t } = useTranslation();
   const [hasError, setHasError] = useState(false);
 
   function review(promotionId: string, approval: MerchantPromotionApproval) {
@@ -3301,15 +3251,12 @@ function PromotionReview({
               className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3"
             >
               <div>
-                <p className="font-semibold">{promotion.title}</p>
+                <p className="font-semibold">{t(promotion.title)}</p>
                 <p className="text-xs text-muted-foreground">
                   {getStoreDetails(promotion.storeId)?.name ?? promotion.storeId}
                   {" · "}
                   {promotion.kind === "discount"
-                    ? t("admin.promoDiscount").replace(
-                        "{percent}",
-                        String(promotion.discountPercent),
-                      )
+                    ? t("admin.promoDiscount", { percent: promotion.discountPercent ?? 0 })
                     : t("merchant.freeDeliveryOffer")}
                 </p>
                 <p className="mt-1 text-xs font-medium text-primary">
@@ -3322,7 +3269,7 @@ function PromotionReview({
                 </p>
               )}
               {promotion.approval === "pending" && canReview && (
-                <div className="grid grid-cols-2 gap-2">
+                <div className={BUTTON_ROW}>
                   <Button
                     type="button"
                     size="sm"
@@ -3391,21 +3338,21 @@ function TreasuryCard({
   const items = [
     {
       key: "treasuryOperationsPercent" as const,
-      label: "Operación, Infraestructura y Soporte",
+      label: t("tower.treasury.operations"),
       percent: budget.operations,
-      hint: "Servidores, mapas, herramientas y contratación fija o por ticket de soporte y moderación.",
+      hint: t("tower.treasury.operationsHint"),
     },
     {
       key: "treasuryReservePercent" as const,
-      label: "Reserva, Equipamiento y Crecimiento",
+      label: t("tower.treasury.reserve"),
       percent: budget.reserve,
-      hint: "Mochilas, promociones y apertura de nuevas ciudades.",
+      hint: t("tower.treasury.reserveHint"),
     },
     {
       key: null,
-      label: "Margen Operativo / Fundador",
+      label: t("tower.treasury.margin"),
       percent: budget.margin,
-      hint: "Utilidad neta de la plataforma: lo que no asignan las otras dos partidas.",
+      hint: t("tower.treasury.marginHint"),
     },
   ];
   function setPercent(key: "treasuryOperationsPercent" | "treasuryReservePercent", raw: string) {
@@ -3436,17 +3383,17 @@ function TreasuryCard({
       </div>
       <div className="grid grid-cols-2 gap-2">
         <StatTile
-          label="Ingreso íntegro OmniDrop"
+          label={t("tower.treasury.income")}
           value={`π ${formatPi(totals.commission)}`}
-          hint={`${totals.delivered} pedidos entregados`}
+          hint={`${t("ui.controlTowerView.deliveredOrders")}: ${totals.delivered}`}
         />
         <StatTile
-          label="Margen Operativo / Fundador"
+          label={t("tower.treasury.margin")}
           value={`π ${formatPi((totals.commission * budget.margin) / 100)}`}
-          hint={`${budget.margin}% orientativo`}
+          hint={t("tower.treasury.indicative", { percent: budget.margin })}
         />
-        <StatTile label="Comisión promedio" value={`π ${formatPi(perOrder)}`} hint="por pedido entregado" />
-        <StatTile label="Comisión vigente" value={`${config.platformCommissionPercent}%`} hint="sobre productos (sin envío)" />
+        <StatTile label={t("tower.treasury.average")} value={`π ${formatPi(perOrder)}`} hint={t("tower.treasury.perOrder")} />
+        <StatTile label={t("tower.treasury.current")} value={`${config.platformCommissionPercent}%`} hint={t("tower.treasury.onProducts")} />
       </div>
       <ul className="flex flex-col gap-2">
         {items.map((item) => (
@@ -3471,13 +3418,13 @@ function TreasuryCard({
                     value={item.percent}
                     disabled={!ready}
                     onChange={(event) => setPercent(item.key, event.target.value)}
-                    aria-label={`Porcentaje orientativo: ${item.label}`}
-                    className="w-16 rounded-lg border border-border bg-background px-2 py-1 text-right tabular-nums"
+                    aria-label={`${item.label} (%)`}
+                    className="w-16 rounded-lg border border-border bg-background px-2 py-1 text-end tabular-nums"
                   />
                   %
                 </label>
               ) : (
-                <span className="w-[4.75rem] shrink-0 text-right text-xs font-semibold tabular-nums">
+                <span className="w-[4.75rem] shrink-0 text-end text-xs font-semibold tabular-nums">
                   {item.percent}%
                 </span>
               )}
@@ -3504,17 +3451,17 @@ function TreasuryCard({
   );
 }
 
-const ADMIN_ROLE_LABELS: Record<AdminPreviewMode, string> = {
-  owner: "Propietario",
-  moderator: "Moderador Principal",
-  support: "Soporte",
-};
-
-/** Who reviewed, for the screen: the records keep the role with the label above, or a username. */
+/** Who reviewed or answered: the records keep the role as a key of the texts, or a username. */
 function reviewerName(stored: string | null | undefined, t: (key: string) => string): string {
-  const role = Object.entries(ADMIN_ROLE_LABELS).find(([, label]) => label === stored)?.[0];
-  return role ? t(`operators.roles.${role}`) : stored ? `\u2068${stored}\u2069` : "—";
+  return stored ? `\u2068${t(stored)}\u2069` : "—";
 }
+
+const INCIDENT_LABELS = {
+  cancellation: "rider.incidentCancellation",
+  store_problem: "rider.incidentStoreProblem",
+  safety: "rider.incidentSafety",
+  merchant_help: "admin.merchantHelp",
+} as const;
 
 /**
  * Ticket inbox shared by the three Admin roles. Everyone can take a ticket
@@ -3526,19 +3473,16 @@ function SupportTicketAudit({
   tickets,
   resolveSupportTicket,
   getStoreDetails,
-  language,
-  t,
   ready,
   role,
 }: {
   tickets: SupportTicket[];
   resolveSupportTicket: ReturnType<typeof useOmnidrop>["resolveSupportTicket"];
   getStoreDetails: ReturnType<typeof useMerchantOperations>["getStoreDetails"];
-  language: "es" | "en";
-  t: (key: string) => string;
   ready: boolean;
   role: AdminPreviewMode;
 }) {
+  const { t, locale } = useTranslation();
   const { reviewSupportTicket, replySupportTicket, orders } = useOmnidrop();
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -3547,14 +3491,8 @@ function SupportTicketAudit({
     role === "moderator" ? "critical" : "all",
   );
 
-  function report(result: { ok: boolean; message?: string }) {
-    setError(
-      result.ok
-        ? null
-        : language === "es"
-          ? t("admin.ticketResolveError")
-          : result.message ?? t("admin.ticketResolveError"),
-    );
+  function report(result: { ok: boolean }) {
+    setError(result.ok ? null : t("admin.ticketResolveError"));
     return result.ok;
   }
 
@@ -3587,8 +3525,6 @@ function SupportTicketAudit({
     in_review: t("ui.controlTowerView.inReview"),
     resolved: t("admin.ticketResolved"),
   } as const;
-  const formatTime = (at: number) =>
-    new Date(at).toLocaleString(language === "es" ? "es-AR" : "en-US");
 
   return (
     <section aria-labelledby="admin-support-ticket-audit" className="flex flex-col gap-3">
@@ -3597,9 +3533,8 @@ function SupportTicketAudit({
           {t("admin.supportTicketsTitle")}
         </h3>
         <p className="text-xs text-muted-foreground">
-          {t("admin.supportTicketsDescription")}{" "}{t("ui.controlTowerView.youAttendAs")}{" "}{ADMIN_ROLE_LABELS[role]}.
-          {role === "support" &&
-            " Urgentes y apelaciones: podés responder, las cierra el Moderador Principal."}
+          {t("admin.supportTicketsDescription")} {t("tower.tickets.as", { role: t(`operators.roles.${role}`) })}
+          {role === "support" && ` ${t("tower.tickets.whoCloses")}`}
         </p>
       </div>
       <div
@@ -3609,9 +3544,9 @@ function SupportTicketAudit({
       >
         {(
           [
-            ["all", "Todos"],
-            ["critical", "Urgentes y apelaciones"],
-            ["pending", "Sin resolver"],
+            ["all", t("ui.riderView.all")],
+            ["critical", t("tower.tickets.urgent")],
+            ["pending", t("tower.tickets.unresolved")],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -3639,11 +3574,7 @@ function SupportTicketAudit({
       )}
       {sortedTickets.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
-          {filter === "critical"
-            ? "Sin urgentes ni apelaciones pendientes. Usá \"Todos\" para ver el resto."
-            : filter === "pending"
-              ? "No hay tickets sin resolver."
-              : t("admin.noSupportTickets")}
+          {t(filter === "all" ? "admin.noSupportTickets" : "tower.tickets.none")}
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -3671,7 +3602,7 @@ function SupportTicketAudit({
                     <div className="mt-1 flex flex-wrap gap-1">
                       {ticket.priority === "urgent" && (
                         <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-bold text-destructive">
-                          URGENTE
+                          {t("ui.supportTicketList.urgent")}
                         </span>
                       )}
                       {ticket.appeal && (
@@ -3685,22 +3616,24 @@ function SupportTicketAudit({
                     {statusLabels[status]}
                   </span>
                 </div>
-                <p className="text-sm text-muted-foreground">{ticket.details}</p>
+                {ticket.details !== ticket.issue && (
+                  <p className="text-sm text-muted-foreground">{savedNote(ticket.details, t)}</p>
+                )}
                 {(ticket.storeId || ticket.orderId) && (
                   <p className="text-xs text-muted-foreground">
                     {ticket.storeId && getStoreDetails(ticket.storeId)?.name}
                     {ticket.storeId && ticket.orderId ? " · " : ""}
                     {ticket.orderId &&
-                      t("admin.incidentOrder").replace("{id}", ticket.orderId)}
+                      t("admin.incidentOrder", { id: ticket.orderId })}
                   </p>
                 )}
-                <p className="text-xs text-muted-foreground">{formatTime(ticket.createdAt)}</p>
+                <p className="text-xs text-muted-foreground">{formatDateTime(ticket.createdAt, locale)}</p>
                 {(ticket.replies ?? []).length > 0 && (
                   <ul className="flex flex-col gap-1 rounded-lg bg-secondary/60 p-2 text-xs">
                     {(ticket.replies ?? []).map((reply) => (
                       <li key={reply.id}>
-                        <span className="font-semibold">{reply.author}</span>
-                        <span className="text-muted-foreground"> · {formatTime(reply.at)}</span>
+                        <span className="font-semibold">{reviewerName(reply.author, t)}</span>
+                        <span className="text-muted-foreground"> · {formatDateTime(reply.at, locale)}</span>
                         <p>{reply.text}</p>
                       </li>
                     ))}
@@ -3708,10 +3641,9 @@ function SupportTicketAudit({
                 )}
                 {status === "resolved" ? (
                   <p className="text-xs text-muted-foreground">
-                    {t("admin.ticketResolvedAt").replace(
-                      "{date}",
-                      formatTime(ticket.resolvedAt ?? ticket.createdAt),
-                    )}
+                    {t("admin.ticketResolvedAt", {
+                      date: formatDateTime(ticket.resolvedAt ?? ticket.createdAt, locale),
+                    })}
                   </p>
                 ) : (
                   <div className="flex flex-col gap-2">
@@ -3725,11 +3657,14 @@ function SupportTicketAudit({
                       onChange={(event) =>
                         setDrafts((current) => ({ ...current, [ticket.id]: event.target.value }))
                       }
-                      placeholder={t("ui.controlTowerView.writeAResponseSeenByWhoeverOpened")}
+                      placeholder={t("ui.controlTowerView.writeAResponseSeenByWhoeverOpened", {
+                        requests: t("ui.customerView.myRequests"),
+                        tickets: t("ui.riderHelpSheet.myTicketsAndSupport"),
+                      })}
                       rows={2}
                       className="rounded-lg border border-input bg-background px-2 py-1.5 text-sm"
                     />
-                    <div className="grid grid-cols-3 gap-1.5">
+                    <div className={BUTTON_ROW}>
                       <Button
                         type="button"
                         size="sm"
@@ -3745,7 +3680,7 @@ function SupportTicketAudit({
                         variant="outline"
                         disabled={!ready || !draft.trim()}
                         onClick={() => {
-                          if (report(replySupportTicket(ticket.id, ADMIN_ROLE_LABELS[role], draft))) {
+                          if (report(replySupportTicket(ticket.id, `operators.roles.${role}`, draft))) {
                             setDrafts((current) => ({ ...current, [ticket.id]: "" }));
                           }
                         }}
@@ -3761,7 +3696,7 @@ function SupportTicketAudit({
                         title={
                           canClose(ticket)
                             ? undefined
-                            : "Urgentes y apelaciones: los cierra el Moderador Principal o el Propietario."
+                            : t("tower.tickets.whoCloses")
                         }
                         onClick={() => report(resolveSupportTicket(ticket.id))}
                       >
@@ -3778,12 +3713,12 @@ function SupportTicketAudit({
                         <CancelRefundButton
                           order={ticketOrder}
                           role={role}
-                          reason={`ticket ${ticket.id}`}
+                          reason={`${t("tower.ticket")} ${ticket.id}`}
                           onDone={(message) => {
                             replySupportTicket(
                               ticket.id,
-                              ADMIN_ROLE_LABELS[role],
-                              "Cancelamos el pedido y reembolsamos el saldo Test-Pi al cliente.",
+                              `operators.roles.${role}`,
+                              t("ui.customerView.value1CancelledTestPiWasRefunded", { value1: ticketOrder.id }),
                             );
                             setError(null);
                             setNotice(message);
@@ -3802,18 +3737,6 @@ function SupportTicketAudit({
   );
 }
 
-/** Readable labels for order event statuses in the audit log. */
-const AUDIT_EVENT_LABELS: Record<string, string> = {
-  new: "Pedido creado",
-  preparing: "Comercio aceptó y prepara",
-  ready: "Pedido listo para retirar",
-  claimed: "Rider asignado",
-  picked_up: "Retiro validado con PIN/QR",
-  delivered: "Entrega validada con PIN",
-  cancelled: "Pedido cancelado",
-  reassigned: "Pedido reasignado",
-};
-
 /**
  * Shift integrity: custody PIN checks, status changes and approvals of the
  * last 24 h (real events of this demo + a simulated base for the shift), and
@@ -3823,14 +3746,12 @@ function ShiftIntegrityAudit({
   orders,
   promotions,
   last24h,
-  language,
 }: {
   orders: Order[];
   promotions: ReturnType<typeof useMerchantOperations>["promotions"];
   last24h: { delivered: number; cancelled: number };
-  language: string;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { placementRequests, getStoreDetails } = useMerchantOperations();
   const now = Date.now();
   const since = now - 24 * 60 * 60 * 1000;
@@ -3864,12 +3785,8 @@ function ShiftIntegrityAudit({
   const storeNames = STORES.map((store) => getStoreDetails(store.id)?.name ?? store.name);
   const riderNames = DEMO_RIDER_FLEET.map((rider) => rider.name);
   const templates = [
-    "Retiro validado con PIN/QR",
-    "Entrega validada con PIN",
-    "Comercio aceptó y prepara",
-    "Rider asignado",
-    "Pedido listo para retirar",
-    "Promoción revisada por Moderación",
+    ...["picked_up", "delivered", "preparing", "claimed", "ready"].map((status) => t(`admin.orderEvents.${status}`)),
+    `${t("ui.controlTowerView.promotions")} · ${t("admin.promoStatus.approved")}`,
   ];
   const simulated = (demo ? Array.from({ length: 12 }) : []).map((_, index) => {
     const slot = block - index;
@@ -3885,8 +3802,8 @@ function ShiftIntegrityAudit({
   const real = liveEvents.map(({ order, event, at }) => ({
     id: `${order.id}-${event.status}-${at}`,
     at,
-    label: AUDIT_EVENT_LABELS[event.status] ?? event.status,
-    detail: `Pedido ${order.id} · ${getStoreDetails(order.storeId)?.name ?? order.storeId} · ${event.actor}`,
+    label: t(`admin.orderEvents.${event.status}`),
+    detail: `${t("admin.incidentOrder", { id: order.id })} · ${getStoreDetails(order.storeId)?.name ?? order.storeId} · ${actorName(event.actor, t)}`,
     simulated: false,
   }));
   const log = [...real, ...simulated].sort((a, b) => b.at - a.at).slice(0, 15);
@@ -3902,20 +3819,20 @@ function ShiftIntegrityAudit({
           <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.last24HoursCustodyStatusesAndApprovals")}</p>
         </div>
         <span
-          className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
+          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
             healthy ? "bg-emerald-50 text-emerald-800" : "bg-pi-gold-100 text-pi-gold-700"
           }`}
         >
-          {healthy ? "✓ Sin incidencias de custodia" : "Revisar intentos de PIN"}
+          {healthy ? `✓ ${t("tower.audit.healthy")}` : t("tower.audit.checkPins")}
         </span>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <StatTile label="PIN de retiro validados" value={String(pickupChecks)} />
-        <StatTile label="PIN de entrega validados" value={String(deliveryChecks)} />
-        <StatTile label="Intentos de PIN fallidos" value={String(failedAttempts)} />
-        <StatTile label="Cambios de estado" value={String(statusChanges)} />
-        <StatTile label="Aprobaciones registradas" value={String(approvals)} />
-        <StatTile label="Cancelaciones" value={String(last24h.cancelled)} />
+        <StatTile label={t("tower.audit.pickupPins")} value={String(pickupChecks)} />
+        <StatTile label={t("tower.audit.deliveryPins")} value={String(deliveryChecks)} />
+        <StatTile label={t("tower.audit.failedPins")} value={String(failedAttempts)} />
+        <StatTile label={t("tower.audit.statusChanges")} value={String(statusChanges)} />
+        <StatTile label={t("tower.audit.approvals")} value={String(approvals)} />
+        <StatTile label={t("ui.controlTowerView.cancelled")} value={String(last24h.cancelled)} />
       </div>
       <div>
         <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("ui.controlTowerView.chronologicalRecord")}</p>
@@ -3926,8 +3843,8 @@ function ShiftIntegrityAudit({
                 <span className="block font-medium">{entry.label}</span>
                 <span className="block truncate text-xs text-muted-foreground">{entry.detail}</span>
               </span>
-              <span className="shrink-0 text-right text-[11px] text-muted-foreground">
-                {new Date(entry.at).toLocaleTimeString(language === "es" ? "es-AR" : "en-US", {
+              <span className="shrink-0 text-end text-[11px] text-muted-foreground">
+                {new Date(entry.at).toLocaleTimeString(formatLocale(locale), {
                   hour: "2-digit",
                   minute: "2-digit",
                 })}
@@ -3938,9 +3855,7 @@ function ShiftIntegrityAudit({
         </ol>
       </div>
       <p className="text-[11px] text-muted-foreground">
-        {demo
-          ? "Base simulada · Demo: incluye actividad simulada del turno más los eventos reales."
-          : "Solo eventos reales."}
+        {t(demo ? "tower.funnel.simulated" : "tower.realOnly")}
       </p>
     </section>
   );
@@ -3977,12 +3892,12 @@ export function CollapsibleSection({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-secondary/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-start hover:bg-secondary/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         <span className="min-w-0 truncate text-sm font-bold">{title}</span>
         <span className="flex shrink-0 items-center gap-2">
           {badge !== undefined && (
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${tone}`}>{badge}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${tone}`}><bdi>{badge}</bdi></span>
           )}
           <ChevronDown
             className={`size-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
@@ -4018,25 +3933,25 @@ function demoMorningOrders(): Order[] {
     const otherRider = riders[(pick("rider", riders.length) + 3) % riders.length];
     const status: Order["status"] = index === 4 ? "cancelled" : "delivered";
     const events: Order["events"] = [
-      { status: "new", actor: `cliente_${customers[index]}`, timestamp: at(hour, minute) },
-      { status: "preparing", actor: `comercio_${store.id}`, timestamp: at(hour, minute + 2) },
+      { status: "new", actor: `customer_${customers[index]}`, timestamp: at(hour, minute) },
+      { status: "preparing", actor: `merchant_${store.id}`, timestamp: at(hour, minute + 2) },
     ];
     if (status === "cancelled") {
       events.push({
         status: "cancelled",
-        actor: "Moderador Principal",
+        actor: "operators.roles.moderator",
         timestamp: at(hour, minute + 9),
-        note: "Sin stock del producto principal · reembolso al cliente",
+        note: "tower.demoOrders.noStock",
       });
     } else {
-      events.push({ status: "ready", actor: `comercio_${store.id}`, timestamp: at(hour, minute + 14) });
+      events.push({ status: "ready", actor: `merchant_${store.id}`, timestamp: at(hour, minute + 14) });
       if (index === 2) {
         events.push({ status: "claimed", actor: `rider_${otherRider.name}`, timestamp: at(hour, minute + 15) });
         events.push({
           status: "reassigned",
-          actor: "Soporte",
+          actor: "operators.roles.support",
           timestamp: at(hour, minute + 19),
-          note: "Rider con demora en el retiro · liberado antes del PIN",
+          note: "tower.demoOrders.lateRider",
         });
       }
       events.push({ status: "claimed", actor: `rider_${rider.name}`, timestamp: at(hour, minute + 20) });
@@ -4044,20 +3959,18 @@ function demoMorningOrders(): Order[] {
         status: "picked_up",
         actor: `rider_${rider.name}`,
         timestamp: at(hour, minute + 27),
-        note: "PIN de retiro verificado",
       });
       events.push({
         status: "delivered",
         actor: `rider_${rider.name}`,
         timestamp: at(hour, minute + 41),
-        note: "PIN de entrega verificado",
       });
     }
     return {
       id: `DEMO-${String(hour).padStart(2, "0")}${String(minute).padStart(2, "0")}-${index + 1}`,
       storeId: store.id,
       customer: customers[index],
-      address: "Simulado",
+      address: "",
       items: "",
       total: 0,
       status,
@@ -4072,14 +3985,11 @@ function demoMorningOrders(): Order[] {
 function OrderEventAudit({
   orders,
   getStoreDetails,
-  language,
-  t,
 }: {
   orders: ReturnType<typeof useOmnidrop>["orders"];
   getStoreDetails: ReturnType<typeof useMerchantOperations>["getStoreDetails"];
-  language: "es" | "en";
-  t: (key: string) => string;
 }) {
+  const { t, locale } = useTranslation();
   // Real orders first; the simulated morning shift fills the history.
   const simulatedIds = new Set<string>();
   const demo = useDemoMode();
@@ -4115,7 +4025,7 @@ function OrderEventAudit({
                         <span className="block font-semibold">
                           {order.id}
                           {simulatedIds.has(order.id) && (
-                            <span className="ml-1.5 rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                            <span className="ms-1.5 rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                               {t("ui.controlTowerView.simulated")}
                             </span>
                           )}
@@ -4146,21 +4056,19 @@ function OrderEventAudit({
                       {events.map((event, index) => (
                         <li
                           key={`${event.timestamp}-${event.status}-${index}`}
-                          className="border-l-2 border-pi-violet-700/30 pl-3"
+                          className="border-s-2 border-pi-violet-700/30 ps-3"
                         >
                           <p className="text-sm font-semibold">
                             {t(`admin.orderEvents.${event.status}`)}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {event.actor}
+                            <bdi>{actorName(event.actor, t)}</bdi>
                             {" · "}
-                            {new Date(event.timestamp).toLocaleString(
-                              language === "es" ? "es-AR" : "en-US",
-                            )}
+                            {formatDateTime(event.timestamp, locale)}
                           </p>
                           {event.note && (
                             <p className="mt-1 text-xs text-muted-foreground">
-                              {event.note}
+                              {savedNote(event.note, t)}
                             </p>
                           )}
                         </li>
@@ -4187,16 +4095,15 @@ function AdminViewSwitcher({
   mode,
   supportUsername,
   onChange,
-  t,
   allowed,
 }: {
   mode: AdminPreviewMode;
   supportUsername: string | null;
   onChange: (mode: AdminPreviewMode) => void;
-  t: (key: string) => string;
   /** Bloque 6C: views allowed by the role verified on the server (all three when absent). */
   allowed?: readonly AdminPreviewMode[];
 }) {
+  const { t } = useTranslation();
   const buttons = ADMIN_VIEW_BUTTONS.filter((item) => !allowed || allowed.includes(item.mode));
   const columns = buttons.length === 3 ? "grid-cols-3" : buttons.length === 2 ? "grid-cols-2" : "grid-cols-1";
   return (
@@ -4213,25 +4120,16 @@ function AdminViewSwitcher({
             size="sm"
             variant={mode === item ? "default" : "outline"}
             onClick={() => onChange(item)}
-            className="h-auto flex-col gap-1 py-2 text-[11px]"
+            className="h-auto min-w-0 flex-col gap-1 whitespace-normal py-2 text-[11px]"
           >
             <Icon className="size-4" aria-hidden="true" />
-            {item === "support" && supportUsername
-              ? `${ADMIN_ROLE_LABELS.support} (${supportUsername})`
-              : ADMIN_ROLE_LABELS[item]}
+            {t(`operators.roles.${item}`)}
+            {item === "support" && supportUsername && <bdi>({supportUsername})</bdi>}
           </Button>
         ))}
       </div>
       <p className="text-[11px] text-muted-foreground">
-        {mode === "owner"
-          ? "Propietario: acceso total y finanzas globales."
-          : mode === "moderator"
-            ? "Moderador Principal: incidentes críticos, apelaciones de grupos y pausas, y supervisión de tickets. Sin finanzas globales."
-            : "Soporte: atiende y responde tickets operativos. Sin finanzas globales."}
-        {" "}
-        {allowed
-          ? "Vistas según tu rol verificado en el servidor; cada acción la vuelve a autorizar el servidor."
-          : "Roles de la demo: no son autorización real de servidor."}
+        {t(`tower.views.${mode}`)} {t(allowed ? "tower.views.server" : "tower.views.demo")}
       </p>
     </div>
   );
@@ -4241,8 +4139,6 @@ function SupportPreview({
   incidents,
   promotions,
   getStoreDetails,
-  language,
-  t,
   supportUsername,
   orders,
   supportTickets,
@@ -4255,8 +4151,6 @@ function SupportPreview({
   incidents: ReturnType<typeof useRiderOperations>["incidents"];
   promotions: ReturnType<typeof useMerchantOperations>["promotions"];
   getStoreDetails: ReturnType<typeof useMerchantOperations>["getStoreDetails"];
-  language: "es" | "en";
-  t: (key: string) => string;
   supportUsername: string | null;
   orders: ReturnType<typeof useOmnidrop>["orders"];
   supportTickets: SupportTicket[];
@@ -4266,6 +4160,7 @@ function SupportPreview({
   promotionsReady: boolean;
   role: AdminPreviewMode;
 }) {
+  const { t, locale } = useTranslation();
   const { placementRequests } = useMerchantOperations();
   const pendingPlacementCount = placementRequests.filter((request) => request.approval === "pending").length;
   const demo = useDemoMode();
@@ -4275,10 +4170,10 @@ function SupportPreview({
       <header className="rounded-2xl border border-border bg-card p-4">
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-primary">
           <LifeBuoy className="size-4" aria-hidden="true" />
-          {ADMIN_ROLE_LABELS[role]}
+          {t(`operators.roles.${role}`)}
         </p>
         <h2 className="mt-1 text-xl font-bold">
-          {role === "moderator" ? "Centro de moderación" : t("admin.supportTitle")}
+          {t(role === "moderator" ? "tower.moderationTitle" : "admin.supportTitle")}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("admin.supportDescription")}
@@ -4292,16 +4187,16 @@ function SupportPreview({
       {role !== "support" && (
         <CollapsibleSection
           title={t("ui.controlTowerView.featuredPositioningAdvertisingPi")}
-          badge={pendingPlacementCount > 0 ? `Pendientes: ${pendingPlacementCount}` : undefined}
+          badge={pendingPlacementCount > 0 ? `${t("admin.promoStatus.pending")}: ${pendingPlacementCount}` : undefined}
           badgeTone="alert"
           defaultOpen={pendingPlacementCount > 0}
         >
-      <PlacementRequests role={role} language={language} />
+      <PlacementRequests role={role} />
         </CollapsibleSection>
       )}
       <CollapsibleSection
         title={t("ui.controlTowerView.promotions")}
-        badge={promotions.filter((promotion) => promotion.approval === "pending").length > 0 ? `Pendientes: ${promotions.filter((promotion) => promotion.approval === "pending").length}` : promotions.length}
+        badge={promotions.filter((promotion) => promotion.approval === "pending").length > 0 ? `${t("admin.promoStatus.pending")}: ${promotions.filter((promotion) => promotion.approval === "pending").length}` : promotions.length}
         badgeTone={promotions.filter((promotion) => promotion.approval === "pending").length > 0 ? "alert" : "neutral"}
         defaultOpen={role !== "support" && promotions.filter((promotion) => promotion.approval === "pending").length > 0}
       >
@@ -4310,13 +4205,12 @@ function SupportPreview({
         getStoreDetails={getStoreDetails}
         setPromotionApproval={setPromotionApproval}
         ready={promotionsReady}
-        t={t}
         canReview={role !== "support"}
       />
       </CollapsibleSection>
       <CollapsibleSection
         title={t("ui.controlTowerView.supportTickets")}
-        badge={supportTickets.filter((ticket) => ticket.resolvedAt === undefined).length > 0 ? `Abiertos: ${supportTickets.filter((ticket) => ticket.resolvedAt === undefined).length}` : supportTickets.length}
+        badge={supportTickets.filter((ticket) => ticket.resolvedAt === undefined).length > 0 ? `${t("admin.ticketOpen")}: ${supportTickets.filter((ticket) => ticket.resolvedAt === undefined).length}` : supportTickets.length}
         badgeTone={supportTickets.filter((ticket) => ticket.resolvedAt === undefined).length > 0 ? "alert" : "neutral"}
         defaultOpen={role === "support" && supportTickets.filter((ticket) => ticket.resolvedAt === undefined).length > 0}
       >
@@ -4324,8 +4218,6 @@ function SupportPreview({
         tickets={supportTickets}
         resolveSupportTicket={resolveSupportTicket}
         getStoreDetails={getStoreDetails}
-        language={language}
-        t={t}
         ready={supportTicketsReady}
         role={role}
       />
@@ -4334,8 +4226,6 @@ function SupportPreview({
       <OrderEventAudit
         orders={orders}
         getStoreDetails={getStoreDetails}
-        language={language}
-        t={t}
       />
       </CollapsibleSection>
       <CollapsibleSection title={t("ui.controlTowerView.disputesAndIncidents")} badge={incidents.length}>
@@ -4353,26 +4243,19 @@ function SupportPreview({
             {incidents.map((incident) => (
               <li key={incident.id} className="rounded-xl border border-border bg-card p-3 text-sm">
                 <p className="font-semibold">
-                  {incident.type === "merchant_help"
-                    ? t("admin.merchantHelp")
-                    : t(`rider.incident${incident.type === "store_problem" ? "StoreProblem" : incident.type === "safety" ? "Safety" : "Cancellation"}`)}
+                  {t(INCIDENT_LABELS[incident.type])}
                 </p>
                 {(incident.orderId || incident.storeId) && (
                   <p className="text-xs text-muted-foreground">
                     {incident.storeId &&
-                      t("admin.incidentStore").replace(
-                        "{store}",
-                        getStoreDetails(incident.storeId)?.name ?? incident.storeId,
-                      )}
+                      t("admin.incidentStore", { store: getStoreDetails(incident.storeId)?.name ?? incident.storeId })}
                     {incident.storeId && incident.orderId ? " · " : ""}
                     {incident.orderId &&
-                      t("admin.incidentOrder").replace("{id}", incident.orderId)}
+                      t("admin.incidentOrder", { id: incident.orderId })}
                   </p>
                 )}
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {new Date(incident.createdAt).toLocaleString(
-                    language === "es" ? "es-AR" : "en-US",
-                  )}
+                  {formatDateTime(incident.createdAt, locale)}
                 </p>
               </li>
             ))}
@@ -4400,9 +4283,7 @@ function SupportPreview({
                   {t(`status.${order.status}`)}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {new Date(order.createdAt).toLocaleString(
-                    language === "es" ? "es-AR" : "en-US",
-                  )}
+                  {formatDateTime(order.createdAt, locale)}
                 </p>
               </li>
             ))}
@@ -4946,9 +4827,9 @@ function OperatorRequests({
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-sm font-semibold">
               <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="min-w-0 break-words">{request.name}</span>
+              <bdi className="min-w-0 break-words">{request.name}</bdi>
             </p>
-            <p className="break-all text-xs text-muted-foreground">@{request.username}</p>
+            <p className="break-all text-xs text-muted-foreground"><bdi>@{request.username}</bdi></p>
           </div>
           <OnboardingStatusBadge status={request.status} />
         </div>
@@ -4981,7 +4862,7 @@ function OperatorRequests({
             <>
               <dt>{t("operators.reviewedBy")}</dt>
               <dd>
-                @{request.reviewedBy} · {formatDateTime(time(request.reviewedAt), locale)}
+                <bdi>@{request.reviewedBy}</bdi> · {formatDateTime(time(request.reviewedAt), locale)}
               </dd>
             </>
           )}
@@ -5088,11 +4969,11 @@ function AdPricingEditor() {
       <ul className="flex flex-col gap-2">
         {AD_SLOTS.map((slot) => (
           <li key={slot} className="flex flex-col gap-1">
-            <span className="text-xs font-semibold text-pi-violet-900">{adPricing[slot].label}</span>
-            <div className="grid grid-cols-3 gap-2">
-              {field(slot, "pricePi7d", "Precio π", "0.5")}
-              {field(slot, "priceOmni7d", "Precio $OMNI", "1")}
-              {field(slot, "weeklyCap", "Cupos/semana", "1")}
+            <span className="text-xs font-semibold text-pi-violet-900">{t(`adSlots.${slot}.name`)}</span>
+            <div className="grid grid-cols-3 items-end gap-2">
+              {field(slot, "pricePi7d", "π", "0.5")}
+              {field(slot, "priceOmni7d", "$OMNI", "1")}
+              {field(slot, "weeklyCap", t("tower.ads.weeklyCap"), "1")}
             </div>
           </li>
         ))}
@@ -5104,20 +4985,15 @@ function AdPricingEditor() {
   );
 }
 
-function PlacementRequests({ role, language }: { role: AdminPreviewMode; language: string }) {
-  const { t } = useTranslation();
-  const { placementRequests, setPlacementApproval, getStoreDetails, ready, adPricing, getPlacementWeekUsage } =
+function PlacementRequests({ role }: { role: AdminPreviewMode }) {
+  const { t, locale } = useTranslation();
+  const { placementRequests, setPlacementApproval, getStoreDetails, ready, getPlacementWeekUsage } =
     useMerchantOperations();
   const { adjustMerchantOmni, createSupportTicket, replySupportTicket } = useOmnidrop();
   // Per pending request: offer text as edited by /admin, and the rejection reason.
   const [editedTexts, setEditedTexts] = useState<Record<string, string>>({});
   const [rejectNotes, setRejectNotes] = useState<Record<string, string>>({});
-  const REJECT_REASONS = [
-    "Texto muy largo, acortarlo",
-    "Oferta poco clara",
-    "Precios a revisar antes del descuento",
-    "Cupo no disponible esa semana",
-  ];
+  const rejectReasons = ["long", "unclear", "prices", "full"].map((reason) => t(`tower.ads.reasons.${reason}`));
   /** Rejecting frees the spot and gives back the $OMNI debited at request time. */
   function rejectPlacement(request: (typeof placementRequests)[number]) {
     const note = (rejectNotes[request.id] ?? "").trim();
@@ -5126,11 +5002,11 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
       const ticket = createSupportTicket({
         source: "merchant",
         storeId: request.storeId,
-        category: "Publicidad (aviso de /admin)",
-        issue: "Solicitud de Posicionamiento Destacado rechazada",
-        details: `${request.slot ? adPricing[request.slot].label : "Destacado"} · ${request.days} días`,
+        category: "ui.controlTowerView.featuredPositioning",
+        issue: "tower.ads.rejected",
+        details: request.slot ? `adSlots.${request.slot}.name` : "tower.ads.rejected",
       });
-      if (ticket.ok && ticket.ticketId) replySupportTicket(ticket.ticketId, ADMIN_ROLE_LABELS[role], note);
+      if (ticket.ok && ticket.ticketId) replySupportTicket(ticket.ticketId, `operators.roles.${role}`, note);
     }
     if (
       request.paymentPreference === "omni" &&
@@ -5138,13 +5014,13 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
       !request.omniRefunded &&
       request.totalAmount !== undefined
     ) {
-      adjustMerchantOmni(request.storeId, Math.round(request.totalAmount), "Reintegro: publicidad rechazada por /admin");
+      adjustMerchantOmni(request.storeId, Math.round(request.totalAmount), "tower.ads.refund");
     }
     setPlacementApproval(request.id, "rejected", { rejectionNote: note });
   }
   const canReview = role === "owner" || role === "moderator";
   const formatWeek = (weekStart: number) =>
-    new Date(weekStart).toLocaleDateString(language === "es" ? "es-AR" : "en-US", { day: "numeric", month: "short" });
+    new Date(weekStart).toLocaleDateString(formatLocale(locale), { day: "numeric", month: "short" });
   if (!canReview) {
     return (
       <section aria-labelledby="admin-placements" className="flex flex-col gap-1">
@@ -5173,7 +5049,7 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
         </p>
       </div>
       {role === "owner" && (
-        <CollapsibleSection title={t("ui.controlTowerView.weeklyAdvertisingRate")} badge="Propietario">
+        <CollapsibleSection title={t("ui.controlTowerView.weeklyAdvertisingRate")} badge={t("operators.roles.owner")}>
           <AdPricingEditor />
         </CollapsibleSection>
       )}
@@ -5188,12 +5064,12 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
             const active = request.approval === "approved" && (request.featuredUntil ?? 0) > now;
             const label =
               request.approval === "pending"
-                ? "Pendiente"
+                ? t("admin.promoStatus.pending")
                 : request.approval === "rejected"
-                  ? "Rechazada"
+                  ? t("admin.promoStatus.rejected")
                   : active
-                    ? "Activa"
-                    : "Finalizada";
+                    ? t("tower.ads.active")
+                    : t("tower.ads.finished");
             const tone =
               request.approval === "pending"
                 ? "bg-pi-gold-100 text-pi-gold-700"
@@ -5204,26 +5080,31 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                     : "bg-muted text-muted-foreground";
             return (
               <li key={request.id} className="rounded-xl border border-border bg-card p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 basis-48">
                     <p className="flex items-center gap-1.5 text-sm font-semibold">
                       <Megaphone className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       <span className="truncate">{store?.name ?? request.storeId}</span>
                     </p>
                     {request.slot ? (
-                      <p className="text-xs font-semibold text-pi-violet-900">{adPricing[request.slot].label}</p>
+                      <p className="text-xs font-semibold text-pi-violet-900">{t(`adSlots.${request.slot}.name`)}</p>
                     ) : (
-                      <p className="text-xs text-muted-foreground">{t("ui.controlTowerView.previousCatalogRequestNoLocation")}</p>
+                      <p className="text-xs text-muted-foreground">{t("tower.ads.noSlot")}</p>
                     )}
                     <p className="text-xs text-muted-foreground">
-                      {request.weekStart !== undefined ? `Semana del ${formatWeek(request.weekStart)} · ` : ""}
-                      {request.days}{" "}{t("ui.controlTowerView.daysOrderedOn")}{" "}{formatDateTime(request.createdAt, language)}
+                      {request.weekStart !== undefined && `${t("ui.riderHubSheets.weekOf")} ${formatWeek(request.weekStart)} · `}
+                      {t("ui.merchantView.value1Days", { value1: request.days })} ·{" "}
+                      {t("tower.ads.requestedOn", { date: formatDateTime(request.createdAt, locale) })}
                     </p>
                     {request.slot && request.weekStart !== undefined && (() => {
                       const usage = getPlacementWeekUsage(request.slot, request.weekStart);
                       return (
                         <p className="text-xs text-muted-foreground">
-                          {t("ui.controlTowerView.quotasThatWeek")}{" "}{usage.booked}/{usage.cap}{" "}{t("ui.controlTowerView.busy")}{" "}{Math.max(0, usage.cap - usage.booked)}{" "}{t("ui.controlTowerView.free")}
+                          {t("tower.ads.weekUsage", {
+                            booked: usage.booked,
+                            total: usage.cap,
+                            free: Math.max(0, usage.cap - usage.booked),
+                          })}
                         </p>
                       );
                     })()}
@@ -5231,16 +5112,16 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                       {t("ui.controlTowerView.offer")}{" "}
                       {request.offer ? (
                         <span className="font-semibold text-pi-gold-700">
-                          {request.offer.kind === "discount" ? `${request.offer.discountPercent}% OFF` : "Envío gratis"}
+                          {request.offer.kind === "discount"
+                            ? t("common.percentOff", { pct: request.offer.discountPercent ?? 0 })
+                            : t("customer.promotions.freeDelivery")}
                           {" · "}
                           {request.offer.text}
                           {request.offer.promotionId && !request.offer.promotionId.startsWith("placement-offer-")
-                            ? " (promo vinculada)"
+                            ? ` (${t("ui.merchantView.linkedPromotion")})`
                             : ""}
                           {" · "}
-                          {request.offer.targetProductName
-                            ? `Producto: ${request.offer.targetProductName}`
-                            : "Todo el local"}
+                          {request.offer.targetProductName ?? t("ui.merchantView.wholeStore")}
                         </span>
                       ) : (
                         <span className="text-muted-foreground">{t("ui.controlTowerView.noOfferPreviousRequest")}</span>
@@ -5248,7 +5129,10 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                     </p>
                     {request.offer && getOfferAdDiscount(request.offer.kind, request.offer.discountPercent) > 0 && (
                       <p className="text-xs text-pi-gold-700">
-                        {t("ui.controlTowerView.bonusApplied")}{Math.round(getOfferAdDiscount(request.offer.kind, request.offer.discountPercent) * 100)}{t("ui.controlTowerView.toOffer")}{" "}{request.offer.discountPercent}{t("ui.controlTowerView.off")}
+                        {t("ui.merchantView.value1ForOfferingValue2OFF", {
+                          value1: Math.round(getOfferAdDiscount(request.offer.kind, request.offer.discountPercent) * 100),
+                          value2: request.offer.discountPercent ?? 0,
+                        })}
                       </p>
                     )}
                     <p className="text-xs font-semibold">
@@ -5256,12 +5140,18 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                       {request.totalAmount !== undefined
                         ? request.paymentPreference === "pi"
                           ? `${request.totalAmount} π`
-                          : `${request.totalAmount} $OMNI${request.omniRefunded ? " · reintegrado" : request.omniCharged ? " · ya debitado" : ""}`
-                        : `a definir · pago ${request.paymentPreference === "pi" ? "Pi" : "$OMNI"}`}
+                          : `${request.totalAmount} $OMNI${
+                              request.omniRefunded
+                                ? ` · ${t("tower.ads.refunded")}`
+                                : request.omniCharged
+                                  ? ` · ${t("tower.ads.charged")}`
+                                  : ""
+                            }`
+                        : "—"}
                     </p>
                     {request.featuredUntil !== null && (
                       <p className="text-xs text-muted-foreground">
-                        {t("ui.controlTowerView.featuredUpTo")}{" "}{formatDateTime(request.featuredUntil, language)}
+                        {t("tower.ads.featuredUntil", { date: formatDateTime(request.featuredUntil, locale) })}
                       </p>
                     )}
                   </div>
@@ -5277,12 +5167,12 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                           setEditedTexts((current) => ({ ...current, [request.id]: event.target.value }))
                         }
                         maxLength={80}
-                        placeholder={t("ui.controlTowerView.withoutTextOnlyTheLocationAndThe")}
+                        placeholder={t("tower.ads.noText")}
                         className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1.5 text-sm font-normal"
                       />
                     </label>
                     <label className="text-xs font-medium">
-                      {t("ui.controlTowerView.reasonIfRejectedReturnsToStoreReceipts")}
+                      {t("tower.ads.rejectReason")}
                       <input
                         value={rejectNotes[request.id] ?? ""}
                         onChange={(event) =>
@@ -5294,7 +5184,7 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                       />
                     </label>
                     <div className="flex flex-wrap gap-1">
-                      {REJECT_REASONS.map((reason) => (
+                      {rejectReasons.map((reason) => (
                         <button
                           key={reason}
                           type="button"
@@ -5308,7 +5198,7 @@ function PlacementRequests({ role, language }: { role: AdminPreviewMode; languag
                   </div>
                 )}
                 {canReview && request.approval === "pending" && (
-                  <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className={`mt-3 ${BUTTON_ROW}`}>
                     <Button
                       type="button"
                       size="sm"
@@ -5518,7 +5408,7 @@ function RiderOnboardingFile({ application }: { application: RiderApplication })
         <DetailRow label={t("signup.fullName")} value={application.fullName} />
         <DetailRow label={t("admin.piUsername")} value={<bdi dir="ltr">{application.piUsername}</bdi>} />
         <DetailRow label={t("admin.riderVehicle")} value={t(`rider.vehicles.${application.vehicle}`)} />
-        <DetailRow label={t("signup.document")} value={<bdi dir="ltr">{application.documentMasked}</bdi>} />
+        <DetailRow label={t("signup.document")} value={<bdi>{maskedDocumentText(application.documentMasked, t)}</bdi>} />
         {motorized && (
           <>
             <DetailRow label={t("signup.licenseConfirm")} value={application.licenseConfirmed ? "✓" : "—"} />
@@ -5586,7 +5476,7 @@ export function ControlTowerView({
   } = useMerchantOperations();
   const { incidents, riderProfiles } = useRiderOperations();
   const { riderApplications } = useOnboardingApplications();
-  const { language, locale, t } = useTranslation();
+  const { locale, t } = useTranslation();
   const {
     adminSupportUsername,
     ready: subAccountsReady,
@@ -5626,7 +5516,7 @@ export function ControlTowerView({
   }, []);
   function setActorOffboarded(actorId: string, offboarded: boolean) {
     const next = { ...offboarding };
-    if (offboarded) next[actorId] = { at: Date.now(), by: ADMIN_ROLE_LABELS[adminPreviewMode] };
+    if (offboarded) next[actorId] = { at: Date.now(), by: `operators.roles.${adminPreviewMode}` };
     else delete next[actorId];
     setOffboarding(next);
     setOffboardingConfirm(null);
@@ -5688,7 +5578,7 @@ export function ControlTowerView({
     period: "today",
     commissionPercent: config.platformCommissionPercent,
     getFinancials,
-    locale: "es-AR",
+    locale,
     includeBase: demo,
   }).totals;
   // Comisiones tab: real delivered orders, plus (demo mode only) the same
@@ -5703,7 +5593,7 @@ export function ControlTowerView({
       period: "30d",
       commissionPercent: config.platformCommissionPercent,
       getFinancials: (order) => calculateOrderFinancials(order, config, products),
-      locale: "es-AR",
+      locale,
       includeBase: true,
     }).totals;
     // Simulated trip mix: 60% up to 2 km, 30% from 2 to 4 km, 10% around 5.5 km.
@@ -5771,13 +5661,8 @@ export function ControlTowerView({
     },
     {
       id: "messages",
-      title: "Mensajería interna",
-      description:
-        adminPreviewMode === "support"
-          ? "Canal con el Moderador Principal para escalar."
-          : adminPreviewMode === "moderator"
-            ? "Canales con Soporte y con el Propietario."
-            : "Canal ejecutivo con el Moderador Principal.",
+      title: t("tower.messages.title"),
+      description: t(`tower.messages.${adminPreviewMode}`),
       Icon: MessageSquare,
     },
     {
@@ -5836,14 +5721,14 @@ export function ControlTowerView({
       return store ? [{
         id: store.id,
         name: store.name,
-        type: "Comercio" as const,
+        type: "merchant" as const,
         Icon: Building2,
       }] : [];
     }),
     ...DEMO_RIDERS.filter((rider) => usedRiderIds.has(rider.id)).map((rider) => ({
       id: rider.id,
       name: rider.name,
-      type: "Repartidor" as const,
+      type: "rider" as const,
       Icon: Bike,
     })),
     // Riders registered through "Registrarme" (not rejected).
@@ -5856,18 +5741,18 @@ export function ControlTowerView({
       .map((application) => ({
         id: application.riderId,
         name: application.fullName,
-        type: "Repartidor" as const,
+        type: "rider" as const,
         Icon: Bike,
       })),
   ];
-  const storeActors = actors.filter((actor) => actor.type === "Comercio");
+  const storeActors = actors.filter((actor) => actor.type === "merchant");
   const riderActors: SupportActor[] = [
-    ...actors.filter((actor) => actor.type === "Repartidor"),
+    ...actors.filter((actor) => actor.type === "rider"),
     // Simulated fleet: demo mode only.
     ...(demo ? DEMO_RIDER_FLEET : []).map((rider) => ({
       id: rider.id,
       name: rider.name,
-      type: "Repartidor" as const,
+      type: "rider" as const,
       Icon: Bike,
     })),
   ];
@@ -5878,7 +5763,7 @@ export function ControlTowerView({
       : getStorePause(id)
         ? `${t("admin.actorPaused")} · ${t("ui.merchantView.highDemand")}`
         : null;
-  const onboardingReviewer = previewAccess?.username ?? ADMIN_ROLE_LABELS[adminPreviewMode];
+  const onboardingReviewer = previewAccess?.username ?? `operators.roles.${adminPreviewMode}`;
   function getRiderApplication(riderId: string): RiderApplication | undefined {
     return riderApplications.find(
       (application) => application.riderId === riderId && application.status !== "rejected",
@@ -5896,14 +5781,14 @@ export function ControlTowerView({
 
   return (
     // Bottom padding (6rem + --omni-bottom-safe) keeps the fixed bottom navigation from covering the last content.
-    <div className="mx-auto flex w-full max-w-md flex-col gap-5 pb-[calc(6rem+var(--omni-bottom-safe))]">
+    // 51 languages on a narrow phone: long words get a hyphen, and a button grows down instead of overflowing.
+    <div className="mx-auto flex w-full max-w-md flex-col gap-5 break-words hyphens-auto pb-[calc(6rem+var(--omni-bottom-safe))] [hyphenate-limit-chars:11_4_4] [&_button.h-8]:h-auto [&_button.h-8]:py-1.5 [&_button.h-9]:h-auto [&_button[data-slot=button]]:whitespace-normal">
       {activeActorChat ? (
         <ActorChatScreen
           target={activeActorChat}
           supportTickets={supportTickets}
           orders={orders}
           role={adminPreviewMode}
-          language={language}
           active={isActorActive(activeActorChat.id)}
           onBack={() => setActiveActorChat(null)}
         />
@@ -5917,7 +5802,6 @@ export function ControlTowerView({
           getFinancials={getFinancials}
           active={isActorActive(merchantPageId)}
           role={adminPreviewMode}
-          language={language}
           commissionPercent={config.platformCommissionPercent}
           statusNote={storeNote(merchantPageId)}
           onBack={() => setMerchantPageId(null)}
@@ -5932,7 +5816,7 @@ export function ControlTowerView({
             })
           }
         />
-      ) : selectedActor && selectedActor.type === "Repartidor" ? (
+      ) : selectedActor && selectedActor.type === "rider" ? (
         <RiderFullPage
           riderId={selectedActor.id}
           name={selectedActor.name}
@@ -5943,7 +5827,6 @@ export function ControlTowerView({
           getFinancials={getFinancials}
           active={isActorActive(selectedActor.id)}
           role={adminPreviewMode}
-          language={language}
           reviewer={onboardingReviewer}
           // Latest sign-up of this rider (newest first), rejected included.
           application={riderApplications.find((item) => item.riderId === selectedActor.id)}
@@ -5972,13 +5855,13 @@ export function ControlTowerView({
               </p>
               {previewAccess?.module === "admin" && (
                 <p className="mt-2 text-xs text-muted-foreground">
-                  {previewAccess.username}
+                  <bdi>{previewAccess.username}</bdi>
                 </p>
               )}
             </div>
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium">
               <Activity className="size-3.5 text-primary" aria-hidden="true" />
-              {allowedAdminModes ? "Rol verificado" : "Vista previa"}
+              {t(allowedAdminModes ? "tower.verifiedRole" : "ui.merchantView.preview")}
             </span>
           </header>
 
@@ -5987,7 +5870,6 @@ export function ControlTowerView({
               mode={adminPreviewMode}
               supportUsername={adminSupportUsername}
               onChange={setAdminPreviewMode}
-              t={t}
               allowed={allowedAdminModes}
             />
           )}
@@ -6010,14 +5892,14 @@ export function ControlTowerView({
                 value={todayTotals.gmv}
                 referenceValue={todayTotals.gmv * config.piExchangeRate}
                 Icon={CircleDollarSign}
-                simulatedTag={demo ? simulatedBaseLabel(language) : undefined}
+                simulatedTag={demo ? t("ui.controlTowerView.simulatedBaseDemo") : undefined}
               />
               <MetricCard
-                label={t("admin.netCommissionToday")}
+                label={t("ui.orderSettlement.omnidropNet")}
                 value={todayTotals.commission}
                 referenceValue={todayTotals.commission * config.piExchangeRate}
                 Icon={BadgePercent}
-                simulatedTag={demo ? simulatedBaseLabel(language) : undefined}
+                simulatedTag={demo ? t("ui.controlTowerView.simulatedBaseDemo") : undefined}
               />
             </div>
           )}
@@ -6031,7 +5913,6 @@ export function ControlTowerView({
             commissionPercent={config.platformCommissionPercent}
             audience="admin"
             showMoney={!isSupport}
-            language={language}
           />
           )}
 
@@ -6043,15 +5924,15 @@ export function ControlTowerView({
             <button
               type="button"
               onClick={() => setActiveSection("audit")}
-              className="flex items-center justify-between gap-3 rounded-2xl border-2 border-destructive/50 bg-destructive/10 p-4 text-left text-destructive focus-visible:outline-2 focus-visible:outline-ring"
+              className="flex items-center justify-between gap-3 rounded-2xl border-2 border-destructive/50 bg-destructive/10 p-4 text-start text-destructive focus-visible:outline-2 focus-visible:outline-ring"
             >
               <span>
                 <span className="block text-base font-bold">
-                  🚨 {criticalOpenTickets} {criticalOpenTickets === 1 ? "urgente o apelación sin resolver" : "urgentes o apelaciones sin resolver"}
+                  🚨 {t("tower.tickets.openUrgent", { count: criticalOpenTickets })}
                 </span>
                 <span className="block text-xs">{t("ui.controlTowerView.emergenciesCustodyReleasesAndPauseOrGroup")}</span>
               </span>
-              <ArrowLeft className="size-5 shrink-0 rotate-180" aria-hidden="true" />
+              <ArrowLeft className="size-5 shrink-0 rotate-180 rtl:rotate-0" aria-hidden="true" />
             </button>
           )}
 
@@ -6059,13 +5940,13 @@ export function ControlTowerView({
             <button
               type="button"
               onClick={() => setActiveSection("actors")}
-              className="flex items-center justify-between gap-3 rounded-2xl border-2 border-pi-gold-400 bg-pi-gold-100 p-4 text-left text-pi-violet-900 focus-visible:outline-2 focus-visible:outline-ring"
+              className="flex items-center justify-between gap-3 rounded-2xl border-2 border-pi-gold-400 bg-pi-gold-100 p-4 text-start text-pi-violet-900 focus-visible:outline-2 focus-visible:outline-ring"
             >
               <span>
                 <span className="block text-base font-bold">{t("operators.waiting", { count: pendingOperators })}</span>
                 <span className="block text-xs">{t("operators.title")}</span>
               </span>
-              <ArrowLeft className="size-5 shrink-0 rotate-180" aria-hidden="true" />
+              <ArrowLeft className="size-5 shrink-0 rotate-180 rtl:rotate-0" aria-hidden="true" />
             </button>
           )}
 
@@ -6084,7 +5965,7 @@ export function ControlTowerView({
                   setActorTab(tab);
                   setActiveSection("actors");
                 }}
-                className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left shadow-sm hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+                className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-start shadow-sm hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <Icon className="size-5 text-primary" aria-hidden="true" />
                 <span className="min-w-0">
@@ -6104,7 +5985,7 @@ export function ControlTowerView({
                   key={id}
                   type="button"
                   onClick={() => setActiveSection(id)}
-                  className="flex min-h-36 flex-col items-start rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+                  className="flex min-h-36 flex-col rounded-2xl border border-border bg-card p-4 text-start shadow-sm transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <Icon className="size-5 text-primary" aria-hidden="true" />
                   <span className="mt-3 font-bold">{title}</span>
@@ -6123,7 +6004,7 @@ export function ControlTowerView({
             className="h-auto min-h-9 w-fit max-w-full whitespace-normal py-1.5 text-start"
             onClick={() => setActiveSection("dashboard")}
           >
-            <ArrowLeft className="size-4" aria-hidden="true" />
+            <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
             {t("admin.backToDashboard")}
           </Button>
           <header>
@@ -6134,7 +6015,7 @@ export function ControlTowerView({
           </header>
 
       {activeSection === "messages" && (
-        <InternalMessagesPanel role={adminPreviewMode} language={language} />
+        <InternalMessagesPanel role={adminPreviewMode} />
       )}
 
       {activeSection === "shifts" && !isSupport && <ShiftCapacityPanel />}
@@ -6171,7 +6052,8 @@ export function ControlTowerView({
                 setSupportUsernameInput(event.target.value);
                 setSupportAccountSaved(null);
               }}
-              placeholder="@soporte"
+              placeholder="@username"
+              dir="ltr"
               className="rounded-lg border border-border bg-background px-3 py-2"
             />
           </label>
@@ -6185,7 +6067,7 @@ export function ControlTowerView({
           )}
           {supportAccountSaved === "saved" && adminSupportUsername && (
             <p role="status" className="text-sm text-muted-foreground">
-              {t("admin.accountSaved").replace("{username}", adminSupportUsername)}
+              {t("admin.accountSaved", { username: adminSupportUsername })}
             </p>
           )}
           {subAccountError && (
@@ -6213,7 +6095,7 @@ export function ControlTowerView({
 
       {storageError && (
         <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-          {storageError}
+          {t(storageError)}
         </p>
       )}
 
@@ -6223,55 +6105,53 @@ export function ControlTowerView({
             {t("ui.controlTowerView.realTimeRevenue")}
             {demo && (
               <span className="rounded-full bg-pi-gold-100 px-2 py-0.5 text-[10px] font-semibold text-pi-gold-700">
-                {simulatedBaseLabel(language)}
+                {t("ui.controlTowerView.simulatedBaseDemo")}
               </span>
             )}
           </h3>
           <p className="text-xs text-muted-foreground">
-            {demo
-              ? "Base simulada · Demo: incluye 30 días de actividad simulada más los pedidos reales entregados."
-              : "Solo pedidos reales entregados. Actualizado al cambiar pedidos o parámetros de plataforma."}
+            {t(demo ? "tower.income.simulated" : "tower.realOnly")}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <MetricCard
-            label="GMV (productos)"
+            label={t("audit.gmv")}
             value={financeTotals.gmv}
             referenceValue={financeTotals.gmv * config.piExchangeRate}
             Icon={CircleDollarSign}
-            simulatedTag={demo ? simulatedBaseLabel(language) : undefined}
+            simulatedTag={demo ? t("ui.controlTowerView.simulatedBaseDemo") : undefined}
           />
           <MetricCard
-            label="Comisiones netas OmniDrop"
+            label={t("ui.orderSettlement.omnidropNet")}
             value={financeTotals.commission}
             referenceValue={financeTotals.commission * config.piExchangeRate}
             Icon={BadgePercent}
-            simulatedTag={demo ? simulatedBaseLabel(language) : undefined}
+            simulatedTag={demo ? t("ui.controlTowerView.simulatedBaseDemo") : undefined}
           />
           <MetricCard
-            label="Total a comercios"
+            label={t("tower.income.stores")}
             value={financeTotals.merchants}
             referenceValue={financeTotals.merchants * config.piExchangeRate}
             Icon={Building2}
-            simulatedTag={demo ? simulatedBaseLabel(language) : undefined}
+            simulatedTag={demo ? t("ui.controlTowerView.simulatedBaseDemo") : undefined}
           />
           <MetricCard
-            label="Total a repartidores (incluye bonos)"
+            label={t("tower.income.riders")}
             value={financeTotals.riders}
             referenceValue={financeTotals.riders * config.piExchangeRate}
             Icon={Bike}
-            simulatedTag={demo ? simulatedBaseLabel(language) : undefined}
+            simulatedTag={demo ? t("ui.controlTowerView.simulatedBaseDemo") : undefined}
           />
           <MetricCard
             label={t("admin.riderPerformanceBonuses")}
             value={financeTotals.riderBonuses}
             referenceValue={financeTotals.riderBonuses * config.piExchangeRate}
             Icon={Activity}
-            simulatedTag={demo ? simulatedBaseLabel(language) : undefined}
+            simulatedTag={demo ? t("ui.controlTowerView.simulatedBaseDemo") : undefined}
           />
         </div>
-        <p className="text-right text-xs text-muted-foreground">
-          {t("ui.controlTowerView.ratePi1Pi")}{" "}{formatPi(config.piExchangeRate)}{" "}{t("ui.controlTowerView.referenceUnits")}
+        <p className="text-end text-xs text-muted-foreground">
+          {t("tower.fees.rate", { rate: formatPi(config.piExchangeRate) })}
         </p>
       </section>
 
@@ -6287,7 +6167,7 @@ export function ControlTowerView({
         <div className="flex flex-col gap-5">
           <label className="flex flex-col gap-2">
             <span className="flex items-center justify-between text-sm font-medium">
-              <span>Comisión Plataforma OmniDrop</span>
+              <span>{t("ui.orderSettlement.omnidropCommission")}</span>
               <span className="tabular-nums">{config.platformCommissionPercent}%</span>
             </span>
             <input
@@ -6301,41 +6181,41 @@ export function ControlTowerView({
                 updateNumber("platformCommissionPercent", event.target.value)
               }
               className="w-full accent-primary"
-              aria-label="Comisión Plataforma OmniDrop"
+              aria-label={t("ui.orderSettlement.omnidropCommission")}
             />
           </label>
 
           <fieldset className="flex flex-col gap-3 rounded-xl border border-border p-3">
             <legend className="px-1 text-sm font-semibold">{t("ui.controlTowerView.deliveryRateByDistance")}</legend>
             <p className="text-xs text-muted-foreground">
-              {t("ui.controlTowerView.asInDeliveryAppsFixedSectionsBy")}
+              {t("tower.fees.about")}
             </p>
             {(
               [
                 {
                   field: "riderBaseFeePi",
-                  label: `Tramo 1 · hasta ${RIDER_TIER_1_MAX_KM} km (~20 cuadras)`,
+                  label: t("tower.fees.upTo", { km: RIDER_TIER_1_MAX_KM }),
                   value: config.riderBaseFeePi,
                 },
                 {
                   field: "riderTier2FeePi",
-                  label: `Tramo 2 · ${RIDER_TIER_1_MAX_KM} a ${RIDER_TIER_2_MAX_KM} km (~20 a 40 cuadras)`,
+                  label: t("tower.fees.between", { from: RIDER_TIER_1_MAX_KM, to: RIDER_TIER_2_MAX_KM }),
                   value: config.riderTier2FeePi,
                 },
                 {
                   field: "riderTier3FeePi",
-                  label: `Tramo 3 · más de ${RIDER_TIER_2_MAX_KM} km`,
+                  label: t("tower.fees.over", { km: RIDER_TIER_2_MAX_KM }),
                   value: config.riderTier3FeePi,
                 },
                 {
                   field: "riderExtraPerKmPi",
-                  label: `Adicional por km después de ${RIDER_TIER_2_MAX_KM} km`,
+                  label: t("tower.fees.extra", { km: RIDER_TIER_2_MAX_KM }),
                   value: config.riderExtraPerKmPi,
                 },
               ] as const
             ).map((tier) => (
               <label key={tier.field} className="flex items-center justify-between gap-3 text-sm font-medium">
-                <span className="min-w-0">{tier.label} (Pi)</span>
+                <span className="min-w-0">{tier.label} (π)</span>
                 <input
                   type="number"
                   min="0"
@@ -6343,20 +6223,21 @@ export function ControlTowerView({
                   value={tier.value}
                   disabled={!ready}
                   onChange={(event) => updateNumber(tier.field, event.target.value)}
-                  className="w-24 shrink-0 rounded-lg border border-border bg-background px-2 py-1.5 text-right tabular-nums"
+                  className="w-24 shrink-0 rounded-lg border border-border bg-background px-2 py-1.5 text-end tabular-nums"
                 />
               </label>
             ))}
             {(config.riderTier2FeePi < config.riderBaseFeePi ||
               config.riderTier3FeePi < config.riderTier2FeePi) && (
               <p role="status" className="text-xs font-medium text-pi-gold-700">
-                {t("ui.controlTowerView.attentionALongerSectionChargesLessThan")}
+                {t("tower.fees.warning")}
               </p>
             )}
             <p className="rounded-lg bg-secondary px-3 py-2 text-xs tabular-nums">
-              {t("ui.controlTowerView.examples15Km")}{" "}{formatPi(calculateRiderFee(1.5, config))} · 3 km → π{" "}
-              {formatPi(calculateRiderFee(3, config))} · 6 km → π{" "}
-              {formatPi(calculateRiderFee(6, config))}
+              {t("tower.fees.examples")}:{" "}
+              <bdi dir="ltr">
+                {[1.5, 3, 6].map((km) => `${km} km → π ${formatPi(calculateRiderFee(km, config))}`).join(" · ")}
+              </bdi>
             </p>
           </fieldset>
 
@@ -6369,7 +6250,7 @@ export function ControlTowerView({
               value={config.piExchangeRate}
               disabled={!ready}
               onChange={(event) => updateNumber("piExchangeRate", event.target.value)}
-              className="w-24 rounded-lg border border-border bg-background px-2 py-1.5 text-right tabular-nums"
+              className="w-24 rounded-lg border border-border bg-background px-2 py-1.5 text-end tabular-nums"
             />
           </label>
         </div>
@@ -6381,7 +6262,7 @@ export function ControlTowerView({
         <>
       {storageError && (
         <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-          {storageError}
+          {t(storageError)}
         </p>
       )}
       {reviewsOperators && <OperatorRequests {...operatorRequests} />}
@@ -6394,7 +6275,7 @@ export function ControlTowerView({
             setSelectedActor({
               id: application.riderId,
               name: application.fullName,
-              type: "Repartidor",
+              type: "rider",
               Icon: Bike,
             })
           }
@@ -6422,7 +6303,7 @@ export function ControlTowerView({
           </button>
         ))}
       </div>
-      {actorTab === "stores" && <PlacementRequests role={adminPreviewMode} language={language} />}
+      {actorTab === "stores" && <PlacementRequests role={adminPreviewMode} />}
       {actorTab === "riders" && (() => {
         // Fleet summary: demo riders + simulated fleet + registered riders.
         const onShiftNow = riderActors.filter((rider) => {
@@ -6458,7 +6339,7 @@ export function ControlTowerView({
                 riderProfile.agreementAcceptedAt !== null &&
                 riderProfile.insurancePolicyNumber.trim(),
             );
-            const riderApplication = type === "Repartidor" ? getRiderApplication(id) : undefined;
+            const riderApplication = type === "rider" ? getRiderApplication(id) : undefined;
             return (
               <li
                 key={id}
@@ -6467,7 +6348,7 @@ export function ControlTowerView({
                 <button
                   type="button"
                   onClick={() =>
-                    type === "Comercio"
+                    type === "merchant"
                       ? setMerchantPageId(id)
                       : setSelectedActor({ id, name, type, Icon })
                   }
@@ -6477,8 +6358,8 @@ export function ControlTowerView({
                 <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="min-w-0 flex-1 break-words">
                   <span className="block text-sm font-semibold underline-offset-2 hover:underline">{name}</span>
-                  <span className="text-xs text-muted-foreground">{t(type === "Comercio" ? "nav.merchant" : "nav.rider")}</span>
-                  {type === "Comercio" && storeNote(id) && (
+                  <span className="text-xs text-muted-foreground">{t(`nav.${type}`)}</span>
+                  {type === "merchant" && storeNote(id) && (
                     <span className="mt-1 block text-xs font-semibold text-pi-gold-700">{storeNote(id)}</span>
                   )}
                   {isFleetRider(id) && (() => {
@@ -6493,7 +6374,7 @@ export function ControlTowerView({
                       </span>
                     ) : null;
                   })()}
-                  {type === "Repartidor" && !isFleetRider(id) && (
+                  {type === "rider" && !isFleetRider(id) && (
                     <span className="mt-1 block text-xs text-muted-foreground">
                       {riderProfile && (
                         <>
@@ -6583,7 +6464,6 @@ export function ControlTowerView({
             orders={orders}
             promotions={promotions}
             last24h={todayTotals}
-            language={language}
           />
         </CollapsibleSection>
       )}
@@ -6594,8 +6474,6 @@ export function ControlTowerView({
             incidents={incidents}
             promotions={promotions}
             getStoreDetails={getStoreDetails}
-            language={language}
-            t={t}
             supportUsername={previewAccess?.username ?? adminSupportUsername}
             orders={orders}
             supportTickets={supportTickets}
@@ -6612,15 +6490,15 @@ export function ControlTowerView({
           <div className="flex flex-col gap-2">
           <CollapsibleSection
             title={t("ui.controlTowerView.featuredPositioningAdvertisingPi")}
-            badge={pendingPlacements > 0 ? `Pendientes: ${pendingPlacements}` : placementRequests.length}
+            badge={pendingPlacements > 0 ? `${t("admin.promoStatus.pending")}: ${pendingPlacements}` : placementRequests.length}
             badgeTone={pendingPlacements > 0 ? "alert" : "neutral"}
             defaultOpen={pendingPlacements > 0}
           >
-            <PlacementRequests role={adminPreviewMode} language={language} />
+            <PlacementRequests role={adminPreviewMode} />
           </CollapsibleSection>
           <CollapsibleSection
             title={t("ui.controlTowerView.promotions")}
-            badge={pendingPromotions > 0 ? `Pendientes: ${pendingPromotions}` : promotions.length}
+            badge={pendingPromotions > 0 ? `${t("admin.promoStatus.pending")}: ${pendingPromotions}` : promotions.length}
             badgeTone={pendingPromotions > 0 ? "alert" : "neutral"}
             defaultOpen={pendingPromotions > 0}
           >
@@ -6629,24 +6507,21 @@ export function ControlTowerView({
               getStoreDetails={getStoreDetails}
               setPromotionApproval={setPromotionApproval}
               ready={merchantOperationsReady}
-              t={t}
               canReview={canManageActors}
             />
           </CollapsibleSection>
           <CollapsibleSection title={t("ui.controlTowerView.chronologicalOrderHistory")} badge={demoBadgeCount(orders.length)}>
-            <OrderEventAudit orders={orders} getStoreDetails={getStoreDetails} language={language} t={t} />
+            <OrderEventAudit orders={orders} getStoreDetails={getStoreDetails} />
           </CollapsibleSection>
           <CollapsibleSection
             title={t("ui.controlTowerView.supportTickets")}
-            badge={openTickets > 0 ? `Abiertos: ${openTickets}` : supportTickets.length}
+            badge={openTickets > 0 ? `${t("admin.ticketOpen")}: ${openTickets}` : supportTickets.length}
             badgeTone={openTickets > 0 ? "alert" : "neutral"}
           >
             <SupportTicketAudit
               tickets={supportTickets}
               resolveSupportTicket={resolveSupportTicket}
               getStoreDetails={getStoreDetails}
-              language={language}
-              t={t}
               ready={omnidropReady}
               role={adminPreviewMode}
             />
@@ -6673,26 +6548,19 @@ export function ControlTowerView({
                 className="rounded-xl border border-border bg-card p-3 text-sm"
               >
                 <p className="font-semibold">
-                  {incident.type === "merchant_help"
-                    ? t("admin.merchantHelp")
-                    : t(`rider.incident${incident.type === "store_problem" ? "StoreProblem" : incident.type === "safety" ? "Safety" : "Cancellation"}`)}
+                  {t(INCIDENT_LABELS[incident.type])}
                 </p>
                 {incident.storeId && (
                   <p className="text-xs text-muted-foreground">
-                    {t("admin.incidentStore").replace(
-                      "{store}",
-                      getStoreDetails(incident.storeId)?.name ?? incident.storeId,
-                    )}
+                    {t("admin.incidentStore", { store: getStoreDetails(incident.storeId)?.name ?? incident.storeId })}
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">
                   {incident.orderId
-                    ? t("admin.incidentOrder").replace("{id}", incident.orderId)
+                    ? t("admin.incidentOrder", { id: incident.orderId })
                     : t("rider.noIncidentOrder")}
                   {" · "}
-                  {new Date(incident.createdAt).toLocaleString(
-                    language === "es" ? "es-AR" : "en-US",
-                  )}
+                  {formatDateTime(incident.createdAt, locale)}
                 </p>
               </li>
             ))}
@@ -6712,7 +6580,7 @@ export function ControlTowerView({
         </div>
         <label className="relative block">
           <Search
-            className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <input
@@ -6720,7 +6588,7 @@ export function ControlTowerView({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("ui.controlTowerView.searchIDCustomerBusinessOrState")}
-            className="w-full rounded-xl border border-border bg-card py-2.5 pl-9 pr-3 text-sm"
+            className="w-full rounded-xl border border-border bg-card py-2.5 pe-3 ps-9 text-sm"
           />
         </label>
         {filteredOrders.length === 0 ? (
@@ -6756,24 +6624,24 @@ export function ControlTowerView({
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[var(--omni-bottom-safe)]"
       >
         <ul
-          className={`mx-auto grid gap-1 px-2 py-1.5 max-w-md ${
+          className={`mx-auto grid gap-0.5 px-1 py-1.5 max-w-md ${
             isSupport ? "grid-cols-4" : "grid-cols-6"
           }`}
         >
           {(
             [
-              { id: "dashboard", label: "Tablero", Icon: Activity },
-              { id: "finance", label: "Comisiones", Icon: CircleDollarSign },
-              { id: "actors", label: "Actores", Icon: Building2 },
-              { id: "audit", label: "Auditoría", Icon: Search },
-              { id: "messages", label: "Mensajes", Icon: MessageSquare },
-              { id: "team", label: "Equipo", Icon: UserPlus },
-            ] satisfies { id: AdminSection; label: string; Icon: typeof Activity }[]
+              { id: "dashboard", Icon: Activity },
+              { id: "finance", Icon: CircleDollarSign },
+              { id: "actors", Icon: Building2 },
+              { id: "audit", Icon: Search },
+              { id: "messages", Icon: MessageSquare },
+              { id: "team", Icon: UserPlus },
+            ] satisfies { id: AdminSection; Icon: typeof Activity }[]
           )
             // Support sees neither Commissions nor Team, same as the dashboard cards.
             .filter(({ id }) => canSeeSection(id))
-            .map(({ id, label, Icon }) => (
-            <li key={id}>
+            .map(({ id, Icon }) => (
+            <li key={id} className="min-w-0">
               <button
                 type="button"
                 aria-current={activeSection === id ? "page" : undefined}
@@ -6788,7 +6656,7 @@ export function ControlTowerView({
                 }`}
               >
                 <Icon className="size-5" aria-hidden="true" />
-                <span className="leading-none">{label}</span>
+                <span className="max-w-full break-words text-center leading-none tracking-tight">{t(`tower.nav.${id}`)}</span>
               </button>
             </li>
           ))}

@@ -76,6 +76,9 @@ export function isScreen(screen: string | null | undefined, id: string): boolean
   return screen === id || (typeof screen === "string" && screen.startsWith(`${id}/`));
 }
 
+/** The header's menus: they open over any screen and give their place to whatever opens next. */
+const isMenu = (id: string | undefined) => isScreen(id, "header");
+
 /** Entries stored in a history state; anything malformed reads as none. */
 export function readEntries(state: unknown): string[] {
   const nav = isRecord(state) ? state[NAV_STATE_KEY] : undefined;
@@ -140,6 +143,13 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
   function topIndex() {
     let index = entries.length - 1;
     while (entries[index] === SPARE) index -= 1;
+    return index;
+  }
+
+  /** The page under an open header menu; topIndex() when there is none. */
+  function pageIndex() {
+    let index = entries.length - 1;
+    while (entries[index] === SPARE || isMenu(entries[index])) index -= 1;
     return index;
   }
 
@@ -271,6 +281,8 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
     getSnapshot: (): NavSnapshot => snapshot,
     /** The view the open screens belong to (the last one that started). */
     getModule: (): unknown => owner,
+    /** False in Admin and /admin: no view keeps its screens here. */
+    isRunning: (): boolean => started,
     /**
      * On mount. Screens left open before a reload are closed (their entries
      * dropped). `module` tells a role switch from a remount of the same view.
@@ -318,6 +330,7 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
         queue = [];
         activated = false;
         if (depth > 0) history.go(-depth);
+        emit();
       }, 0);
     },
     land,
@@ -330,7 +343,9 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
           if (index < topIndex() && mayLeave(index + 1, move)) traverse(index + 1 - entries.length);
           return;
         }
-        if (entries.length < MAX_SCREENS) push([...entries, screen]);
+        let at = entries.length;
+        while (isMenu(entries[at - 1]) && !isScreen(screen, entries[at - 1])) at -= 1;
+        if (at < MAX_SCREENS) put(at, screen);
       };
       run(move);
     },
@@ -350,8 +365,8 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
     switchTo(screen: string) {
       if (!isScreenId(screen)) return;
       const move = () => {
-        const top = topIndex();
-        if (top >= base() && entries[top] !== screen && mayLeave(top, move)) put(top, screen);
+        const page = pageIndex();
+        if (page >= base() && entries[page] !== screen && mayLeave(page, move)) put(page, screen);
       };
       run(move);
     },
@@ -359,8 +374,8 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
     back() {
       if (waiting) return;
       const move = () => {
-        const top = topIndex();
-        if (top >= base() && mayLeave(top, move)) traverse(top - entries.length);
+        const page = pageIndex();
+        if (page >= base() && mayLeave(page, move)) traverse(page - entries.length);
       };
       run(move);
     },

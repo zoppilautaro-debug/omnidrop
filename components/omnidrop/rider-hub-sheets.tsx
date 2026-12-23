@@ -29,6 +29,7 @@ import { getStore, formatPi, type Coordinates, type Order } from "@/lib/omnidrop
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { LanguageSelector } from "./language-selector";
 import { useTranslation } from "@/lib/i18n";
+import { formatLocale } from "@/lib/i18n/languages";
 import { useOmniNavigation, useScreen } from "@/contexts/omnidrop-navigation-context";
 import { isScreen } from "@/lib/omnidrop/navigation-stack";
 import { OmniBackButton } from "./omni-back-button";
@@ -137,8 +138,7 @@ export function RiderHubSheet({
     preferences,
     updatePreferences,
   } = useRiderOperations();
-  const { t, language, locale } = useTranslation();
-  const es = language === "es";
+  const { t, locale } = useTranslation();
   const [now, setNow] = useState(() => Date.now());
   // NAV-2: a tab replaces the sheet's history entry; it never adds one.
   const nav = useOmniNavigation();
@@ -171,9 +171,9 @@ export function RiderHubSheet({
   }, [open, isOnline, connectedSince, connectedRiderId, now, shiftSessions, deliveredOrders, config, riderId]);
   const { start: weekStart, earnings: weekEarnings } = current;
   const formatDay = (at: number) =>
-    new Date(at).toLocaleDateString(es ? "es-AR" : locale, { day: "2-digit", month: "short", year: "numeric" });
+    new Date(at).toLocaleDateString(formatLocale(locale), { day: "2-digit", month: "short", year: "numeric" });
   const formatDateTime = (at: number) =>
-    new Date(at).toLocaleString(es ? "es-AR" : locale, { dateStyle: "short", timeStyle: "short" });
+    new Date(at).toLocaleString(formatLocale(locale), { dateStyle: "short", timeStyle: "short" });
 
   const referralCode = `PIONEER-${username.replace(/[^a-z0-9]/gi, "").toUpperCase() || "DEMO"}`;
 
@@ -241,8 +241,8 @@ export function RiderHubSheet({
               </dl>
             </section>
             <p className="text-xs text-muted-foreground">
-              {es ? "Estimación local de tarifa y bono. El promedio usa las horas registradas en este dispositivo." : "Estimated fee and bonus. Hourly average uses connected time recorded on this device."}
-              {incomplete && (es ? " Hay turnos sin repartidor identificado." : " Some shifts have no recorded rider.")}
+              {t("rider.earnings.estimate")}
+              {incomplete && ` ${t("rider.earnings.incomplete")}`}
             </p>
             <h3 className="text-sm font-bold">{t("ui.riderHubSheets.completedDeliveries")}</h3>
             {activity.length === 0 ? (

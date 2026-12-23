@@ -93,6 +93,7 @@ import {
 } from "@/contexts/platform-config-context";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { useTranslation } from "@/lib/i18n";
+import { formatLocale, weekdayInitials, weekdayName } from "@/lib/i18n/languages";
 import { riderApkAction, riderApkLabel } from "@/lib/i18n/rider-apk";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
@@ -206,16 +207,6 @@ const RiderMap = dynamic(
   { ssr: false, loading: () => <div className="absolute inset-0 animate-pulse bg-secondary" /> },
 );
 
-const WEEKDAYS = [
-  "sunday",
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-] as const;
-
 function formatDurationShort(milliseconds: number): string {
   const totalMinutes = Math.floor(Math.max(0, milliseconds) / 60_000);
   const hours = Math.floor(totalMinutes / 60);
@@ -257,30 +248,21 @@ type RiderMenuEntry =
   | "help"
   | "settings";
 
-const RIDER_MENU_CARDS: {
-  id: RiderMenuEntry;
-  icon: LucideIcon;
-  es: string;
-  en: string;
-}[] = [
-  { id: "messages", icon: MessageSquare, es: "Avisos", en: "Alerts" },
-  { id: "hours", icon: Clock3, es: "Horas de conexión", en: "Connection hours" },
-  { id: "balance", icon: Wallet, es: "Balance Pi / $OMNI", en: "Pi / $OMNI balance" },
-  { id: "earnings", icon: CreditCard, es: "Pagos / Ganancias", en: "Payments / Earnings" },
+/** Each entry has the same name as the page it opens. */
+const RIDER_MENU_CARDS: { id: RiderMenuEntry; icon: LucideIcon; labelKey: string }[] = [
+  { id: "messages", icon: MessageSquare, labelKey: "rider.menuCards.messages" },
+  { id: "hours", icon: Clock3, labelKey: "rider.menuCards.hoursConnected" },
+  { id: "balance", icon: Wallet, labelKey: "rider.menuCards.balance" },
+  { id: "earnings", icon: CreditCard, labelKey: "ui.riderHubSheets.paymentsAndEarnings" },
 ];
 
-const RIDER_MENU_LINKS: {
-  id: RiderMenuEntry;
-  icon: LucideIcon;
-  es: string;
-  en: string;
-}[] = [
-  { id: "profile", icon: UserRound, es: "Perfil / Estado", en: "Profile / Status" },
-  { id: "opportunities", icon: Gift, es: "Oportunidades (Extras)", en: "Opportunities (Extras)" },
-  { id: "performance", icon: TrendingUp, es: "Rendimiento", en: "Performance" },
-  { id: "group", icon: Trophy, es: "Grupo semanal", en: "Weekly group" },
-  { id: "help", icon: Headphones, es: "Centro de Ayuda", en: "Help Center" },
-  { id: "settings", icon: Settings, es: "Configuración", en: "Settings" },
+const RIDER_MENU_LINKS: { id: RiderMenuEntry; icon: LucideIcon; labelKey: string }[] = [
+  { id: "profile", icon: UserRound, labelKey: "rider.menuLinks.profile" },
+  { id: "opportunities", icon: Gift, labelKey: "ui.riderHubSheets.opportunities" },
+  { id: "performance", icon: TrendingUp, labelKey: "rider.menuLinks.performance" },
+  { id: "group", icon: Trophy, labelKey: "ui.riderStatusSheet.weeklyGroupAndScore" },
+  { id: "help", icon: Headphones, labelKey: "ui.riderHelpSheet.helpCenter" },
+  { id: "settings", icon: Settings, labelKey: "rider.menuLinks.settings" },
 ];
 
 type RiderHelpIssue =
@@ -417,13 +399,6 @@ function isRiderVehicle(value: string): value is RiderVehicle {
   return value === "bike" || value === "motorcycle" || value === "car";
 }
 
-function formatRiderDate(timestamp: number, language: string) {
-  return new Date(timestamp).toLocaleDateString(
-    language === "es" ? "es-AR" : "en-US",
-    { year: "numeric", month: "short", day: "numeric" },
-  );
-}
-
 function getDistanceMeters(first: Coordinates, second: Coordinates): number {
   const radians = (degrees: number) => (degrees * Math.PI) / 180;
   const earthRadiusMeters = 6_371_000;
@@ -442,7 +417,6 @@ function RiderTaskCard({
   config,
   bonusPi,
   t,
-  language,
   statusLabel,
   action,
   secondaryAction,
@@ -453,7 +427,6 @@ function RiderTaskCard({
   config: PlatformConfig;
   bonusPi: number;
   t: (key: string) => string;
-  language: "es" | "en";
   statusLabel: string;
   action?: {
     label: string;
@@ -660,7 +633,7 @@ export function RiderView() {
     sharedRiderLocations,
     serverClockOffsetMs,
   } = useRiderOperations();
-  const { language, t } = useTranslation();
+  const { locale, t } = useTranslation();
   const pickedUpReleaseNotice =
     t("ui.riderView.thisOrderWasAlreadyPickedUpFrom");
 
@@ -762,7 +735,7 @@ export function RiderView() {
         }}
         className={`min-h-11 rounded-lg border px-3 py-2 text-center text-sm font-semibold disabled:cursor-not-allowed disabled:border-stone-300 disabled:bg-stone-100 disabled:text-stone-500 ${guided ? "bg-pi-violet-700 text-white" : "border-pi-violet-700 bg-white text-pi-violet-900"}`}
       >
-        {guided && !downloading ? t("ui.riderView.yesDownload") : riderApkLabel(language, apkAction, downloading)}
+        {guided && !downloading ? t("ui.riderView.yesDownload") : riderApkLabel(t, apkAction, downloading)}
       </button>
     );
   };
@@ -1101,7 +1074,7 @@ export function RiderView() {
     endShift(finishingOnDelivery.current ? undefined : endReal);
     finishingOnDelivery.current = false;
     setActionNotice(t("ui.riderView.yourShiftHasEnded"));
-  }, [activeShiftEndsAt, clockNow, deliveriesLeft, endShift, isOnline, language, shiftNow, shiftPhase]);
+  }, [activeShiftEndsAt, clockNow, deliveriesLeft, endShift, isOnline, shiftNow, shiftPhase, t]);
 
   const messages = useMemo(() => {
     const items: { id: string; title: string; detail: string }[] = [];
@@ -1140,7 +1113,7 @@ export function RiderView() {
         detail: t("rider.nextShiftAt")
           .replace(
             "{day}",
-            t(`rider.weekdays.${WEEKDAYS[nextShift.shift.dayOfWeek]}`),
+            weekdayName(nextShift.shift.dayOfWeek, t),
           )
           .replace("{time}", nextShift.shift.startTime)
           .replace("{hours}", String(nextShift.shift.durationHours)),
@@ -1221,7 +1194,7 @@ export function RiderView() {
   function handleBookSlot(slotId: string) {
     const result = bookSlot(slotId);
     if (!result.ok) {
-      setScheduleNotice(result.message ?? "No se pudo agendar el horario.");
+      setScheduleNotice(t(result.message ?? "shift.messages.notSaved"));
       return;
     }
     setScheduleNotice(null);
@@ -1238,9 +1211,9 @@ export function RiderView() {
     setScheduleNotice(
       result.ok
         ? action === "simulate"
-          ? "Otro rider tomó tu turno. Quedaste liberado sin penalidad."
+          ? t("ui.riderView.anotherRiderTookYourShiftYouAre")
           : null
-        : result.message ?? "No se pudo actualizar el swap.",
+        : t(result.message ?? "shift.messages.notSaved"),
     );
   }
 
@@ -1267,17 +1240,13 @@ export function RiderView() {
     }
     if (!startShift(source, selectedRiderId)) {
       setActionNotice(
-        language === "es"
-          ? source === "high_demand"
-            ? "Comenzar libre solo se habilita con alta demanda."
+        t(
+          source === "high_demand"
+            ? "rider.start.highDemandOnly"
             : source === "scheduled"
-              ? "Tu turno se puede comenzar desde 30 min antes del horario agendado."
-              : "Todavía no podés comenzar: se habilita desde 30 min antes de tu turno agendado o con alta demanda."
-          : source === "high_demand"
-            ? "Free start is only available during high demand."
-            : source === "scheduled"
-              ? "Your shift can be started from 30 min before its booked time."
-              : "You cannot start yet: starting opens 30 min before your booked shift or during high demand.",
+              ? "rider.start.tooEarly"
+              : "rider.start.notYet",
+        ),
       );
       return;
     }
@@ -1413,11 +1382,11 @@ export function RiderView() {
     });
     if (!result.ok) {
       setActionNotice(
-        language === "es"
-          ? order.deliveryPin !== undefined || deliveryPinRequired(order.id)
-            ? "No se pudo confirmar la entrega: el PIN del cliente no coincide o el pedido no está listo para entregar."
-            : "No se pudo marcar como entregado: el pedido debe estar retirado, sin entregar y con su repartidor asignado."
-          : result.message ?? "Could not mark the order as delivered.",
+        t(
+          order.deliveryPin !== undefined || deliveryPinRequired(order.id)
+            ? "rider.delivery.pinFailed"
+            : "rider.delivery.failed",
+        ),
       );
       return;
     }
@@ -1428,15 +1397,7 @@ export function RiderView() {
 
   function acceptAvailableOrder(order: Order) {
     if (!isDelivering) {
-      setActionNotice(
-        language === "es"
-          ? isPaused
-            ? "Estás en pausa. Reanudá el turno para aceptar pedidos."
-            : "Tocá Comenzar para iniciar tu turno y aceptar pedidos."
-          : isPaused
-            ? "You are paused. Resume your shift to accept orders."
-            : "Tap Start to begin your shift and accept orders.",
-      );
+      setActionNotice(t(isPaused ? "rider.accept.paused" : "rider.accept.offShift", { start: t("rider.startShift") }));
       return;
     }
     if (shiftPhase !== "open" && shiftEndNotice) {
@@ -1530,7 +1491,7 @@ export function RiderView() {
       riderId: selectedRiderId,
       category: option.categoryKey,
       issue: option.issueKey,
-      details: t(option.protocolKey),
+      details: option.protocolKey,
       ...(orderId ? { orderId } : {}),
       ...(selectedRouteOrder && !selectedRouteOrder.isCourier
         ? { storeId: selectedRouteOrder.storeId }
@@ -1562,13 +1523,10 @@ export function RiderView() {
     if (!selectedRouteOrder || !canReassignForStoreDelay) {
       return t("ui.riderView.confirmArrivalAtTheStoreAndComplete");
     }
-    const note =
-      t("ui.riderView.storeDelayOrderNotReadyAfter4");
+    const note = "ui.riderView.storeDelayOrderNotReadyAfter4";
     const released = releaseOrder(selectedRouteOrder.id, selectedRiderId, note, true);
     if (!released.ok) {
-      return language === "es"
-        ? "No se pudo liberar el pedido."
-        : released.message ?? "Could not release the order.";
+      return t("rider.releaseFailed");
     }
     recordRiderMetric(selectedRiderId, "ticket", selectedRouteOrder.id, note);
     const text =
@@ -1592,8 +1550,8 @@ export function RiderView() {
     const ownProblem = reason === "own_problem";
     const note =
       reason === "store_delay"
-        ? t("ui.riderView.storeDelayOrderNotReadyAfter4")
-        : t("ui.riderView.reassignedDueToRiderVehiclePersonalIssue");
+        ? "ui.riderView.storeDelayOrderNotReadyAfter4"
+        : "ui.riderView.reassignedDueToRiderVehiclePersonalIssue";
     const released = releaseOrder(
       selectedRouteOrder.id,
       selectedRiderId,
@@ -1601,11 +1559,7 @@ export function RiderView() {
       reason === "store_delay",
     );
     if (!released.ok) {
-      setActionNotice(
-        language === "es"
-          ? "No se pudo reasignar el pedido."
-          : released.message ?? "Could not reassign the order.",
-      );
+      setActionNotice(t("rider.reassignFailed"));
       return;
     }
 
@@ -1648,21 +1602,14 @@ export function RiderView() {
       roleKey: riderOmniRoleKey,
       amount: 25,
       rewardType: "priority_pass",
-      label:
-        t("ui.riderView.orderPriorityPass"),
+      label: "ui.riderView.orderPriorityPass",
     });
-    setOmniRedeemMessage(
-      result.ok
-        ? t("ui.riderView.priorityPassActivated")
-        : language === "es"
-          ? "No se pudo canjear el pase."
-          : result.message ?? "Could not redeem the pass.",
-    );
+    setOmniRedeemMessage(t(result.ok ? "ui.riderView.priorityPassActivated" : "common.redeemFailed"));
   }
 
   const shiftWindow = shiftStatus.window;
   const shiftWindowLabel = shiftWindow
-    ? `${t(`rider.weekdays.${WEEKDAYS[shiftWindow.shift.dayOfWeek]}`)} · ${
+    ? `${weekdayName(shiftWindow.shift.dayOfWeek, t)} · ${
         formatShiftRange(shiftWindow.shift.startTime, shiftWindow.shift.durationHours)
       } · ${shiftWindow.shift.durationHours} ${t("rider.hours")}`
     : null;
@@ -1681,15 +1628,11 @@ export function RiderView() {
   // Hint for the top Start button, which is only for high-demand free delivery.
   const shiftStartHint = shiftStatus.canStartHighDemand
     ? t("ui.riderView.highDemandIsOnStartBeginsFree")
-    : language === "es"
-      ? shiftWindow
-        ? "Comenzar es solo con alta demanda. Tu turno se inicia desde su tarjeta."
-        : "Comenzar es solo con alta demanda. Tocá Agendar para reservar un turno."
-      : shiftWindow
-        ? "Start is only for high demand. Your shift starts from its card."
-        : "Start is only for high demand. Tap Schedule to book a shift.";
+    : t(shiftWindow ? "rider.start.fromItsCard" : "rider.start.bookFirst", {
+        start: t("rider.startShift"),
+        schedule: t("rider.schedule"),
+      });
 
-  const tx = (es: string, en: string) => (language === "es" ? es : en);
   // A linked phone sleeps off shift. Its first recorded signal is enough.
   const fetchCompanionStatus = async (): Promise<CompanionStatus | null> => {
     try {
@@ -1860,6 +1803,24 @@ export function RiderView() {
     const timer = window.setTimeout(() => setOnboardingClosed(true), 3000);
     return () => window.clearTimeout(timer);
   }, [onboardingStep, onboardingShown, onboardingClosed]);
+  // Android Back on the guide is its "Not now": it closes it, and stays in OmniDrop.
+  const { open: openScreen, close: closeScreen } = nav;
+  const guideListed = nav.screens.includes("setup");
+  const guideWasListed = useRef(false);
+  useEffect(() => {
+    if (onboardingOpen) openScreen("setup");
+    else closeScreen("setup");
+  }, [onboardingOpen, openScreen, closeScreen]);
+  useEffect(() => {
+    if (guideWasListed.current && !guideListed && onboardingOpen) skipOnboarding();
+    guideWasListed.current = guideListed;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guideListed]);
+  function skipOnboarding() {
+    if (onboardingStep === "done") return setOnboardingClosed(true);
+    setOnboardingLater(true);
+    writeSessionFlag(ONBOARDING_LATER_KEY, true);
+  }
   useEffect(() => {
     // F6.1: while the modal is open, ask every 5 s whether the app signalled.
     if (!onboardingOpen || onboardingStep === "done") return;
@@ -1870,24 +1831,9 @@ export function RiderView() {
   const weekDayIndex = (dayOfWeek: number) =>
     SHIFT_WEEK_DAYS.findIndex((day) => day.dayOfWeek === dayOfWeek);
   const bandIndex = (band: string) => SHIFT_BANDS.findIndex((item) => item.id === band);
-  const dayName = (dayOfWeek: number) =>
-    language === "es"
-      ? SHIFT_WEEK_DAYS.find((day) => day.dayOfWeek === dayOfWeek)?.name ?? ""
-      : t(`rider.weekdays.${WEEKDAYS[dayOfWeek]}`);
-  const dayShort = (dayOfWeek: number) =>
-    language === "es"
-      ? SHIFT_WEEK_DAYS.find((day) => day.dayOfWeek === dayOfWeek)?.short ?? ""
-      : WEEKDAYS[dayOfWeek].slice(0, 2);
-  const bandName = (band: string) => {
-    const names: Record<string, [string, string]> = {
-      morning: ["Mañana", "Morning"],
-      midday: ["Mediodía", "Midday"],
-      afternoon: ["Tarde", "Afternoon"],
-      night: ["Noche", "Night"],
-    };
-    const [es, en] = names[band] ?? [band, band];
-    return tx(es, en);
-  };
+  const dayName = (dayOfWeek: number) => weekdayName(dayOfWeek, t);
+  const dayInitials = weekdayInitials(locale);
+  const bandName = (band: string) => t(`shift.bands.${band}`);
   const demandLabel = (demand: "high" | "medium" | "low") =>
     demand === "high"
       ? t("ui.riderView.highDemand")
@@ -1896,7 +1842,7 @@ export function RiderView() {
         : t("ui.riderView.mediumDemand");
 
   const formatContactTime = (at: number) =>
-    new Date(at).toLocaleTimeString(language === "es" ? "es-AR" : "en-US", {
+    new Date(at).toLocaleTimeString(formatLocale(locale), {
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
@@ -1908,10 +1854,7 @@ export function RiderView() {
     if (!result.ok) {
       setContactNotice({
         orderId: order.id,
-        text: tx(
-          "No se pudo registrar el contacto: el pedido tiene que estar retirado y asignado a vos.",
-          result.message ?? "Could not record the contact.",
-        ),
+        text: t("rider.contact.failed"),
       });
       return false;
     }
@@ -1939,7 +1882,7 @@ export function RiderView() {
       return;
     }
     if (previewMode) {
-      recordContact(order, "call", "Llamada simulada (demo): el pedido no tiene teléfono cargado");
+      recordContact(order, "call", "rider.contact.simulatedCall");
     }
   }
 
@@ -1978,9 +1921,9 @@ export function RiderView() {
                   key={message}
                   type="button"
                   onClick={() => sendQuickMessage(order, message)}
-                  className="rounded-full border border-pi-violet-100 bg-pi-violet-50 px-3 py-1.5 text-left text-xs font-medium text-pi-violet-900 hover:bg-pi-violet-100 dark:border-pi-violet-900 dark:bg-pi-violet-900 dark:text-pi-violet-100"
+                  className="rounded-full border border-pi-violet-100 bg-pi-violet-50 px-3 py-1.5 text-start text-xs font-medium text-pi-violet-900 hover:bg-pi-violet-100 dark:border-pi-violet-900 dark:bg-pi-violet-900 dark:text-pi-violet-100"
                 >
-                  {message}
+                  {t(message)}
                 </button>
               ))}
             </div>
@@ -2003,7 +1946,7 @@ export function RiderView() {
             href={whatsAppUrl}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => recordContact(order, "message", "Aviso por WhatsApp")}
+            onClick={() => recordContact(order, "message", "rider.contact.whatsApp")}
             className="flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
           >
             💬 {t("ui.riderView.notifyOnWhatsApp")}
@@ -2025,8 +1968,7 @@ export function RiderView() {
               <li key={`${attempt.at}-${attempt.channel}`}>
                 <span className="font-semibold tabular-nums">{formatContactTime(attempt.at)}</span>
                 {" · "}
-                {attempt.note ??
-                  (attempt.channel === "call" ? t("ui.riderView.call") : t("ui.riderView.message"))}
+                {t(attempt.note ?? "ui.riderView.call")}
               </li>
             ))}
           </ol>
@@ -2066,7 +2008,7 @@ export function RiderView() {
                 : "bg-white text-pi-violet-900 ring-1 ring-pi-violet-100 dark:bg-pi-violet-900 dark:text-pi-violet-100 dark:ring-pi-violet-900"
             }`}
           >
-            {day === "all" ? t("ui.riderView.all") : dayShort(day as number)}
+            {day === "all" ? t("ui.riderView.all") : dayInitials[day as number]}
           </button>
         ))}
       </div>
@@ -2169,7 +2111,7 @@ export function RiderView() {
                     const result = simulateSwapTaken(booking.id);
                     const message = result.ok
                       ? t("ui.riderView.anotherRiderTookYourShiftYouAre")
-                      : result.message ?? t("ui.riderView.couldNotSimulateTheSwap");
+                      : t(result.message ?? "ui.riderView.couldNotSimulateTheSwap");
                     setActionNotice(message);
                     setScheduleNotice(message);
                   }}
@@ -2299,10 +2241,7 @@ export function RiderView() {
                             >
                               {full
                                 ? t("ui.riderView.full")
-                                : tx(
-                                    `${slot.availableSlots} ${slot.availableSlots === 1 ? "cupo" : "cupos"}`,
-                                    `${slot.availableSlots} ${slot.availableSlots === 1 ? "slot" : "slots"}`,
-                                  )}
+                                : t("shift.spots", { count: slot.availableSlots })}
                             </span>
                             <span className="text-muted-foreground"> · {demandLabel(slot.demand)}</span>
                           </p>
@@ -2444,7 +2383,7 @@ export function RiderView() {
                       {item.label}
                     </span>
                     <span className="text-lg font-black tabular-nums text-pi-violet-900 dark:text-pi-violet-100">
-                      {item.value}
+                      <bdi>{item.value}</bdi>
                     </span>
                   </article>
                 ))}
@@ -2452,7 +2391,7 @@ export function RiderView() {
               <p className="text-xs text-muted-foreground">
                 {t("ui.riderView.weekOf")}{" "}
                 {new Date(history.weekStart).toLocaleDateString(
-                  language === "es" ? "es-AR" : "en-US",
+                  formatLocale(locale),
                   { day: "numeric", month: "short" },
                 )}
               </p>
@@ -2463,7 +2402,7 @@ export function RiderView() {
                       {dayName(day.dayOfWeek)}{" "}
                       <span className="font-normal text-muted-foreground">
                         {new Date(day.date).toLocaleDateString(
-                          language === "es" ? "es-AR" : "en-US",
+                          formatLocale(locale),
                           { day: "2-digit", month: "2-digit" },
                         )}
                       </span>
@@ -2472,7 +2411,7 @@ export function RiderView() {
                       <span>
                         {day.scheduledCount} {t("ui.riderView.shifts2")}
                       </span>
-                      <span>{formatDurationShort(day.completedMs)}</span>
+                      <bdi>{formatDurationShort(day.completedMs)}</bdi>
                       <span className={day.noShowCount > 0 ? "font-bold text-destructive" : ""}>
                         {day.noShowCount} {t("ui.riderView.ns")}
                       </span>
@@ -2598,9 +2537,9 @@ export function RiderView() {
                           {t("orders.orderLabel").replace("{id}", order.id)}
                         </h3>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {formatRiderDate(
-                            order.deliveredAt ?? order.createdAt,
-                            language,
+                          {new Date(order.deliveredAt ?? order.createdAt).toLocaleDateString(
+                            formatLocale(locale),
+                            { year: "numeric", month: "short", day: "numeric" },
                           )}
                         </p>
                       </div>
@@ -2672,13 +2611,13 @@ export function RiderView() {
                   <>
                     {!shiftRunning && companion.lastSeenAt ? (
                       <p role="status" className="text-sm font-semibold">
-                        {tx("Teléfono vinculado · GPS en reposo", "Phone linked · GPS idle")}
+                        {t("rider.phone.idle")}
                       </p>
                     ) : companion.online ? (
                       <p role="status" className="text-sm font-semibold">
                         {t("ui.riderView.appActive")}
                         {companion.lastSeenAt
-                          ? ` · ${t("ui.riderView.lastSignal")}: ${new Date(companion.lastSeenAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`
+                          ? ` · ${t("ui.riderView.lastSignal")}: ${new Date(companion.lastSeenAt).toLocaleTimeString(formatLocale(locale), { hour: "2-digit", minute: "2-digit" })}`
                           : ""}
                       </p>
                     ) : companion.appAlive ? (
@@ -2950,18 +2889,18 @@ export function RiderView() {
         {reportsShift && shiftSync === "failed" && (
           <button type="button" onClick={() => setRetryShift((value) => value + 1)}
             className="absolute inset-x-4 top-28 z-[1250] min-h-11 rounded-xl bg-red-900 p-2 text-sm font-bold text-white">
-            {tx("Turno sin confirmar · Reintentar sincronización", "Shift not confirmed · Retry sync")}
+            {t("rider.phone.shiftNotSent")}
           </button>
         )}
         {reportsShift && shiftRunning && !gpsReady && shiftSync !== "failed" && connectingGps && (
           <p role="status" className="pointer-events-none absolute inset-x-0 top-16 z-[1200] mx-auto w-fit rounded-full bg-card/95 px-3 py-1 text-xs font-semibold shadow-sm">
-            {tx("Conectando GPS...", "Connecting GPS...")}
+            {t("rider.phone.connecting")}
           </p>
         )}
         {reportsShift && shiftRunning && !gpsReady && shiftSync === "saved" && !connectingGps && (
           <a href="omnidrop-rider://shift/start"
             className="absolute left-3 top-28 z-[1200] flex min-h-11 max-w-[75%] items-center rounded-xl bg-pi-violet-900 px-3 text-xs font-semibold text-white shadow-lg">
-            {tx("Activar OmniDrop GPS en Android", "Activate OmniDrop GPS on Android")}
+            {t("rider.phone.activate")}
           </a>
         )}
 
@@ -3157,14 +3096,14 @@ export function RiderView() {
 
             {pausePending && (
               <p role="status" className="rounded-xl bg-secondary p-3 text-sm">
-                {language === "es" ? "Pausa programada al terminar las entregas." : "Break scheduled after your deliveries."}
+                {t("rider.pause.afterDeliveries")}
               </p>
             )}
             {isPaused && (
               <p role="status" className="rounded-xl border border-pi-gold-400/60 bg-pi-gold-100 p-3 text-xs text-pi-violet-700">
                 {pauseReason && (
                   <span className="block font-bold">
-                    {language === "es" ? pauseReason : "Automatic pause after 3 rejections in a row"}
+                    {t(pauseReason)}
                   </span>
                 )}
                 {t("ui.riderView.pausedValue1YouGetNoNewOrders", { value1: pauseCountdown })}
@@ -3207,7 +3146,6 @@ export function RiderView() {
                     config={config}
                     bonusPi={performance.level.bonusPi}
                     t={t}
-                    language={language}
                     statusLabel={t(
                       order.pickedUp
                         ? "rider.mapDeliveryStage"
@@ -3386,7 +3324,6 @@ export function RiderView() {
                       config={config}
                       bonusPi={performance.level.bonusPi}
                       t={t}
-                      language={language}
                       statusLabel={t("rider.readySection")}
                       estimateVehicle={riderProfiles[selectedRiderId]?.vehicle ?? "bike"}
                       action={
@@ -3447,7 +3384,7 @@ export function RiderView() {
                   {t("ui.riderView.hiPioneer")} 👋
                 </SheetTitle>
                 <SheetDescription className="text-white/80">
-                  @{user?.username ?? "demo"} · {selectedRider?.name ?? t("rider.demoName")}
+                  <bdi>@{user?.username ?? "demo"}</bdi> · {selectedRider?.name ?? t("rider.demoName")}
                 </SheetDescription>
               </SheetHeader>
               <div className="flex flex-col gap-4 p-4">
@@ -3460,7 +3397,7 @@ export function RiderView() {
                   </p>
                 )}
                 <div className="grid grid-cols-2 gap-3">
-                  {RIDER_MENU_CARDS.map(({ id, icon: Icon, es, en }) => (
+                  {RIDER_MENU_CARDS.map(({ id, icon: Icon, labelKey }) => (
                     <button
                       key={id}
                       type="button"
@@ -3469,7 +3406,7 @@ export function RiderView() {
                     >
                       <Icon className="size-6 text-pi-violet-700" aria-hidden="true" />
                       <span className="text-sm font-semibold">
-                        {language === "es" ? es : en}
+                        {t(labelKey)}
                       </span>
                       {id === "messages" && (
                         <span
@@ -3488,7 +3425,7 @@ export function RiderView() {
                 </div>
                 <nav aria-label={t("rider.menuNavigation")}>
                   <ul className="divide-y divide-border">
-                    {RIDER_MENU_LINKS.map(({ id, icon: Icon, es, en }) => (
+                    {RIDER_MENU_LINKS.map(({ id, icon: Icon, labelKey }) => (
                       <li key={id}>
                         <button
                           type="button"
@@ -3497,7 +3434,7 @@ export function RiderView() {
                         >
                           <Icon className="size-5 text-pi-violet-700" aria-hidden="true" />
                           <span className="flex-1">
-                            {language === "es" ? es : en}
+                            {t(labelKey)}
                           </span>
                           <ChevronRight
                             className="size-4 text-muted-foreground"
@@ -3576,7 +3513,6 @@ export function RiderView() {
         open={helpCenterOpen}
         onOpenChange={closeSheets}
         riderId={selectedRiderId}
-        language={language}
         activeOrder={selectedRouteOrder}
         isPaused={isPaused}
         storeWait={{
@@ -3619,7 +3555,6 @@ export function RiderView() {
         riderId={selectedRiderId}
         riderName={selectedRider?.name ?? t("rider.demoName")}
         username={user?.username ?? "demo"}
-        language={language}
         isPaused={isPaused}
         pauseCountdown={pauseCountdown}
         hasActiveOrders={myDeliveries.length > 0}
@@ -3830,10 +3765,11 @@ export function RiderView() {
                                 role="status"
                                 className="rounded-xl border border-pi-violet-700/30 bg-pi-violet-50 p-3 text-xs font-semibold text-pi-violet-900 dark:border-pi-violet-700 dark:bg-pi-violet-900 dark:text-pi-violet-100"
                               >
-                                {tx(
-                                  `✅ Contacto previo registrado: ${contactAttempts.length} intento(s). Último a las ${formatContactTime(lastAttempt.at)} (${lastAttempt.channel === "call" ? "llamada" : "mensaje"}).`,
-                                  `✅ Prior contact recorded: ${contactAttempts.length} attempt(s). Last at ${formatContactTime(lastAttempt.at)} (${lastAttempt.channel}).`,
-                                )}
+                                {t("rider.contact.recorded", {
+                                  count: contactAttempts.length,
+                                  time: formatContactTime(lastAttempt.at),
+                                  channel: t(lastAttempt.channel === "call" ? "ui.riderView.call" : "ui.riderView.message"),
+                                })}
                               </p>
                             ) : (
                               <p
@@ -4031,10 +3967,7 @@ export function RiderView() {
           ) : (
             <button
               type="button"
-              onClick={() => {
-                setOnboardingLater(true);
-                writeSessionFlag(ONBOARDING_LATER_KEY, true);
-              }}
+              onClick={skipOnboarding}
               className="min-h-11 text-xs text-muted-foreground underline"
             >
               {t("ui.riderView.notNow")}

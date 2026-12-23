@@ -4,8 +4,10 @@ import { useState, type FormEvent } from "react";
 import { LockKeyhole, Store, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
+import { useOmniNavigation } from "@/contexts/omnidrop-navigation-context";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
+import { OmniBackButton } from "./omni-back-button";
 import type { OperatorAccess } from "./preview-access-screen";
 
 const input = "rounded-lg border border-border bg-background px-3 py-2.5";
@@ -29,11 +31,11 @@ export function TestnetAccess({ module, closed, onAccess }: {
   onAccess: (access: OperatorAccess) => void;
 }) {
   const { user } = usePiAuth();
-  const { t, language } = useTranslation();
-  const es = language === "es";
+  const { t } = useTranslation();
   const merchant = module === "merchant";
   const Icon = merchant ? Store : Truck;
-  const [register, setRegister] = useState(false);
+  const nav = useOmniNavigation();
+  const register = nav.screens.includes("register");
   const [employee, setEmployee] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -54,20 +56,21 @@ export function TestnetAccess({ module, closed, onAccess }: {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        if (res.status === 409) return setError(es ? "Ya existe una solicitud para esta cuenta." : "An application already exists for this account.");
-        if (res.status === 429) return setError(es ? "Esperá un minuto y volvé a intentar." : "Wait a minute and try again.");
-        if (res.status === 401) return setError(es ? "Iniciá sesión en Pi nuevamente." : "Please sign in to Pi again.");
+        if (res.status === 409) return setError(t("pilotAccess.exists"));
+        if (res.status === 429) return setError(t("pilotAccess.wait"));
+        if (res.status === 401) return setError(t("pilotAccess.signInAgain"));
         if (res.status >= 500) throw new Error();
-        return setError(register
-          ? (es ? "Revisá los datos de la solicitud." : "Check your application details.")
-          : (es ? "Verificá tus datos y que el acceso esté aprobado." : "Check your credentials and access approval."));
+        return setError(t(register ? "pilotAccess.checkRequest" : "pilotAccess.checkAccess"));
       }
-      if (register && data.status === "pending") return setSent(true);
+      if (register && data.status === "pending") {
+        nav.setHold("register", null);
+        return setSent(true);
+      }
       if (!user || data.uid !== user.uid || data.module !== module || !data.actorId) throw new Error();
       onAccess({ verified: true, role: data.role, employee: data.level === "employee",
         lockedStoreId: merchant ? data.actorId : null, lockedRiderId: merchant ? null : data.actorId });
     } catch {
-      setError(es ? "No pudimos confirmar la operación. Reintentá." : "Unable to confirm. Please try again.");
+      setError(t("common.notConfirmed"));
     } finally {
       setBusy(false);
     }
@@ -77,15 +80,15 @@ export function TestnetAccess({ module, closed, onAccess }: {
     <section className="mx-auto flex min-h-[65dvh] w-full max-w-md items-center px-4 py-8">
       <div className="w-full rounded-2xl border border-border bg-card p-5 shadow-sm">
         <div className="mb-5 flex items-center gap-3">
-          <span className="flex size-11 items-center justify-center rounded-full bg-secondary text-primary"><Icon className="size-5" /></span>
+          {nav.canGoBack ? <OmniBackButton /> : (
+            <span className="flex size-11 items-center justify-center rounded-full bg-secondary text-primary"><Icon className="size-5" /></span>
+          )}
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">{t("ui.authLoadingScreen.testnetPilot")}</p>
             <h1 className="text-xl font-bold">{t(`previewAccess.titles.${module}`)}</h1>
           </div>
         </div>
-        <p className="mb-5 text-sm text-muted-foreground">{es
-          ? "Ingresá con tu acceso aprobado o solicitá el alta con tu sesión Pi. Nunca uses la frase de tu billetera."
-          : "Use your approved access or apply with your Pi session. Never enter your wallet passphrase."}</p>
+        <p className="mb-5 text-sm text-muted-foreground">{t("pilotAccess.about")}</p>
         {closed && (
           <p role="alert" className="mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{t("operators.closed")}</p>
         )}
@@ -93,15 +96,16 @@ export function TestnetAccess({ module, closed, onAccess }: {
           {[false, true].map((tab) => (
             <button key={String(tab)} disabled={busy} aria-pressed={register === tab}
               className={`min-h-10 rounded-lg text-sm font-semibold ${register === tab ? "bg-pi-violet-700 text-white" : "text-pi-violet-700"}`}
-              onClick={() => { setRegister(tab); setError(""); }}>
+              onClick={() => { if (tab) nav.open("register"); else nav.close("register"); setError(""); }}>
               {t(tab ? "ui.previewAccessScreen.signUp" : "ui.previewAccessScreen.logIn")}
             </button>
           ))}
         </div>
         {register && sent ? (
-          <p role="status">{es ? "Solicitud recibida. El equipo debe aprobarla y vincular tu cuenta." : "Application received. The team must approve it and link your account."}</p>
+          <p role="status">{t("pilotAccess.received")}</p>
         ) : (
-          <form key={String(register)} onSubmit={submit} className="flex flex-col gap-4">
+          <form key={String(register)} onSubmit={submit} className="flex flex-col gap-4"
+            onInput={() => { if (register) nav.setHold("register", "ask"); }}>
             {merchant && <div className="grid grid-cols-2 gap-2">
               {[false, true].map((staff) => (
                 <Button type="button" key={String(staff)} disabled={busy} aria-pressed={employee === staff}
@@ -111,25 +115,25 @@ export function TestnetAccess({ module, closed, onAccess }: {
               ))}
             </div>}
             <label className={label}>{t("previewAccess.username")}
-              <input className={input} name="username" required autoComplete="username" placeholder="@username"
+              <input className={input} name="username" required autoComplete="username" placeholder="@username" dir="ltr"
                 readOnly={register} defaultValue={register ? "@" + (user?.username ?? "").replace(/^@/, "") : ""} />
             </label>
             {register && <>
-              <label className={label}>{es ? "Nombre y apellido" : "Full name"}
+              <label className={label}>{t("signup.fullName")}
                 <input name="name" className={input} required minLength={2} maxLength={100} />
               </label>
-              <label className={label}>{merchant ? (es ? "Comercio y dirección" : "Store and address") : (es ? "Ciudad y vehículo" : "City and vehicle")}
+              <label className={label}>{t(merchant ? "operators.storeAndAddress" : "operators.cityAndVehicle")}
                 <input name="detail" className={input} required minLength={2} maxLength={160} />
               </label>
             </>}
             <label className={label}>{t("previewAccess.pin")}
               <input name="pin" className={input} required type="password" minLength={register ? 12 : 1}
                 maxLength={128} autoComplete={register ? "new-password" : "current-password"} />
-              {register && <span className="text-xs">{es ? "Creá una clave exclusiva de al menos 12 caracteres." : "Create a unique key with at least 12 characters."}</span>}
+              {register && <span className="text-xs">{t("pilotAccess.newKey")}</span>}
             </label>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <Button type="submit" disabled={busy || !user}><LockKeyhole className="size-4" />
-              {busy ? "…" : register ? (es ? "Enviar solicitud" : "Submit application") : t("previewAccess.enter")}
+              {busy ? "…" : t(register ? "signup.sendMerchant" : "previewAccess.enter")}
             </Button>
           </form>
         )}

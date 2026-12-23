@@ -43,6 +43,8 @@ import {
   calculateOrderFinancials,
 } from "@/lib/omnidrop/financials";
 import { useTranslation } from "@/lib/i18n";
+import { formatLocale } from "@/lib/i18n/languages";
+import { savedNote } from "@/lib/omnidrop/saved-notes";
 
 function timeAgo(timestamp: number, t: (key: string) => string): string {
   const minutes = Math.max(0, Math.round((Date.now() - timestamp) / 60_000));
@@ -63,11 +65,10 @@ export function PrepEstimateNotice({
   order: Order;
   compact?: boolean;
 }) {
-  const { t, language } = useTranslation();
+  const { t, locale } = useTranslation();
   const estimate = getPrepEstimate(order);
   if (!estimate) return null;
-  const es = language === "es";
-  const readyAt = new Date(estimate.readyAt).toLocaleTimeString(es ? "es-AR" : "en-US", {
+  const readyAt = new Date(estimate.readyAt).toLocaleTimeString(formatLocale(locale), {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -108,8 +109,7 @@ export function DeliveryEstimateNotice({
   vehicle?: DeliveryVehicle;
   compact?: boolean;
 }) {
-  const { t, language } = useTranslation();
-  const es = language === "es";
+  const { t, locale } = useTranslation();
   const { riderProfiles } = useRiderOperations();
   // Assigned rider's vehicle when known; a bike (slowest) otherwise.
   const estimate = getDeliveryEstimate(
@@ -123,7 +123,7 @@ export function DeliveryEstimateNotice({
   }[estimate.vehicle];
   // Clock time: from the store's acceptance (or creation) plus the estimate.
   const arrivalAt = getEstimatedArrivalAt(order, estimate.vehicle);
-  const arrivalLabel = new Date(arrivalAt).toLocaleTimeString(es ? "es-AR" : "en-US", {
+  const arrivalLabel = new Date(arrivalAt).toLocaleTimeString(formatLocale(locale), {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -136,7 +136,7 @@ export function DeliveryEstimateNotice({
       <span className="block text-sm font-bold">
         {t("ui.orderCard.arrivesApproxValue1", { value1: arrivalLabel })}
         {running && (
-          <span className="ml-1 text-[11px] font-semibold text-pi-gold-700">
+          <span className="ms-1 text-[11px] font-semibold text-pi-gold-700">
             {t("ui.orderCard.runningLate")}
           </span>
         )}
@@ -170,13 +170,12 @@ export function OrderChatThread({
   onSent?: () => void;
 }) {
   const { sendOrderChatMessage } = useOmnidrop();
-  const { t, language } = useTranslation();
+  const { t, locale } = useTranslation();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLOListElement | null>(null);
   const messages = order.chatMessages ?? [];
   const open = isOrderChatOpen(order);
-  const es = language === "es";
 
   // Keep the newest message in view.
   useEffect(() => {
@@ -188,11 +187,7 @@ export function OrderChatThread({
     event.preventDefault();
     const result = sendOrderChatMessage(order.id, viewer, draft);
     if (!result.ok) {
-      setError(
-        es
-          ? "No se pudo enviar: el chat está abierto solo mientras el pedido está en camino."
-          : result.message ?? "Could not send the message.",
-      );
+      setError(t("orders.chatFailed"));
       return;
     }
     setDraft("");
@@ -200,7 +195,7 @@ export function OrderChatThread({
     onSent?.();
   }
 
-  const otherName = viewer === "rider" ? (t("ui.orderCard.customer")) : es ? "Rider" : "Rider";
+  const otherName = t(viewer === "rider" ? "ui.orderCard.customer" : "nav.rider");
 
   return (
     <section
@@ -230,21 +225,21 @@ export function OrderChatThread({
                 <div
                   className={`max-w-[85%] rounded-2xl px-3 py-1.5 text-sm ${
                     mine
-                      ? "rounded-br-sm bg-pi-violet-600 text-white"
-                      : "rounded-bl-sm bg-secondary text-foreground"
+                      ? "rounded-ee-sm bg-pi-violet-600 text-white"
+                      : "rounded-es-sm bg-secondary text-foreground"
                   }`}
                 >
                   <span className="sr-only">
                     {mine ? (t("ui.orderCard.you")) : otherName}:{" "}
                   </span>
-                  <p className="whitespace-pre-wrap break-words">{message.text}</p>
+                  <p className="whitespace-pre-wrap break-words">{t(message.text)}</p>
                   <p
-                    className={`mt-0.5 text-right text-[10px] tabular-nums ${
+                    className={`mt-0.5 text-end text-[10px] tabular-nums ${
                       mine ? "text-pi-violet-100" : "text-muted-foreground"
                     }`}
                   >
                     {!mine && `${otherName} · `}
-                    {new Date(message.timestamp).toLocaleTimeString(es ? "es-AR" : "en-US", {
+                    {new Date(message.timestamp).toLocaleTimeString(formatLocale(locale), {
                       hour: "2-digit",
                       minute: "2-digit",
                     })}
@@ -319,7 +314,7 @@ export function OrderCard({
   const { products, getStoreDetails } = useMerchantOperations();
   const { supportTickets } = useOmnidrop();
   const { riderProfiles, sharedRiderLocations, serverClockOffsetMs, demoMode } = useRiderOperations();
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   // Bloque 7A: real shared GPS of the assigned rider, if any (refreshed every 5 s).
   const liveRiderId = order.claimedByRiderId ?? order.riderId;
   const liveLocation = liveRiderId
@@ -371,10 +366,12 @@ export function OrderCard({
         : order.status === "preparing" || order.status === "ready"
           ? 1
           : 0;
-  const stages =
-    language === "es"
-      ? ["Recibido", "Preparando", "En camino", "Entregado"]
-      : ["Received", "Preparing", "On the way", "Delivered"];
+  const stages = [
+    t("orders.steps.received"),
+    t("orders.steps.preparing"),
+    t("orders.steps.onTheWay"),
+    t("status.delivered"),
+  ];
 
   return (
     <article className="rounded-2xl border border-border bg-card p-4 shadow-sm">
@@ -398,9 +395,8 @@ export function OrderCard({
           <span className="block font-semibold">
             {t("ui.orderCard.supportCancelledThisOrder")}
           </span>
-          {cancelEvent?.note}
-          {order.mine &&
-            (t("ui.orderCard.yourTestPiBalanceWasRefunded"))}
+          {savedNote(cancelEvent?.note ?? "", t)}
+          {order.mine && ` ${t("ui.orderCard.yourTestPiBalanceWasRefunded")}`}
         </p>
       )}
 
@@ -541,7 +537,7 @@ export function OrderCard({
                     ? `${t("ui.orderCard.riderLiveLocation")} · ${
                         liveAgeMs === null
                           ? t("ui.orderCard.noTime")
-                          : freshnessLabel(liveAgeMs, language)
+                          : freshnessLabel(liveAgeMs, t)
                       }`
                     : demoMode
                       ? t("ui.orderCard.simulatedTrackingDemo")
@@ -669,20 +665,19 @@ function PiReadyReceipt({
 }) {
   const { config } = usePlatformConfig();
   const { products } = useMerchantOperations();
-  const { t, language } = useTranslation();
-  const es = language === "es";
+  const { t } = useTranslation();
   const financials = calculateOrderFinancials(order, config, products);
   const omni = calculateOmniTokenRewards(order);
   const rateLocked = (order.pi_rate_locked ?? order.piExchangeRate) !== undefined;
   const omniRows = [
     { label: t("ui.orderCard.customer"), amount: omni.customer },
     { label: t("ui.orderCard.merchant"), amount: omni.merchant },
-    { label: "Rider", amount: omni.rider },
+    { label: t("nav.rider"), amount: omni.rider },
   ].filter((row) => row.amount > 0);
   // Bloque 5: commission (>= 0) and free-delivery subsidy shown apart.
   const splitRows = [
     { label: t("ui.orderCard.merchant"), amount: financials.splitMerchantPi },
-    { label: "Rider", amount: financials.splitRiderPi },
+    { label: t("nav.rider"), amount: financials.splitRiderPi },
     {
       label: t("ui.orderCard.omnidropCommissionValue1", { value1: financials.commissionPercent }),
       amount: financials.commissionGrossPi,

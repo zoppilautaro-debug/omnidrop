@@ -120,6 +120,7 @@ function parseStoredConfig(serialized: string): PlatformConfig {
   return config;
 }
 
+/** Key of the text to show, or null when every value is valid. */
 function validateConfig(config: PlatformConfig): string | null {
   if (
     !Number.isFinite(config.platformCommissionPercent) ||
@@ -129,36 +130,21 @@ function validateConfig(config: PlatformConfig): string | null {
     !Number.isFinite(config.riderExtraPerKmPi) ||
     !Number.isFinite(config.piExchangeRate) ||
     !Number.isFinite(config.treasuryOperationsPercent) ||
-    !Number.isFinite(config.treasuryReservePercent)
-  ) {
-    return "Todos los valores de plataforma deben ser números válidos.";
-  }
-  if (config.platformCommissionPercent < 0 || config.platformCommissionPercent > 100) {
-    return "La comisión de plataforma debe estar entre 0% y 100%.";
-  }
-  if (
+    !Number.isFinite(config.treasuryReservePercent) ||
+    config.platformCommissionPercent < 0 ||
+    config.platformCommissionPercent > 100 ||
     config.riderBaseFeePi < 0 ||
     config.riderTier2FeePi < 0 ||
     config.riderTier3FeePi < 0 ||
-    config.riderExtraPerKmPi < 0
-  ) {
-    return "Las tarifas del repartidor no pueden ser negativas.";
-  }
-  if (
+    config.riderExtraPerKmPi < 0 ||
     config.treasuryOperationsPercent < 0 ||
     config.treasuryReservePercent < 0 ||
-    config.treasuryOperationsPercent + config.treasuryReservePercent > 100
+    config.treasuryOperationsPercent + config.treasuryReservePercent > 100 ||
+    config.piExchangeRate <= 0
   ) {
-    return "Las partidas de tesorería deben estar entre 0% y 100% y sumar como máximo 100%.";
-  }
-  if (config.piExchangeRate <= 0) {
-    return "La tasa de cambio Pi debe ser mayor que cero.";
+    return "tower.config.invalid";
   }
   return null;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Error desconocido de almacenamiento.";
 }
 
 export function PlatformConfigProvider({ children }: { children: ReactNode }) {
@@ -178,7 +164,8 @@ export function PlatformConfigProvider({ children }: { children: ReactNode }) {
         );
       }
     } catch (error) {
-      setStorageError(`No se pudo leer ${STORAGE_KEY}: ${errorMessage(error)}`);
+      console.error("Could not read or save the platform configuration:", error);
+      setStorageError("tower.config.storage");
     } finally {
       setReady(true);
     }
@@ -199,7 +186,8 @@ export function PlatformConfigProvider({ children }: { children: ReactNode }) {
         }
         setStorageError(null);
       } catch (error) {
-        setStorageError(`No se pudo leer ${STORAGE_KEY}: ${errorMessage(error)}`);
+        console.error("Could not read or save the platform configuration:", error);
+        setStorageError("tower.config.storage");
       }
     }
 
@@ -223,7 +211,8 @@ export function PlatformConfigProvider({ children }: { children: ReactNode }) {
         setConfig(next);
         setStorageError(null);
       } catch (error) {
-        setStorageError(`No se pudo guardar ${STORAGE_KEY}: ${errorMessage(error)}`);
+        console.error("Could not read or save the platform configuration:", error);
+        setStorageError("tower.config.storage");
       }
     },
     [config, ready],
@@ -239,7 +228,7 @@ export function PlatformConfigProvider({ children }: { children: ReactNode }) {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
         return next;
       } catch (error) {
-        console.warn("Shared platform config ignored:", errorMessage(error));
+        console.warn("Shared platform config ignored:", error);
         return current;
       }
     });

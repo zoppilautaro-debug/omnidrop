@@ -1,4 +1,4 @@
-import { isLanguage, LANGUAGE_STORAGE_KEY, type Language } from "./languages";
+import { detectLanguage, isLanguage, LANGUAGE_STORAGE_KEY, type Language } from "./languages";
 
 export interface TranslationMap {
   readonly [key: string]: string | TranslationMap;
@@ -17,12 +17,13 @@ export function translate(map: TranslationMap, base: TranslationMap, key: string
   return lookup(map, key) ?? lookup(base, key) ?? key;
 }
 
-export function readPreference(storage?: Pick<Storage, "getItem">): Language {
+/** The saved language; until one is chosen, the phone's (`browser`), or English if it is not one of ours. */
+export function readPreference(storage?: Pick<Storage, "getItem">, browser: readonly string[] = []): Language {
   try {
     const saved = (storage ?? window.localStorage).getItem(LANGUAGE_STORAGE_KEY);
     if (isLanguage(saved)) return saved;
   } catch { /* Storage may be blocked in embedded browsers. */ }
-  return "en";
+  return detectLanguage(browser) ?? "en";
 }
 
 /** No language chosen yet in this browser. Blocked storage: false, or it would ask on every visit. */

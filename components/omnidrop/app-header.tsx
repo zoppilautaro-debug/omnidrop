@@ -21,6 +21,7 @@ import { LanguageSelector } from "./language-selector";
 import { useTranslation } from "@/lib/i18n";
 import { attributes } from "@/lib/i18n/languages";
 import { formatAmount, useCurrency, currencyCodes, type CurrencyCode } from "@/lib/currency-context";
+import { useNavigationWindow } from "@/contexts/omnidrop-navigation-context";
 import { useSubAccounts } from "@/contexts/subaccount-context";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 import { cn } from "@/lib/utils";
@@ -110,7 +111,7 @@ export function AccountPanel({
       {operator && (
         <div className="flex flex-col gap-1">
           <p className="font-semibold">{t("header.language")}</p>
-          <LanguageSelector />
+          <LanguageSelector screen="header/account/language" />
         </div>
       )}
       {signOut && (
@@ -160,7 +161,7 @@ export function DemoPreferences({
       {operator && (
         <div className="flex flex-col gap-1 border-t border-border pt-1.5">
           <p className="text-[11px] font-semibold text-muted-foreground">{t("header.language")}</p>
-          <LanguageSelector />
+          <LanguageSelector screen="header/demo/language" />
         </div>
       )}
       <div className="flex flex-col gap-1 border-t border-border pt-1.5">
@@ -264,7 +265,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
   const connected = user !== null;
   // R10: "Cerrar sesión en todos los dispositivos" (real Pi session only).
   const canSignOut = connected && !previewMode;
-  const [accountOpen, setAccountOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useNavigationWindow("header/account");
   const [showRetry, setShowRetry] = useState(false);
   const disconnected = cloudSync !== "online" && cloudSync !== "off";
   useEffect(() => {
@@ -321,7 +322,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
   const [pendingCity, setPendingCity] = useState<CityId | null>(null);
   const [cityFailed, setCityFailed] = useState(false);
   // Demo data controls stay folded under "Demo ▾" to save vertical space.
-  const [demoOpen, setDemoOpen] = useState(false);
+  const [demoOpen, setDemoOpen] = useNavigationWindow("header/demo");
   // Compact controls on the violet bar; option lists stay dark-on-white.
   const controlClass =
     "h-7 rounded-md border border-white/25 bg-white/10 text-xs font-semibold text-white focus-within:ring-1 focus-within:ring-pi-gold-400 focus:outline-none focus:ring-1 focus:ring-pi-gold-400 [&_option]:bg-white [&_option]:text-pi-violet-900";
@@ -351,7 +352,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
   }
 
   function toggleAccount() {
-    setAccountOpen((open) => !open);
+    setAccountOpen(!accountOpen);
     setSignOutError(null);
   }
 
@@ -466,23 +467,26 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
                   <ul
                     className={cn(
                       "grid gap-0.5",
-                      previewMode ? "grid-cols-4" : "grid-cols-3",
+                      previewMode
+                        ? "grid-cols-4 min-[360px]:grid-cols-[repeat(4,1fr)]"
+                        : "grid-cols-3 min-[360px]:grid-cols-[repeat(3,1fr)]",
                     )}
                   >
                     {visibleRoleTabs.map((tabRole) => {
                       const active = role === tabRole;
                       return (
-                        <li key={tabRole} className="min-w-0">
+                        <li key={tabRole} className="min-w-0 min-[360px]:min-w-min">
                           <button
                             type="button"
                             onClick={() => {
                               setPreviewAccess(null);
                               setAccountOpen(false);
+                              setDemoOpen(false);
                               if (tabRole !== role) setRole(tabRole);
                             }}
                             aria-current={active ? "page" : undefined}
                             className={cn(
-                              "min-h-[44px] w-full break-words rounded-md px-1 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-pi-gold-400",
+                              "min-h-[44px] w-full break-words hyphens-auto min-[360px]:hyphens-manual rounded-md px-0.5 text-[11px] font-semibold tracking-tight transition-colors focus-visible:outline-2 focus-visible:outline-pi-gold-400",
                               active
                                 ? "bg-pi-gold-400/15 text-pi-gold-400 ring-1 ring-pi-gold-400/50"
                                 : "text-white/75 hover:bg-white/10 hover:text-white",
@@ -507,7 +511,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
                     aria-expanded={demoOpen}
                     aria-controls="omnidrop-demo-menu"
                     onClick={() => {
-                      setDemoOpen((open) => !open);
+                      setDemoOpen(!demoOpen);
                       setPendingReset(null);
                     }}
                     className="inline-flex min-h-[44px] items-center gap-0.5 rounded-md border border-dashed border-pi-gold-400 px-1.5 text-xs font-semibold text-pi-gold-400 hover:bg-white/10"
@@ -678,24 +682,19 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
             disabled={!canSignOut}
             aria-expanded={canSignOut ? accountOpen : undefined}
             aria-controls={canSignOut ? "omnidrop-account-menu" : undefined}
-            onClick={() => {
-              setAccountOpen((open) => !open);
-              setSignOutError(null);
-            }}
+            onClick={toggleAccount}
             className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-pi-gold-400/40 bg-white/10 py-0.5 pl-2 pr-2.5 text-xs disabled:cursor-default"
-            aria-label={
-              connected
-                ? `Pi wallet connected as ${user?.username}`
-                : "Pi wallet in preview mode"
-            }
+            aria-label={`${t("header.account")} · ${connected ? `@${user?.username}` : t("header.preview")}`}
           >
             <Wallet className="size-3.5 shrink-0 text-pi-gold-400" aria-hidden="true" />
             {/* Real Pi user: "@user · Test-Pi 40.00". Demo: only "Test-Pi 40.00". */}
             {connected && (
-              <span className="max-w-24 truncate font-semibold">@{user?.username}</span>
+              <>
+                <bdi className="max-w-24 truncate font-semibold">@{user?.username}</bdi>
+                <span aria-hidden="true">·</span>
+              </>
             )}
             <span dir="ltr" className="whitespace-nowrap font-semibold tabular-nums text-white/90">
-              {connected && <span aria-hidden="true">· </span>}
               {t("common.testPi")}
               {!hideFinancialData && <> {formatPi(balance)}</>}
             </span>
@@ -773,7 +772,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
           {/* City: short name, gold dot = active pilot (hollow = under review). */}
           <span
             className={cn(controlClass, "relative inline-flex min-w-0 shrink items-center gap-1 px-1.5")}
-            title={`${city.name} · ${city.country} · ${t("market." + city.regulatoryStatus)} · ${city.marketLabel}`}
+            title={`${city.name} · ${city.country} · ${t("market." + city.regulatoryStatus)}`}
           >
             <MapPin className="size-3.5 shrink-0 text-pi-gold-400" aria-hidden="true" />
             <span aria-hidden="true" className="max-w-16 truncate font-semibold">

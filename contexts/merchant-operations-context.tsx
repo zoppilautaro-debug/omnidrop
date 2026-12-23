@@ -57,14 +57,12 @@ export type StorePauseMinutes = 15 | 30 | null;
 export type PlacementDays = 7 | 15 | 30;
 export const PLACEMENT_DAYS: PlacementDays[] = [7, 15, 30];
 
-/** Advertising placements, from most to least exposure. */
+/** Advertising placements, from most to least exposure (texts: adSlots.<id>). */
 export type AdSlotId = "hero" | "category" | "promos";
 export const AD_SLOTS: AdSlotId[] = ["hero", "category", "promos"];
 
 /** Price per 7 days (Pi and $OMNI) and stores per week for one placement. Editable from /admin. */
 export interface AdSlotPricing {
-  label: string;
-  description: string;
   pricePi7d: number;
   priceOmni7d: number;
   weeklyCap: number;
@@ -75,22 +73,16 @@ const AD_PRICING_VERSION = 2;
 
 export const DEFAULT_AD_PRICING: Record<AdSlotId, AdSlotPricing> = {
   hero: {
-    label: "Portada Principal (Hero Banner)",
-    description: "Máxima exposición en la portada del Cliente.",
     pricePi7d: 50,
     priceOmni7d: 200,
     weeklyCap: 2,
   },
   category: {
-    label: "Top de Categoría / Rubro",
-    description: "Primeros puestos en el listado de tu rubro.",
     pricePi7d: 25,
     priceOmni7d: 100,
     weeklyCap: 3,
   },
   promos: {
-    label: "Sección Promociones y Zona",
-    description: "Visible en Promociones y en tu zona.",
     pricePi7d: 12,
     priceOmni7d: 48,
     weeklyCap: 5,
@@ -305,7 +297,7 @@ interface MerchantOperationsContextValue {
   getLivePlacements: (slot: AdSlotId) => PlacementRequest[];
   /** Advertising price list and its editor (for /admin). */
   adPricing: Record<AdSlotId, AdSlotPricing>;
-  updateAdPricing: (slot: AdSlotId, patch: Partial<Omit<AdSlotPricing, "label" | "description">>) => void;
+  updateAdPricing: (slot: AdSlotId, patch: Partial<AdSlotPricing>) => void;
   /** Stores booked in a placement for a week (other stores' demo bookings + requests). */
   getPlacementWeekUsage: (slot: AdSlotId, weekStart: number) => { booked: number; cap: number };
   /**
@@ -441,7 +433,8 @@ function parseState(serialized: string): MerchantOperationsState {
       promotions.push({
         id,
         storeId,
-        title: title.trim(),
+        // Demo promotions saved by an older version kept an English title.
+        title: DEMO_PROMOTIONS.find((demo) => demo.id === id)?.title ?? title.trim(),
         kind,
         ...(kind === "discount" ? { discountPercent: discountPercent as number } : {}),
         ...(kind === "discount" && validText(rawPromotion.targetProductId, 80)
@@ -978,7 +971,7 @@ export function MerchantOperationsProvider({
   }, []);
 
   const updateAdPricing = useCallback(
-    (slot: AdSlotId, patch: Partial<Omit<AdSlotPricing, "label" | "description">>) => {
+    (slot: AdSlotId, patch: Partial<AdSlotPricing>) => {
       setState((current) => {
         const next = { ...current.adPricing[slot] };
         if (patch.pricePi7d !== undefined && Number.isFinite(patch.pricePi7d) && patch.pricePi7d > 0) {
@@ -1148,7 +1141,7 @@ export function MerchantOperationsProvider({
                   // The promotion needs a title: the offer text, or the offer itself.
                   title:
                     target.offer.text ||
-                    (target.offer.kind === "discount" ? `${target.offer.discountPercent}% OFF` : "Envío gratis"),
+                    (target.offer.kind === "discount" ? `${target.offer.discountPercent}% OFF` : "customer.promotions.freeDelivery"),
                   kind: target.offer.kind,
                   ...(target.offer.kind === "discount" ? { discountPercent: target.offer.discountPercent } : {}),
                   ...(target.offer.targetProductId

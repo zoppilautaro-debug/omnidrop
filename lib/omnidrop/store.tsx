@@ -533,7 +533,8 @@ type Action =
       orderId: string;
       channel: RiderContactChannel;
       actor: string;
-      note: string;
+      /** A key of the texts (quick message) or what the rider typed. */
+      note?: string;
       at: number;
       chatMessage?: OrderChatMessage;
     }
@@ -2777,14 +2778,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         orderId,
         channel,
         actor: `rider_${order.riderId}`,
-        note:
-          channel === "call"
-            ? detail
-              ? `Intento de llamada registrado · ${detail}`
-              : "Intento de llamada registrado"
-            : detail
-              ? `Mensaje enviado: "${detail}"`
-              : "Mensaje enviado al cliente",
+        ...(detail ? { note: detail } : {}),
         at,
         ...(channel === "message" && detail
           ? {
@@ -3819,13 +3813,11 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
               status: "new",
               actor,
               timestamp: new Date(now).toISOString(),
-              note: "Mandado creado.",
             },
             {
               status: "ready",
               actor: "system",
               timestamp: new Date(now).toISOString(),
-              note: "Mandado listo para retirar.",
             },
           ],
         };

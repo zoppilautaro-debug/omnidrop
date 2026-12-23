@@ -58,8 +58,8 @@ export interface CityConfig {
   emergency: {
     /** Main local number shown on the emergency button. */
     primary: string;
-    /** What each number is for. */
-    detail: string;
+    /** What each number is for (keys `emergency.*` of the texts). */
+    services: { number: string; use: "all" | "police" | "medical" | "fire" }[];
   };
   regulatoryStatus: CityRegulatoryStatus;
   /** Phone prefix preselected at sign-up. */
@@ -76,14 +76,6 @@ export interface CityZone {
 
 export const CITY_STORAGE_KEY = "omnidrop_city";
 export const DEFAULT_CITY_ID: CityId = "mdp";
-
-export const REGULATORY_LABELS: Record<CityRegulatoryStatus, { es: string; en: string }> = {
-  pilot_active: { es: "Piloto activo", en: "Active pilot" },
-  under_review: {
-    es: "Mercado en evaluación · revisión legal pendiente",
-    en: "Market under evaluation · legal review pending",
-  },
-};
 
 export const CITIES: CityConfig[] = [
   {
@@ -104,7 +96,7 @@ export const CITIES: CityConfig[] = [
     currency: "ARS",
     piRateEstimate: 1200,
     locale: "es-AR",
-    emergency: { primary: "911", detail: "911 policía · 107 emergencias médicas · 100 bomberos" },
+    emergency: { primary: "911", services: [{ number: "911", use: "police" }, { number: "107", use: "medical" }, { number: "100", use: "fire" }] },
     regulatoryStatus: "pilot_active",
     dialCode: "+54",
     defaultDocType: "dni",
@@ -126,7 +118,7 @@ export const CITIES: CityConfig[] = [
     currency: "NGN",
     piRateEstimate: 1550,
     locale: "en-NG",
-    emergency: { primary: "112", detail: "112 línea nacional de emergencias · 199 alternativa" },
+    emergency: { primary: "112", services: [{ number: "112", use: "all" }, { number: "199", use: "all" }] },
     regulatoryStatus: "under_review",
     dialCode: "+234",
     defaultDocType: "nin",
@@ -148,7 +140,7 @@ export const CITIES: CityConfig[] = [
     currency: "INR",
     piRateEstimate: 84,
     locale: "en-IN",
-    emergency: { primary: "112", detail: "112 emergencias (policía, ambulancia y bomberos)" },
+    emergency: { primary: "112", services: [{ number: "112", use: "all" }] },
     regulatoryStatus: "under_review",
     dialCode: "+91",
     defaultDocType: "aadhaar",
@@ -170,7 +162,7 @@ export const CITIES: CityConfig[] = [
     currency: "SGD",
     piRateEstimate: 1.35,
     locale: "en-SG",
-    emergency: { primary: "999", detail: "999 policía · 995 ambulancia y bomberos" },
+    emergency: { primary: "999", services: [{ number: "999", use: "police" }, { number: "995", use: "medical" }, { number: "995", use: "fire" }] },
     regulatoryStatus: "under_review",
     dialCode: "+65",
     defaultDocType: "nric",
@@ -192,7 +184,7 @@ export const CITIES: CityConfig[] = [
     currency: "KRW",
     piRateEstimate: 1380,
     locale: "ko-KR",
-    emergency: { primary: "112", detail: "112 policía · 119 bomberos y ambulancia" },
+    emergency: { primary: "112", services: [{ number: "112", use: "police" }, { number: "119", use: "medical" }, { number: "119", use: "fire" }] },
     regulatoryStatus: "under_review",
     dialCode: "+82",
     defaultDocType: "rrn",
@@ -214,7 +206,7 @@ export const CITIES: CityConfig[] = [
     currency: "EUR",
     piRateEstimate: 0.92,
     locale: "es-ES",
-    emergency: { primary: "112", detail: "112 emergencias en toda la UE" },
+    emergency: { primary: "112", services: [{ number: "112", use: "all" }] },
     regulatoryStatus: "under_review",
     dialCode: "+34",
     defaultDocType: "dni",
@@ -236,7 +228,7 @@ export const CITIES: CityConfig[] = [
     currency: "EUR",
     piRateEstimate: 0.92,
     locale: "es-ES",
-    emergency: { primary: "112", detail: "112 emergencias en toda la UE" },
+    emergency: { primary: "112", services: [{ number: "112", use: "all" }] },
     regulatoryStatus: "under_review",
     dialCode: "+34",
     defaultDocType: "dni",
@@ -258,7 +250,7 @@ export const CITIES: CityConfig[] = [
     currency: "GBP",
     piRateEstimate: 0.79,
     locale: "en-GB",
-    emergency: { primary: "999", detail: "999 emergencias · 112 también funciona" },
+    emergency: { primary: "999", services: [{ number: "999", use: "all" }, { number: "112", use: "all" }] },
     regulatoryStatus: "under_review",
     dialCode: "+44",
     defaultDocType: "passport",

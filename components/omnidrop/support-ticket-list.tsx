@@ -2,12 +2,13 @@
 
 import { getSupportTicketStatus, type SupportTicket } from "@/lib/omnidrop/store";
 import { useTranslation } from "@/lib/i18n";
+import { formatLocale } from "@/lib/i18n/languages";
 
 /**
  * Tickets someone sent, with their real status (Abierto / En revisión /
  * Resuelto) and the answers from Support. Shared by Rider ("Mis Tickets"),
- * Customer and Store ("Mis reclamos"). Category and issue may be i18n keys
- * (Customer) or plain text (Rider, Store): t() returns plain text unchanged.
+ * Customer and Store ("Mis reclamos"). Category, issue and the author's role
+ * are keys of the texts; t() returns plain text (older tickets) unchanged.
  */
 export function SupportTicketList({
   tickets,
@@ -16,8 +17,7 @@ export function SupportTicketList({
   tickets: SupportTicket[];
   emptyText?: string;
 }) {
-  const { language, t } = useTranslation();
-  const es = language === "es";
+  const { locale, t } = useTranslation();
   const sorted = [...tickets].sort((a, b) => b.createdAt - a.createdAt);
   const statusLabel = {
     open: t("ui.supportTicketList.open"),
@@ -30,7 +30,7 @@ export function SupportTicketList({
     resolved: "bg-secondary text-muted-foreground",
   } as const;
   const formatDateTime = (at: number) =>
-    new Date(at).toLocaleString(es ? "es-AR" : "en-US", {
+    new Date(at).toLocaleString(formatLocale(locale), {
       dateStyle: "short",
       timeStyle: "short",
     });
@@ -74,7 +74,7 @@ export function SupportTicketList({
             )}
             {replies.map((reply) => (
               <p key={reply.id} className="rounded-xl bg-pi-violet-700/5 p-2 text-xs">
-                <span className="font-semibold text-pi-violet-700">{reply.author}:</span> {reply.text}
+                <span className="font-semibold text-pi-violet-700">{t(reply.author)}:</span> {reply.text}
                 <span className="block text-xs text-muted-foreground">
                   {formatDateTime(reply.at)}
                 </span>

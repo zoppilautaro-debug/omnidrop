@@ -49,7 +49,8 @@ const messages: TranslationMap = {
     "invalid": "Incorrect demo username or PIN.",
     "enter": "Enter module",
     "changeAccount": "Switch account",
-    "demoPin": "Demo PIN: {pin}"
+    "demoPin": "Demo PIN: {pin}",
+    "notEnabled": "This access requires a role assigned and verified by the platform. It is not enabled yet for real Pi accounts."
   },
   "auth": {
     "title": "Pi Network Authentication",
@@ -418,7 +419,8 @@ const messages: TranslationMap = {
     "checkoutAdd": "Add Test-Pi",
     "clear": "Clear",
     "lowBalance": "Your Test-Pi balance is too low for this order.",
-    "orderPlaced": "Order placed. Switch to Merchant to mark it Ready."
+    "orderPlaced": "Order placed. Switch to Merchant to mark it Ready.",
+    "phoneExample": "{number} (without 0 or 15)"
   },
   "merchant": {
     "placement": {
@@ -554,7 +556,22 @@ const messages: TranslationMap = {
     "levelThresholds": "Beginner: 0–9 · Intermediate: 10–49 · Advanced: 50+",
     "markReady": "Mark as Ready",
     "filter": "Filter by store",
-    "allStores": "All stores"
+    "allStores": "All stores",
+    "immediate": "Immediate ({minutes} min)",
+    "helpIssues": {
+      "order": "Problem with an order",
+      "rider": "Problem with a rider",
+      "payments": "Question about payments or fees",
+      "appName": "App",
+      "app": "App failure"
+    },
+    "storeCode": {
+      "about": "Enter the store code to open its panel.",
+      "wrong": "Wrong code.",
+      "open": "Open store",
+      "change": "Change or close store"
+    },
+    "delayFailed": "The delay could not be recorded: only while the order is being prepared, up to {minutes} min in total."
   },
   "rider": {
     "title": "Deliveries",
@@ -733,7 +750,52 @@ const messages: TranslationMap = {
       "createTicket": "Create categorized ticket"
     },
     "noIncidentOrder": "No associated order",
-    "errorStorage": "Could not save your shift data."
+    "errorStorage": "Could not save your shift data.",
+    "apk": {
+      "download": "Download app",
+      "update": "Update app",
+      "current": "App up to date",
+      "busy": "Downloading…"
+    },
+    "pause": {
+      "cancel": "Cancel the scheduled pause",
+      "afterDeliveries": "The pause starts when you finish your current deliveries.",
+      "untilTheEnd": "Pause until the end of the shift"
+    },
+    "nextWeekOpens": "Next week's shifts can be booked from: {day}, {time}.",
+    "earnings": {
+      "estimate": "Local estimate of the fee and bonus. The average uses the hours recorded on this device.",
+      "incomplete": "Some shifts have no identified rider."
+    },
+    "start": {
+      "highDemandOnly": "Starting without a booked shift is only possible during high demand.",
+      "tooEarly": "Your shift can start from 30 min before its booked time.",
+      "notYet": "You cannot start yet: it opens 30 min before your booked shift or during high demand.",
+      "fromItsCard": "“{start}” is only for high demand. Your shift starts from its card.",
+      "bookFirst": "“{start}” is only for high demand. Tap “{schedule}” to book a shift."
+    },
+    "delivery": {
+      "pinFailed": "The delivery could not be confirmed: the customer's PIN does not match or the order is not ready to be delivered.",
+      "failed": "It could not be marked as delivered: the order must be picked up and assigned to you."
+    },
+    "accept": {
+      "paused": "You are paused. Resume your shift to accept orders.",
+      "offShift": "Tap “{start}” to begin your shift and accept orders."
+    },
+    "releaseFailed": "The order could not be released.",
+    "reassignFailed": "The order could not be reassigned.",
+    "contact": {
+      "failed": "The contact could not be recorded: the order must be picked up and assigned to you.",
+      "simulatedCall": "Simulated call (demo): the order has no phone number",
+      "whatsApp": "WhatsApp notice",
+      "recorded": "✅ Contacts recorded: {count}. Last: {time} ({channel})."
+    },
+    "phone": {
+      "idle": "Phone linked · GPS idle",
+      "shiftNotSent": "Shift not confirmed · Retry",
+      "connecting": "Connecting the GPS…",
+      "activate": "Turn on OmniDrop GPS on Android"
+    }
   },
   "cart": {
     "title": "Your cart",
@@ -771,7 +833,9 @@ const messages: TranslationMap = {
     "splitPaid": "Paid",
     "splitSimulatePay": "Simulate payment",
     "splitConfirm": "Confirm split purchase",
-    "splitStorageError": "Could not save Split Bill state in this browser."
+    "splitStorageError": "Could not save Split Bill state in this browser.",
+    "availabilityFailed": "We could not check whether the store is open. Try again.",
+    "removeStoreItems": "Remove this store's products"
   },
   "orders": {
     "splitTitle": "3-way split calculation (informational)",
@@ -789,17 +853,27 @@ const messages: TranslationMap = {
     "minutesAgo": "{count} min ago",
     "hoursAgo": "{count} hr ago",
     "totalInclDelivery": "Total incl. delivery",
-    "riderPerformanceBonus": "Performance bonus"
+    "riderPerformanceBonus": "Performance bonus",
+    "steps": {
+      "onTheWay": "On the way",
+      "received": "Received",
+      "preparing": "Preparing"
+    },
+    "chatFailed": "The message was not sent: the chat is open only while the order is on its way.",
+    "quickMessages": {
+      "arriving": "I am arriving at your address",
+      "atTheDoor": "I am at the door",
+      "cannotFindIt": "I cannot find the address. Can you guide me?"
+    }
   },
   "admin": {
     "dashboardTitle": "Admin Dashboard",
     "dashboardDescription": "Open each operational area from one place.",
     "gmvToday": "GMV Today",
-    "netCommissionToday": "OmniDrop Net Commission",
     "sectionFinance": "Revenue and Commission Engine",
     "sectionFinanceDescription": "Live metrics, commissions, and fees.",
     "sectionActors": "Merchants and Riders",
-    "sectionActorsDescription": "Actor status, agreements, and operations.",
+    "sectionActorsDescription": "Status, agreements, and operations of stores and riders.",
     "sectionAudit": "Audit, Disputes, and Promotions",
     "sectionAuditDescription": "Orders, incidents, and promotion reviews.",
     "sectionTeam": "Administrative Team",
@@ -854,7 +928,7 @@ const messages: TranslationMap = {
     "ownerView": "Super Admin View",
     "supportView": "Support View",
     "supportTitle": "Support Center",
-    "supportDescription": "Manage actors, incidents, disputes, and promotions without access to financial data.",
+    "supportDescription": "Manage stores, riders, incidents, disputes, and promotions without access to financial data.",
     "supportActors": "Merchant and Rider Management",
     "merchantActor": "Merchant",
     "riderActor": "Rider",
@@ -900,7 +974,9 @@ const messages: TranslationMap = {
     "saving": "Saving…",
     "offline": "Not saved yet - retrying",
     "wait": "Loading…",
-    "loadFailed": "It could not be loaded. Try again."
+    "loadFailed": "It could not be loaded. Try again.",
+    "notConfirmed": "The change could not be confirmed. Try again.",
+    "redeemFailed": "It could not be redeemed."
   },
   "picker": {
     "search": "Search languages",
@@ -956,7 +1032,7 @@ const messages: TranslationMap = {
       "storeTemporarilyPausedNotTakingOrders": "Store temporarily paused (not taking orders)",
       "estimatedDeliveryValue1Min": "Estimated delivery ~{value1} min",
       "value1IndependentOrdersWillBeCreatedOne": "{value1} independent orders will be created, one per store: each with its own distance-based delivery fee, pickup code and tracking.",
-      "everythingIsPaidTogetherInOnePi": " Everything is paid together, in one Pi payment.",
+      "everythingIsPaidTogetherInOnePi": "Everything is paid together, in one Pi payment.",
       "youKeepYourOMNICouponsTheyDo": "You keep your $OMNI coupons. They do not apply to Testnet payments.",
       "piTestnetTestWallet": "Pi Testnet · Test wallet",
       "simulatedBalance": "Simulated balance",
@@ -966,38 +1042,29 @@ const messages: TranslationMap = {
       "simulatedBalance2": "· Simulated balance"
     },
     "controlTowerView": {
-      "shiftAndQuotaManagement": "Shift and Quota Management",
-      "adjustHowManyRidersAreOfferedPer": "Adjust how many riders are offered per day, slot and zone according to demand or an event. The change is seen instantly in the Rider's \"Available schedules\". It never drops below the already reserved slots. Local demo: saved in this browser.",
-      "rapidDemandReinforcement": "Rapid demand reinforcement",
-      "weekendNightQuotas": "weekend night quotas",
-      "returnToBaseQuotas": "Return to base quotas",
+      "shiftAndQuotaManagement": "Shift and spot management",
+      "adjustHowManyRidersAreOfferedPer": "Adjust how many riders are offered per day, time slot and zone, depending on demand or an event. The change shows at once in the Rider's “{value1}”. It never goes below the spots already booked. Local demo: saved in this browser.",
+      "rapidDemandReinforcement": "Quick extra spots for high demand",
+      "weekendNightQuotas": "weekend night spots",
+      "returnToBaseQuotas": "Back to base spots",
       "day": "Day",
-      "area": "Area",
-      "closed0Places": "Closed (0 places)",
-      "reserved": "reserved ·",
-      "free": "free",
-      "base": "· base",
+      "closed0Places": "Closed (0 spots)",
       "cancellationAndRefundsAreDoneByThe": "Cancellation and refunds are done by the Main Moderator or the Owner.",
       "confirmRefund": "Confirm refund",
       "back": "Back",
       "cancelAndRefund": "Cancel and refund",
-      "readyWithoutRiderMoreThan10Min": "Ready without rider more than 10 min ago (",
-      "readyAgo": "Ready ago",
       "liveOperationalFunnel": "Live Operational Funnel",
       "ordersAtEveryStageNowOnThe": "Orders at every stage now. \"On the way\" includes the rider who is picking up. \"Today\" = last 24 hours.",
-      "hearingAndLawsuitPrivacyProtected": "Hearing and Lawsuit (Privacy Protected)",
       "totalsAndPercentagesOnlyNoNamesAddresses": "Totals and percentages only - no names, addresses or individual orders shown. The area is estimated by proximity to each pilot neighborhood.",
       "ordersByArea": "Orders by area ·",
       "thereAreNoOrdersYet": "There are no orders yet.",
-      "peakTimeSlots": "Peak time slots",
+      "peakTimeSlots": "Peak hours",
       "peak": "Peak:",
-      "canceledExcludedFromTheseFiguresDemoData": "Canceled excluded from these figures. Demo data in this browser.",
-      "tradeNotFound": "Trade not found.",
-      "local": "Local",
+      "canceledExcludedFromTheseFiguresDemoData": "Cancelled orders are not included. Demo data in this browser.",
+      "tradeNotFound": "Store not found.",
+      "local": "Store",
       "noApprovedPromotions": "No approved promotions.",
-      "pendingReviewS": "pending review(s).",
-      "noLinkedClaims": "No linked claims.",
-      "omnidropCommission": "OmniDrop commission",
+      "noLinkedClaims": "No linked requests.",
       "netIncome": "Net income",
       "analyticsPeriod": "Analytics period",
       "grossSales": "Gross sales",
@@ -1008,35 +1075,29 @@ const messages: TranslationMap = {
       "trend": "Trend (π)",
       "deliveriesTrend": "Deliveries trend",
       "sales": "Sales",
-      "monitoringReadOnlySupportReportsToThe": "Monitoring: read only (Support reports to the Lead Moderator).",
+      "monitoringReadOnlySupportReportsToThe": "Supervision: read only (Support reports to the Main Moderator).",
       "thereAreNoMessagesOnThisChannel": "There are no messages on this channel yet.",
-      "messageIn": "Message in",
       "writeAnInternalMessage": "Write an internal message",
-      "sendAs": "Send as",
       "internalChainSupportMainModeratorOwnerDemo": "Internal chain: Support → Main Moderator → Owner. Demo: messages remain in this browser.",
       "upToHereDemoHistorySimulated": "— Up to here: demo history (simulated) —",
-      "messageTo": "Message to",
       "send": "Send",
-      "escalateToLeadModerator": "Escalate to Lead Moderator",
+      "escalateToLeadModerator": "Escalate to the Main Moderator",
       "reject": "Reject",
       "pause": "Pause",
       "reinstate": "Reinstate",
       "reactivate": "Reactivate",
       "unsubscribe": "Remove",
-      "returnToShops": "Return to Shops",
+      "returnToShops": "Back to Stores",
       "viewWithoutMoneyFigures": "View without money figures",
       "openChatWithTheMerchant": "Open chat with the merchant",
-      "tradeAnalytics": "Trade analytics",
+      "tradeAnalytics": "Store analytics",
       "legalAuthorizationHygieneAndKYC": "Legal authorization, hygiene and KYC",
       "operationalDetail": "Operational detail",
-      "returnToRiders": "Return to Riders",
+      "returnToRiders": "Back to Riders",
       "group": "Group",
       "openChatWithTheRider": "Open chat with the rider",
       "activityWeekAndYear": "Activity: week and year",
       "weeklyConnectionPattern": "Weekly connection pattern",
-      "averageHoursPerDayMonToSun": "Average hours per day (Mon to Sun) in",
-      "week": "week",
-      "withHistoryAndDeliveriesPerDay": "with history, and deliveries per day.",
       "hWeek": "h/week",
       "milestonesAndMeritAwards": "Milestones and merit awards",
       "award": "Award:",
@@ -1046,35 +1107,26 @@ const messages: TranslationMap = {
       "awardsHistory": "Awards history",
       "registrationAndAuthorization": "Registration and authorization",
       "documentationAndSecurity": "Documentation and security",
-      "deliveryManNotFound": "Delivery man not found.",
       "profile": "Profile",
       "shiftAndZoneSharedDemo": "Shift and zone (shared demo)",
-      "theDemoSavesASingleTurnIn": "The demo saves a single turn in this browser, shared by test riders.",
       "reasonForPause": "Reason for pause:",
       "weeklyGroupAndCompliance": "Weekly group and compliance",
       "currentGroup": "Current group",
-      "calculatedGroup": "Calculated group:",
-      "theGroupShownIsADemoSimulation": ". The group shown is a demo simulation.",
-      "localCalculationAcceptance60Compliance40Up": "Local calculation: acceptance 60% + compliance 40%, up to +10 for special hours and −5 for automatic break in 7 days. Group 1 reserves first (Wednesday 09:00) and Group 6 last (Saturday 10:00); For now it is informative, it does not block reservations. Shifts: shared demo.",
+      "localCalculationAcceptance60Compliance40Up": "Local calculation: acceptance 60% + compliance 40%, up to +10 for special hours and −5 for an automatic pause in the last 7 days. Group 1 books first (Wednesday 09:00) and Group 6 last (Saturday 10:00). For now it is only informative: it does not block bookings. Shifts: shared demo.",
       "simulateGroupDemo": "Simulate group (Demo)",
       "calculated": "Calculated",
       "noAlertsOrReviews": "No alerts or reviews.",
-      "didNotReleaseOrders": "Did not release orders.",
-      "order": "Order",
-      "withoutIncidentsInYourOrders": "Without incidents in your orders.",
-      "unorderedIncidentSCannotBeAttributedTo": "Unordered incident(s) cannot be attributed to a rider.",
       "approvalIsMadeByTheMainModerator": "Approval is made by the Main Moderator or the Owner.",
-      "treasuryOmniDropBudgetAllocation": "Treasury OmniDrop · Budget Allocation",
-      "simulatedBaseDemo": "Simulated base Demo",
+      "treasuryOmniDropBudgetAllocation": "OmniDrop Treasury · Budget allocation",
+      "simulatedBaseDemo": "Simulated base · Demo",
       "100OfTheCommissionEntersTheTreasury": "100% of the commission enters the treasury of OmniDrop. This allocation is an indicative internal budget configurable by the Owner; Support and moderation are contracted by fixed agreement or by ticket, without automatic percentage participation.",
       "indicativeBudgetAndLocalCalculationOfThe": "Indicative budget and local calculation of the demo: it is not a settlement or a real fund in Mainnet.",
       "reset403030": "Reset 40/30/30",
       "inReview": "In review",
-      "youAttendAs": "You attend as",
       "filterTickets": "Filter tickets",
       "appeal": "APPEAL",
       "responseToThePersonWhoOpenedThe": "Response to the person who opened the ticket",
-      "writeAResponseSeenByWhoeverOpened": "Write a response (seen by whoever opened the ticket, in My Complaints or My Tickets)…",
+      "writeAResponseSeenByWhoeverOpened": "Write a reply (whoever opened the ticket sees it in “{requests}” or “{tickets}”)…",
       "underReview": "Under review",
       "reply": "Reply",
       "solved": "Solved",
@@ -1082,7 +1134,7 @@ const messages: TranslationMap = {
       "last24HoursCustodyStatusesAndApprovals": "Last 24 hours · custody, statuses and approvals.",
       "chronologicalRecord": "Chronological record",
       "simulated": "simulated",
-      "featuredPositioningAdvertisingPi": "Featured Positioning (Advertising Pi)",
+      "featuredPositioningAdvertisingPi": "Featured placement (Pi advertising)",
       "promotions": "Promotions",
       "supportTickets": "Support Tickets",
       "chronologicalOrderHistory": "Chronological order history",
@@ -1094,27 +1146,17 @@ const messages: TranslationMap = {
       "thereAreNoRegistrationRequestsYet": "There are no registration requests yet.",
       "approvedInTheDemoOperationalRegistrationWith": "Approved in the demo: operational registration with your own catalog requires a backend (demo locations are fixed).",
       "seeFile": "View details",
-      "advertisingFeeFor7Days": "Advertising fee (for 7 days)",
-      "itIsSavedWhenLeavingEachField": "It is saved when leaving each field; merchants see the new rate instantly. Applications already submitted retain their total.",
-      "featuredPositioning": "Featured Positioning",
-      "advertisingRequestsAreReviewedByTheOwner": "Advertising requests are reviewed by the Owner and the Lead Moderator.",
+      "advertisingFeeFor7Days": "Advertising rates (for 7 days)",
+      "itIsSavedWhenLeavingEachField": "It is saved when you leave each field; stores see the new rate right away. Requests already sent keep their total.",
+      "featuredPositioning": "Featured placement",
+      "advertisingRequestsAreReviewedByTheOwner": "Advertising requests are reviewed by the Owner and the Main Moderator.",
       "automaticCatalogTheBusinessChoosesLocationWeek": "Automatic catalog: the business chooses location, week, duration and means of payment. Upon approval, it is published from the reserved week. Demo: the total is recorded, it is not yet charged.",
       "weeklyAdvertisingRate": "Weekly advertising rate",
-      "thereAreNoFeaturedRequestsYet": "There are no featured requests yet.",
-      "previousCatalogRequestNoLocation": "Previous catalog request (no location)",
-      "daysOrderedOn": "days · ordered on",
-      "quotasThatWeek": "Quotas that week:",
-      "busy": "busy ·",
+      "thereAreNoFeaturedRequestsYet": "There are no requests for a featured spot yet.",
       "offer": "Offer:",
       "noOfferPreviousRequest": "no offer (previous request)",
-      "bonusApplied": "Bonus applied:-",
-      "toOffer": "% to offer",
-      "off": "% OFF",
       "total": "Total:",
-      "featuredUpTo": "Featured up to",
       "offerTextEditableBeforeApprovalCanBe": "Offer text (editable before approval; can be left empty)",
-      "withoutTextOnlyTheLocationAndThe": "Without text: only the location and the offer are shown",
-      "reasonIfRejectedReturnsToStoreReceipts": "Reason if rejected (returns to store receipts)",
       "optional": "Optional",
       "approveAndPublish": "Approve and publish",
       "vehicleDocumentation": "Vehicle documentation",
@@ -1135,17 +1177,12 @@ const messages: TranslationMap = {
       "platformAnalytics": "Platform analytics",
       "emergenciesCustodyReleasesAndPauseOrGroup": "Emergencies, custody releases and pause or group appeals. Tap to go to Audit.",
       "inTheDemo": "in the demo",
-      "realTimeRevenue": "Real-time revenue",
-      "ratePi1Pi": "Rate Pi: 1 Pi =",
-      "referenceUnits": "reference units",
+      "realTimeRevenue": "Real-time income",
       "dynamicCommissionEngine": "Dynamic commission engine",
       "changesAreSavedInThisBrowserAnd": "Changes are saved in this browser and recalculate the amounts instantly.",
-      "deliveryRateByDistance": "Delivery rate by distance",
-      "asInDeliveryAppsFixedSectionsBy": "As in delivery apps: fixed sections by distance of the trip. Orders already created retain the rate at which they were charged.",
-      "attentionALongerSectionChargesLessThan": "Attention: a longer section charges less than a shorter one.",
-      "examples15Km": "Examples: 1.5 km → π",
-      "exchangeRatePiReferenceUnits": "Exchange rate Pi (reference units)",
-      "businessAndDeliveryManagement": "Business and delivery management",
+      "deliveryRateByDistance": "Rider fee by distance",
+      "exchangeRatePiReferenceUnits": "Pi exchange rate (reference units)",
+      "businessAndDeliveryManagement": "Store and rider management",
       "pausingATradePreventsNewOrdersPausing": "A paused store gets no new orders; a paused rider cannot accept orders.",
       "simulatedFleet": "Simulated fleet",
       "riderIncidents": "Rider incidents",
@@ -1154,7 +1191,7 @@ const messages: TranslationMap = {
       "breakdownOfProductCommissionPaymentToMerchant": "Breakdown of product, commission, payment to merchant and delivery rate.",
       "searchIDCustomerBusinessOrState": "Search ID, customer, store or status",
       "noOrdersFound": "No orders found.",
-      "adminNavigation": "Admin Navigation"
+      "adminNavigation": "Admin navigation"
     },
     "customerView": {
       "customerOrders": "Customer orders",
@@ -1233,7 +1270,7 @@ const messages: TranslationMap = {
       "youAreTakingNewOrders": "You are taking new orders.",
       "closedYouAreNotAvailableAndGet": "Closed: you are not available and get no new orders until you open.",
       "pausedNoNewOrdersUntilYouResume": "Paused: no new orders until you resume.",
-      "ordersAlreadyAcceptedContinue": " Orders already accepted continue.",
+      "ordersAlreadyAcceptedContinue": "Orders already accepted continue.",
       "resumeTakingOrders": "Resume taking orders",
       "openTheStore": "Open the store",
       "helpForYourStore": "Help for your store",
@@ -1278,7 +1315,7 @@ const messages: TranslationMap = {
       "optionalOnceAdminApprovesItYourStore": "Optional: once Admin approves it, your store shows in the chosen Customer spot with its offer.",
       "featuredUntilValue1": "Featured until {value1}.",
       "yourLastRequestWasRejectedYouCan": "Your last request was rejected. You can send another.",
-      "reason": "Reason: ",
+      "reason": "Reason:",
       "1Placement": "1. Placement",
       "per7Days": "per 7 days",
       "weekFull": "Week full",
@@ -1297,7 +1334,7 @@ const messages: TranslationMap = {
       "optional": "optional",
       "days": "days",
       "value1ForOfferingValue2OFF": "-{value1}% for offering {value2}% OFF",
-      "equals": "Equals ",
+      "equals": "Equals",
       "offerBonus20OFF1025OFF": "Offer bonus: 20% OFF → -10% · 25% OFF → -20% · 30% OFF → -30% on the ad price.",
       "aWeekInThatPeriodIsFull": "A week in that period is full for this placement. Pick another week or length.",
       "requestFeaturedPlacement": "Request Featured Placement",
@@ -1329,7 +1366,7 @@ const messages: TranslationMap = {
       "theChatClosedWithTheDelivery": "The chat closed with the delivery.",
       "rider": "Rider",
       "supportCancelledThisOrder": "Support cancelled this order",
-      "yourTestPiBalanceWasRefunded": " · Your Test-Pi balance was refunded.",
+      "yourTestPiBalanceWasRefunded": "· Your Test-Pi balance was refunded.",
       "orderTracking": "Order tracking",
       "orderReadyWaitingForRiderPickup": "Order ready; waiting for rider pickup.",
       "findingAnotherRider": "🔄 Finding another rider",
@@ -1377,7 +1414,7 @@ const messages: TranslationMap = {
       "signUp": "Sign up",
       "yourRequestWasRecordedOperationalAccessOpens": "Your request was recorded. Operational access opens once the platform verifies your role.",
       "verifiedRoleRequired": "Verified role required",
-      "youCanSendYourSignUpRequest": "You can send your sign-up request from \"Sign up\".",
+      "youCanSendYourSignUpRequest": "You can send your sign-up request from “{value1}”.",
       "checkingYourRoleOnTheServer": "Checking your role on the server…"
     },
     "riderHubSheets": {
@@ -1526,7 +1563,7 @@ const messages: TranslationMap = {
       "anotherRiderTookYourShiftYouAre": "Another rider took your shift. You are released without penalty.",
       "couldNotSimulateTheSwap": "Could not simulate the swap.",
       "simulateAnotherRiderTakingTheSwapDemo": "Simulate another rider taking the swap (Demo)",
-      "available": "Available",
+      "available": "Available shifts",
       "myShifts": "My shifts",
       "history": "History",
       "shifts": "Shifts",
@@ -1537,14 +1574,14 @@ const messages: TranslationMap = {
       "bandTaken": "Band taken",
       "book": "Book",
       "youHaveNoShiftsBookedForThis": "You have no shifts booked for this filter.",
-      "noConnectionShiftsBooked": "No connection shifts booked",
+      "noConnectionShiftsBooked": "No shifts booked",
       "bookAShiftNow": "Book a shift now",
       "inSwap": "In swap",
       "confirmed": "Confirmed",
       "itStaysYourShiftUntilAnotherRider": "It stays your shift until another rider takes it.",
       "cancelSwapILlDoIt": "Cancel swap (I'll do it)",
       "swapShift": "Swap shift",
-      "connectionShifts": "Connection shifts",
+      "connectionShifts": "Delivery shifts",
       "timeCompleted": "Time completed",
       "noShows": "No-shows",
       "weekOf": "Week of",
@@ -1661,7 +1698,8 @@ const messages: TranslationMap = {
       "inTheDemoYouCanPlaceAn": "In the demo you can place an order, switch roles and track delivery using a simulated balance.",
       "freeAccess": "Open access, no account or approval needed. Nothing you do in the demo reaches the pilot.",
       "withPiAccount": "With your Pi account.",
-      "withApproval": "With a real sign-up, approved by the team."
+      "withApproval": "With a real sign-up, approved by the team.",
+      "pilotInPiBrowser": "The pilot opens in Pi Browser, with your Pi account."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Could not send the ticket. Try again.",
@@ -1747,7 +1785,7 @@ const messages: TranslationMap = {
       "bookShifts": "Book shifts",
       "activeShift": "Active shift",
       "zone": "Zone",
-      "freeDeliveryHighDemand": "Free delivery (high demand)",
+      "freeDeliveryHighDemand": "Any zone (high demand)",
       "hours": "Hours",
       "connected": "Connected",
       "automaticPauseAfter3RejectionsInA": "Automatic pause after 3 rejections in a row · {value1}. It was recorded on your account.",
@@ -1949,7 +1987,11 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Only images or PDF files are accepted.",
     "fileTooLarge": "The file is larger than 10 MB.",
     "documentsRequired": "With a motorcycle or car you must attach the licence and the insurance to continue.",
-    "kycNote": "In production these documents are validated with Pi KYC and a document check. In this demo the file is not uploaded or stored: only its name, type and size are recorded for review in /admin."
+    "kycNote": "In production these documents are validated with Pi KYC and a document check. In this demo the file is not uploaded or stored: only its name, type and size are recorded for review in /admin.",
+    "documents": {
+      "passport": "Passport",
+      "license": "Driving licence"
+    }
   },
   "agreement": {
     "open": "Read and accept the full agreement",
@@ -2052,6 +2094,353 @@ const messages: TranslationMap = {
     "rider": "In “{tools}”, turn on “{demand}” and tap “{start}”. Accept the order: “{pin}” fills in the code to confirm the pickup and, after that, the delivery.",
     "admin": "Open “{audit}” and then “{breakdown}” to see the calculated share of the store, the rider and the platform.",
     "tip": "Change roles with the tabs at the top. The username and PIN are already filled in: just tap “{enter}”."
+  },
+  "shift": {
+    "bands": {
+      "morning": "Morning",
+      "midday": "Midday",
+      "afternoon": "Afternoon",
+      "night": "Night"
+    },
+    "messages": {
+      "unavailable": "That shift is no longer available.",
+      "alreadyBooked": "You already have a shift in that band that day.",
+      "inUse": "You are online in this shift: it cannot be offered now.",
+      "notSaved": "The change could not be saved.",
+      "belowBooked": "It cannot go lower: those spots are already booked or at 0.",
+      "atMaximum": "It is already at the maximum of {count} spots.",
+      "partial": "Some bands did not change fully: never below the booked spots or above the maximum."
+    },
+    "spots": "Spots: {count}"
+  },
+  "tower": {
+    "shifts": {
+      "weekendDone": "Done: {change} spots in each zone on Friday, Saturday and Sunday nights.",
+      "reset": "The spots are back to their base value for the demand.",
+      "adjusted": "adjusted: {count}",
+      "offered": "Offered",
+      "booked": "Booked",
+      "free": "Free",
+      "allZones": "all zones",
+      "count": "{booked} booked · {free} free",
+      "base": "base {count}",
+      "removeOne": "Remove a spot: {name}",
+      "addOne": "Add a spot: {name}"
+    },
+    "refund": {
+      "reason": "Cancelled and refunded by {role}: {reason}",
+      "failed": "Could not cancel: the order was already picked up, delivered or cancelled.",
+      "done": "Order {id} cancelled and refunded to the customer."
+    },
+    "stale": {
+      "title": "Ready for more than 10 min without a rider ({count})",
+      "since": "Ready for {minutes} min",
+      "released": "times released: {count}",
+      "reason": "order ready with no rider available"
+    },
+    "funnel": {
+      "noRider": "Ready, no rider",
+      "deliveredToday": "Delivered today",
+      "cancelledToday": "Cancelled today",
+      "simulated": "Simulated base · Demo: includes simulated activity plus the real orders."
+    },
+    "realOnly": "Real orders only.",
+    "outsideZones": "Outside the pilot zones",
+    "countOf": "{count} of {total}",
+    "audience": {
+      "title": "Audience and demand (privacy protected)",
+      "noLocation": "No location",
+      "unique": "Unique customers",
+      "active": "Active (30 days)",
+      "returning": "Returning",
+      "returningHint": "2 orders or more",
+      "average": "Average order",
+      "averageHint": "Products, delivered orders",
+      "withPromo": "Orders with a promotion",
+      "redemptions": "Customer $OMNI redemptions",
+      "earned": "{count} $OMNI earned in total"
+    },
+    "store": {
+      "sales": "Total sales (products)",
+      "commissions": "Commissions generated",
+      "net": "Net to the store",
+      "promos": "Active promotions ({count})",
+      "openRequests": "Open requests",
+      "requests": "Requests and tickets"
+    },
+    "notSettled": "Local calculation, not settled",
+    "periods": {
+      "today": "Today",
+      "all": "All"
+    },
+    "simulatedAndReal": "Includes simulated demo history plus the real orders.",
+    "localOnly": "Local calculation, not a settlement.",
+    "ticket": "Ticket",
+    "chat": {
+      "failed": "The message could not be sent.",
+      "sendAs": "Send as {role}",
+      "escalation": "Escalation: conversation with {name} ({id}).",
+      "escalated": "Escalated to the Main Moderator (internal messages).",
+      "with": "Conversation with {name}",
+      "write": "Write a message to {name}",
+      "asReply": "It is sent as a reply to the ticket “{ticket}”: {name} sees it in their ticket list.",
+      "noTicket": "No open ticket: the message is kept only in /admin, because this operator has no message inbox yet."
+    },
+    "demoChat": {
+      "merchant": {
+        "ask1": "Hello, is Saturday's closing time already updated in the app?",
+        "answer1": "Hello. Yes: on Saturday you close at 23:30. You can change it whenever you want from your store details.",
+        "ask2": "Perfect, thank you. When is this week's promotion reviewed?",
+        "answer2": "Within 24 working hours. We will tell you through this channel."
+      },
+      "rider": {
+        "ask1": "Hello, yesterday my pickup was delayed because the store was very busy.",
+        "answer1": "Thank you for telling us. It is recorded and does not affect your weekly group.",
+        "ask2": "Great. Can I take an extra shift on Friday night?",
+        "answer2": "Yes, there are free spots in the night band. Book it from your shifts."
+      }
+    },
+    "milestones": {
+      "deliveries": "Total deliveries: {count}",
+      "weekly": "Weekly goal: {hours} h online",
+      "badge": "Elite Rider badge and priority in assignments",
+      "bonus": "Bonus {amount}",
+      "saved": "Award recorded: {prize}.",
+      "failed": "The award could not be saved in this browser.",
+      "byOwner": "Granted by the Owner"
+    },
+    "rider": {
+      "noHistory": "No connection history",
+      "fullTime": "Full time on weekdays",
+      "nights": "Night shift",
+      "weekends": "Weekend support",
+      "partTime": "Part-time shifts",
+      "today": "Deliveries today",
+      "thisWeek": "Deliveries this week",
+      "decisions": "{accepted} accepted · {rejected} rejected",
+      "hoursWeek": "Hours this week",
+      "hoursYear": "Year: {hours} h",
+      "earningsYear": "This year's earnings",
+      "pattern": "Average hours and deliveries per day. Weeks with history: {weeks}.",
+      "averageHours": "Average hours",
+      "simulatedProfile": "Includes simulated history (profile: {profile}) plus the real activity of this demo.",
+      "sharedHistory": "Demo: the test riders share one shift history on this device; the deliveries are this rider's own.",
+      "fleetNote": "Simulated fleet: this rider takes no orders in the demo.",
+      "notFound": "Rider not found.",
+      "platformStatus": "Status on the platform",
+      "insurance": "Insurance and agreement",
+      "bookedShifts": "Booked shifts",
+      "sharedShift": "The demo keeps a single shift in this browser, shared by the test riders.",
+      "compliance": "Shift compliance (7 days)",
+      "rejections": "Rejections in a row",
+      "score": "Score",
+      "computedGroup": "Calculated group: {group}. The group shown is a demo simulation.",
+      "released": "Released",
+      "releasedOrders": "Released orders",
+      "noReleased": "No orders released.",
+      "omniEarned": "$OMNI earned",
+      "omniBalance": "Balance: {balance} · penalties: {penalties}",
+      "incidents": "Reported incidents",
+      "noIncidents": "No incidents in this rider's orders.",
+      "unattributed": "Incidents without an order, which cannot be linked to a rider: {count}"
+    },
+    "treasury": {
+      "operations": "Operations, infrastructure and support",
+      "operationsHint": "Servers, maps, tools and support hired at a fixed rate or per ticket.",
+      "reserve": "Reserve, equipment and growth",
+      "reserveHint": "Backpacks, promotions and opening new cities.",
+      "margin": "Operating margin / founder",
+      "marginHint": "Net profit of the platform: what the other two items do not use.",
+      "income": "OmniDrop full income",
+      "indicative": "{percent}% indicative",
+      "average": "Average commission",
+      "perOrder": "per delivered order",
+      "current": "Current commission",
+      "onProducts": "on products (without delivery)"
+    },
+    "tickets": {
+      "as": "You are answering as {role}.",
+      "whoCloses": "Urgent tickets and appeals: the Main Moderator or the Owner closes them.",
+      "urgent": "Urgent and appeals",
+      "unresolved": "Unresolved",
+      "none": "No tickets with this filter.",
+      "openUrgent": "Unresolved urgent tickets or appeals: {count}"
+    },
+    "audit": {
+      "healthy": "No custody issues",
+      "checkPins": "Check PIN attempts",
+      "pickupPins": "Pickup PINs validated",
+      "deliveryPins": "Delivery PINs validated",
+      "failedPins": "Failed PIN attempts",
+      "statusChanges": "Status changes",
+      "approvals": "Approvals recorded"
+    },
+    "demoOrders": {
+      "noStock": "Main product out of stock: the customer was refunded.",
+      "lateRider": "The rider was late for the pickup: released before the PIN."
+    },
+    "views": {
+      "owner": "Owner: full access and global finances.",
+      "moderator": "Main Moderator: critical incidents, appeals and ticket supervision. No global finances.",
+      "support": "Support: answers operational tickets. No global finances.",
+      "server": "Views for your role verified on the server, which authorizes every action again.",
+      "demo": "Demo roles: they are not a real server authorization."
+    },
+    "moderationTitle": "Moderation center",
+    "ads": {
+      "weeklyCap": "Spots per week",
+      "reasons": {
+        "long": "The text is too long: please shorten it",
+        "unclear": "The offer is not clear",
+        "prices": "Prices must be checked before the discount",
+        "full": "No spot available that week"
+      },
+      "rejected": "Advertising request rejected",
+      "refund": "Refund: advertising rejected",
+      "active": "Active",
+      "finished": "Finished",
+      "noSlot": "Request with no placement chosen",
+      "requestedOn": "Requested on {date}",
+      "weekUsage": "Spots that week: {booked} of {total} taken · {free} free",
+      "refunded": "refunded",
+      "charged": "already charged",
+      "featuredUntil": "Featured until {date}",
+      "noText": "No text: only the store and the offer are shown",
+      "rejectReason": "Reason if rejected (the store sees it in its tickets)"
+    },
+    "messages": {
+      "title": "Internal messages",
+      "owner": "Channel with the Main Moderator.",
+      "moderator": "Channels with Support and the Owner.",
+      "support": "Channel with the Main Moderator, to escalate."
+    },
+    "verifiedRole": "Verified role",
+    "income": {
+      "simulated": "Simulated base · Demo: 30 days of simulated activity plus the real delivered orders.",
+      "stores": "Total to stores",
+      "riders": "Total to riders (with bonuses)"
+    },
+    "fees": {
+      "rate": "1 Pi = {rate} reference units",
+      "about": "Fixed fee per tier, by trip distance. Orders already created keep the fee they were charged.",
+      "upTo": "Up to {km} km",
+      "between": "From {from} to {to} km",
+      "over": "More than {km} km",
+      "extra": "Per km after {km} km",
+      "warning": "Warning: a longer tier charges less than a shorter one.",
+      "examples": "Examples"
+    },
+    "nav": {
+      "dashboard": "Home",
+      "finance": "Fees",
+      "actors": "Members",
+      "audit": "Audit",
+      "messages": "Messages",
+      "team": "Team"
+    },
+    "config": {
+      "invalid": "Invalid value: percentages go from 0 to 100, fees cannot be negative and the rate must be greater than 0.",
+      "storage": "The configuration could not be read or saved in this browser."
+    },
+    "access": {
+      "server": "This console needs an administration role verified on the server.",
+      "noRole": "Your Pi account has no administration role."
+    },
+    "db": {
+      "title": "Database status",
+      "about": "Checks that Supabase has all the tables, columns and functions OmniDrop uses.",
+      "check": "Check",
+      "ready": "Connected: tables, columns and functions are up to date.",
+      "missing": "SQL is missing: run the whole supabase/schema.sql in the Supabase SQL Editor.",
+      "offline": "Could not connect to Supabase.",
+      "notConfigured": "The server does not have the Supabase variables set.",
+      "ownerOnly": "Only the Owner can check the database.",
+      "manual": "The index {name} is not visible through the API: check it by hand."
+    }
+  },
+  "notes": {
+    "prepTime": "Estimated preparation time: {minutes} min",
+    "prepDelay": "Kitchen delay: +{added} min. New estimate: {minutes} min",
+    "priorityPass": "Priority pass applied.",
+    "freeDelivery": "Free delivery: the platform covers the Rider fee {fee} with its commission {commission}.",
+    "paidTestnet": "Paid with Pi Testnet · payment {payment}",
+    "refundByHand": "Refund pending: {amount} of Pi payment {payment}. It is returned by hand from the app wallet.",
+    "refundPending": "Refund pending reconciliation",
+    "autoPause": "Automatic pause after {count} rejections in a row (last: {order}). {minutes} min pause.",
+    "pickupVerified": "Pickup verified.",
+    "deliveryVerified": "Delivery verified with the customer's PIN.",
+    "deliveredWithoutPin": "Delivered without a PIN: the order is older than the delivery PINs.",
+    "accessRevoked": "The Owner revoked the rider's access."
+  },
+  "adSlots": {
+    "hero": {
+      "name": "Main cover",
+      "about": "Maximum exposure on the Customer home page."
+    },
+    "category": {
+      "name": "Top of your category",
+      "about": "First positions in the list of your category."
+    },
+    "promos": {
+      "name": "Promotions section and zone",
+      "about": "Visible in Promotions and in your zone."
+    }
+  },
+  "storeHours": {
+    "title": "Opening hours",
+    "takingOrders": "Taking orders",
+    "closesAt": "Closes at {time}",
+    "paused": "Orders paused",
+    "pausedUntil": "Orders paused until {time}",
+    "awaiting": "Waiting for the opening to be confirmed",
+    "nextOpening": "Next opening: {time}",
+    "timeToOpen": "It is time to open. Confirm the opening to take orders.",
+    "startsSoon": "Your next time slot starts soon.",
+    "openOneHour": "Open up to 1 h",
+    "punctuality": "Punctuality",
+    "punctualityAbout": "Time slots opened within the first 5 minutes",
+    "mode": "Mode",
+    "manual": "Manual",
+    "weekly": "Weekly schedule",
+    "about": "Buenos Aires time. If the end is earlier than the start, the slot ends the next day. Confirm each opening. If you close, no orders come in until the next slot.",
+    "copyToAll": "Copy to all",
+    "start": "From",
+    "end": "Until",
+    "addSlot": "Add a time slot",
+    "invalid": "Enter at least one valid time slot, with no overlaps.",
+    "save": "Save hours"
+  },
+  "location": {
+    "live": "Live",
+    "recent": "{seconds} s ago",
+    "weak": "1–2 min ago · weak signal",
+    "stale": "No recent signal · last {minutes} min ago"
+  },
+  "pilotAccess": {
+    "exists": "There is already a request for this account.",
+    "wait": "Wait a minute and try again.",
+    "signInAgain": "Sign in to Pi again.",
+    "checkRequest": "Check the details of your request.",
+    "checkAccess": "Check your details and that your access is approved.",
+    "about": "Log in with your approved access, or request it with your Pi session. Never use your wallet passphrase.",
+    "received": "Request received. The team has to approve it and link your account.",
+    "newKey": "Create a key of at least 12 characters that you do not use anywhere else."
+  },
+  "emergency": {
+    "all": "all emergencies",
+    "police": "police",
+    "medical": "medical emergencies",
+    "fire": "fire brigade"
+  },
+  "riderHelp": {
+    "hasTheOrder": "The rider already has the order.",
+    "notPickedUp": "The order has not been picked up yet.",
+    "needsRelief": "The rider has the order and cannot continue: another rider must take over.",
+    "deliveryPinFails": "The customer's delivery PIN does not work.",
+    "pickupPinFails": "The store's pickup PIN or QR does not work.",
+    "urgentSent": "🚨 Urgent ticket {ticket} sent. If you are in danger, call {number} ({city}).",
+    "urgentSentPaused": "🚨 Urgent ticket {ticket} sent and a {minutes} min safety pause started. If you are in danger, call {number} ({city}).",
+    "digital": "100% digital"
   }
 };
 

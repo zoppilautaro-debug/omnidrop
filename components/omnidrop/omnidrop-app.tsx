@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useTranslation } from "@/lib/i18n";
 import { OmnidropProvider, useOmnidrop } from "@/lib/omnidrop/store";
 import { AppHeader } from "@/components/omnidrop/app-header";
 import { CustomerView } from "@/components/omnidrop/customer-view";
@@ -13,6 +14,7 @@ import { OmniNavigationProvider } from "@/contexts/omnidrop-navigation-context";
 
 function Shell({ initialRole }: { initialRole?: "merchant" | "rider" }) {
   const { role, ready, setRole } = useOmnidrop();
+  const { t } = useTranslation();
   // /merchant and /rider open on that role; the role bar still switches freely.
   useEffect(() => {
     if (initialRole) setRole(initialRole);
@@ -31,7 +33,7 @@ function Shell({ initialRole }: { initialRole?: "merchant" | "rider" }) {
       >
         {!ready ? (
           <p role="status" className="py-16 text-center text-muted-foreground">
-            Loading your orders...
+            {t("common.loading")}
           </p>
         ) : (
           role === "customer" ? (

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { LANGUAGE_OPTIONS, isLanguage, attributes, detectLanguage } from "../lib/i18n/languages.ts";
 import { registerHooks } from "node:module";
@@ -28,6 +28,11 @@ test("preferences survive reload and blocked storage is safe", () => {
   const blocked = {getItem(){throw Error()},setItem(){throw Error()}};
   assert.equal(readPreference(blocked), "en");
   persistPreference(blocked, "ar");
+  // Nothing chosen yet: the phone's language. A saved choice always wins.
+  assert.equal(readPreference({ getItem: () => null }, ["pt-BR", "en-US"]), "pt");
+  assert.equal(readPreference({ getItem: () => null }, ["xx"]), "en");
+  assert.equal(readPreference(blocked, ["ar-EG"]), "ar");
+  assert.equal(readPreference(storage, ["es-AR"]), "ja");
 });
 test("first visit: asked once, never with blocked storage", () => {
   let value = null;
@@ -124,33 +129,62 @@ test("the evaluator tour names buttons that exist, with their own text in every 
     }
   }
 });
-test("the new /admin sections keep no text of their own", () => {
-  const read = path => readFileSync(new URL(`../components/omnidrop/${path}`, import.meta.url), "utf8");
-  const admin = read("control-tower-view.tsx");
-  const part = (start, end) => {
-    const from = admin.indexOf(start);
-    const to = admin.indexOf(end, from);
-    assert.ok(from >= 0 && to > from, start);
-    return admin.slice(from, to).replace(/^\s*(?:\/\*|\*|\/\/).*$/gm, "");
-  };
-  const own = [
-    // Approval of stores and riders, sign-ups of both kinds and rider documents.
-    part("function ApprovalStatusActions(", "/** Admin decision on a store"),
-    part("function OnboardingRequests(", "function AdPricingEditor("),
-    part("function RiderDocumentReview(", "export function ControlTowerView("),
-    read("order-settlement.tsx"), read("order-history.tsx"), read("evaluator-guide.tsx"),
-  ];
-  for (const source of own) {
-    // `language` only knows es/en: texts, dates and amounts follow the real locale.
-    assert.doesNotMatch(source, /\bes \?|\blanguage\b|[áéíóúñ¿¡]/i);
+/** Source files under a folder. */
+const sources = (folder, type) => readdirSync(new URL(`../${folder}`, import.meta.url), { recursive: true })
+  .map(name => `${folder}/${String(name).replaceAll("\\", "/")}`).filter(path => type.test(path));
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+// components/ui: ready-made pieces, almost all unused; the ones in use get their texts from the screens.
+const SCREENS = [...sources("components", /\.tsx$/), ...sources("app", /\.tsx$/)].filter(path => !path.startsWith("components/ui/"));
+
+test("no screen keeps text of its own: only brands, units, names and the legal contract", async () => {
+  const ts = (await import("typescript")).default;
+  const ALLOWED = new Set(["OMNI", "OmniDrop", "OmniDrop π", "OmniDrop Plus", "Demo", "Demo Local", "Test-Pi", "Pi DEX / AMM", "KYC", "ID", "UTC", "km",
+    "Mar del Plata", "Google Maps", "OpenStreetMap", "@username", "soporte@omnidrop.app", "https://", "https://pinet.com/ref/",
+    // Splash (about a second, before any language loads) and legal pages: the line Pi asks for.
+    "Independent application compatible with Pi Network"]);
+  // Demo riders, page titles for the browser tab, and the console (never on screen).
+  const skip = node => (ts.isVariableDeclaration(node) && ["CONTRACTS", "metadata"].includes(node.name.getText()))
+    || (ts.isCallExpression(node) && /^console\.|\bError$/.test(node.expression.getText())) || ts.isNewExpression(node);
+  const SHOWN = /^(label|title|alt|placeholder|aria-label|closeLabel|text|description)$/;
+  const found = [];
+  for (const path of SCREENS) {
+    const file = ts.createSourceFile(path, read(path), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const visit = node => {
+      if (skip(node)) return;
+      const text = ts.isJsxText(node) ? node.text
+        : ts.isStringLiteralLike(node) && (/[áéíóúñ¿¡]/i.test(node.text)
+          || (ts.isJsxAttribute(node.parent) && SHOWN.test(node.parent.name.getText()))
+          || (ts.isJsxExpression(node.parent) && !ts.isJsxAttribute(node.parent.parent))) ? node.text : "";
+      const words = text.replace(/\s+/g, " ").trim().replace(/^[^\p{L}@]+|[^\p{L}/]+$/gu, "");
+      const name = /^\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+)?$/u.test(words) && /[áéíóúñ]/.test(words) && path.endsWith("control-tower-view.tsx");
+      if (/\p{L}{2,}/u.test(words) && !ALLOWED.has(words) && !name) found.push(`${path}: ${words.slice(0, 80)}`);
+      ts.forEachChild(node, visit);
+    };
+    visit(file);
   }
-  // The store file and the list of actors still hand `language` to panels of other blocks.
-  const files = part("function MerchantFullPage(", "/** Merit awards") + part('{activeSection === "actors" && (', '{activeSection === "audit" && (');
-  assert.doesNotMatch(files, /\bes \?|[áéíóúñ¿¡]/i);
-  for (const source of [...own.slice(0, 3), files]) {
-    // Words between tags, or in the props a person reads or hears.
-    assert.doesNotMatch(source, />\s*[A-Za-z]{3,}[^<>{}=;]*<\/|(?:label|title|alt|placeholder|value|aria-label)=\{?["`][A-Z]?[a-z]{2,}/);
+  assert.deepEqual(found, []);
+});
+test("no text is chosen between Spanish and English in the code: 51 languages everywhere", () => {
+  // Left on purpose: the Mainnet lock (R6) of lib/system-config.ts, and the legal pages, which only
+  // add in the other 50 languages that the Spanish text is the valid one.
+  const code = [...SCREENS, ...sources("contexts", /\.tsx$/), ...sources("lib/omnidrop", /\.tsx?$/)]
+    .filter(path => !/^app\/(privacy|terms)\//.test(path));
+  assert.ok(code.length > 60);
+  for (const path of code) {
+    assert.doesNotMatch(read(path), /\b(?:language|locale|lang)\s*[!=]==?\s*["'`]e[sn]["'`]|\bisSpanish\b|\bes\s*:\s*["'`][^"'`]*["'`],\s*en\s*:/, path);
   }
+});
+test("texts kept in the data (shifts, tickets, promotions, menus) are keys that exist in the 51 catalogs", async () => {
+  const es = (await import("../lib/i18n/locales/es.ts")).default;
+  const lookup = key => key.split(".").reduce((value, part) => value?.[part], es);
+  const code = [...SCREENS, ...sources("contexts", /\.tsx$/), ...sources("lib/omnidrop", /\.tsx?$/), "lib/i18n/languages.ts", "lib/i18n/rider-apk.ts"].map(read).join("\n");
+  const groups = Object.keys(es).filter(name => name !== "app").join("|");
+  // Every quoted "group.name.name" of the code, and every `group.name.${…}` that is completed at run time.
+  const keys = new Set([...code.matchAll(new RegExp(`["'\`]((?:${groups})(?:\\.[A-Za-z0-9_]+){1,5})["'\`]`, "g"))].map(match => match[1]));
+  const built = new Set([...code.matchAll(new RegExp(`\`((?:${groups})(?:\\.[A-Za-z0-9_]+){1,4})\\.\\$\\{`, "g"))].map(match => match[1]));
+  assert.ok(keys.size > 1500 && built.size > 10, `${keys.size} keys, ${built.size} groups`);
+  assert.deepEqual([...keys].filter(key => lookup(key) === undefined), []);
+  assert.deepEqual([...built].filter(key => typeof lookup(key) !== "object"), []);
 });
 test("nested and blank fallback", () => {
   const en = {a:{b:"Hi"}};

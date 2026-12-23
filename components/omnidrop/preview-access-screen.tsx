@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, type FormEvent, type Re
 import { LockKeyhole, ShieldCheck, Store, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { OmniNavigationProvider, useOmniNavigation } from "@/contexts/omnidrop-navigation-context";
 import { useSubAccounts } from "@/contexts/subaccount-context";
 import type { PreviewModule } from "@/contexts/subaccount-context";
 import { useTranslation } from "@/lib/i18n";
@@ -12,6 +13,8 @@ import { isTestnetEnv } from "@/lib/system-config";
 import { forgetOperator, recallOperator, rememberOperator, stillApproved } from "@/lib/omnidrop/operator-session";
 import { readServerRole } from "@/lib/omnidrop/server-role";
 import { EvaluatorGuide } from "./evaluator-guide";
+import { NavigationPrompts } from "./navigation-prompts";
+import { OmniBackButton } from "./omni-back-button";
 import { OtherEntry, TestnetAccess } from "./testnet-access";
 
 /** Demo-only access PIN: shown and accepted only in Pi preview mode (browser demo). */
@@ -27,17 +30,7 @@ function moduleIcon(module: PreviewModule) {
   return ShieldCheck;
 }
 
-/**
- * notice (Bloque 6C, Pi Testnet): why a real Pi session cannot open the
- * module: no operational role yet, or a role not linked to a store/rider.
- */
-export function PreviewAccessScreen({
-  module,
-  notice,
-}: {
-  module: PreviewModule;
-  notice?: "role_required" | "not_linked";
-}) {
+export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
   const {
     merchantEmployeeUsername,
     adminSupportUsername,
@@ -45,13 +38,14 @@ export function PreviewAccessScreen({
     setMerchantPreviewMode,
     setPreviewAccess,
   } = useSubAccounts();
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   // Demo mode = Pi preview mode. Outside it there is no demo PIN and no bypass:
   // operational access needs a role assigned and verified by the platform.
   const { previewMode } = usePiAuth();
-  // Merchant and Rider: "Ingresar" (demo quick access) or
-  // "Registrarme" (sign-up request reviewed in /admin).
-  const [accessTab, setAccessTab] = useState<"login" | "register">("login");
+  // Merchant and Rider: "Ingresar" (demo quick access) or "Registrarme"
+  // (sign-up request reviewed in /admin). Back returns to "Ingresar".
+  const nav = useOmniNavigation();
+  const accessTab = nav.screens.includes("register") ? "register" : "login";
   const [requestSent, setRequestSent] = useState(false);
   const canRegister = module === "merchant" || module === "rider";
 
@@ -137,9 +131,11 @@ export function PreviewAccessScreen({
     >
       <div className="w-full rounded-2xl border border-border bg-card p-5 shadow-sm">
         <div className="mb-5 flex items-center gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
-            <Icon className="size-5" aria-hidden="true" />
-          </span>
+          {nav.canGoBack ? <OmniBackButton /> : (
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
+              <Icon className="size-5" aria-hidden="true" />
+            </span>
+          )}
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
               {previewMode ? "Demo Local" : t("previewAccess.eyebrow")}
@@ -166,7 +162,7 @@ export function PreviewAccessScreen({
                 type="button"
                 role="tab"
                 aria-selected={accessTab === tab}
-                onClick={() => setAccessTab(tab)}
+                onClick={() => (tab === "register" ? nav.open("register") : nav.close("register"))}
                 className={`min-h-10 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-violet-700 ${
                   accessTab === tab ? "bg-pi-violet-700 text-white shadow-sm" : "text-pi-violet-700 hover:bg-white/60"
                 }`}
@@ -193,21 +189,11 @@ export function PreviewAccessScreen({
               {t("ui.previewAccessScreen.verifiedRoleRequired")}
             </p>
             <p>
-              {notice === "not_linked"
-                ? language === "es"
-                  ? `Tu cuenta tiene el rol de ${module === "merchant" ? "Comercio" : "Rider"}, pero no está vinculada a ${module === "merchant" ? "un local" : "un rider"} de la app. Pedile a la plataforma que la vincule.`
-                  : `Your account has the ${module === "merchant" ? "Merchant" : "Rider"} role but is not linked to ${module === "merchant" ? "a store" : "a rider"} in the app. Ask the platform to link it.`
-                : notice === "role_required"
-                  ? language === "es"
-                    ? `El acceso operativo de ${module === "merchant" ? "Comercio" : "Rider"} requiere un rol asignado y verificado por la plataforma en el servidor. Tu cuenta Pi todavía no lo tiene.`
-                    : `Operational access to ${module === "merchant" ? "Merchant" : "Rider"} requires a role assigned and verified by the platform on the server. Your Pi account does not have it yet.`
-                  : language === "es"
-                    ? `El acceso operativo de ${module === "merchant" ? "Comercio" : module === "rider" ? "Rider" : "Admin"} requiere un rol asignado y verificado por la plataforma. Todavía no está habilitado para cuentas Pi reales.`
-                    : `Operational access to ${module === "merchant" ? "Merchant" : module === "rider" ? "Rider" : "Admin"} requires a role assigned and verified by the platform. It is not enabled yet for real Pi accounts.`}
+              {t("previewAccess.notEnabled")}
             </p>
             {canRegister && (
               <p className="text-xs">
-                {t("ui.previewAccessScreen.youCanSendYourSignUpRequest")}
+                {t("ui.previewAccessScreen.youCanSendYourSignUpRequest", { value1: t("ui.previewAccessScreen.signUp") })}
               </p>
             )}
           </div>
@@ -258,7 +244,8 @@ export function PreviewAccessScreen({
                 setError(false);
               }}
               className="rounded-lg border border-border bg-background px-3 py-2.5"
-              placeholder="@usuario"
+              placeholder="@username"
+              dir="ltr"
               required
             />
           </label>
@@ -335,6 +322,20 @@ function tabStorage(): Storage | null {
 /** How often an open Merchant or Rider screen asks the server whether it still has its access. */
 const ACCESS_CHECK_MS = 30_000;
 
+/**
+ * Sign-in and sign-up of Merchant and Rider follow the browser history like
+ * their panels: Back returns from the sign-up instead of leaving OmniDrop.
+ */
+function AccessNavigation({ module, children }: { module: PreviewModule; children: ReactNode }) {
+  if (module === "admin") return <>{children}</>;
+  return (
+    <OmniNavigationProvider module={`${module}-access`} backFromRoot>
+      {children}
+      <NavigationPrompts exitText="" />
+    </OmniNavigationProvider>
+  );
+}
+
 function TestnetGate({ module, children }: { module: "merchant" | "rider"; children: ReactNode }) {
   const { user } = usePiAuth();
   const [access, setAccess] = useState<OperatorAccess | null>(() =>
@@ -364,20 +365,22 @@ function TestnetGate({ module, children }: { module: "merchant" | "rider"; child
   }, [access, module]);
   if (!access) {
     return (
-      <TestnetAccess
-        module={module}
-        closed={closed}
-        onAccess={(granted) => {
-          rememberOperator(tabStorage(), user?.uid, module, {
-            verified: true,
-            role: granted.role,
-            employee: granted.employee === true,
-            lockedStoreId: granted.lockedStoreId,
-            lockedRiderId: granted.lockedRiderId,
-          });
-          setAccess(granted);
-        }}
-      />
+      <AccessNavigation module={module}>
+        <TestnetAccess
+          module={module}
+          closed={closed}
+          onAccess={(granted) => {
+            rememberOperator(tabStorage(), user?.uid, module, {
+              verified: true,
+              role: granted.role,
+              employee: granted.employee === true,
+              lockedStoreId: granted.lockedStoreId,
+              lockedRiderId: granted.lockedRiderId,
+            });
+            setAccess(granted);
+          }}
+        />
+      </AccessNavigation>
     );
   }
   return <OperatorAccessContext.Provider value={access}>{children}</OperatorAccessContext.Provider>;
@@ -398,12 +401,13 @@ export function PreviewAccessGate({
 
   // Real Pi session (no demo mode): no operational panel until roles are
   // verified by the platform; a demo access saved in this browser does not count.
-  if (!previewMode) {
-    return <PreviewAccessScreen key={module} module={module} />;
-  }
   // Demo mode: the demo access (PIN 1234 or a demo sign-up) opens the module.
-  if (previewAccess?.module !== module) {
-    return <PreviewAccessScreen key={module} module={module} />;
+  if (!previewMode || previewAccess?.module !== module) {
+    return (
+      <AccessNavigation module={module}>
+        <PreviewAccessScreen key={module} module={module} />
+      </AccessNavigation>
+    );
   }
   return <>{children}</>;
 }

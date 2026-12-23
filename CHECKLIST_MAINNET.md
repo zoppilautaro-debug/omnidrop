@@ -1,6 +1,6 @@
 # OmniDrop π — Checklist de preparación y transición a Pi Mainnet
 
-**Base técnica:** `d4c9478`, más las altas de `/admin` en 51 idiomas · **Fecha de referencia:** 23 de diciembre de 2026  
+**Base técnica:** `7288aff`, más `/admin` completo en 51 idiomas y la cobertura del Atrás · **Fecha de referencia:** 23 de diciembre de 2026  
 **Estado:** preparación documental. El piloto funciona en Testnet. Los pedidos y cobros Mainnet siguen bloqueados. No hay autorización para mover Pi real.
 
 > **R6 (`mainnet_blocked`) sigue activo.** No se levanta hasta ejecutar el bloque de Mainnet y completar las pruebas físicas con los 3 dispositivos.
@@ -449,7 +449,7 @@ pnpm build
 
 Registrar revisión, fecha y resultados reales. Repetir las pruebas móviles en Pi Browser.
 
-**Resultados en este corte (23 de diciembre de 2026).** TypeScript 0 errores · reglas críticas 8/8 · simulaciones 21/21 suites con 455 comprobaciones (34 en R03 Payments) · i18n 12/12 pruebas, 51 idiomas, 1.816 claves y 0 errores · cabecera compacta 14/14 · build de producción exitoso, 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. No reemplazan las pruebas en Pi Browser ni la evidencia de la tabla siguiente en el entorno real.
+**Resultados en este corte (23 de diciembre de 2026).** TypeScript 0 errores · reglas críticas 8/8 · simulaciones 21/21 suites con 463 comprobaciones (34 en R03 Payments) · i18n 14/14 pruebas, 51 idiomas, 2.097 claves y 0 errores · cabecera compacta 14/14 · build de producción exitoso, 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. No reemplazan las pruebas en Pi Browser ni la evidencia de la tabla siguiente en el entorno real.
 
 | Escenario | Evidencia exigida |
 |---|---|

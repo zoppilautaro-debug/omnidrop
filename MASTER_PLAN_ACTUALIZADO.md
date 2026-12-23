@@ -2,7 +2,7 @@
 
 ## Contexto para Nuevo Chat
 
-> **Corte del proyecto:** 23 de diciembre de 2026. Rama `main`, base `d4c9478`, más las altas de `/admin` en 51 idiomas. Confirmar la revisión vigente al retomar porque puede haber trabajo posterior.
+> **Corte del proyecto:** 23 de diciembre de 2026. Rama `main`, base `7288aff`, más `/admin` completo en 51 idiomas y la cobertura del Atrás. Confirmar la revisión vigente al retomar porque puede haber trabajo posterior.
 
 OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi Network. El piloto comercial se centra en Mar del Plata, Argentina. Hay perfiles de ocho ciudades y 51 catálogos de idiomas. Solo la ciudad piloto está habilitada en la cotización actual de entregas. No anunciar operación mundial efectiva.
 
@@ -25,8 +25,10 @@ OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi
 - **Desglose por pedido en `/admin`.** Reparto calculado con `lib/omnidrop/financials.ts`, control de que las partes sumen el total y conciliación con `paymentId`, `txid` y estado del pago. Es información contable, no una liquidación.
 - **Historial completo de pedidos.** El servidor entrega los pedidos antiguos por páginas. El Rider los carga en Pagos y ganancias, y el Propietario en la auditoría de pedidos.
 - **Dos entradas sin confusión.** Demo Local, de acceso libre a los tres roles, y Piloto Testnet, con cuenta Pi y altas aprobadas. La demo quedó aislada: ya no puede escribir en la configuración compartida del piloto aunque haya una sesión Pi abierta en el navegador.
-- **Guía para evaluadores.** La tarjeta Demo Local explica en tres pasos el recorrido Cliente, Comercio, Rider y Admin, en los 51 idiomas.
-- **Altas y bajas de `/admin` en 51 idiomas.** Solicitudes, aprobaciones, rechazos, pausas, bajas y fichas de comercio y rider, también en los idiomas que se leen de derecha a izquierda.
+- **Primera visita más corta.** La bienvenida se abre en el idioma del teléfono y muestra juntas las dos entradas. La demo ya no vuelve a preguntar el idioma.
+- **Guía para evaluadores.** Debajo de las dos entradas explica en tres pasos el recorrido Cliente, Comercio, Rider y Admin, en los 51 idiomas.
+- **`/admin` completo en 51 idiomas.** Barra inferior, resumen, finanzas, analítica, tickets, mensajería, altas y fichas, también en los idiomas que se leen de derecha a izquierda.
+- **Atrás en los tres roles.** El Atrás del teléfono y el botón Volver cierran también los menús de la cabecera, el alta con su contrato, la ayuda y las confirmaciones. Siguen protegidos el carrito, el pago Pi en curso y los cambios sin guardar de Comercio.
 
 **Riesgo de cancelación corregido (H-HOR-02).** En `8cf2a72`, `blockedByStore` (`app/api/pi/approve/route.ts:158-232`) vuelve a consultar Pi ante fallo o timeout, conserva los borradores si el pago ya fue aprobado o firmado, responde `503 store_cancel_unconfirmed` si Pi no confirma la cancelación y `503 store_cancel_write_failed` ante error o conflicto de escritura en Supabase. Solo responde `422 store_paused` después de confirmar y guardar la cancelación. Verificado en código con Pi y Supabase simulados, sin probar la API real de Pi. **Sigue prohibido operar con Pi real o Mainnet. R6 (`mainnet_blocked`) sigue activo** hasta ejecutar el bloque de Mainnet y completar las pruebas físicas con los 3 dispositivos. Restan también billeteras y liquidaciones.
 
@@ -36,7 +38,7 @@ OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi
 
 **Próximas decisiones.** Completar las pruebas físicas con los 3 dispositivos, verificar la privacidad del tracking, preparar un segundo origen verificable y un build independiente sin sustituir Testnet. Registrar otra app Pi Mainnet, separar Supabase y secretos, revisar el login propio frente a App Studio, confirmar KYC, App Wallet e Incoming Multisig. Resolver la autorización de salidas, liquidaciones, comisiones y devoluciones antes del primer cobro. Revisar requisitos de publicación, puntos `$OMNI`, conversiones informativas, enlaces externos, idiomas y páginas legales.
 
-**Evidencia.** En este corte: TypeScript 0 errores, 8/8 reglas críticas, 21/21 suites con 455 comprobaciones (34 en R03 Payments), i18n 12/12 pruebas con 51 idiomas, 1.816 claves y 0 errores, cabecera compacta 14/14 y build de producción exitoso con 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. La batería debe repetirse sobre el commit que se pretenda desplegar.
+**Evidencia.** En este corte: TypeScript 0 errores, 8/8 reglas críticas, 21/21 suites con 463 comprobaciones (34 en R03 Payments), i18n 14/14 pruebas con 51 idiomas, 2.097 claves y 0 errores, cabecera compacta 14/14 y build de producción exitoso con 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. La batería debe repetirse sobre el commit que se pretenda desplegar.
 
 **Forma de trabajo.** Verificar el alcance autorizado en la conversación, proteger los cambios de otros agentes y trabajar por bloques. Este archivo no autoriza cambios, publicación ni uso de fondos. No exponer credenciales o frases de recuperación. Preservar SDK Pi, `complete`, `supabase/schema.sql`, `rider-companion/` y `demo-video/` salvo que un trabajo autorizado los incluya. No hacer commit o push sin autorización.
 
@@ -196,11 +198,12 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 | Idioma, NAV-3 y NAV-4 | `1545de5` | Selector de idioma en Cliente, pregunta en la primera visita y Atrás en Cliente y Comercio con aviso de cambios sin guardar. |
 | Altas, desglose y accesos | `d1553b2` | Aprobación de operadores en `/admin`, reparto contable por pedido, separación de Demo Local y Piloto Testnet, y demo aislada del piloto. |
 | Revocación, historial y guía | `4f284be` | Revocación de accesos desde `/admin`, 20 lugares de rider, historial de pedidos por páginas, secciones nuevas de `/admin` en 51 idiomas y guía para evaluadores en la bienvenida. |
-| Altas en 51 idiomas y video | Posterior a `d4c9478` | Solicitudes, aprobaciones, bajas y fichas de `/admin` en los 51 idiomas, enlaces de la documentación corregidos y video de presentación rehecho en borrador. |
+| Altas en 51 idiomas y video | `7288aff` | Solicitudes, aprobaciones, bajas y fichas de `/admin` en los 51 idiomas, enlaces de la documentación corregidos y video de presentación rehecho en borrador. |
+| Idiomas, Atrás y primera visita | Posterior a `7288aff` | Resto de `/admin` en los 51 idiomas, textos fijos en español o inglés pasados al catálogo, Atrás en las ventanas que faltaban y bienvenida en el idioma del teléfono. |
 
 ### 6.1. Cierre-E, selector y carrito
 
-En este corte hay 1.816 claves por catálogo y 92.616 entradas. La carga bajo demanda evita incluir todos los diccionarios en el inicio. Se guarda la preferencia del usuario. Los nombres nativos del selector quedan alineados uniformemente y el documento ajusta su dirección. Persisten textos en español e inglés fuera de los diccionarios. Verificar en particular el resto de `/admin` (barra inferior, finanzas, analítica, tickets y mensajería), el formulario de alta Testnet, los horarios y el acceso por código.
+En este corte hay 2.097 claves por catálogo y 106.947 entradas. La carga bajo demanda evita incluir todos los diccionarios en el inicio. Se guarda la preferencia del usuario. Los nombres nativos del selector quedan alineados uniformemente y el documento ajusta su dirección. Una prueba rechaza textos fijos en los componentes. Siguen solo en español e inglés el contrato de adhesión y las páginas legales. Falta la revisión de hablantes nativos y corregir las traducciones viejas fuera de `/admin` que usan la palabra equivocada (unas 370 solo con «pedido»).
 
 La interfaz de carrito mantiene dirección, contacto, productos, banner, desglose, modalidad y nota promocional en un solo scroll. El total y las acciones quedan disponibles en el pie. Se preservan decremento, eliminación y limpieza cuando un comercio deja de aceptar pedidos.
 
@@ -229,7 +232,7 @@ demo-video/omnidrop-hackathon-vertical-en.mp4            video anterior, del 21 
 demo-video/phones/                                       grabaciones de los 3 teléfonos (pendientes)
 ```
 
-El borrador mide 1080×1920, dura 2:40 y está en inglés. Sus 11 escenas se capturaron con la app de este corte: 51 idiomas y lectura de derecha a izquierda, 10 monedas de referencia, cabecera compacta y Atrás, compra, preparación, turnos de 4,5 h, OmniDrop GPS v1.2.4, doble PIN, aprobación de altas y auditoría por pedido.
+El borrador mide 1080×1920, dura 2:40 y está en inglés. Sus 11 escenas se capturaron con la app de `7288aff`: 51 idiomas y lectura de derecha a izquierda, 10 monedas de referencia, cabecera compacta y Atrás, compra, preparación, turnos de 4,5 h, OmniDrop GPS v1.2.4, doble PIN, aprobación de altas y auditoría por pedido.
 
 Falta grabar los 3 teléfonos y generar la voz definitiva: la actual es provisoria. Cada grabación reemplaza a su escena al guardarla en `demo-video/phones/` con el nombre indicado en `LEEME.md`. El video anterior muestra pantallas que ya cambiaron.
 

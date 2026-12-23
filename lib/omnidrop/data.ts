@@ -266,6 +266,7 @@ export function storeHasCategory(store: Pick<Store, "categories">, category: Sto
 export const DEMO_PROMOTIONS: readonly {
   id: string;
   storeId: string;
+  /** Key of the texts. */
   title: string;
   kind: "discount";
   discountPercent: number;
@@ -273,14 +274,14 @@ export const DEMO_PROMOTIONS: readonly {
   {
     id: "demo-promo-merienda",
     storeId: "risebake",
-    title: "30% off your afternoon snack at Rise & Roast",
+    title: "customer.promotions.demoPromotions.merienda",
     kind: "discount",
     discountPercent: 30,
   },
   {
     id: "demo-promo-gelato",
     storeId: "polarscoop",
-    title: "25% off artisan gelato at Polar Scoop",
+    title: "customer.promotions.demoPromotions.gelato",
     kind: "discount",
     discountPercent: 25,
   },
@@ -318,14 +319,13 @@ export type ShiftBandId = "morning" | "midday" | "afternoon" | "night";
 
 export const SHIFT_BANDS: {
   id: ShiftBandId;
-  name: string;
   startTime: string;
   durationHours: 4.5;
 }[] = [
-  { id: "morning", name: "Mañana", startTime: "08:00", durationHours: 4.5 },
-  { id: "midday", name: "Mediodía", startTime: "12:00", durationHours: 4.5 },
-  { id: "afternoon", name: "Tarde", startTime: "16:00", durationHours: 4.5 },
-  { id: "night", name: "Noche", startTime: "20:00", durationHours: 4.5 },
+  { id: "morning", startTime: "08:00", durationHours: 4.5 },
+  { id: "midday", startTime: "12:00", durationHours: 4.5 },
+  { id: "afternoon", startTime: "16:00", durationHours: 4.5 },
+  { id: "night", startTime: "20:00", durationHours: 4.5 },
 ];
 
 type BandReservation = { dayOfWeek: number; band: ShiftBandId };
@@ -361,15 +361,7 @@ export function bookedShiftEnd(bookings: readonly BandReservation[], first: Band
 }
 
 /** Week shown Monday first. Values are JavaScript day numbers (0 = Sunday). */
-export const SHIFT_WEEK_DAYS: { dayOfWeek: number; short: string; name: string }[] = [
-  { dayOfWeek: 1, short: "lu", name: "Lunes" },
-  { dayOfWeek: 2, short: "ma", name: "Martes" },
-  { dayOfWeek: 3, short: "mi", name: "Miércoles" },
-  { dayOfWeek: 4, short: "ju", name: "Jueves" },
-  { dayOfWeek: 5, short: "vi", name: "Viernes" },
-  { dayOfWeek: 6, short: "sá", name: "Sábado" },
-  { dayOfWeek: 0, short: "do", name: "Domingo" },
-];
+export const SHIFT_WEEK_DAYS: { dayOfWeek: number }[] = [1, 2, 3, 4, 5, 6, 0].map((dayOfWeek) => ({ dayOfWeek }));
 
 export type ShiftDemandLevel = "high" | "medium" | "low";
 
@@ -532,11 +524,6 @@ export function getStore(id: string): Store | undefined {
 export const PREP_TIME_OPTIONS = [2, 5, 15, 20, 25, 40] as const;
 export const DEFAULT_PREP_TIME_MINUTES = 20;
 
-/** Button text of a preparation option ("Inmediato (2 min)" for the fastest). */
-export function getPrepTimeLabel(minutes: number, language: "es" | "en"): string {
-  if (minutes === 2) return language === "es" ? "Inmediato (2 min)" : "Immediate (2 min)";
-  return `${minutes} min`;
-}
 /** Each "kitchen delay" report adds this much. */
 export const PREP_DELAY_STEP_MINUTES = 10;
 export const MAX_PREP_DELAY_MINUTES = 60;
@@ -738,10 +725,11 @@ export const RIDER_CONTACT_EVENT_STATUS: Record<RiderContactChannel, string> = {
   call: "rider_contact_call",
 };
 
+/** Keys of the texts: the rider and the customer read each one in their own language. */
 export const RIDER_QUICK_MESSAGES = [
-  "Estoy llegando a tu dirección",
-  "Estoy en la puerta",
-  "No encuentro la dirección, ¿me orientás?",
+  "orders.quickMessages.arriving",
+  "orders.quickMessages.atTheDoor",
+  "orders.quickMessages.cannotFindIt",
 ] as const;
 
 const CUSTOMER_PHONE_PATTERN = /^\+?[0-9][0-9 ()-]{5,19}$/;

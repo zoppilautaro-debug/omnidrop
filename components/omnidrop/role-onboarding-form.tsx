@@ -21,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useNavigationWindow, useOmniNavigation } from "@/contexts/omnidrop-navigation-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import {
   saveRiderDocumentFile,
@@ -28,6 +29,7 @@ import {
   type RiderVehicle,
 } from "@/contexts/rider-operations-context";
 import { useTranslation } from "@/lib/i18n";
+import { formatLocale } from "@/lib/i18n/languages";
 import {
   ACTIVE_CITY,
   DIAL_CODES,
@@ -208,33 +210,19 @@ function sameName(value: string): string {
  */
 const DOCUMENT_TYPES: {
   id: DocumentTypeId;
-  short: string;
-  label: { es: string; en: string };
+  /** Name of the document (same in every language) or a key of the texts. */
+  name: string;
+  countries: string[];
   pattern: RegExp;
 }[] = [
-  {
-    id: "dni",
-    short: "DNI",
-    label: { es: "DNI (Argentina / España)", en: "DNI (Argentina / Spain)" },
-    // AR: 7-8 digits · ES: 8 digits + letter · NIE: X/Y/Z + 7 digits + letter.
-    pattern: /^(\d{7,8}|\d{8}[A-Z]|[XYZ]\d{7}[A-Z])$/,
-  },
-  { id: "nin", short: "NIN", label: { es: "NIN — National ID (Nigeria)", en: "NIN — National ID (Nigeria)" }, pattern: /^\d{11}$/ },
-  {
-    id: "aadhaar",
-    short: "Aadhaar/PAN",
-    label: { es: "Aadhaar / PAN (India)", en: "Aadhaar / PAN (India)" },
-    pattern: /^(\d{12}|[A-Z]{5}\d{4}[A-Z])$/,
-  },
-  { id: "nric", short: "NRIC/FIN", label: { es: "NRIC / FIN (Singapur)", en: "NRIC / FIN (Singapore)" }, pattern: /^[STFGM]\d{7}[A-Z]$/ },
-  { id: "rrn", short: "RRN/ARC", label: { es: "RRN / ARC (Corea del Sur)", en: "RRN / ARC (South Korea)" }, pattern: /^\d{13}$/ },
-  {
-    id: "passport",
-    short: "Passport",
-    label: { es: "Pasaporte (UK / Internacional)", en: "Passport (UK / International)" },
-    pattern: /^[A-Z0-9]{6,9}$/,
-  },
-  { id: "license", short: "Licencia", label: { es: "Licencia de conducir", en: "Driving licence" }, pattern: /^[A-Z0-9]{5,20}$/ },
+  // AR: 7-8 digits · ES: 8 digits + letter · NIE: X/Y/Z + 7 digits + letter.
+  { id: "dni", name: "DNI", countries: ["AR", "ES"], pattern: /^(\d{7,8}|\d{8}[A-Z]|[XYZ]\d{7}[A-Z])$/ },
+  { id: "nin", name: "NIN", countries: ["NG"], pattern: /^\d{11}$/ },
+  { id: "aadhaar", name: "Aadhaar/PAN", countries: ["IN"], pattern: /^(\d{12}|[A-Z]{5}\d{4}[A-Z])$/ },
+  { id: "nric", name: "NRIC/FIN", countries: ["SG"], pattern: /^[STFGM]\d{7}[A-Z]$/ },
+  { id: "rrn", name: "RRN/ARC", countries: ["KR"], pattern: /^\d{13}$/ },
+  { id: "passport", name: "signup.documents.passport", countries: [], pattern: /^[A-Z0-9]{6,9}$/ },
+  { id: "license", name: "signup.documents.license", countries: [], pattern: /^[A-Z0-9]{5,20}$/ },
 ];
 
 /** Removes spaces, dots and dashes; upper case. */
@@ -249,8 +237,13 @@ function isValidDocument(type: DocumentTypeId, value: string): boolean {
 
 /** Keeps only the document type and the last 3 characters of the number. */
 function maskDocument(type: DocumentTypeId, value: string): string {
-  const short = DOCUMENT_TYPES.find((item) => item.id === type)?.short ?? "ID";
-  return `${short} •••${cleanDocument(value).slice(-3)}`;
+  const name = DOCUMENT_TYPES.find((item) => item.id === type)?.name ?? "ID";
+  return `${name} •••${cleanDocument(value).slice(-3)}`;
+}
+
+/** The kept document in the reader's language ("Pasaporte •••123"). */
+export function maskedDocumentText(documentMasked: string, t: (key: string) => string): string {
+  return documentMasked.replace(/^\S+/, (name) => t(name));
 }
 
 /** National phone number: digits only (spaces, dashes and brackets removed). */
@@ -886,7 +879,7 @@ function ContractModal({
 }) {
   const { t } = useTranslation();
   const copy = agreementLabels(t);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useNavigationWindow("register/contract");
   const [progress, setProgress] = useState(0);
   const [reachedEnd, setReachedEnd] = useState(false);
   const bodyRef = useRef<HTMLDivElement | null>(null);
@@ -1076,6 +1069,7 @@ function MerchantOnboardingForm({
   const { t } = useTranslation();
   const { config } = usePlatformConfig();
   const { ready, isUsernameTaken, submitMerchant } = useOnboardingApplications();
+  const { setHold } = useOmniNavigation();
   const [storeName, setStoreName] = useState("");
   const [category, setCategory] = useState<StoreCategoryId>("bakery");
   const [address, setAddress] = useState("");
@@ -1133,6 +1127,7 @@ function MerchantOnboardingForm({
       setError(copy.saveError);
       return;
     }
+    setHold("register", null);
     setSentUsername(`@${username}`);
   }
 
@@ -1177,7 +1172,7 @@ function MerchantOnboardingForm({
         <input className={INPUT_CLASS} maxLength={80} value={ownerName} onChange={(event) => setOwnerName(event.target.value)} autoComplete="name" required />
       </Field>
       <Field label={copy.piUsername}>
-        <input className={INPUT_CLASS} maxLength={31} value={piUsername} onChange={(event) => setPiUsername(event.target.value)} placeholder="@usuario" autoComplete="username" required />
+        <input className={INPUT_CLASS} maxLength={31} value={piUsername} onChange={(event) => setPiUsername(event.target.value)} placeholder="@username" dir="ltr" autoComplete="username" required />
       </Field>
       <PhoneField
         label={copy.contact}
@@ -1240,7 +1235,8 @@ function RiderOnboardingForm({
 }) {
   const { updateRiderProfile, signIndependentAgreement, submitRiderDocuments } = useRiderOperations();
   const { ready, isUsernameTaken, submitRider } = useOnboardingApplications();
-  const [step, setStep] = useState<1 | 2>(1);
+  const nav = useOmniNavigation();
+  const step = nav.screens.includes("register/sign") ? 2 : 1;
   const [fullName, setFullName] = useState("");
   const [piUsername, setPiUsername] = useState("");
   const [vehicle, setVehicle] = useState<RiderVehicle>("bike");
@@ -1249,8 +1245,8 @@ function RiderOnboardingForm({
   const [documentType, setDocumentType] = useState<DocumentTypeId>(ACTIVE_CITY.defaultDocType);
   const [documentNumber, setDocumentNumber] = useState("");
   const [emergencyDial, setEmergencyDial] = useState<DialCode>(ACTIVE_CITY.dialCode);
-  const { language: uiLanguage } = useTranslation();
-  const docLang = uiLanguage === "es" ? "es" : "en";
+  const { t, locale } = useTranslation();
+  const countryNames = new Intl.DisplayNames([formatLocale(locale)], { type: "region" });
   const [licenseConfirmed, setLicenseConfirmed] = useState(false);
   const [insurance, setInsurance] = useState("");
   // Vehicle documents (metadata only; the file is not uploaded in the demo).
@@ -1295,7 +1291,7 @@ function RiderOnboardingForm({
     event.preventDefault();
     const problem = validateStep1();
     setError(problem);
-    if (!problem) setStep(2);
+    if (!problem) nav.open("register/sign");
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -1304,7 +1300,7 @@ function RiderOnboardingForm({
     const problem = validateStep1();
     if (problem) {
       setError(problem);
-      setStep(1);
+      nav.close("register/sign");
       return;
     }
     if (!acceptedContract) {
@@ -1371,6 +1367,8 @@ function RiderOnboardingForm({
         : [];
     submitRiderDocuments(riderId, vehicle, documents);
     setSubmitting(false);
+    nav.setHold("register", null);
+    nav.close("register/sign");
     setSentUsername(`@${username}`);
   }
 
@@ -1410,7 +1408,7 @@ function RiderOnboardingForm({
             <input className={INPUT_CLASS} maxLength={80} value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" required />
           </Field>
           <Field label={copy.piUsername}>
-            <input className={INPUT_CLASS} maxLength={31} value={piUsername} onChange={(event) => setPiUsername(event.target.value)} placeholder="@usuario" autoComplete="username" required />
+            <input className={INPUT_CLASS} maxLength={31} value={piUsername} onChange={(event) => setPiUsername(event.target.value)} placeholder="@username" dir="ltr" autoComplete="username" required />
           </Field>
           <fieldset className="flex flex-col gap-1.5">
             <legend className="mb-1.5 text-sm font-medium">{copy.vehicle}</legend>
@@ -1446,7 +1444,9 @@ function RiderOnboardingForm({
             >
               {DOCUMENT_TYPES.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.label[docLang]}
+                  {t(item.name)}
+                  {item.countries.length > 0 &&
+                    ` (${item.countries.map((country) => countryNames.of(country)).join(" / ")})`}
                 </option>
               ))}
             </select>
@@ -1552,7 +1552,7 @@ function RiderOnboardingForm({
               variant="outline"
               onClick={() => {
                 setError(null);
-                setStep(1);
+                nav.close("register/sign");
               }}
             >
               <ArrowLeft className="size-4" aria-hidden="true" />
@@ -1576,12 +1576,18 @@ export function RoleOnboardingForm({
   module: "merchant" | "rider";
   onEnterEvaluation: (username: string) => void;
 }) {
+  // The legal contract exists only in Spanish and English: a lawyer must approve any other.
   const { language, t } = useTranslation();
-  const lang = language === "es" ? "es" : "en";
+  const { setHold } = useOmniNavigation();
   const copy = signupLabels(t);
-  return module === "merchant" ? (
-    <MerchantOnboardingForm copy={copy} contract={CONTRACTS[lang].merchant} onEnterEvaluation={onEnterEvaluation} />
-  ) : (
-    <RiderOnboardingForm copy={copy} contract={CONTRACTS[lang].rider} onEnterEvaluation={onEnterEvaluation} />
+  return (
+    // Something typed: leaving the sign-up asks first, until it is sent.
+    <div onInput={() => setHold("register", "ask")}>
+      {module === "merchant" ? (
+        <MerchantOnboardingForm copy={copy} contract={CONTRACTS[language].merchant} onEnterEvaluation={onEnterEvaluation} />
+      ) : (
+        <RiderOnboardingForm copy={copy} contract={CONTRACTS[language].rider} onEnterEvaluation={onEnterEvaluation} />
+      )}
+    </div>
   );
 }

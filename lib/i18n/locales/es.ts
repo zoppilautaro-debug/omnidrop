@@ -49,7 +49,8 @@ const messages: TranslationMap = {
     "invalid": "Usuario o PIN de demostración incorrecto.",
     "enter": "Entrar al módulo",
     "changeAccount": "Cambiar cuenta",
-    "demoPin": "PIN de demostración: {pin}"
+    "demoPin": "PIN de demostración: {pin}",
+    "notEnabled": "Este acceso requiere un rol asignado y verificado por la plataforma. Todavía no está habilitado para cuentas Pi reales."
   },
   "auth": {
     "title": "Autenticación Pi Network",
@@ -418,7 +419,8 @@ const messages: TranslationMap = {
     "checkoutAdd": "Agregar Test-Pi",
     "clear": "Limpiar",
     "lowBalance": "Tu saldo de Test-Pi es insuficiente para este pedido.",
-    "orderPlaced": "Pedido realizado. Pasa a Comercio para marcarlo como Listo."
+    "orderPlaced": "Pedido realizado. Pasa a Comercio para marcarlo como Listo.",
+    "phoneExample": "{number} (sin 0 ni 15)"
   },
   "merchant": {
     "placement": {
@@ -554,7 +556,22 @@ const messages: TranslationMap = {
     "levelThresholds": "Principiante: 0–9 · Intermedio: 10–49 · Avanzado: 50+",
     "markReady": "Marcar como Listo",
     "filter": "Filtrar por tienda",
-    "allStores": "Todas las tiendas"
+    "allStores": "Todas las tiendas",
+    "immediate": "Inmediato ({minutes} min)",
+    "helpIssues": {
+      "order": "Problema con un pedido",
+      "rider": "Problema con un rider",
+      "payments": "Consulta de pagos o comisiones",
+      "appName": "App",
+      "app": "Falla en la app"
+    },
+    "storeCode": {
+      "about": "Ingresá la clave del local para abrir su panel.",
+      "wrong": "Clave incorrecta.",
+      "open": "Abrir local",
+      "change": "Cambiar o cerrar local"
+    },
+    "delayFailed": "No se pudo registrar la demora: solo mientras se prepara y hasta {minutes} min en total."
   },
   "rider": {
     "title": "Repartos",
@@ -733,7 +750,52 @@ const messages: TranslationMap = {
       "createTicket": "Crear ticket categorizado"
     },
     "noIncidentOrder": "Sin pedido asociado",
-    "errorStorage": "No se pudieron guardar los datos del turno."
+    "errorStorage": "No se pudieron guardar los datos del turno.",
+    "apk": {
+      "download": "Descargar app",
+      "update": "Actualizar app",
+      "current": "App actualizada",
+      "busy": "Descargando…"
+    },
+    "pause": {
+      "cancel": "Cancelar pausa programada",
+      "afterDeliveries": "La pausa empieza al terminar tus entregas pendientes.",
+      "untilTheEnd": "Pausar hasta el final del turno"
+    },
+    "nextWeekOpens": "Los turnos de la semana siguiente se reservan desde: {day}, {time}.",
+    "earnings": {
+      "estimate": "Estimación local de tarifa y bono. El promedio usa las horas registradas en este dispositivo.",
+      "incomplete": "Hay turnos sin rider identificado."
+    },
+    "start": {
+      "highDemandOnly": "Comenzar libre solo se habilita con alta demanda.",
+      "tooEarly": "Tu turno se puede comenzar desde 30 min antes del horario agendado.",
+      "notYet": "Todavía no podés comenzar: se habilita 30 min antes de tu turno agendado o con alta demanda.",
+      "fromItsCard": "“{start}” es solo con alta demanda. Tu turno se inicia desde su tarjeta.",
+      "bookFirst": "“{start}” es solo con alta demanda. Tocá “{schedule}” para reservar un turno."
+    },
+    "delivery": {
+      "pinFailed": "No se pudo confirmar la entrega: el PIN del cliente no coincide o el pedido no está listo para entregar.",
+      "failed": "No se pudo marcar como entregado: el pedido tiene que estar retirado y asignado a vos."
+    },
+    "accept": {
+      "paused": "Estás en pausa. Reanudá el turno para aceptar pedidos.",
+      "offShift": "Tocá “{start}” para iniciar tu turno y aceptar pedidos."
+    },
+    "releaseFailed": "No se pudo liberar el pedido.",
+    "reassignFailed": "No se pudo reasignar el pedido.",
+    "contact": {
+      "failed": "No se pudo registrar el contacto: el pedido tiene que estar retirado y asignado a vos.",
+      "simulatedCall": "Llamada simulada (demo): el pedido no tiene teléfono",
+      "whatsApp": "Aviso por WhatsApp",
+      "recorded": "✅ Contactos registrados: {count}. Último: {time} ({channel})."
+    },
+    "phone": {
+      "idle": "Teléfono vinculado · GPS en reposo",
+      "shiftNotSent": "Turno sin confirmar · Reintentar",
+      "connecting": "Conectando el GPS…",
+      "activate": "Activar OmniDrop GPS en Android"
+    }
   },
   "cart": {
     "title": "Tu carrito",
@@ -771,7 +833,9 @@ const messages: TranslationMap = {
     "splitPaid": "Pagado",
     "splitSimulatePay": "Simular pago",
     "splitConfirm": "Confirmar compra dividida",
-    "splitStorageError": "No se pudo guardar el estado del Split Bill en este navegador."
+    "splitStorageError": "No se pudo guardar el estado del Split Bill en este navegador.",
+    "availabilityFailed": "No pudimos verificar si el comercio está abierto. Volvé a intentar.",
+    "removeStoreItems": "Quitar los productos de este comercio"
   },
   "orders": {
     "splitTitle": "Cálculo de reparto en 3 bandas (informativo)",
@@ -789,13 +853,23 @@ const messages: TranslationMap = {
     "minutesAgo": "hace {count} min",
     "hoursAgo": "hace {count} h",
     "totalInclDelivery": "Total con envío",
-    "riderPerformanceBonus": "Bono de rendimiento"
+    "riderPerformanceBonus": "Bono de rendimiento",
+    "steps": {
+      "onTheWay": "En camino",
+      "received": "Recibido",
+      "preparing": "Preparando"
+    },
+    "chatFailed": "No se pudo enviar: el chat está abierto solo mientras el pedido está en camino.",
+    "quickMessages": {
+      "arriving": "Estoy llegando a tu dirección",
+      "atTheDoor": "Estoy en la puerta",
+      "cannotFindIt": "No encuentro la dirección, ¿me orientás?"
+    }
   },
   "admin": {
     "dashboardTitle": "Tablero Admin",
     "dashboardDescription": "Accede a cada área operativa desde un solo lugar.",
     "gmvToday": "GMV Hoy",
-    "netCommissionToday": "Comisión Neta OmniDrop",
     "sectionFinance": "Ingresos y Motor de Comisiones",
     "sectionFinanceDescription": "Métricas en vivo, comisiones y tarifas.",
     "sectionActors": "Comercios y Repartidores",
@@ -900,7 +974,9 @@ const messages: TranslationMap = {
     "saving": "Guardando…",
     "offline": "Sin guardar aún - reintentando",
     "wait": "Cargando…",
-    "loadFailed": "No se pudo cargar. Probá de nuevo."
+    "loadFailed": "No se pudo cargar. Probá de nuevo.",
+    "notConfirmed": "No se pudo confirmar el cambio. Volvé a intentar.",
+    "redeemFailed": "No se pudo canjear."
   },
   "picker": {
     "search": "Buscar idioma",
@@ -956,7 +1032,7 @@ const messages: TranslationMap = {
       "storeTemporarilyPausedNotTakingOrders": "Local pausado temporalmente (no recibe pedidos)",
       "estimatedDeliveryValue1Min": "Entrega estimada ~{value1} min",
       "value1IndependentOrdersWillBeCreatedOne": "Se crearán {value1} pedidos independientes, uno por comercio: cada uno con su envío según la distancia, su código de retiro y su propio seguimiento.",
-      "everythingIsPaidTogetherInOnePi": " Se paga todo junto, en un solo pago con Pi.",
+      "everythingIsPaidTogetherInOnePi": "Se paga todo junto, en un solo pago con Pi.",
       "youKeepYourOMNICouponsTheyDo": "Los cupones $OMNI no se aplican a pagos Testnet. Conservás tus cupones.",
       "piTestnetTestWallet": "Pi Testnet · Wallet de prueba",
       "simulatedBalance": "Saldo simulado",
@@ -967,25 +1043,18 @@ const messages: TranslationMap = {
     },
     "controlTowerView": {
       "shiftAndQuotaManagement": "Gestión de Turnos y Cupos",
-      "adjustHowManyRidersAreOfferedPer": "Ajustá cuántos riders se ofrecen por día, franja y zona según la demanda o un evento. El cambio se ve al instante en \"Horarios disponibles\" del Rider. Nunca baja de los cupos ya reservados. Demo local: queda guardado en este navegador.",
+      "adjustHowManyRidersAreOfferedPer": "Ajustá cuántos riders se ofrecen por día, franja y zona según la demanda o un evento. El cambio se ve al instante en “{value1}” del Rider. Nunca baja de los cupos ya reservados. Demo local: queda guardado en este navegador.",
       "rapidDemandReinforcement": "Refuerzo rápido de demanda",
       "weekendNightQuotas": "cupos noches de fin de semana",
       "returnToBaseQuotas": "Volver a cupos base",
       "day": "Día",
-      "area": "Zona",
       "closed0Places": "Cerrado (0 cupos)",
-      "reserved": "reservados ·",
-      "free": "libres",
-      "base": "· base",
       "cancellationAndRefundsAreDoneByThe": "Cancelar y reembolsar lo hacen el Moderador Principal o el Propietario.",
       "confirmRefund": "Confirmar reembolso",
       "back": "Volver",
       "cancelAndRefund": "Cancelar y reembolsar",
-      "readyWithoutRiderMoreThan10Min": "Listos sin rider hace más de 10 min (",
-      "readyAgo": "Listo hace",
       "liveOperationalFunnel": "Embudo Operativo en Vivo",
       "ordersAtEveryStageNowOnThe": "Pedidos en cada etapa ahora. \"En camino\" incluye al rider que va a retirar. \"Hoy\" = últimas 24 h.",
-      "hearingAndLawsuitPrivacyProtected": "Audiencia y Demanda (Privacidad protegida)",
       "totalsAndPercentagesOnlyNoNamesAddresses": "Solo totales y porcentajes: no se muestran nombres, domicilios ni pedidos individuales. La zona se estima por cercanía a cada barrio piloto.",
       "ordersByArea": "Pedidos por zona ·",
       "thereAreNoOrdersYet": "Todavía no hay pedidos.",
@@ -995,9 +1064,7 @@ const messages: TranslationMap = {
       "tradeNotFound": "Comercio no encontrado.",
       "local": "Local",
       "noApprovedPromotions": "Sin promociones aprobadas.",
-      "pendingReviewS": "pendiente(s) de revisión.",
       "noLinkedClaims": "Sin reclamos vinculados.",
-      "omnidropCommission": "Comisión OmniDrop",
       "netIncome": "Ingreso neto",
       "analyticsPeriod": "Período de analíticas",
       "grossSales": "Ventas brutas",
@@ -1010,12 +1077,9 @@ const messages: TranslationMap = {
       "sales": "Ventas",
       "monitoringReadOnlySupportReportsToThe": "Supervisión: solo lectura (Soporte reporta al Moderador Principal).",
       "thereAreNoMessagesOnThisChannel": "Todavía no hay mensajes en este canal.",
-      "messageIn": "Mensaje en",
       "writeAnInternalMessage": "Escribí un mensaje interno",
-      "sendAs": "Enviar como",
       "internalChainSupportMainModeratorOwnerDemo": "Cadena interna: Soporte → Moderador Principal → Propietario. Demo: los mensajes quedan en este navegador.",
       "upToHereDemoHistorySimulated": "— Hasta acá: historial de demostración (simulado) —",
-      "messageTo": "Mensaje para",
       "send": "Enviar",
       "escalateToLeadModerator": "Escalar al Moderador Principal",
       "reject": "Rechazar",
@@ -1034,9 +1098,6 @@ const messages: TranslationMap = {
       "openChatWithTheRider": "Abrir chat con el rider",
       "activityWeekAndYear": "Actividad: semana y año",
       "weeklyConnectionPattern": "Patrón de conexión semanal",
-      "averageHoursPerDayMonToSun": "Horas promedio por día (Lun a Dom) en",
-      "week": "semana",
-      "withHistoryAndDeliveriesPerDay": "con historial, y entregas por día.",
       "hWeek": "h/sem",
       "milestonesAndMeritAwards": "Hitos y premios por mérito",
       "award": "Premio:",
@@ -1046,23 +1107,15 @@ const messages: TranslationMap = {
       "awardsHistory": "Historial de premios",
       "registrationAndAuthorization": "Alta y habilitación",
       "documentationAndSecurity": "Documentación y seguridad",
-      "deliveryManNotFound": "Repartidor no encontrado.",
       "profile": "Perfil",
       "shiftAndZoneSharedDemo": "Turno y zona (demo compartida)",
-      "theDemoSavesASingleTurnIn": "La demo guarda un solo turno en este navegador, compartido por los riders de prueba.",
       "reasonForPause": "Motivo de la pausa:",
       "weeklyGroupAndCompliance": "Grupo semanal y cumplimiento",
       "currentGroup": "Grupo actual",
-      "calculatedGroup": "Grupo calculado:",
-      "theGroupShownIsADemoSimulation": ". El grupo mostrado es una simulación de demo.",
       "localCalculationAcceptance60Compliance40Up": "Cálculo local: aceptación 60% + cumplimiento 40%, hasta +10 por horas especiales y −5 por pausa automática en 7 días. Grupo 1 reserva primero (miércoles 09:00) y Grupo 6 último (sábado 10:00); por ahora es informativo, no bloquea reservas. Turnos: demo compartida.",
       "simulateGroupDemo": "Simular grupo (Demo)",
       "calculated": "Calculado",
       "noAlertsOrReviews": "Sin alertas ni revisiones.",
-      "didNotReleaseOrders": "No liberó pedidos.",
-      "order": "Pedido",
-      "withoutIncidentsInYourOrders": "Sin incidentes en sus pedidos.",
-      "unorderedIncidentSCannotBeAttributedTo": "incidente(s) sin pedido no se pueden atribuir a un rider.",
       "approvalIsMadeByTheMainModerator": "La aprobación la hace el Moderador Principal o el Propietario.",
       "treasuryOmniDropBudgetAllocation": "Tesorería OmniDrop · Asignación Presupuestaria",
       "simulatedBaseDemo": "Base simulada · Demo",
@@ -1070,11 +1123,10 @@ const messages: TranslationMap = {
       "indicativeBudgetAndLocalCalculationOfThe": "Presupuesto orientativo y cálculo local de la demo: no es una liquidación ni un fondo real en Mainnet.",
       "reset403030": "Restablecer 40/30/30",
       "inReview": "En revisión",
-      "youAttendAs": "Atendés como",
       "filterTickets": "Filtrar tickets",
       "appeal": "APELACIÓN",
       "responseToThePersonWhoOpenedThe": "Respuesta para quien abrió el ticket",
-      "writeAResponseSeenByWhoeverOpened": "Escribí una respuesta (la ve quien abrió el ticket, en Mis reclamos o Mis Tickets)…",
+      "writeAResponseSeenByWhoeverOpened": "Escribí una respuesta (la ve quien abrió el ticket, en “{requests}” o “{tickets}”)…",
       "underReview": "En revisión",
       "reply": "Responder",
       "solved": "Resuelto",
@@ -1101,20 +1153,10 @@ const messages: TranslationMap = {
       "automaticCatalogTheBusinessChoosesLocationWeek": "Catálogo automático: el comercio elige ubicación, semana, duración y medio de pago. Al aprobar, se publica desde la semana reservada. Demo: el total queda registrado, todavía no se cobra.",
       "weeklyAdvertisingRate": "Tarifario semanal de publicidad",
       "thereAreNoFeaturedRequestsYet": "Todavía no hay solicitudes de destacado.",
-      "previousCatalogRequestNoLocation": "Solicitud anterior al catálogo (sin ubicación)",
-      "daysOrderedOn": "días · pedida el",
-      "quotasThatWeek": "Cupos esa semana:",
-      "busy": "ocupados ·",
       "offer": "Oferta:",
       "noOfferPreviousRequest": "sin oferta (solicitud anterior)",
-      "bonusApplied": "Bonificación aplicada: -",
-      "toOffer": "% por ofrecer",
-      "off": "% OFF",
       "total": "Total:",
-      "featuredUpTo": "Destacado hasta el",
       "offerTextEditableBeforeApprovalCanBe": "Texto de la oferta (editable antes de aprobar; puede quedar vacío)",
-      "withoutTextOnlyTheLocationAndThe": "Sin texto: se muestra solo el local y la oferta",
-      "reasonIfRejectedReturnsToStoreReceipts": "Motivo si se rechaza (llega a los tickets del comercio)",
       "optional": "Opcional",
       "approveAndPublish": "Aprobar y publicar",
       "vehicleDocumentation": "Documentación vehicular",
@@ -1136,14 +1178,9 @@ const messages: TranslationMap = {
       "emergenciesCustodyReleasesAndPauseOrGroup": "Emergencias, relevos de custodia y apelaciones de pausas o grupos. Tocá para ir a Auditoría.",
       "inTheDemo": "en la demo",
       "realTimeRevenue": "Ingresos en tiempo real",
-      "ratePi1Pi": "Tasa Pi: 1 Pi =",
-      "referenceUnits": "unidades de referencia",
       "dynamicCommissionEngine": "Motor dinámico de comisiones",
       "changesAreSavedInThisBrowserAnd": "Los cambios se guardan en este navegador y recalculan los importes al instante.",
       "deliveryRateByDistance": "Tarifa del repartidor por distancia",
-      "asInDeliveryAppsFixedSectionsBy": "Como en las apps de delivery: tramos fijos por distancia del viaje. Los pedidos ya creados conservan la tarifa con la que se cobraron.",
-      "attentionALongerSectionChargesLessThan": "Atención: un tramo más largo cobra menos que uno más corto.",
-      "examples15Km": "Ejemplos: 1,5 km → π",
       "exchangeRatePiReferenceUnits": "Tasa de cambio Pi (unidades de referencia)",
       "businessAndDeliveryManagement": "Gestión de comercios y repartidores",
       "pausingATradePreventsNewOrdersPausing": "Un comercio pausado no recibe pedidos nuevos; un rider pausado no puede aceptar pedidos.",
@@ -1154,7 +1191,7 @@ const messages: TranslationMap = {
       "breakdownOfProductCommissionPaymentToMerchant": "Desglose de producto, comisión, pago a comercio y tarifa de reparto.",
       "searchIDCustomerBusinessOrState": "Buscar ID, cliente, comercio o estado",
       "noOrdersFound": "No se encontraron pedidos.",
-      "adminNavigation": "Admin Navigation"
+      "adminNavigation": "Navegación de administración"
     },
     "customerView": {
       "customerOrders": "Cliente pide",
@@ -1233,7 +1270,7 @@ const messages: TranslationMap = {
       "youAreTakingNewOrders": "Recibís pedidos nuevos.",
       "closedYouAreNotAvailableAndGet": "Cerrado: no aparecés disponible ni recibís pedidos nuevos hasta que abras.",
       "pausedNoNewOrdersUntilYouResume": "Pausado: sin pedidos nuevos hasta que reanudes.",
-      "ordersAlreadyAcceptedContinue": " Los pedidos ya aceptados siguen su curso.",
+      "ordersAlreadyAcceptedContinue": "Los pedidos ya aceptados siguen su curso.",
       "resumeTakingOrders": "Reanudar recepción de pedidos",
       "openTheStore": "Abrir el local",
       "helpForYourStore": "Ayuda para tu local",
@@ -1278,7 +1315,7 @@ const messages: TranslationMap = {
       "optionalOnceAdminApprovesItYourStore": "Opcional: tras la aprobación de Admin, tu local aparece en el espacio elegido de Cliente con su oferta.",
       "featuredUntilValue1": "Destacado activo hasta el {value1}.",
       "yourLastRequestWasRejectedYouCan": "Tu última solicitud fue rechazada. Podés enviar otra.",
-      "reason": "Motivo: ",
+      "reason": "Motivo:",
       "1Placement": "1. Ubicación",
       "per7Days": "por 7 días",
       "weekFull": "Semana completa",
@@ -1297,7 +1334,7 @@ const messages: TranslationMap = {
       "optional": "opcional",
       "days": "días",
       "value1ForOfferingValue2OFF": "-{value1}% por ofrecer {value2}% OFF",
-      "equals": "Equivale a ",
+      "equals": "Equivale a",
       "offerBonus20OFF1025OFF": "Bonificación por oferta: 20% OFF → -10% · 25% OFF → -20% · 30% OFF → -30% en el precio de la publicidad.",
       "aWeekInThatPeriodIsFull": "Alguna semana de ese período está completa para esta ubicación. Elegí otra semana o duración.",
       "requestFeaturedPlacement": "Solicitar Posicionamiento Destacado",
@@ -1329,7 +1366,7 @@ const messages: TranslationMap = {
       "theChatClosedWithTheDelivery": "El chat se cerró con la entrega.",
       "rider": "Repartidor",
       "supportCancelledThisOrder": "Soporte canceló este pedido",
-      "yourTestPiBalanceWasRefunded": " · Tu saldo Test-Pi fue reembolsado.",
+      "yourTestPiBalanceWasRefunded": "· Tu saldo Test-Pi fue reembolsado.",
       "orderTracking": "Seguimiento del pedido",
       "orderReadyWaitingForRiderPickup": "Pedido listo; esperando el retiro del Rider.",
       "findingAnotherRider": "🔄 Buscamos otro rider",
@@ -1377,7 +1414,7 @@ const messages: TranslationMap = {
       "signUp": "Registrarme",
       "yourRequestWasRecordedOperationalAccessOpens": "Tu solicitud quedó registrada. El acceso operativo se habilita cuando la plataforma verifique tu rol.",
       "verifiedRoleRequired": "Acceso con rol verificado",
-      "youCanSendYourSignUpRequest": "Podés enviar tu solicitud de alta desde \"Registrarme\".",
+      "youCanSendYourSignUpRequest": "Podés enviar tu solicitud de alta desde “{value1}”.",
       "checkingYourRoleOnTheServer": "Verificando tu rol en el servidor…"
     },
     "riderHubSheets": {
@@ -1661,7 +1698,8 @@ const messages: TranslationMap = {
       "inTheDemoYouCanPlaceAn": "En la demo podés hacer un pedido, cambiar de rol y seguir la entrega con saldo simulado.",
       "freeAccess": "Acceso libre, sin cuenta ni aprobación. Lo que hagas en la demo no llega al piloto.",
       "withPiAccount": "Con tu cuenta Pi.",
-      "withApproval": "Con un alta real, aprobada por el equipo."
+      "withApproval": "Con un alta real, aprobada por el equipo.",
+      "pilotInPiBrowser": "El piloto se abre desde Pi Browser, con tu cuenta Pi."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "No se pudo enviar el ticket. Probá de nuevo.",
@@ -1949,7 +1987,11 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Solo se aceptan imágenes o PDF.",
     "fileTooLarge": "El archivo supera los 10 MB.",
     "documentsRequired": "Con Moto o Auto tenés que adjuntar la licencia y el seguro para continuar.",
-    "kycNote": "En producción estos documentos se validan con Pi KYC y una verificación documental. En esta demo el archivo no se sube ni se guarda: solo se registran su nombre, tipo y tamaño para la revisión en /admin."
+    "kycNote": "En producción estos documentos se validan con Pi KYC y una verificación documental. En esta demo el archivo no se sube ni se guarda: solo se registran su nombre, tipo y tamaño para la revisión en /admin.",
+    "documents": {
+      "passport": "Pasaporte",
+      "license": "Licencia de conducir"
+    }
   },
   "agreement": {
     "open": "Leer y aceptar contrato completo",
@@ -2052,6 +2094,353 @@ const messages: TranslationMap = {
     "rider": "En “{tools}”, activá “{demand}” y tocá “{start}”. Aceptá el pedido: “{pin}” completa el código para confirmar el retiro y, después, la entrega.",
     "admin": "Abrí “{audit}” y después “{breakdown}” para ver el cálculo de lo que le toca al comercio, al rider y a la plataforma.",
     "tip": "Cambiá de rol con las pestañas de arriba. El usuario y el PIN ya están completos: tocá “{enter}”."
+  },
+  "shift": {
+    "bands": {
+      "morning": "Mañana",
+      "midday": "Mediodía",
+      "afternoon": "Tarde",
+      "night": "Noche"
+    },
+    "messages": {
+      "unavailable": "Ese turno ya no está disponible.",
+      "alreadyBooked": "Ya tenés un turno en esa franja ese día.",
+      "inUse": "Estás conectado en este turno: ahora no se puede ofrecer.",
+      "notSaved": "No se pudo guardar el cambio.",
+      "belowBooked": "No se puede bajar: esos cupos ya están reservados o en 0.",
+      "atMaximum": "Ya está en el máximo de {count} cupos.",
+      "partial": "Algunas franjas no cambiaron del todo: no se baja de lo reservado ni se pasa del máximo."
+    },
+    "spots": "Cupos: {count}"
+  },
+  "tower": {
+    "shifts": {
+      "weekendDone": "Listo: {change} cupos en cada zona las noches de viernes, sábado y domingo.",
+      "reset": "Los cupos volvieron a su valor base según la demanda.",
+      "adjusted": "ajustados: {count}",
+      "offered": "Ofertados",
+      "booked": "Reservados",
+      "free": "Libres",
+      "allZones": "todas las zonas",
+      "count": "{booked} reservados · {free} libres",
+      "base": "base {count}",
+      "removeOne": "Quitar un cupo: {name}",
+      "addOne": "Sumar un cupo: {name}"
+    },
+    "refund": {
+      "reason": "Cancelado y reembolsado por {role}: {reason}",
+      "failed": "No se pudo cancelar: el pedido ya fue retirado, entregado o cancelado.",
+      "done": "Pedido {id} cancelado y reembolsado al cliente."
+    },
+    "stale": {
+      "title": "Listos sin rider hace más de 10 min ({count})",
+      "since": "Listo hace {minutes} min",
+      "released": "veces liberado: {count}",
+      "reason": "pedido listo sin rider disponible"
+    },
+    "funnel": {
+      "noRider": "Listos sin rider",
+      "deliveredToday": "Entregados hoy",
+      "cancelledToday": "Cancelados hoy",
+      "simulated": "Base simulada · Demo: incluye actividad simulada más los pedidos reales."
+    },
+    "realOnly": "Solo pedidos reales.",
+    "outsideZones": "Fuera de las zonas piloto",
+    "countOf": "{count} de {total}",
+    "audience": {
+      "title": "Audiencia y demanda (privacidad protegida)",
+      "noLocation": "Sin ubicación",
+      "unique": "Clientes únicos",
+      "active": "Activos (30 días)",
+      "returning": "Recurrentes",
+      "returningHint": "2 pedidos o más",
+      "average": "Compra promedio",
+      "averageHint": "Productos, pedidos entregados",
+      "withPromo": "Pedidos con promoción",
+      "redemptions": "Canjes $OMNI de clientes",
+      "earned": "{count} $OMNI ganados en total"
+    },
+    "store": {
+      "sales": "Ventas totales (productos)",
+      "commissions": "Comisiones generadas",
+      "net": "Neto al comercio",
+      "promos": "Promociones vigentes ({count})",
+      "openRequests": "Reclamos abiertos",
+      "requests": "Reclamos y tickets"
+    },
+    "notSettled": "Cálculo local, sin liquidar",
+    "periods": {
+      "today": "Hoy",
+      "all": "Todo"
+    },
+    "simulatedAndReal": "Incluye historial simulado de la demo más los pedidos reales.",
+    "localOnly": "Cálculo local, no es una liquidación.",
+    "ticket": "Ticket",
+    "chat": {
+      "failed": "No se pudo enviar el mensaje.",
+      "sendAs": "Enviar como {role}",
+      "escalation": "Escalamiento: conversación con {name} ({id}).",
+      "escalated": "Escalado al Moderador Principal (mensajería interna).",
+      "with": "Conversación con {name}",
+      "write": "Escribí un mensaje para {name}",
+      "asReply": "Se envía como respuesta al ticket “{ticket}”: {name} lo ve en su lista de tickets.",
+      "noTicket": "Sin ticket abierto: el mensaje queda registrado solo en /admin, porque este operador todavía no tiene bandeja de mensajes."
+    },
+    "demoChat": {
+      "merchant": {
+        "ask1": "Hola, ¿el horario de cierre del sábado ya está actualizado en la app?",
+        "answer1": "Hola. Sí: el sábado cierran a las 23:30. Podés cambiarlo cuando quieras desde los datos de tu local.",
+        "ask2": "Perfecto, gracias. ¿Cuándo se revisa la promoción de la semana?",
+        "answer2": "Dentro de las 24 horas hábiles. Te avisamos por este canal."
+      },
+      "rider": {
+        "ask1": "Hola, ayer tuve una demora en el retiro porque el local tenía mucha demanda.",
+        "answer1": "Gracias por avisar. Quedó registrado y no afecta tu grupo semanal.",
+        "ask2": "Genial. ¿Puedo tomar un turno extra el viernes a la noche?",
+        "answer2": "Sí, hay cupos en la franja de la noche. Reservalo desde tus turnos."
+      }
+    },
+    "milestones": {
+      "deliveries": "Entregas acumuladas: {count}",
+      "weekly": "Meta semanal: {hours} h en línea",
+      "badge": "Insignia Rider Élite y prioridad en las asignaciones",
+      "bonus": "Bono {amount}",
+      "saved": "Premio registrado: {prize}.",
+      "failed": "No se pudo guardar el premio en este navegador.",
+      "byOwner": "Lo otorga el Propietario"
+    },
+    "rider": {
+      "noHistory": "Sin historial de conexión",
+      "fullTime": "Turno completo entre semana",
+      "nights": "Turno de noche",
+      "weekends": "Refuerzo de fin de semana",
+      "partTime": "Turnos parciales",
+      "today": "Entregas hoy",
+      "thisWeek": "Entregas esta semana",
+      "decisions": "{accepted} aceptados · {rejected} rechazados",
+      "hoursWeek": "Horas esta semana",
+      "hoursYear": "Año: {hours} h",
+      "earningsYear": "Ganancia del año",
+      "pattern": "Promedio de horas y de entregas por día. Semanas con historial: {weeks}.",
+      "averageHours": "Horas promedio",
+      "simulatedProfile": "Incluye historial simulado (perfil: {profile}) más la actividad real de esta demo.",
+      "sharedHistory": "Demo: los riders de prueba comparten un solo historial de turnos en este dispositivo; las entregas sí son de este rider.",
+      "fleetNote": "Flota simulada: este rider no toma pedidos en la demo.",
+      "notFound": "Rider no encontrado.",
+      "platformStatus": "Estado en la plataforma",
+      "insurance": "Seguro y acuerdo",
+      "bookedShifts": "Turnos agendados",
+      "sharedShift": "La demo guarda un solo turno en este navegador, compartido por los riders de prueba.",
+      "compliance": "Cumplimiento de turnos (7 días)",
+      "rejections": "Rechazos seguidos",
+      "score": "Puntaje",
+      "computedGroup": "Grupo calculado: {group}. El grupo que se muestra es una simulación de la demo.",
+      "released": "Liberados",
+      "releasedOrders": "Pedidos liberados",
+      "noReleased": "No liberó pedidos.",
+      "omniEarned": "$OMNI acumulados",
+      "omniBalance": "Saldo: {balance} · penalidades: {penalties}",
+      "incidents": "Incidentes reportados",
+      "noIncidents": "Sin incidentes en sus pedidos.",
+      "unattributed": "Incidentes sin pedido, que no se pueden atribuir a un rider: {count}"
+    },
+    "treasury": {
+      "operations": "Operación, infraestructura y soporte",
+      "operationsHint": "Servidores, mapas, herramientas y soporte contratado, fijo o por ticket.",
+      "reserve": "Reserva, equipamiento y crecimiento",
+      "reserveHint": "Mochilas, promociones y apertura de nuevas ciudades.",
+      "margin": "Margen operativo / fundador",
+      "marginHint": "Utilidad neta de la plataforma: lo que no usan las otras dos partidas.",
+      "income": "Ingreso íntegro de OmniDrop",
+      "indicative": "{percent}% orientativo",
+      "average": "Comisión promedio",
+      "perOrder": "por pedido entregado",
+      "current": "Comisión vigente",
+      "onProducts": "sobre productos (sin envío)"
+    },
+    "tickets": {
+      "as": "Atendés como {role}.",
+      "whoCloses": "Urgentes y apelaciones: los cierra el Moderador Principal o el Propietario.",
+      "urgent": "Urgentes y apelaciones",
+      "unresolved": "Sin resolver",
+      "none": "No hay tickets con este filtro.",
+      "openUrgent": "Urgentes o apelaciones sin resolver: {count}"
+    },
+    "audit": {
+      "healthy": "Sin incidencias de custodia",
+      "checkPins": "Revisar intentos de PIN",
+      "pickupPins": "PIN de retiro validados",
+      "deliveryPins": "PIN de entrega validados",
+      "failedPins": "Intentos de PIN fallidos",
+      "statusChanges": "Cambios de estado",
+      "approvals": "Aprobaciones registradas"
+    },
+    "demoOrders": {
+      "noStock": "Sin stock del producto principal: se reembolsó al cliente.",
+      "lateRider": "El rider se demoró en retirar: se liberó antes del PIN."
+    },
+    "views": {
+      "owner": "Propietario: acceso total y finanzas globales.",
+      "moderator": "Moderador Principal: incidentes críticos, apelaciones y supervisión de tickets. Sin finanzas globales.",
+      "support": "Soporte: responde tickets operativos. Sin finanzas globales.",
+      "server": "Vistas según tu rol verificado en el servidor, que vuelve a autorizar cada acción.",
+      "demo": "Roles de la demo: no son una autorización real del servidor."
+    },
+    "moderationTitle": "Centro de moderación",
+    "ads": {
+      "weeklyCap": "Cupos por semana",
+      "reasons": {
+        "long": "El texto es muy largo: hay que acortarlo",
+        "unclear": "La oferta es poco clara",
+        "prices": "Hay que revisar los precios antes del descuento",
+        "full": "No hay cupo esa semana"
+      },
+      "rejected": "Solicitud de publicidad rechazada",
+      "refund": "Reintegro: publicidad rechazada",
+      "active": "Activa",
+      "finished": "Finalizada",
+      "noSlot": "Solicitud sin ubicación elegida",
+      "requestedOn": "Pedida el {date}",
+      "weekUsage": "Cupos esa semana: {booked} de {total} ocupados · {free} libres",
+      "refunded": "reintegrado",
+      "charged": "ya debitado",
+      "featuredUntil": "Destacado hasta el {date}",
+      "noText": "Sin texto: se muestran solo el local y la oferta",
+      "rejectReason": "Motivo si se rechaza (lo ve el comercio en sus tickets)"
+    },
+    "messages": {
+      "title": "Mensajería interna",
+      "owner": "Canal con el Moderador Principal.",
+      "moderator": "Canales con Soporte y con el Propietario.",
+      "support": "Canal con el Moderador Principal, para escalar."
+    },
+    "verifiedRole": "Rol verificado",
+    "income": {
+      "simulated": "Base simulada · Demo: 30 días de actividad simulada más los pedidos reales entregados.",
+      "stores": "Total a comercios",
+      "riders": "Total a riders (con bonos)"
+    },
+    "fees": {
+      "rate": "1 Pi = {rate} unidades de referencia",
+      "about": "Tarifa fija por tramo, según la distancia del viaje. Los pedidos ya creados conservan la tarifa con la que se cobraron.",
+      "upTo": "Hasta {km} km",
+      "between": "De {from} a {to} km",
+      "over": "Más de {km} km",
+      "extra": "Por cada km después de {km} km",
+      "warning": "Atención: un tramo más largo cobra menos que uno más corto.",
+      "examples": "Ejemplos"
+    },
+    "nav": {
+      "dashboard": "Tablero",
+      "finance": "Comisiones",
+      "actors": "Actores",
+      "audit": "Auditoría",
+      "messages": "Mensajes",
+      "team": "Equipo"
+    },
+    "config": {
+      "invalid": "Valor no válido: los porcentajes van de 0 a 100, las tarifas no pueden ser negativas y la tasa debe ser mayor que 0.",
+      "storage": "No se pudo leer o guardar la configuración en este navegador."
+    },
+    "access": {
+      "server": "Esta consola necesita un rol de administración verificado en el servidor.",
+      "noRole": "Tu cuenta Pi no tiene un rol de administración."
+    },
+    "db": {
+      "title": "Estado de la base de datos",
+      "about": "Revisa que Supabase tenga todas las tablas, columnas y funciones que usa OmniDrop.",
+      "check": "Revisar",
+      "ready": "Conexión correcta: tablas, columnas y funciones al día.",
+      "missing": "Falta SQL: hay que ejecutar supabase/schema.sql completo en el SQL Editor de Supabase.",
+      "offline": "No se pudo conectar con Supabase.",
+      "notConfigured": "El servidor no tiene cargadas las variables de Supabase.",
+      "ownerOnly": "Solo el Propietario puede revisar la base de datos.",
+      "manual": "El índice {name} no se ve desde la API: hay que revisarlo a mano."
+    }
+  },
+  "notes": {
+    "prepTime": "Tiempo estimado de preparación: {minutes} min",
+    "prepDelay": "Demora en cocina: +{added} min. Nuevo estimado: {minutes} min",
+    "priorityPass": "Pase de prioridad aplicado.",
+    "freeDelivery": "Envío gratis: la plataforma cubre la tarifa del Rider {fee} con su comisión {commission}.",
+    "paidTestnet": "Pagado con Pi Testnet · pago {payment}",
+    "refundByHand": "Reembolso pendiente: {amount} del pago Pi {payment}. Se devuelve a mano desde la billetera de la app.",
+    "refundPending": "Reembolso pendiente de conciliación",
+    "autoPause": "Pausa automática por {count} rechazos seguidos (último: {order}). Pausa de {minutes} min.",
+    "pickupVerified": "Retiro verificado.",
+    "deliveryVerified": "Entrega verificada con el PIN del cliente.",
+    "deliveredWithoutPin": "Entregado sin PIN: el pedido es anterior a los PIN de entrega.",
+    "accessRevoked": "El Propietario revocó el acceso del rider."
+  },
+  "adSlots": {
+    "hero": {
+      "name": "Portada principal",
+      "about": "Máxima exposición en la portada del Cliente."
+    },
+    "category": {
+      "name": "Primeros puestos de tu rubro",
+      "about": "Primeros puestos en el listado de tu rubro."
+    },
+    "promos": {
+      "name": "Sección Promociones y zona",
+      "about": "Visible en Promociones y en tu zona."
+    }
+  },
+  "storeHours": {
+    "title": "Horarios de atención",
+    "takingOrders": "Recibiendo pedidos",
+    "closesAt": "Cierra a las {time}",
+    "paused": "Pedidos pausados",
+    "pausedUntil": "Pedidos pausados hasta las {time}",
+    "awaiting": "Apertura pendiente de confirmación",
+    "nextOpening": "Próxima apertura: {time}",
+    "timeToOpen": "Es hora de abrir. Confirmá la apertura para recibir pedidos.",
+    "startsSoon": "Tu próxima franja empieza pronto.",
+    "openOneHour": "Abrir 1 h máx.",
+    "punctuality": "Puntualidad",
+    "punctualityAbout": "Franjas abiertas en los primeros 5 minutos",
+    "mode": "Modo",
+    "manual": "Manual",
+    "weekly": "Programado por semana",
+    "about": "Hora de Buenos Aires. Si el fin es anterior al inicio, la franja termina al día siguiente. Confirmá cada apertura. Si cerrás, no entran pedidos hasta la próxima franja.",
+    "copyToAll": "Copiar a todos",
+    "start": "Desde",
+    "end": "Hasta",
+    "addSlot": "Agregar franja",
+    "invalid": "Ingresá al menos una franja válida, sin horarios superpuestos.",
+    "save": "Guardar horarios"
+  },
+  "location": {
+    "live": "En vivo",
+    "recent": "Hace {seconds} s",
+    "weak": "Hace 1–2 min · señal débil",
+    "stale": "Sin señal reciente · última hace {minutes} min"
+  },
+  "pilotAccess": {
+    "exists": "Ya existe una solicitud para esta cuenta.",
+    "wait": "Esperá un minuto y volvé a intentar.",
+    "signInAgain": "Volvé a iniciar sesión en Pi.",
+    "checkRequest": "Revisá los datos de la solicitud.",
+    "checkAccess": "Revisá tus datos y que tu acceso esté aprobado.",
+    "about": "Entrá con tu acceso aprobado o pedí el alta con tu sesión de Pi. Nunca uses la frase de tu billetera.",
+    "received": "Solicitud recibida. El equipo tiene que aprobarla y vincular tu cuenta.",
+    "newKey": "Creá una clave de al menos 12 caracteres que no uses en otro lado."
+  },
+  "emergency": {
+    "all": "todas las emergencias",
+    "police": "policía",
+    "medical": "emergencias médicas",
+    "fire": "bomberos"
+  },
+  "riderHelp": {
+    "hasTheOrder": "El rider ya tiene el pedido.",
+    "notPickedUp": "El pedido todavía no se retiró.",
+    "needsRelief": "El rider tiene el pedido y no puede seguir: hace falta un relevo.",
+    "deliveryPinFails": "El PIN de entrega del cliente no funciona.",
+    "pickupPinFails": "El PIN o QR de retiro del comercio no funciona.",
+    "urgentSent": "🚨 Ticket urgente {ticket} enviado. Si estás en peligro, llamá al {number} ({city}).",
+    "urgentSentPaused": "🚨 Ticket urgente {ticket} enviado y pausa de seguridad de {minutes} min activada. Si estás en peligro, llamá al {number} ({city}).",
+    "digital": "100% digital"
   }
 };
 

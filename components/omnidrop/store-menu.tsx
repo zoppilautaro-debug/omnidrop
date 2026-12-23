@@ -79,7 +79,7 @@ export function StoreMenu({
   const { isActorActive } = usePlatformConfig();
   const { products: catalogProducts, isProductInStock, isStorePaused, isProductRemoved, getProductImage } =
     useMerchantOperations();
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   // Admin suspension or the store's own saturation pause: no new items.
   const temporarilyPaused = isStorePaused(store.id);
   const merchantActive = isActorActive(store.id) && !temporarilyPaused;
@@ -119,7 +119,7 @@ export function StoreMenu({
       </header>
       <div className="-mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
           <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">
-            <Clock className="size-3.5" aria-hidden="true" />~{estimate.totalMinutes} min
+            <Clock className="size-3.5" aria-hidden="true" />~{estimate.totalMinutes} {t("rider.minuteUnit")}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">
             <MapPin className="size-3.5" aria-hidden="true" />

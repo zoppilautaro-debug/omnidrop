@@ -84,3 +84,24 @@ export function attributes(locale: Language) {
   const lang = locale === "zh" ? "zh-Hans" : locale === "zh-TW" ? "zh-Hant-TW" : locale;
   return { lang, dir };
 }
+
+/** Dates and numbers in the format of each language (the pilot's one for Spanish). */
+export function formatLocale(locale: Language): string {
+  return locale === "es" ? "es-AR" : locale === "en" ? "en-US" : locale;
+}
+
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+/** Name of a day of the week (0 = Sunday), from the texts of the app. */
+export function weekdayName(day: number, t: (key: string) => string): string {
+  return t(`rider.weekdays.${WEEKDAYS[day]}`);
+}
+
+/** The seven days (0 = Sunday) for a narrow row: short names if they all fit, if not one letter. */
+export function weekdayInitials(locale: Language): string[] {
+  // 7 January 2024 was a Sunday.
+  const names = (weekday: "short" | "narrow") => WEEKDAYS.map((_, day) =>
+    new Date(Date.UTC(2024, 0, 7 + day)).toLocaleDateString(formatLocale(locale), { weekday, timeZone: "UTC" }));
+  const short = names("short");
+  return short.every((name) => name.length <= 3) ? short : names("narrow");
+}

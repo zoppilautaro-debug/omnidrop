@@ -1,6 +1,8 @@
 "use client";
 
 import { useTranslation } from "@/lib/i18n";
+import { formatLocale, weekdayName } from "@/lib/i18n/languages";
+import { savedNote } from "@/lib/omnidrop/saved-notes";
 
 import { useEffect, useState } from "react";
 import {
@@ -36,11 +38,6 @@ import { useOmnidrop } from "@/lib/omnidrop/store";
 
 export type RiderStatusView = "status" | "group";
 
-const WEEKDAY_NAMES = {
-  es: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"],
-  en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-} as const;
-
 function formatDuration(ms: number): string {
   const totalMinutes = Math.max(0, Math.floor(ms / 60_000));
   const hours = Math.floor(totalMinutes / 60);
@@ -61,7 +58,6 @@ export function RiderStatusSheet({
   riderId,
   riderName,
   username,
-  language,
   isPaused,
   pauseCountdown,
   hasActiveOrders,
@@ -79,7 +75,6 @@ export function RiderStatusSheet({
   riderId: string;
   riderName: string;
   username: string;
-  language: "es" | "en";
   isPaused: boolean;
   pauseCountdown: string;
   hasActiveOrders: boolean;
@@ -90,7 +85,7 @@ export function RiderStatusSheet({
   onEndShift: () => void;
   onOpenSchedule: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const {
     isOnline,
     connectedSince,
@@ -105,9 +100,6 @@ export function RiderStatusSheet({
   const { orders } = useOmnidrop();
   const [now, setNow] = useState(() => Date.now());
   const [groupTab, setGroupTab] = useState<"current" | "history">("current");
-  const es = language === "es";
-  const tx = (spanish: string, english: string) => (es ? spanish : english);
-  const weekdays = WEEKDAY_NAMES[language];
 
   useEffect(() => {
     if (!open) return;
@@ -128,13 +120,13 @@ export function RiderStatusSheet({
       id: review.id,
       at: review.createdAt,
       title: t("ui.riderStatusSheet.automaticPauseForRejections"),
-      detail: review.note,
+      detail: savedNote(review.note, t),
     })),
     ...releases.map((item) => ({
       id: `release-${item.orderId}-${item.releasedAt}`,
       at: item.releasedAt,
       title: t("ui.riderStatusSheet.orderValue1Released", { value1: item.orderId }),
-      detail: item.reason,
+      detail: savedNote(item.reason, t),
     })),
   ].sort((a, b) => b.at - a.at);
 
@@ -147,13 +139,13 @@ export function RiderStatusSheet({
   ].filter((value): value is number => typeof value === "number");
   const joinedAt = firstActivity.length > 0 ? Math.min(...firstActivity) : null;
   const formatDate = (at: number) =>
-    new Date(at).toLocaleDateString(es ? "es-AR" : "en-US", {
+    new Date(at).toLocaleDateString(formatLocale(locale), {
       day: "2-digit",
       month: "short",
       year: "numeric",
     });
   const formatDateTime = (at: number) =>
-    new Date(at).toLocaleString(es ? "es-AR" : "en-US", {
+    new Date(at).toLocaleString(formatLocale(locale), {
       dateStyle: "short",
       timeStyle: "short",
     });
@@ -185,7 +177,7 @@ export function RiderStatusSheet({
     ...(metric?.accountReviews ?? []).map((review) => ({
       id: review.id,
       at: review.createdAt,
-      text: review.note,
+      text: savedNote(review.note, t),
     })),
   ].sort((a, b) => b.at - a.at);
 
@@ -196,7 +188,7 @@ export function RiderStatusSheet({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate text-lg font-bold">{riderName}</p>
-              <p className="truncate text-xs text-muted-foreground">@{username}</p>
+              <p className="truncate text-xs text-muted-foreground"><bdi>@{username}</bdi></p>
             </div>
             <span
               className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
@@ -214,7 +206,7 @@ export function RiderStatusSheet({
             <div className="rounded-xl bg-secondary/60 p-2">
               <dt className="text-xs text-muted-foreground">{t("ui.riderStatusSheet.joined")}</dt>
               <dd className="text-xs font-semibold">
-                {joinedAt !== null ? formatDate(joinedAt) : tx("Demo", "Demo")}
+                {joinedAt !== null ? formatDate(joinedAt) : "Demo"}
               </dd>
             </div>
             <div className="rounded-xl bg-secondary/60 p-2">
@@ -285,7 +277,7 @@ export function RiderStatusSheet({
                   {t("ui.riderStatusSheet.connected")}
                 </dt>
                 <dd className="font-medium tabular-nums">
-                  {connectedSince !== null ? formatDuration(now - connectedSince) : "—"}
+                  <bdi>{connectedSince !== null ? formatDuration(now - connectedSince) : "—"}</bdi>
                 </dd>
               </div>
             </dl>
@@ -307,12 +299,12 @@ export function RiderStatusSheet({
 
             {pausePending ? (
               <Button type="button" variant="outline" onClick={onResume} className="min-h-11 rounded-xl">
-                {es ? "Cancelar pausa programada" : "Cancel scheduled break"}
+                {t("rider.pause.cancel")}
               </Button>
             ) : isPaused ? (
               <Button type="button" variant="outline" onClick={onResume} className="min-h-11 rounded-xl">
                 <Play className="size-4" aria-hidden="true" />
-                {es ? "Reanudar turno" : language === "en" ? "Resume shift" : t("ui.riderStatusSheet.resume")} ({pauseCountdown})
+                {t("ui.riderStatusSheet.resume")} ({pauseCountdown})
               </Button>
             ) : (
               <div className="grid grid-cols-3 gap-2">
@@ -325,21 +317,21 @@ export function RiderStatusSheet({
                     className="min-h-11 rounded-xl"
                   >
                     <Pause className="size-4 text-pi-violet-700" aria-hidden="true" />
-                    {minutes} min
+                    {minutes} {t("rider.minuteUnit")}
                   </Button>
                 ))}
               </div>
             )}
             {hasActiveOrders && !isPaused && (
               <p role="status" className="text-xs text-muted-foreground">
-                {es ? "La pausa comienza al terminar las entregas pendientes." : "Your break starts after your current deliveries."}
+                {t("rider.pause.afterDeliveries")}
               </p>
             )}
             {!isPaused && !pausePending && canPauseUntilEnd && (
               <Button type="button" variant="outline" onClick={() => onPause("end")}
                 className="h-auto min-h-11 whitespace-normal rounded-xl">
                 <Pause className="size-4" aria-hidden="true" />
-                {es ? "Pausar hasta el final del turno" : "Pause until shift ends"}
+                {t("rider.pause.untilTheEnd")}
               </Button>
             )}
             <Button
@@ -424,10 +416,7 @@ export function RiderStatusSheet({
                 )}
               </p>
               <p className="text-sm text-white/90">
-                {tx(
-                  `Desde el ${weekdays[opening.dayOfWeek].toLowerCase()} a las ${opening.time} podés reservar los turnos de la semana siguiente.`,
-                  `From ${weekdays[opening.dayOfWeek]} at ${opening.time} you can book next week's shifts.`,
-                )}
+                {t("rider.nextWeekOpens", { day: weekdayName(opening.dayOfWeek, t), time: opening.time })}
               </p>
               <p className="text-xs text-white/70">
                 {t("ui.riderStatusSheet.nextOpening")} {formatDateTime(summary.nextBookingOpensAt)}
@@ -469,7 +458,7 @@ export function RiderStatusSheet({
                               {mine && ` · ${t("ui.riderStatusSheet.you")}`}
                             </td>
                             <td className="py-1">
-                              {weekdays[item.dayOfWeek]} {item.time}
+                              {weekdayName(item.dayOfWeek, t)} {item.time}
                             </td>
                           </tr>
                         );
@@ -488,7 +477,7 @@ export function RiderStatusSheet({
                 <article key={score.title} className="rounded-2xl border border-border bg-card p-3">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-semibold">{score.title}</p>
-                    <p className="text-lg font-bold tabular-nums text-pi-violet-700">{score.value}</p>
+                    <p className="text-lg font-bold tabular-nums text-pi-violet-700"><bdi>{score.value}</bdi></p>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">{score.detail}</p>
                 </article>

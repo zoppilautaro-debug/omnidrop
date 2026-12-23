@@ -37,24 +37,19 @@ export function locationFreshness(ageMs: number): LocationFreshness {
   return "stale";
 }
 
-/** Spanish for "es"; English for any other app language. */
-export function freshnessLabel(ageMs: number, language: string): string {
-  const es = language === "es";
+export function freshnessLabel(
+  ageMs: number,
+  t: (key: string, values?: Record<string, number>) => string,
+): string {
   switch (locationFreshness(ageMs)) {
     case "live":
-      return es ? "En vivo" : "Live";
-    case "recent": {
-      const seconds = Math.round(ageMs / 1000);
-      return es ? `Hace ${seconds} s` : `${seconds} s ago`;
-    }
+      return t("location.live");
+    case "recent":
+      return t("location.recent", { seconds: Math.round(ageMs / 1000) });
     case "weak":
-      return es ? "Hace 1–2 min · señal débil" : "1–2 min ago · weak signal";
-    default: {
-      const minutes = Math.max(2, Math.floor(ageMs / 60_000));
-      return es
-        ? `Sin señal reciente · última hace ${minutes} min`
-        : `No recent signal · last ${minutes} min ago`;
-    }
+      return t("location.weak");
+    default:
+      return t("location.stale", { minutes: Math.max(2, Math.floor(ageMs / 60_000)) });
   }
 }
 
@@ -66,10 +61,4 @@ export function isLowAccuracy(accuracyM: number | null | undefined): boolean {
 /** R7 + Bloque 1: a position good enough to record the arrival at the store. */
 export function usableForArrival(ageMs: number | null, accuracyM: number | null | undefined): boolean {
   return ageMs !== null && ageMs <= ARRIVAL_MAX_AGE_MS && !isLowAccuracy(accuracyM);
-}
-
-export function lowAccuracyNotice(language: string): string {
-  return language === "es"
-    ? "La ubicación tiene baja precisión. Revisá ubicación precisa y buscá un lugar con mejor señal."
-    : "The location has low precision. Check precise location and find a spot with better signal.";
 }

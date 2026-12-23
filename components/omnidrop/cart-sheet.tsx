@@ -87,7 +87,7 @@ export function CartSheet({
   } = useOmnidrop();
   const { config, ready: configReady, isActorActive } = usePlatformConfig();
   const { products, getStoreDetails, isProductInStock, isStorePaused } = useMerchantOperations();
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const [error, setError] = useState<string | null>(null);
   /** Waiting for the server quote (Bloque 4C). */
   const [submitting, setSubmitting] = useState(false);
@@ -209,14 +209,13 @@ export function CartSheet({
 
   /** Why the server refused the quote, in the customer's words. */
   function quoteRefusal(reason: string): string {
-    const es = language === "es";
     switch (reason) {
       case "promotion_unavailable":
         return t("ui.cartSheet.theSelectedPromotionIsNoLongerActive");
       case "product_unavailable":
         return t("ui.cartSheet.aProductInYourCartIsNo");
       case "availability_unavailable":
-        return es ? "No pudimos verificar la disponibilidad del comercio. Intentá nuevamente." : "We couldn't check store availability. Please try again.";
+        return t("cart.availabilityFailed");
       case "store_paused":
         return t("ui.cartSheet.aStoreInYourCartIsPaused");
       default:
@@ -226,13 +225,12 @@ export function CartSheet({
 
   /** Bloque 6B: what happened with a real Pi payment, in the customer's words. */
   function piPaymentMessage(result: Extract<PiCheckoutResult, { ok: false }>): string {
-    const es = language === "es";
     const reason = result.reason;
     if (reason === "verification_pending" && result.paymentId) {
       return t("ui.cartSheet.paymentReceivedWeReVerifyingYourOrder", { value1: result.paymentId });
     }
     if (reason === "checkout_invalid") {
-      return es ? t("cart.splitCheckoutFailed") : result.message ?? t("cart.splitCheckoutFailed");
+      return t("cart.splitCheckoutFailed");
     }
     if (reason === "pi_sdk_unavailable") {
       return t("ui.cartSheet.openOmniDropInPiBrowserToPay");
@@ -362,11 +360,7 @@ export function CartSheet({
       ...(quote.status === "ok" ? { quoteId: quote.quoteId } : {}),
     });
     if (!result.ok) {
-      setError(
-        language === "es"
-          ? t("cart.splitCheckoutFailed")
-          : result.message ?? t("cart.splitCheckoutFailed"),
-      );
+      setError(t("cart.splitCheckoutFailed"));
       return false;
     }
     setError(null);
@@ -378,6 +372,7 @@ export function CartSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
+        closeLabel={t("picker.close")}
         className="mx-auto flex max-h-[90dvh] max-w-md flex-col gap-0 rounded-t-3xl p-0"
       >
         <SheetHeader className="shrink-0 flex-row items-center gap-3 border-b border-border px-4 py-3 pr-12 text-left">
@@ -426,7 +421,7 @@ export function CartSheet({
                 if (selectedPromotion?.storeId === id) onRemovePromotion();
                 setError(null);
               }}>
-                {language === "es" ? "Quitar productos de este comercio" : "Remove items from this store"}
+                {t("cart.removeStoreItems")}
               </Button>
             </div>
           ))}
@@ -447,7 +442,7 @@ export function CartSheet({
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-pi-gold-400/60 bg-pi-gold-100 p-3 text-sm">
                   <span className="min-w-0">
                     <span className="block font-semibold text-pi-violet-700">
-                      {selectedPromotion.title}
+                      {t(selectedPromotion.title)}
                     </span>
                     <span className="block text-xs text-muted-foreground">
                       {selectedPromotion.kind === "discount"
@@ -481,7 +476,7 @@ export function CartSheet({
                       .map((promotion) => (
                         <div key={promotion.id} className="flex items-center justify-between gap-2">
                           <span className="min-w-0">
-                            <span className="block truncate font-medium">{promotion.title}</span>
+                            <span className="block truncate font-medium">{t(promotion.title)}</span>
                             <span className="block text-xs text-muted-foreground">
                               {promotion.kind === "discount"
                                 ? t("common.percentOff").replace("{pct}", String(promotion.discountPercent))
@@ -617,8 +612,7 @@ export function CartSheet({
                     className="rounded-lg border border-pi-gold-400/60 bg-pi-gold-100 px-3 py-2 text-xs font-medium text-pi-violet-900"
                   >
                     {t("ui.cartSheet.value1IndependentOrdersWillBeCreatedOne", { value1: storeIds.length })}
-                    {realPiPayments &&
-                      (t("ui.cartSheet.everythingIsPaidTogetherInOnePi"))}
+                    {realPiPayments && ` ${t("ui.cartSheet.everythingIsPaidTogetherInOnePi")}`}
                   </p>
                 )}
                 {promoDiscount > 0 && (

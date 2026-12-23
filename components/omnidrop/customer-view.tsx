@@ -104,6 +104,7 @@ type ProfilePage =
   | "coupons"
   | "plus"
   | "help"
+  | "help/issue"
   | "addresses"
   | "favorites"
   | "wallet"
@@ -185,12 +186,6 @@ const STORE_RATINGS: Record<string, string> = {
 function storeInHomeCategory(store: Store, category: HomeCategory): boolean {
   return category !== "errands" && storeHasCategory(store, category);
 }
-
-/** i18n title of each preloaded demo promotion (DEMO_PROMOTIONS in data.ts). */
-const DEMO_PROMOTION_TITLE_KEYS: Record<string, string> = {
-  "demo-promo-merienda": "customer.promotions.demoPromotions.merienda",
-  "demo-promo-gelato": "customer.promotions.demoPromotions.gelato",
-};
 
 /** Sheets and dialogs over a page: they never change which page is behind. */
 const CUSTOMER_OVERLAYS: readonly string[] = ["cart", "errands", "language"];
@@ -314,7 +309,7 @@ export function CustomerView() {
   // Demo: one customer per browser, so every customer ticket here is theirs.
   const customerTickets = supportTickets.filter((ticket) => ticket.source === "customer");
   const { user } = usePiAuth();
-  const { language, t } = useTranslation();
+  const { t } = useTranslation();
   const { config, ready: configReady, isActorActive } = usePlatformConfig();
   const {
     products,
@@ -336,6 +331,8 @@ export function CustomerView() {
       .reverse()
       .map((screen) => CUSTOMER_TABS.find(({ id }) => id === screen.split("/")[0])?.id)
       .find((id) => id !== undefined) ?? "home";
+  const orderFilter: OrderFilter =
+    page === "orders/delivered" ? "delivered" : page === "orders/cancelled" ? "cancelled" : "active";
   const profilePage = page.startsWith("profile/") ? (page.slice("profile/".length) as ProfilePage) : null;
   usePageScroll(pages);
   const [openedStore, setOpenedStore] = useState<Store | null>(null);
@@ -345,7 +342,6 @@ export function CustomerView() {
   const [superQuery, setSuperQuery] = useState("");
   const [superCategory, setSuperCategory] = useState<SuperCategory>("all");
   const [homeCategory, setHomeCategory] = useState<HomeCategory | null>(null);
-  const [orderFilter, setOrderFilter] = useState<OrderFilter>("active");
   const [deliveryAddress, setDeliveryAddress] = useState(DEFAULT_ADDRESS);
   const [selectedPromotionId, setSelectedPromotionId] = useState<string | null>(null);
   // "auto": applied by the cart itself; "manual": chosen by the customer (carousel, list or cart).
@@ -430,11 +426,6 @@ export function CustomerView() {
   const selectedPromotion = approvedPromotions.find(
     (promotion) => promotion.id === selectedPromotionId,
   ) ?? null;
-  /** Preloaded demo promotions are shown in the active language. */
-  function getPromotionTitle(promotion: MerchantPromotion): string {
-    const key = DEMO_PROMOTION_TITLE_KEYS[promotion.id];
-    return key ? t(key) : promotion.title;
-  }
   const activeStores = STORES.flatMap((baseStore) => {
     const store = getStoreDetails(baseStore.id);
     return store && isActorActive(store.id) ? [store] : [];
@@ -619,7 +610,7 @@ export function CustomerView() {
         value={phoneNumber}
         onChange={setPhoneNumber}
         required={false}
-        placeholder={language === "es" ? "223 555 1234 (sin 0 ni 15)" : "223 555 1234"}
+        placeholder={t("customer.phoneExample", { number: "223 555 1234" })}
       />
       <span className={`text-xs ${customerPhone === null ? "font-semibold text-destructive" : "text-muted-foreground"}`}>
         {customerPhone === null
@@ -684,16 +675,14 @@ export function CustomerView() {
   function cancelCustomerOrder(order: Order) {
     const result = cancelOrder(
       order.id,
-      t("ui.customerView.cancelledByCustomer"),
+      "ui.customerView.cancelledByCustomer",
       `@${username}`,
       true,
     );
     setOrderActionMessage(
       result.ok
         ? t("ui.customerView.value1CancelledTestPiWasRefunded", { value1: order.id })
-        : language === "es"
-          ? t("customer.orders.cancelFailed")
-          : result.message ?? t("customer.orders.cancelFailed"),
+        : t("customer.orders.cancelFailed"),
     );
   }
 
@@ -707,7 +696,7 @@ export function CustomerView() {
       source: "customer",
       category: selectedIssue.category,
       issue: selectedIssue.issue,
-      details: t(selectedIssue.protocol),
+      details: selectedIssue.protocol,
       ...(supportOrderId ? { orderId: supportOrderId } : {}),
     });
     setSupportMessage(
@@ -716,11 +705,9 @@ export function CustomerView() {
             "{id}",
             result.ticketId ?? "",
           )
-        : language === "es"
-          ? t("customer.help.ticketFailed")
-          : result.message ?? t("customer.help.ticketFailed"),
+        : t("customer.help.ticketFailed"),
     );
-    if (result.ok) setSupportIssue(null);
+    if (result.ok) nav.close("profile/help/issue");
   }
 
   async function submitCourierOrder() {
@@ -772,16 +759,11 @@ export function CustomerView() {
       ...(customerPhone ? { customerPhone } : {}),
     });
     if (!result.ok) {
-      setCourierError(
-        language === "es"
-          ? t("customer.courier.failed")
-          : result.message ?? t("customer.courier.failed"),
-      );
+      setCourierError(t("customer.courier.failed"));
       return;
     }
     setCourierError(null);
     setJustPlaced(true);
-    setOrderFilter("active");
     nav.reset("orders");
   }
 
@@ -804,15 +786,9 @@ export function CustomerView() {
       roleKey: "customer",
       amount: 15,
       rewardType: "free_delivery",
-      label: t("ui.customerView.freeDeliveryCoupon"),
+      label: "ui.customerView.freeDeliveryCoupon",
     });
-    setOmniMessage(
-      result.ok
-        ? t("customer.profile.couponRedeemed")
-        : language === "es"
-          ? t("customer.profile.couponRedeemFailed")
-          : result.message ?? t("customer.profile.couponRedeemFailed"),
-    );
+    setOmniMessage(t(result.ok ? "customer.profile.couponRedeemed" : "customer.profile.couponRedeemFailed"));
   }
 
   async function shareReview(order: Order) {
@@ -1169,7 +1145,7 @@ export function CustomerView() {
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">
                       <Clock className="size-3.5" aria-hidden="true" />
-                      ~{delivery.estimate.totalMinutes} min
+                      ~{delivery.estimate.totalMinutes} {t("rider.minuteUnit")}
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">
                       <MapPin className="size-3.5" aria-hidden="true" />
@@ -1269,7 +1245,7 @@ export function CustomerView() {
                 <StoreIcon icon={store.icon} accent="pi" className="size-12 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs text-muted-foreground">{store.name}</p>
-                  <h3 className="font-semibold">{getPromotionTitle(promotion)}</h3>
+                  <h3 className="font-semibold">{t(promotion.title)}</h3>
                   <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-pi-gold-100 px-2.5 py-1 text-xs font-bold text-pi-gold-700">
                     <TicketPercent className="size-3.5" aria-hidden="true" />
                     {promotion.kind === "discount"
@@ -1300,13 +1276,19 @@ export function CustomerView() {
     );
   }
 
+  const supportResult = supportMessage && (
+    <p role="status" className="rounded-xl bg-pi-violet-100 p-3 text-sm text-pi-violet-700">
+      {supportMessage}
+    </p>
+  );
+
   function renderProfilePage(page: ProfilePage) {
     switch (page) {
       case "personal":
         return (
           <div className="rounded-2xl border border-border bg-card p-4">
             <p className="text-sm text-muted-foreground">{t("customer.profile.username")}</p>
-            <p className="mt-1 text-lg font-bold">@{username}</p>
+            <p className="mt-1 text-lg font-bold"><bdi>@{username}</bdi></p>
             <p className="mt-4 text-sm text-muted-foreground">{t("customer.profile.accountType")}</p>
             <p className="font-semibold">{t("customer.profile.previewAccount")}</p>
           </div>
@@ -1343,16 +1325,12 @@ export function CustomerView() {
               <button
                 key={issue.id}
                 type="button"
-                aria-pressed={supportIssue === issue.id}
                 onClick={() => {
                   setSupportIssue(issue.id);
                   setSupportMessage(null);
+                  openProfilePage("help/issue");
                 }}
-                className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-left text-sm font-semibold ${
-                  supportIssue === issue.id
-                    ? "border-pi-violet-700 bg-pi-violet-100 text-pi-violet-700"
-                    : "border-border bg-card"
-                }`}
+                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 text-start text-sm font-semibold"
               >
                 <span>
                   <span className="block text-[10px] font-medium uppercase text-muted-foreground">
@@ -1360,51 +1338,10 @@ export function CustomerView() {
                   </span>
                   {t(issue.labelKey)}
                 </span>
-                <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+                <ChevronRight className="size-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
               </button>
             ))}
-            {supportIssue && (() => {
-              const issue = CUSTOMER_HELP_ISSUES.find(
-                (item) => item.id === supportIssue,
-              );
-              if (!issue) return null;
-              return (
-                <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
-                  <p className="text-sm text-muted-foreground">
-                    {t(issue.protocolKey)}
-                  </p>
-                  {myOrders.length > 0 && (
-                    <label className="text-sm font-medium">
-                      {t("customer.help.associatedOrder")}
-                      <select
-                        value={supportOrderId}
-                        onChange={(event) => setSupportOrderId(event.target.value)}
-                        className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2"
-                      >
-                        <option value="">{t("customer.help.noOrder")}</option>
-                        {myOrders.map((order) => (
-                          <option key={order.id} value={order.id}>
-                            {order.id} · {t(`status.${order.status}`)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  <Button
-                    type="button"
-                    onClick={submitCustomerHelp}
-                    className="bg-pi-violet-700 text-white hover:bg-pi-violet-600"
-                  >
-                    {t("customer.help.createTicket")}
-                  </Button>
-                </div>
-              );
-            })()}
-            {supportMessage && (
-              <p role="status" className="rounded-xl bg-pi-violet-100 p-3 text-sm text-pi-violet-700">
-                {supportMessage}
-              </p>
-            )}
+            {supportResult}
             <section aria-labelledby="customer-my-requests" className="mt-2 flex flex-col gap-2">
               <h3 id="customer-my-requests" className="font-semibold">
                 {t("ui.customerView.myRequests")} ({customerTickets.length})
@@ -1424,6 +1361,45 @@ export function CustomerView() {
             </button>
           </div>
         );
+      case "help/issue": {
+        const issue = CUSTOMER_HELP_ISSUES.find((item) => item.id === supportIssue);
+        if (!issue) return null;
+        return (
+          <>
+            <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+              <h3 className="font-semibold">{t(issue.labelKey)}</h3>
+              <p className="text-sm text-muted-foreground">
+                {t(issue.protocolKey)}
+              </p>
+              {myOrders.length > 0 && (
+                <label className="text-sm font-medium">
+                  {t("customer.help.associatedOrder")}
+                  <select
+                    value={supportOrderId}
+                    onChange={(event) => setSupportOrderId(event.target.value)}
+                    className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2"
+                  >
+                    <option value="">{t("customer.help.noOrder")}</option>
+                    {myOrders.map((order) => (
+                      <option key={order.id} value={order.id}>
+                        {order.id} · {t(`status.${order.status}`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <Button
+                type="button"
+                onClick={submitCustomerHelp}
+                className="bg-pi-violet-700 text-white hover:bg-pi-violet-600"
+              >
+                {t("customer.help.createTicket")}
+              </Button>
+            </div>
+            {supportResult}
+          </>
+        );
+      }
       case "addresses":
         return (
           <>
@@ -1574,7 +1550,7 @@ export function CustomerView() {
           <div className="rounded-2xl border border-border bg-card p-4 text-sm">
             <h3 className="font-semibold">{t("customer.profile.legalTitle")}</h3>
             <p className="mt-2 text-muted-foreground">{t("customer.profile.legalDescription")}</p>
-            <p className="mt-3 text-xs font-semibold text-pi-violet-700">Independent application compatible with Pi Network</p>
+            <p className="mt-3 text-xs font-semibold text-pi-violet-700">{t("legal.privacy.text4")}</p>
           </div>
         );
     }
@@ -1607,7 +1583,7 @@ export function CustomerView() {
               key={filter}
               type="button"
               aria-pressed={orderFilter === filter}
-              onClick={() => setOrderFilter(filter)}
+              onClick={() => nav.switchTo(filter === "active" ? "orders" : `orders/${filter}`)}
               className={`rounded-lg px-2 py-2 text-xs font-semibold ${
                 orderFilter === filter
                   ? "bg-pi-violet-700 text-white shadow-sm"
@@ -1712,7 +1688,7 @@ export function CustomerView() {
           <div className="flex items-center gap-3">
             <OmniBackButton />
             <h2 className="min-w-0 text-2xl font-bold text-pi-violet-700">
-              {t(`customer.profile.pages.${profilePage}`)}
+              {t(`customer.profile.pages.${profilePage.split("/")[0]}`)}
             </h2>
           </div>
           {storageError && (
@@ -2266,15 +2242,8 @@ export function CustomerView() {
         onDeliveryAddressChange={setDeliveryAddress}
         customerPhone={customerPhone}
         phoneField={phoneField}
-        selectedPromotion={
-          selectedPromotion
-            ? { ...selectedPromotion, title: getPromotionTitle(selectedPromotion) }
-            : null
-        }
-        availablePromotions={cartPromotions.map((promotion) => ({
-          ...promotion,
-          title: getPromotionTitle(promotion),
-        }))}
+        selectedPromotion={selectedPromotion}
+        availablePromotions={cartPromotions}
         onSelectPromotion={choosePromotion}
         onRemovePromotion={() => {
           // Manual "Remove": no auto-apply again while the cart keeps these stores.
@@ -2285,7 +2254,6 @@ export function CustomerView() {
         onPlaced={() => {
           setJustPlaced(true);
           nav.reset("orders");
-          setOrderFilter("active");
           setSelectedPromotionId(null);
           setPromotionSource("manual");
           setPromotionDismissedFor(null);
@@ -2298,6 +2266,7 @@ export function CustomerView() {
       >
         <SheetContent
           side="bottom"
+          closeLabel={t("picker.close")}
           className="mx-auto max-h-[88dvh] max-w-md overflow-y-auto rounded-t-3xl p-4 pb-[calc(1rem+var(--omni-bottom-safe))]"
         >
           <SheetHeader className="flex-row items-center gap-3 p-0 pr-8 text-left">
@@ -2317,7 +2286,7 @@ export function CustomerView() {
                 value={courierPickupAddress}
                 onChange={(event) => setCourierPickupAddress(event.target.value)}
                 maxLength={160}
-                placeholder={`${language === "es" ? "Ej." : "e.g."} ${ACTIVE_CITY.zones[1].name}, ${ACTIVE_CITY.name}`}
+                placeholder={t("customer.courier.pickupPlaceholder")}
                 className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3"
               />
             </label>
@@ -2327,7 +2296,7 @@ export function CustomerView() {
                 value={courierDropoffAddress}
                 onChange={(event) => setCourierDropoffAddress(event.target.value)}
                 maxLength={160}
-                placeholder={`${language === "es" ? "Ej." : "e.g."} ${ACTIVE_CITY.zones[0].name}, ${ACTIVE_CITY.name}`}
+                placeholder={t("customer.courier.dropoffPlaceholder")}
                 className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3"
               />
             </label>

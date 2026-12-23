@@ -633,18 +633,134 @@ const navOf = (state) => state[nav.NAV_STATE_KEY];
   ok("Customer profile -> Rider: one step back, then the Rider guard; nothing of Customer stays");
 }
 
-// 20. The views use the stack; only the provider listens to popstate.
+// 20. The header's menus (Account, Demo, their language list) over any page.
+{
+  const b = fakeBrowser();
+  assert.equal(b.stack.isRunning(), false);
+  b.stack.start(false, "customer");
+  assert.equal(b.stack.isRunning(), true);
+  b.tap(() => b.stack.reset("orders"));
+  b.tap(() => b.stack.open("header/demo"));
+  b.tap(() => b.stack.open("header/demo/language"));
+  b.androidBack();
+  assert.deepEqual(b.screens(), ["orders", "header/demo"]);
+  b.androidBack();
+  assert.deepEqual(b.screens(), ["orders"]);
+  assert.deepEqual(b.calls.go, []);
+  ok("header menu: Back closes the language list, then the menu, and the page under them stays");
+  b.tap(() => b.stack.open("header/demo"));
+  b.tap(() => b.stack.open("header/account"));
+  assert.deepEqual(b.screens(), ["orders", "header/account"]);
+  b.tap(() => b.stack.open("store"));
+  assert.deepEqual(b.screens(), ["orders", "store"]);
+  b.androidBack();
+  assert.deepEqual(b.screens(), ["orders"]);
+  ok("what opens next takes the menu's place: a closed menu never comes back on Back");
+  b.tap(() => b.stack.open("store"));
+  b.tap(() => b.stack.open("header/demo"));
+  b.tap(() => b.stack.back());
+  b.flush();
+  assert.deepEqual(b.screens(), ["orders"]);
+  b.tap(() => b.stack.open("header/demo"));
+  b.tap(() => b.stack.switchTo("orders/delivered"));
+  b.flush();
+  assert.deepEqual(navOf(b.entries[b.index]), { s: ["orders/delivered"] });
+  assert.equal(b.index, 1);
+  ok("the back button and the tabs of the page act on the page, and take the open menu with them");
+  b.tap(() => b.stack.open("header/account"));
+  b.stack.stop(); // Admin: no view keeps its screens.
+  b.runTimers();
+  b.flush();
+  assert.equal(b.stack.isRunning(), false);
+  assert.deepEqual(b.screens(), []);
+  assert.equal(b.index, 0);
+  ok("Customer -> Admin with a menu open: it closes and nothing stays in the history");
+}
+
+// 21. A header menu over unsaved changes: closed without asking; the page still asks.
+{
+  const b = fakeBrowser();
+  b.stack.start(false, "merchant");
+  b.tap(() => b.stack.reset("menu"));
+  b.tap(() => b.stack.open("menu/new"));
+  b.tap(() => b.stack.setHold("menu/new", "ask"));
+  b.tap(() => b.stack.open("header/account"));
+  b.androidBack();
+  assert.equal(b.stack.getSnapshot().holdPrompt, null);
+  assert.deepEqual(b.screens(), ["menu", "menu/new"]);
+  b.androidBack();
+  assert.equal(b.stack.getSnapshot().holdPrompt, "ask");
+  b.tap(() => b.stack.keep());
+  b.tap(() => b.stack.open("header/account"));
+  b.tap(() => b.stack.back());
+  assert.equal(b.stack.getSnapshot().holdPrompt, "ask");
+  b.tap(() => b.stack.discard());
+  b.flush();
+  assert.deepEqual(b.screens(), ["menu"]);
+  assert.equal(b.index, 1);
+  ok("unsaved changes under a header menu: the menu closes freely, the page asks before closing");
+}
+
+// 22. Sign-in and sign-up of Merchant and Rider: Back returns, it does not leave.
+{
+  const b = fakeBrowser();
+  b.stack.start(false, "rider-access");
+  b.tap(() => b.stack.open("register"));
+  b.androidBack();
+  assert.deepEqual(b.screens(), []);
+  ok("nothing typed: Back returns from the sign-up to the sign-in without asking");
+  b.tap(() => b.stack.open("register"));
+  b.tap(() => b.stack.setHold("register", "ask"));
+  b.tap(() => b.stack.open("register/sign"));
+  b.tap(() => b.stack.open("register/contract"));
+  b.androidBack();
+  assert.deepEqual(b.screens(), ["register", "register/sign"]);
+  b.androidBack();
+  assert.deepEqual(b.screens(), ["register"]);
+  assert.equal(b.stack.getSnapshot().holdPrompt, null);
+  assert.equal(b.androidBack(), true);
+  assert.equal(b.stack.getSnapshot().holdPrompt, "ask");
+  assert.deepEqual(b.screens(), ["register"]);
+  ok("agreement -> signature -> details: one step per Back, and what was typed is not lost without asking");
+  b.tap(() => b.stack.keep());
+  b.tap(() => b.stack.open("register/sign"));
+  b.stack.setHold("register", null); // Sent.
+  b.stack.close("register/sign");
+  b.flush();
+  assert.deepEqual(b.screens(), ["register"]);
+  assert.equal(b.androidBack(), true);
+  assert.deepEqual(b.screens(), []);
+  assert.equal(b.stack.getSnapshot().holdPrompt, null);
+  ok("request sent: Back returns to the sign-in, with nothing left to ask");
+  b.tap(() => b.stack.open("register"));
+  b.stack.noteActivation();
+  b.stack.stop(); // Access granted: the panel takes the history over.
+  b.stack.start(true, "rider");
+  b.stack.afterActivation();
+  b.flush();
+  b.runTimers();
+  assert.deepEqual(b.screens(), []);
+  assert.equal(b.index, 0);
+  ok("access granted: the panel starts on its first screen, with no sign-up behind it");
+}
+
+// 23. The views use the stack; only the provider listens to popstate.
 {
   const customer = readFileSync("components/omnidrop/customer-view.tsx", "utf8");
   const merchant = readFileSync("components/omnidrop/merchant-view.tsx", "utf8");
   const cart = readFileSync("components/omnidrop/cart-sheet.tsx", "utf8");
-  const ids = [...(customer + merchant).matchAll(/nav\.(?:open|reset|close)\("([^"]+)"\)/g)].map((match) => match[1]);
-  assert.ok(ids.length > 10);
-  for (const id of [...ids, "store/hours", "store/team", "store/account", "store/account/language"]) assert.ok(nav.isScreenId(id), id);
+  const around = ["app-header", "preview-access-screen", "testnet-access", "role-onboarding-form"]
+    .map((name) => readFileSync(`components/omnidrop/${name}.tsx`, "utf8"))
+    .join("\n");
+  const ids = [...(customer + merchant + around).matchAll(/(?:nav\.(?:open|reset|close)|useNavigationWindow)\("([^"]+)"\)|LanguageSelector (?:compact )?screen="([^"]+)"/g)].map((match) => match[1] ?? match[2]);
+  for (const id of ["menu/remove", "profile/help/issue", "header/account", "header/demo", "header/account/language", "header/demo/language", "register", "register/sign", "register/contract"]) {
+    assert.ok(ids.includes(id), id);
+  }
+  for (const id of [...ids, "store/hours", "store/team", "store/account", "orders/delivered", "orders/cancelled"]) assert.ok(nav.isScreenId(id), id);
   for (const page of ["personal", "coupons", "plus", "help", "addresses", "favorites", "wallet", "notifications", "legal"]) {
     assert.ok(nav.isScreenId(`profile/${page}`), page);
   }
-  ok("every Customer and Merchant screen id is valid for the history");
+  ok("every Customer, Merchant, header and access screen id is valid for the history");
   assert.ok(cart.indexOf('setHold("cart", "block")') < cart.indexOf("await runCheckout()"));
   assert.match(cart, /finally \{\s*payingRef\.current = false;\s*setHold\("cart", null\);/);
   ok("the cart is held from the first tap on Pay and always freed at the end");

@@ -1,11 +1,11 @@
 # OmniDrop π — Auditoría técnica actualizada
 
-**Corte:** 23 de diciembre de 2026 · `main` · base `d4c9478`, más las altas de `/admin` en 51 idiomas  
+**Corte:** 23 de diciembre de 2026 · `main` · base `7288aff`, más `/admin` completo en 51 idiomas y la cobertura del Atrás  
 **Alcance:** revisión documental y de código. La auditoría original se conserva fuera del repositorio. El [plan maestro](MASTER_PLAN_ACTUALIZADO.md) organiza la continuidad y el [checklist Mainnet](CHECKLIST_MAINNET.md) reúne la preparación del despliegue.
 
 ## 1. Dictamen
 
-El repositorio incluye el recorrido del piloto Testnet, simulación local, custodia de pedidos, operación comercial, GPS y controles financieros. Se verificó el historial hasta `4f284be`, incluidas la integración de HOR-E en `0cf7c1f`, la corrección de H-HOR-02 en `8cf2a72` y la aprobación de operadores con el desglose contable en `d1553b2`. `4f284be` agregó la revocación de accesos, 20 lugares de rider, el historial de pedidos por páginas y la guía para evaluadores (secciones 7 y 8). Este corte lleva a los 51 idiomas las altas, aprobaciones y bajas de `/admin`. **No autorizar la operación con Pi real en este corte.**
+El repositorio incluye el recorrido del piloto Testnet, simulación local, custodia de pedidos, operación comercial, GPS y controles financieros. Se verificó el historial hasta `7288aff`, incluidas la integración de HOR-E en `0cf7c1f`, la corrección de H-HOR-02 en `8cf2a72` y la aprobación de operadores con el desglose contable en `d1553b2`. `4f284be` agregó la revocación de accesos, 20 lugares de rider, el historial de pedidos por páginas y la guía para evaluadores (secciones 7 y 8). `7288aff` llevó a los 51 idiomas las altas, aprobaciones y bajas de `/admin`. Este corte hace lo mismo con el resto del panel, conecta al Atrás las ventanas que faltaban en Cliente, Comercio y Rider, y simplifica la primera visita (secciones 7 y 8). **No autorizar la operación con Pi real en este corte.**
 
 El riesgo de la ruta de cancelación por indisponibilidad (H-HOR-02) quedó corregido y verificado en código en `8cf2a72`. El servidor ya no marca una operación registrada como cancelada ni elimina sus borradores sin que Pi confirme la cancelación (sección 6). La verificación usó Pi y Supabase simulados. **Sigue prohibido operar con Pi real o Mainnet. R6 (`mainnet_blocked`) sigue activo** hasta ejecutar el bloque de Mainnet y completar las pruebas físicas con los 3 dispositivos. Faltan evidencias de autenticación Mainnet, billeteras, liquidaciones y devoluciones. El APK público ya se verificó (sección 3).
 
@@ -103,6 +103,8 @@ Esto acredita el binario que se descarga. No acredita su comportamiento en un te
 | Idioma, NAV-3 y NAV-4 | `1545de5` | Selector de idioma en Cliente, pregunta en la primera visita y Atrás en Cliente y Comercio con aviso de cambios sin guardar. |
 | Altas, desglose y accesos | `d1553b2` | Aprobación de operadores en `/admin`, reparto contable por pedido, separación de Demo Local y Piloto Testnet, y demo aislada del piloto. |
 | Revocación, historial y guía | `4f284be` | Revocación de accesos desde `/admin`, 20 lugares de rider, historial de pedidos por páginas, secciones nuevas de `/admin` en 51 idiomas y guía para evaluadores en la bienvenida. |
+| Altas en 51 idiomas y video | `7288aff` | Solicitudes, aprobaciones, bajas y fichas de `/admin` en los 51 idiomas, enlaces de la documentación corregidos y video de presentación rehecho en borrador. |
+| Idiomas, Atrás y primera visita | Posterior a `7288aff` | Resto de `/admin` en los 51 idiomas, textos fijos en español o inglés pasados al catálogo, Atrás en las ventanas que faltaban y bienvenida en el idioma del teléfono. |
 
 ### Trazabilidad de hallazgos
 
@@ -213,15 +215,15 @@ La conciliación con Pi muestra estado del pago, red, `paymentId`, `txid` e impo
 
 ### Demo Local y Piloto Testnet
 
-La bienvenida presenta dos entradas separadas. **Demo Local** es de acceso libre a Cliente, Comercio y Rider con saldo simulado. **Piloto Testnet** usa la cuenta Pi, y Comercio y Rider requieren un alta aprobada. Cada pantalla de acceso nombra su entorno y ofrece la puerta al otro. `/?demo=1` abre la demo directamente. En un build `pi_mainnet` la bienvenida sigue ofreciendo solo la demo y no llama al SDK de Pi.
+La bienvenida se abre en el idioma del teléfono, o en el que la persona eligió antes, y lo deja cambiar arriba de todo. Presenta dos entradas separadas, a la vista en la primera pantalla. **Demo Local** es de acceso libre a Cliente, Comercio y Rider con saldo simulado. **Piloto Testnet** usa la cuenta Pi, y Comercio y Rider requieren un alta aprobada. Cada pantalla de acceso nombra su entorno y ofrece la puerta al otro. `/?demo=1` abre la demo directamente. En un build `pi_mainnet` la bienvenida sigue ofreciendo solo la demo y no llama al SDK de Pi.
 
-La tarjeta Demo Local incluye una guía para evaluadores en el idioma activo: tres pasos que recorren Cliente, Comercio, Rider y Admin. Cada pantalla de acceso de la demo repite su parte. Los nombres de los botones salen del mismo catálogo que los botones (`components/omnidrop/evaluator-guide.tsx`).
+Debajo de las dos entradas hay una guía para evaluadores en el idioma activo: tres pasos que recorren Cliente, Comercio, Rider y Admin. Cada pantalla de acceso de la demo repite su parte. Los nombres de los botones salen del mismo catálogo que los botones (`components/omnidrop/evaluator-guide.tsx`). La demo ya no vuelve a preguntar el idioma. La pregunta aparte (`components/omnidrop/language-welcome.tsx`) queda para quien entra directo con su cuenta Pi.
 
 ### Acceso por rol y por código
 
 `app/merchant/page.tsx` y `app/rider/page.tsx` inicializan `OmnidropApp` en su rol correspondiente. Las rutas facilitan la navegación. La autorización reside en la identidad y las comprobaciones del servidor.
 
-- En `components/omnidrop/merchant-view.tsx:685-696`, cuando existe `lockedStoreId` se fija el local vinculado. El selector libre requiere demostración sin local fijado.
+- En `components/omnidrop/merchant-view.tsx:651-662`, cuando existe `lockedStoreId` se fija el local vinculado. El selector libre requiere demostración sin local fijado.
 - Fuera de la demo y sin local fijado, `StoreCodeAccess` pide el código del local. El mapeo se evalúa en el navegador y `sessionStorage` recuerda la selección de esa pestaña hasta cambiar o cerrar el local. No se reproducen códigos en este documento.
 - El código comercial no es el PIN de retiro ni el de entrega. Tampoco concede autoridad al Rider. Validar que el servidor deniegue operaciones de terceros incluso con una selección local alterada.
 - **Pendiente antes de producción.** Los operadores del piloto ya ingresan con un alta validada en servidor. Si además el código tiene que acreditar acceso, reemplazar la validación cliente por un mecanismo de servidor revocable, con límites de intentos, auditoría y vinculación de identidad. Revisar la limpieza de la selección al cambiar de usuario.
@@ -236,12 +238,14 @@ En `app/api/rider-location/route.ts:144-155`, la lectura del cliente selecciona 
 
 ## 8. Internacionalización y experiencia móvil
 
-- **51 catálogos.** Las 46 incorporaciones se suman a cinco idiomas originales. En este corte hay 1.816 claves por catálogo, 92.616 entradas y cero faltantes estructurales. Son 15 claves menos que en `4f284be`: se sumaron 11 y se quitaron 26 que ya no se usaban. Distingue chino simplificado y tradicional. Árabe, hebreo, persa y urdu activan RTL en el documento. El selector conserva las filas alineadas a la izquierda.
-- **Traducciones corregidas.** `4f284be` corrigió 689 textos traducidos automáticamente en 50 idiomas: importes, auditoría de pedidos y botones que nombra la guía. En este corte se corrigieron otros 317 de altas, documentos, vehículos y contacto. Falta la revisión de hablantes nativos.
-- **Cobertura pendiente.** Hubo traducción automática, coincidencias con inglés y textos externos al catálogo. Revisar contratos, pagos, errores, horarios y acceso por código, con hablantes nativos en los idiomas principales. HOR-1 y las pantallas adicionales incluyen mensajes en español e inglés, y el formulario de alta Testnet está solo en esos dos idiomas. En `/admin`, la gestión de altas, aprobaciones, rechazos, pausas y bajas, las fichas de documentación, Solicitudes de Operadores y la auditoría de pedidos ya están en los 51 idiomas. El resto conserva unos 240 textos fijos en español, contando datos de ejemplo: barra inferior, finanzas, analítica, tickets y mensajería. No declarar cobertura integral a partir del número de claves.
-- **Ancho de 360 px.** Se corrigieron desbordes en la fila superior de Comercio, en la cabecera con sesión Testnet y en `/admin`. El recorrido de la guía y la gestión de altas y bajas entran en 360 px en los 51 idiomas. En los idiomas que se leen de derecha a izquierda, teléfonos, usuarios y pólizas conservan su orden.
+- **51 catálogos.** Las 46 incorporaciones se suman a cinco idiomas originales. En este corte hay 2.097 claves por catálogo, 106.947 entradas y cero faltantes estructurales. Desde `7288aff` se sumaron 321 y se quitaron 40. Distingue chino simplificado y tradicional. Árabe, hebreo, persa y urdu activan RTL en el documento. El selector conserva las filas alineadas a la izquierda.
+- **Traducciones corregidas.** `4f284be` corrigió 689 textos traducidos automáticamente en 50 idiomas: importes, auditoría de pedidos y botones que nombra la guía. `7288aff` corrigió otros 317 de altas, documentos, vehículos y contacto. En este corte cambiaron 4.516 entradas anteriores, la mayoría de `/admin`; las demás, de la bienvenida, los accesos y las pantallas del Rider. La traducción se hizo con IA, con controles automáticos y lectura parcial. Falta la revisión de hablantes nativos.
+- **Cobertura.** Todo `/admin`, los horarios, el alta de operadores y el acceso por código salen del catálogo. `scripts/test-i18n.mjs` rechaza textos fijos y condiciones del tipo `lang === "es"` en los componentes.
+- **Cobertura pendiente.** Siguen solo en español e inglés el contrato de adhesión y las páginas legales, a la espera de revisión legal. El aviso de WhatsApp del rider al cliente sale en español y la línea de la pantalla de carga, en inglés. Los registros de demo guardados antes conservan su texto. Fuera de `/admin` quedan traducciones viejas con la palabra equivocada: unas 370 usan «pedido» como orden o secuencia, y hay otras sin contar, como «ticket» o «propina». No declarar cobertura integral a partir del número de claves.
+- **Atrás.** El Atrás del teléfono y el botón Volver usan un solo historial (`lib/omnidrop/navigation-stack.ts`). Este corte suma los menús de la cabecera (cuenta, demo e idioma), el idioma de la cuenta de Comercio, la confirmación para quitar un producto, el formulario de ayuda, y el ingreso y el alta de operadores con su contrato. Siguen protegidos el carrito, el pago Pi en curso y los cambios sin guardar de Comercio. Los filtros, acordeones y períodos no agregan pasos. La navegación interna de `/admin` todavía no responde al Atrás.
+- **Ancho de 360 px.** Se corrigieron desbordes en la fila superior de Comercio, en la cabecera con sesión Testnet y en `/admin`. El recorrido de la guía y todas las secciones de `/admin` entran en 360 px en los 51 idiomas. En los idiomas que se leen de derecha a izquierda, teléfonos, usuarios y pólizas conservan su orden.
 - **Carrito.** Una zona desplazable reúne dirección, productos, precio garantizado, desglose y modalidad. Total y acciones permanecen fijos. El checkpoint móvil registró 342, 407 y 591 px útiles para pantallas de 320×568, 360×640 y 390×844. Repetir con teclado virtual, áreas seguras, textos largos y RTL en Pi Browser.
-- **Jurado.** El guion, los textos y las escenas del video se rehicieron con la app de este corte. Hay un borrador vertical de 2:40 con voz provisoria. Faltan las grabaciones de los 3 teléfonos y la voz definitiva. El video del 21 de diciembre muestra pantallas que ya cambiaron. El material está en `demo-video/`, fuera del repositorio.
+- **Jurado.** El guion, los textos y las escenas del video se rehicieron con la app de `7288aff`. Hay un borrador vertical de 2:40 con voz provisoria. Faltan las grabaciones de los 3 teléfonos y la voz definitiva. El video del 21 de diciembre muestra pantallas que ya cambiaron. El material está en `demo-video/`, fuera del repositorio.
 
 ## 9. Condiciones pendientes para operar con Pi real
 
@@ -263,11 +267,12 @@ Resultados acreditados en este corte:
 
 - TypeScript: 0 errores.
 - Reglas críticas: 8/8.
-- Simulaciones: 21/21 suites, 455 comprobaciones (34 en R03 Payments, 24 en la aprobación y revocación de operadores, 9 en el historial por páginas).
-- i18n: 12/12 pruebas; 51 idiomas, 1.816 claves y 0 errores.
+- Simulaciones: 21/21 suites, 463 comprobaciones (34 en R03 Payments, 24 en la aprobación y revocación de operadores, 9 en el historial por páginas).
+- i18n: 14/14 pruebas; 51 idiomas, 2.097 claves y 0 errores.
 - Cabecera compacta: 14/14 pruebas.
 - Build de producción: exitoso, 10/10 páginas generadas.
-- Navegador, en modo demo y a 360 px: solicitudes, aprobación, pausa, baja, ficha de comercio y documentos de rider en los 51 idiomas. Rechazo y reincorporación, en español, inglés y árabe.
+- Navegador, en modo demo y a 360 px: todas las secciones de `/admin` en los 51 idiomas, sin desbordes ni textos en otro idioma. Lectura visual completa en árabe.
+- Navegador, con el Atrás real de Edge: compra, comercio, rider, mandado, cabecera, alta y páginas en modo demo; pago en curso en un build `pi_testnet` con Pi simulado.
 - Navegador, sobre `4f284be` y con respuestas simuladas: aprobación, rechazo, revocación, errores, desglose e historial en un build `pi_testnet`, y R6 en un build `pi_mainnet`.
 - Guía para evaluadores: recorrido completo en los 51 idiomas a 360 px de ancho, con 25 toques en cada uno.
 

@@ -88,6 +88,20 @@ const browserTimers = {
 
 /** One stack per tab, so a role switch hands the history over instead of unwinding it twice. */
 let tabStack: NavigationStack | null = null;
+function getTabStack(): NavigationStack | null {
+  if (tabStack === null && typeof window !== "undefined") {
+    tabStack = createNavigationStack(window.history, browserTimers);
+  }
+  return tabStack;
+}
+
+function useSnapshot(stack: NavigationStack | null): NavSnapshot {
+  return useSyncExternalStore(
+    stack ? stack.subscribe : subscribeNone,
+    stack ? stack.getSnapshot : emptySnapshot,
+    emptySnapshot,
+  );
+}
 
 /**
  * `module` names the view. `backFromRoot`: the back button also shows on the
@@ -103,15 +117,8 @@ export function OmniNavigationProvider({
   backFromRoot?: boolean;
   children: ReactNode;
 }) {
-  if (tabStack === null && typeof window !== "undefined") {
-    tabStack = createNavigationStack(window.history, browserTimers);
-  }
-  const stack = tabStack;
-  const current = useSyncExternalStore(
-    stack ? stack.subscribe : subscribeNone,
-    stack ? stack.getSnapshot : emptySnapshot,
-    emptySnapshot,
-  );
+  const stack = getTabStack();
+  const current = useSnapshot(stack);
   // Role switch: the previous module's screens are never drawn as this one's.
   const snapshot = stack?.getModule() === module ? current : EMPTY;
   const [headerButtons, setHeaderButtons] = useState(0);
@@ -140,11 +147,16 @@ export function OmniNavigationProvider({
     };
   }, [stack, module]);
 
+  // The header's menus float over the open page: they never change which one it is.
+  const screens = useMemo(
+    () => snapshot.screens.filter((screen) => !isScreen(screen, "header")),
+    [snapshot],
+  );
   const value = useMemo<OmniNavigation>(
     () => ({
-      screens: snapshot.screens,
-      top: snapshot.screens[snapshot.screens.length - 1] ?? null,
-      canGoBack: snapshot.screens.length > (backFromRoot ? 0 : 1),
+      screens,
+      top: screens[screens.length - 1] ?? null,
+      canGoBack: screens.length > (backFromRoot ? 0 : 1),
       exitPrompt: snapshot.exitPrompt,
       holdPrompt: snapshot.holdPrompt,
       headerBackVisible: headerButtons > 0,
@@ -162,7 +174,7 @@ export function OmniNavigationProvider({
       discard: stack ? stack.discard : noop,
       trackHeaderBack,
     }),
-    [snapshot, headerButtons, stack, backFromRoot, trackHeaderBack],
+    [screens, snapshot, headerButtons, stack, backFromRoot, trackHeaderBack],
   );
 
   return <NavigationContext.Provider value={value}>{children}</NavigationContext.Provider>;
@@ -170,6 +182,24 @@ export function OmniNavigationProvider({
 
 export function useOmniNavigation(): OmniNavigation {
   return useContext(NavigationContext);
+}
+
+/**
+ * A menu or dialog that also lives outside the views (the header, the language
+ * list): one more screen of the running view, so Back closes it first. With no
+ * `id`, or in Admin and /admin (no view keeps its screens), plain state.
+ */
+export function useNavigationWindow(id?: string): [boolean, (open: boolean) => void] {
+  const stack = getTabStack();
+  const { screens } = useSnapshot(stack);
+  const [local, setLocal] = useState(false);
+  const open = id && stack?.isRunning() ? isScreen(screens[screens.length - 1], id) : local;
+  const setOpen = (value: boolean) => {
+    if (!id || !stack?.isRunning()) setLocal(value);
+    else if (value) stack.open(id);
+    else stack.close(id);
+  };
+  return [open, setOpen];
 }
 
 /**
