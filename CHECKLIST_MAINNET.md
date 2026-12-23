@@ -68,43 +68,33 @@ Según la [tabla de límites de Vercel](https://vercel.com/docs/limits) consulta
 
 **Hobby está orientado a uso personal no comercial.** Verificar la elegibilidad del proyecto incluso durante el piloto. Para la operación comercial, elegir un plan habilitado como Pro u otro proveedor compatible. Véanse [planes de Vercel](https://vercel.com/pricing).
 
-### 3.2. Topología transitoria recomendada
+### 3.2. Dos ramas en un proyecto Vercel Hobby
 
-Mantener un proyecto Vercel y dos builds independientes, si la visibilidad y el aislamiento de Preview lo permiten.
+El piloto y la preparación de Mainnet pueden convivir sin costo adicional en Vercel mientras se cumplan las condiciones de Hobby (§3.1), el cupo y los requisitos de acceso público. La rama `testnet` se publicó desde `main` en `b7f03aa`. Publicar la rama no configura Vercel ni cambia la URL registrada en [develop.pi](https://develop.pi).
 
-```text
-Repositorio omnidrop
-├── main          → Production actual → app Pi Testnet
-└── mainnet-prep  → Preview de rama   → app Pi Mainnet con R6 activo
-```
+| Destino | Piloto Pi Testnet | Preparación Pi Mainnet |
+|---|---|---|
+| Rama y ámbito exclusivo | `testnet` → Preview filtrado por rama `testnet` | `main` → Production |
+| URL activa objetivo | `https://omnidrop-git-testnet-...vercel.app` (copiar la URL real de rama) | `https://omnidrop-iota.vercel.app` |
+| Registro en develop.pi | App Testnet existente, pruebas con Test-Pi | App Mainnet separada, R6 activo |
+| Selector efectivo del build | `NEXT_PUBLIC_OMNIDROP_ENV=pi_testnet` | `NEXT_PUBLIC_OMNIDROP_ENV=pi_mainnet` |
+| Etiqueta operativa | `OMNIDROP_NETWORK=pi_testnet` | `OMNIDROP_NETWORK=pi_mainnet` |
+| `PI_API_KEY` del servidor | App Testnet | App Mainnet, solo cuando se autorice según §4.2 |
+| `/validation-key.txt` | Texto del registro Testnet | Texto del registro Mainnet |
+| Supabase y sesiones | Proyecto y secretos del piloto | Proyecto, claves y secreto de sesión independientes |
 
-| Uso | Dirección de referencia |
-|---|---|
-| Testnet actual | Conservar exactamente la URL verificada en el portal |
-| Preparación Mainnet | URL estable de la rama que genera Vercel bajo `.vercel.app` o dominio propio asignado a esa rama |
-| Mainnet futuro | `https://omnidrop.app` si se acredita su control |
-| Testnet futuro | `https://testnet.omnidrop.app` si se decide migrarlo y se verifica antes de retirar la URL anterior |
+**La red se fija al compilar.** En esta base, `lib/system-config.ts` lee `NEXT_PUBLIC_OMNIDROP_ENV`. La etiqueta `OMNIDROP_NETWORK` por sí sola no cambia la red. Verificar que ambas coincidan y reconstruir cada destino después de cambiar variables.
 
-Los nombres son ilustrativos. No se verificó titularidad, DNS ni disponibilidad. Para evitar otra verificación, conviene elegir desde el inicio un dominio Mainnet que se pueda conservar.
+### 3.3. Migrar primero el piloto y después reservar Production
 
-**Un alias adicional sobre el mismo despliegue comparte el build y las variables públicas.** Para separar las redes, usar dos despliegues y dos ámbitos de variables. No asumir que se puede reservar cualquier nombre `.vercel.app`. Usar la URL estable de rama asignada por Vercel, no la URL que cambia en cada commit.
-
-Referencias de Vercel sobre [entornos y URLs de rama](https://vercel.com/docs/deployments/environments) y [asignación de dominios](https://vercel.com/docs/domains/working-with-domains/add-a-domain).
-
-### 3.3. Procedimiento en el panel
-
-1. [ ] Confirmar equipo, plan, consumo, titularidad y personas con permiso de despliegue.
-2. [ ] Identificar el proyecto, el despliegue estable y la rama de producción que sirven Testnet. Registrar su configuración sin copiar secretos.
-3. [ ] Conservar `main` y la URL del jurado. Preparar una rama independiente como `mainnet-prep` cuando esté autorizado.
-4. [ ] Configurar las variables de Preview con alcance exclusivo a esa rama. Revisar variables heredadas de todos los entornos y eliminar cruces de claves.
-5. [ ] Evitar exponer secretos a otras ramas, colaboradores sin autorización o despliegues de código no revisado.
-6. [ ] Crear el build bloqueado. Copiar del panel la URL estable de rama y comprobar qué despliegue resuelve.
-7. [ ] Si se utiliza un dominio propio, asignarlo al entorno y rama correctos. Aplicar solo los DNS indicados por Vercel y comprobar HTTPS.
-8. [ ] Desde una sesión externa sin credenciales de Vercel, probar la portada, `/privacy`, `/terms` y la validación de dominio. Confirmar que no hay redirecciones al otro entorno.
-9. [ ] Si Deployment Protection impide la verificación, usar un destino público dedicado y aislado compatible con el plan. No abrir indiscriminadamente los demás previews.
-10. [ ] Después de modificar variables públicas, reconstruir y comprobar el entorno real por sus respuestas y comportamiento.
-11. [ ] Probar de nuevo Testnet en Pi Browser y guardar la referencia del despliegue recuperable.
-12. [ ] Antes de intercambiar los destinos Production y Preview, repetir la validación de dominios y secretos. No promover un build que ya incorpora variables públicas de otra red.
+1. [ ] Registrar la URL Testnet actual, el despliegue recuperable y las referencias privadas de configuración. Mantenerlo operativo. Confirmar que la rama de Production es `main` y que Vercel despliega `testnet` en Preview.
+2. [ ] En Settings → Environment Variables, cargar §4.1 en Preview seleccionando solo `testnet`. Revisar valores heredados de todos los entornos y de otras ramas. No retirar todavía la configuración del piloto anterior.
+3. [ ] Verificar el archivo de Testnet antes de reconstruir Preview. El repositorio incluye un único `public/validation-key.txt` estático. Para separar los textos, preparar un paso de build que escriba ese archivo antes de compilar con el valor público del registro correspondiente (por ejemplo, `PI_VALIDATION_KEY` limitado al ámbito de cada columna). Hacer fallar el build si falta el valor esperado. Crear la variable sin ese paso no modifica el archivo. Nunca escribir allí `PI_API_KEY`.
+4. [ ] Copiar desde Deployments la [URL estable de rama](https://vercel.com/docs/deployments/generated-urls), que sigue los nuevos despliegues de `testnet`. Desde una sesión sin credenciales de Vercel comprobar HTTPS, portada, `/privacy`, `/terms` y `/validation-key.txt` con HTTP 200 y texto exacto. Si [Deployment Protection](https://vercel.com/docs/deployment-protection) exige login y no se puede habilitar el acceso sin exponer otros previews, detener la migración y conservar el piloto actual.
+5. [ ] En develop.pi abrir la **app Testnet existente**, registrar y verificar la URL estable como activa y actualizar los enlaces legales. Probar en Pi Browser el inicio de sesión, un pedido con Test-Pi y su persistencia en Supabase Testnet. Si falla, restaurar la URL anterior y verificarla de nuevo. No reutilizar Production hasta confirmar el piloto y actualizar los enlaces del jurado.
+6. [ ] Una vez liberada la URL anterior, reservar `https://omnidrop-iota.vercel.app` para la app Mainnet (§8). Retirar de Production todos los valores Testnet. Configurar exclusivamente en Production el Supabase aislado (§6), las variables de §4.2 y la validación Mainnet. Compilar desde `main` con R6 activo. No promover el build de Preview.
+7. [ ] Verificar el dominio Mainnet en develop.pi y ejecutar las pruebas negativas de §7. Confirmar que cada dominio devuelve el texto de su registro y que Testnet sigue operando con Test-Pi. Repetir estas comprobaciones tras cada cambio de [entorno o variables de rama](https://vercel.com/docs/deployments/environments).
+8. [ ] **Mantener R6 (`mainnet_blocked`) hasta que Pi Network apruebe la App Wallet y la Incoming Multisig Wallet de Mainnet**, se completen todas las verificaciones de seguridad del checklist y pasen las pruebas físicas con tres dispositivos. Registrar evidencias y exigir la decisión explícita de §13 antes de cualquier desbloqueo. La aprobación de las billeteras por sí sola no autoriza cobros.
 
 ### 3.4. Alternativa de aislamiento definitivo
 
@@ -140,6 +130,7 @@ Referencias del repo: `.env.example`, `lib/system-config.ts`, `lib/supabase/clie
 
 ```dotenv
 NEXT_PUBLIC_OMNIDROP_ENV=pi_testnet
+OMNIDROP_NETWORK=pi_testnet
 NEXT_PUBLIC_PI_SANDBOX=false
 PI_API_KEY=<API_KEY_APP_TESTNET>
 PI_PLATFORM_API_URL=https://api.minepi.com
@@ -155,6 +146,7 @@ NEXT_PUBLIC_APP_NAME=OmniDrop
 
 ```dotenv
 NEXT_PUBLIC_OMNIDROP_ENV=pi_mainnet
+OMNIDROP_NETWORK=pi_mainnet
 NEXT_PUBLIC_PI_SANDBOX=false
 PI_PLATFORM_API_URL=https://api.minepi.com
 NEXT_PUBLIC_SUPABASE_URL=https://<PROYECTO_MAINNET>.supabase.co
@@ -293,13 +285,13 @@ Usar el origen HTTPS Mainnet que se haya verificado como propio. Sustituir estos
 
 | Campo o acceso | Ejemplo |
 |---|---|
-| URL pública de la aplicación | `https://omnidrop.app` |
-| Privacy Policy | `https://omnidrop.app/privacy` |
-| Terms of Service | `https://omnidrop.app/terms` |
-| Verificación, si el portal pide ese archivo | `https://omnidrop.app/validation-key.txt` |
-| Acceso Comercio | `https://omnidrop.app/merchant` |
-| Acceso Rider | `https://omnidrop.app/rider` |
-| Consola interna | `https://omnidrop.app/admin` |
+| URL pública de la aplicación | `https://omnidrop-iota.vercel.app` |
+| Privacy Policy | `https://omnidrop-iota.vercel.app/privacy` |
+| Terms of Service | `https://omnidrop-iota.vercel.app/terms` |
+| Verificación, si el portal pide ese archivo | `https://omnidrop-iota.vercel.app/validation-key.txt` |
+| Acceso Comercio | `https://omnidrop-iota.vercel.app/merchant` |
+| Acceso Rider | `https://omnidrop-iota.vercel.app/rider` |
+| Consola interna | `https://omnidrop-iota.vercel.app/admin` |
 | Desarrollo de escritorio, solo si se solicita | `http://localhost:3000` |
 
 Las tres rutas de rol son enlaces de la aplicación. No hay que presentar el panel administrativo como página de entrada pública. Confirmar el funcionamiento de cada enlace desde Pi Browser.
@@ -475,9 +467,9 @@ Registrar revisión, fecha y resultados reales. Repetir las pruebas móviles en 
 | 2 | Actualizar continuidad y auditoría | Documentos actualizados en este corte |
 | 3 | Preservar Testnet y su despliegue recuperable | Verificar panel |
 | 4 | Confirmar plan, uso permitido y cupo de Vercel | Pendiente |
-| 5 | Reservar origen independiente y crear build Mainnet bloqueado | Pendiente |
-| 6 | Registrar la app Mainnet, verificar dominio y URLs legales | Pendiente |
-| 7 | Preparar Supabase aislado, permisos y secretos | Pendiente |
+| 5 | Verificar el piloto en Preview (§3.3) y liberar Production | Pendiente |
+| 6 | Registrar la app Mainnet y obtener su validación | Pendiente |
+| 7 | Preparar Supabase aislado, configurar Production, desplegar con R6 y verificar dominio y URLs legales | Pendiente |
 | 8 | Configurar App Wallet y solicitar Incoming Multisig Wallet | Pendiente de portal |
 | 9 | Resolver autorizaciones de salida y liquidaciones | Pendiente |
 | 10 | Validar autenticación Mainnet, cierres, contabilidad, devoluciones y políticas | Pendiente |
