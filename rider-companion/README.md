@@ -4,6 +4,20 @@ App Capacitor (`com.omnidrop.pi.rider`) que envía el GPS del rider con la
 pantalla bloqueada y avisa con sonido cuando hay pedidos nuevos. Solo la necesitan los riders reales. Está aislada de la web:
 Vercel la ignora (`.vercelignore`) y el `tsconfig.json` de la raíz la excluye.
 
+## Versión vigente
+
+**OmniDrop GPS v1.2.4** · `versionCode 7` · Release, `debuggable=false`.
+
+Descarga pública verificada el 22/12/2026: `releases/latest` lleva a
+`v1.2.4-rider`, la firma Release es válida (`CN=OmniDrop GPS`) y el archivo es
+idéntico a `dist/omnidrop-pi-rider.apk`.
+
+- SHA-256 del APK: `967b1b52c7d7216c9a3b2ec37d132227251b3e4d19670c67f6a8b8aa43789901`
+- SHA-256 del certificado: `caffe790d9d894d41c4993cae86c760c0e4c44489db7a0ff312c04071497ecd8`
+
+Faltan las pruebas físicas con los 3 dispositivos. La app funciona con el Piloto
+Testnet: Mainnet sigue bloqueado en la web por R6 (`mainnet_blocked`).
+
 ## Credencial del celular (Bloque 7C)
 
 - Es **persistente**: no vence a las 12 h. Queda guardada en la app.
@@ -26,6 +40,8 @@ responde `schema_update_required`; el resto de OmniDrop sigue igual.
 - Pi Browser guarda el turno en `POST /api/rider-device/status` antes de abrir
   `omnidrop-rider://shift/start` o `omnidrop-rider://shift/stop`. Si el navegador
   lo bloquea, tocá **Activar GPS en app Android** o abrí la compañera.
+- Desde v1.2.4, esos enlaces no tapan Pi Browser: la app consulta el servidor en
+  segundo plano y la pantalla del Rider queda a la vista.
 - Al abrirse, Android verifica el turno con la credencial del dispositivo. Solo
   un turno activo o un pedido asignado en curso habilitan el servicio de ubicación.
   El enlace por sí solo no autoriza el GPS.
@@ -51,8 +67,9 @@ Hasta ejecutarlo, la app responde `schema_update_required`.
 
 ## Versión y arranque
 
-- La versión se ve en el encabezado de la app ("OmniDrop GPS v1.2.3").
-  Subir `versionCode` y `versionName` en `android/app/build.gradle` en cada APK nuevo.
+- La versión se ve en el encabezado de la app ("OmniDrop GPS v1.2.4").
+  Subir `versionCode` y `versionName` en `android/app/build.gradle` en cada APK nuevo,
+  y `target` en `lib/i18n/rider-apk.ts`, que decide cuándo el perfil ofrece actualizar.
 - Después de reiniciar el celular o actualizar la app, el servicio arranca solo
   si se confirma un turno o reparto vigente y hay permisos de ubicación.
 - Xiaomi / Redmi / POCO: el asistente agrega un 5.º paso bloqueante,
@@ -100,11 +117,11 @@ Para que funcione:
 
 1. El repositorio debe ser **público**; si es privado, los riders no pueden descargarlo.
 2. GitHub > Releases > "Draft a new release", crear una etiqueta nueva por versión
-   (ej. `v1.2.3-rider`); así `latest` apunta siempre a la última.
+   (la vigente es `v1.2.4-rider`); así `latest` apunta siempre a la última.
 3. Adjuntar `dist/omnidrop-pi-rider.apk` con ese nombre **exacto**.
 4. Publicarla (no como pre-release: `latest` ignora borradores y pre-releases).
 
-Con GitHub CLI: `gh release create v1.2.3-rider dist/omnidrop-pi-rider.apk --title "OmniDrop GPS 1.2.3"`.
+Con GitHub CLI: `gh release create v1.2.4-rider dist/omnidrop-pi-rider.apk --title "OmniDrop GPS 1.2.4"`.
 
 ## En el celular
 

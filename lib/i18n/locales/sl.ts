@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Povezovanje z Pi …",
       "openDemo": "Odpri demo",
       "retryConnection": "Poskusite znova vzpostaviti povezavo",
-      "inTheDemoYouCanPlaceAn": "V predstavitvi lahko oddate naročilo, zamenjate vloge in sledite dostavi s pomočjo simuliranega stanja."
+      "inTheDemoYouCanPlaceAn": "V predstavitvi lahko oddate naročilo, zamenjate vloge in sledite dostavi s pomočjo simuliranega stanja.",
+      "freeAccess": "Prost dostop, brez računa in odobritve. Nič, kar naredite v predstavitvi, ne doseže pilotnega projekta.",
+      "withPiAccount": "Z vašim računom Pi.",
+      "withApproval": "S pravo prijavo, ki jo odobri ekipa."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Vstopnice ni bilo mogoče poslati. poskusi ponovno",

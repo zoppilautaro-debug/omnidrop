@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Kumokonekta sa Pi…",
       "openDemo": "Buksan ang demo",
       "retryConnection": "Subukang muli ang koneksyon",
-      "inTheDemoYouCanPlaceAn": "Sa demo maaari kang mag-order, lumipat ng mga tungkulin at subaybayan ang paghahatid gamit ang isang simulate na balanse."
+      "inTheDemoYouCanPlaceAn": "Sa demo maaari kang mag-order, lumipat ng mga tungkulin at subaybayan ang paghahatid gamit ang isang simulate na balanse.",
+      "freeAccess": "Malayang access, walang kailangang account o pag-apruba. Hindi makakarating sa pilot program ang anumang gawin mo sa demo.",
+      "withPiAccount": "Gamit ang iyong Pi account.",
+      "withApproval": "Gamit ang totoong pag-sign up na inaprubahan ng team."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Hindi maipadala ang ticket. Subukan muli.",

@@ -1680,9 +1680,12 @@ const messages: TranslationMap = {
       "weCouldnTConnectToPi": "Nous n'avons pas pu nous connecter à Pi.",
       "connectingToPiIsTakingLongerThan": "La connexion à Pi prend plus de temps que d’habitude.",
       "connectingToPi": "Connexion à Pi…",
-      "openDemo": "Démo ouverte",
+      "openDemo": "Ouvrir la démo",
       "retryConnection": "Réessayer la connexion",
-      "inTheDemoYouCanPlaceAn": "Dans la démo, vous pouvez passer une commande, changer de rôle et suivre la livraison à l'aide d'un solde simulé."
+      "inTheDemoYouCanPlaceAn": "Dans la démo, vous pouvez passer une commande, changer de rôle et suivre la livraison à l'aide d'un solde simulé.",
+      "freeAccess": "Accès libre, sans compte ni approbation. Rien de ce que vous faites dans la démo n'atteint le projet pilote.",
+      "withPiAccount": "Avec votre compte Pi.",
+      "withApproval": "Avec une inscription réelle, approuvée par l'équipe."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Impossible d'envoyer le ticket. Essayer à nouveau.",

@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Menyambung ke Pi…",
       "openDemo": "Buka demo",
       "retryConnection": "Cuba semula sambungan",
-      "inTheDemoYouCanPlaceAn": "Dalam demo anda boleh membuat pesanan, menukar peranan dan menjejaki penghantaran menggunakan baki simulasi."
+      "inTheDemoYouCanPlaceAn": "Dalam demo anda boleh membuat pesanan, menukar peranan dan menjejaki penghantaran menggunakan baki simulasi.",
+      "freeAccess": "Akses bebas, tanpa akaun atau kelulusan. Apa sahaja yang anda lakukan dalam demo tidak sampai ke projek rintis.",
+      "withPiAccount": "Dengan akaun Pi anda.",
+      "withApproval": "Dengan pendaftaran sebenar yang diluluskan oleh pasukan."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Tidak dapat menghantar tiket. Cuba lagi.",

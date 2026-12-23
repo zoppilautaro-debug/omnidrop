@@ -2,6 +2,7 @@
 
 import type { HoursAction } from "@/lib/omnidrop/store-availability";
 import { useEffect, useRef } from "react";
+import { usePiAuth } from "@/contexts/pi-auth-context";
 import { SYNC_TOKEN_HEADER, readCloudSyncToken } from "@/contexts/rider-operations-context";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 
@@ -11,7 +12,8 @@ import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
  *
  * - On with the demo sync key (?sync=) or a verified Pi session (cookie, or
  *   its Bearer copy where the browser blocks the cookie, Bloque 6A-fix3);
- *   otherwise the context stays local (as before).
+ *   otherwise the context stays local (as before). The demo only uses the
+ *   demo sync key: it never reads or writes with a Pi session.
  * - Works per top-level section: only sections changed on this device are
  *   sent; sections changed elsewhere are applied here. If both changed, this
  *   device's version is sent (last write wins per section).
@@ -75,14 +77,18 @@ export function useSharedStateSync(
   applyRef.current = applyRemote;
   const kick = useRef<(() => void) | null>(null);
   const signature = JSON.stringify(sections);
+  const { previewMode } = usePiAuth();
 
   useEffect(() => {
     if (!ready) return;
+    const token = readCloudSyncToken();
+    // The cookie of an earlier Pi session outlives it: without this, a change made in the
+    // demo would be saved in the pilot with that person's role.
+    if (previewMode && !token) return;
     let stopped = false;
     let busy = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let sessionTries = 0;
-    const token = readCloudSyncToken();
     /** Section → JSON this device last agreed on with the server; null before the first pull. */
     let agreed: Map<string, string> | null = null;
 
@@ -186,7 +192,7 @@ export function useSharedStateSync(
       kick.current = null;
       if (timer) clearTimeout(timer);
     };
-  }, [key, ready]);
+  }, [key, ready, previewMode]);
 
   // Push soon after a local change of a shared section.
   useEffect(() => {

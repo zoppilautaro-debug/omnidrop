@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Připojování k Pi…",
       "openDemo": "Otevřete demo",
       "retryConnection": "Opakujte připojení",
-      "inTheDemoYouCanPlaceAn": "V ukázce můžete zadat objednávku, změnit role a sledovat doručení pomocí simulovaného zůstatku."
+      "inTheDemoYouCanPlaceAn": "V ukázce můžete zadat objednávku, změnit role a sledovat doručení pomocí simulovaného zůstatku.",
+      "freeAccess": "Volný přístup, bez účtu a schválení. Nic, co uděláte v ukázce, se do pilotního projektu nedostane.",
+      "withPiAccount": "S vaším účtem Pi.",
+      "withApproval": "Se skutečnou registrací schválenou týmem."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Lístek se nepodařilo odeslat. Zkuste to znovu.",

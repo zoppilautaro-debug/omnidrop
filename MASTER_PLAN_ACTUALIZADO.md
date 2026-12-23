@@ -2,17 +2,17 @@
 
 ## Contexto para Nuevo Chat
 
-> **Corte del proyecto:** 22 de diciembre de 2026. Rama `main`, revisión `8cf2a72`. Al preparar este documento, `8cf2a72` era un commit local todavía no publicado y `origin/main` seguía en `faf2eff`. Confirmar la revisión vigente al retomar porque puede haber trabajo posterior.
+> **Corte del proyecto:** 22 de diciembre de 2026. Rama `main`, commit `feat(admin): add Merchant/Rider approval, per-order economic breakdown and sync docs`, posterior a `1545de5`. Confirmar la revisión vigente al retomar porque puede haber trabajo posterior.
 
 OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi Network. El piloto comercial se centra en Mar del Plata, Argentina. Hay perfiles de ocho ciudades y 51 catálogos de idiomas. Solo la ciudad piloto está habilitada en la cotización actual de entregas. No anunciar operación mundial efectiva.
 
-**Objetivo inmediato.** Preservar la demostración, confirmar la integridad del ciclo de pagos y preparar el registro Mainnet sin habilitar fondos reales. La base técnica es Next.js y TypeScript, sesiones Pi verificadas, Supabase, API de pagos Testnet, custodia mediante PIN y QR, ledger, consola administrativa y la compañera Android OmniDrop π Rider.
+**Objetivo inmediato.** Preservar la demostración, confirmar la integridad del ciclo de pagos y preparar el registro Mainnet sin habilitar fondos reales. La base técnica es Next.js y TypeScript, sesiones Pi verificadas, Supabase, API de pagos Testnet, custodia mediante PIN y QR, ledger, consola administrativa y la compañera Android OmniDrop GPS.
 
-**Estado entregado hasta `8cf2a72`**
+**Estado entregado hasta este corte**
 
 - Núcleo local 2A–2D, interfaz móvil, alta de comercios y riders, persistencia, roles, backend compartido, cotizaciones y pruebas automatizadas.
 - Remediaciones R1–R11 incorporadas. F6.1, F6.2 y F6.3 implementadas. El Notification Center y Web Push de F6.3b siguen pendientes.
-- GPS y alarma Android v1.2.2, versionCode 5. Falta comprobar el binario publicado y completar pruebas físicas con pantalla bloqueada y conectividad intermitente.
+- OmniDrop GPS v1.2.4, versionCode 7, firma Release y sin modo depuración. La descarga pública se verificó el 22 de diciembre de 2026 y es idéntica al APK del repositorio. Faltan las pruebas físicas con los 3 dispositivos, con pantalla bloqueada y conectividad intermitente.
 - Cierres A–D y Cierre-E de internacionalización. 46 idiomas adicionales más los cinco originales. RTL para árabe, hebreo, persa y urdu. Validación lingüística pendiente.
 - Selector alineado a la izquierda y carrito con scroll único. El pie conserva total y acciones.
 - HOR-1 `9d26fb8` implementa horarios semanales, apertura confirmada por franja, cierre automático, pausas, alerta visual y puntualidad privada. Los comercios sin horario habilitado siguen disponibles salvo cierre, pausa o suspensión.
@@ -20,16 +20,20 @@ OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi
 - `a129e50` limita el selector de comercios a la demo. `27c9754` añade `/merchant` y `/rider`. El acceso por código corresponde a Comercio cuando no hay un local fijado fuera de demo. La selección se resuelve en el cliente y dura en la pestaña. Verificar siempre la autorización del servidor.
 - `faf2eff` retira el cartel de portada y restringe el tracking visible al cliente a sus pedidos `ready` con rider asignado y `picked_up = true`. El trayecto al comercio es privado. La guía de Cierre-D ya no debe describirse como portada vigente.
 - `8cf2a72` corrige H-HOR-02 en HOR-E: confirma la cancelación en Pi antes de eliminar borradores y conserva la recuperación de pagos aprobados o firmados. Verificado en código con Pi y Supabase simulados.
+- `fcfc05b` y `05ef829` añaden el registro y el ingreso de Comercio y Rider con cuenta Pi, validados en servidor. `09c3194` y `1545de5` ordenan el Atrás en los tres roles. `d16fb5a` compacta la cabecera.
+- **Altas en `/admin`.** El Propietario aprueba o rechaza las solicitudes de Comercio y Rider desde Actores, sin editar tablas. Aprobar vincula la cuenta a un comercio o rider. Las claves y sus hashes nunca llegan al navegador.
+- **Desglose por pedido en `/admin`.** Reparto calculado con `lib/omnidrop/financials.ts`, control de que las partes sumen el total y conciliación con `paymentId`, `txid` y estado del pago. Es información contable, no una liquidación.
+- **Dos entradas sin confusión.** Demo Local, de acceso libre a los tres roles, y Piloto Testnet, con cuenta Pi y altas aprobadas. La demo quedó aislada: ya no puede escribir en la configuración compartida del piloto aunque haya una sesión Pi abierta en el navegador.
 
-**Riesgo de cancelación corregido (H-HOR-02).** En `8cf2a72`, `blockedByStore` (`app/api/pi/approve/route.ts:158-232`) vuelve a consultar Pi ante fallo o timeout, conserva los borradores si el pago ya fue aprobado o firmado, responde `503 store_cancel_unconfirmed` si Pi no confirma la cancelación y `503 store_cancel_write_failed` ante error o conflicto de escritura en Supabase. Solo responde `422 store_paused` después de confirmar y guardar la cancelación. Verificado en código con Pi y Supabase simulados, sin probar la API real de Pi. **Sigue prohibido operar con Pi real o Mainnet, con R6 activo:** restan la autenticación Mainnet, billeteras y liquidaciones, el APK y las pruebas físicas.
+**Riesgo de cancelación corregido (H-HOR-02).** En `8cf2a72`, `blockedByStore` (`app/api/pi/approve/route.ts:158-232`) vuelve a consultar Pi ante fallo o timeout, conserva los borradores si el pago ya fue aprobado o firmado, responde `503 store_cancel_unconfirmed` si Pi no confirma la cancelación y `503 store_cancel_write_failed` ante error o conflicto de escritura en Supabase. Solo responde `422 store_paused` después de confirmar y guardar la cancelación. Verificado en código con Pi y Supabase simulados, sin probar la API real de Pi. **Sigue prohibido operar con Pi real o Mainnet. R6 (`mainnet_blocked`) sigue activo** hasta ejecutar el bloque de Mainnet y completar las pruebas físicas con los 3 dispositivos. Restan también billeteras y liquidaciones.
 
 **Protecciones vigentes.** `NEXT_PUBLIC_OMNIDROP_ENV` acepta `demo_local`, `pi_testnet` o `pi_mainnet`. El último está bloqueado. R6 devuelve `mainnet_blocked` en creación de pedidos y el control de pagos devuelve `payments_disabled` fuera de Testnet. `NEXT_PUBLIC_PI_SANDBOX=false` corresponde a Pi Browser. No levantar las protecciones como atajo para el registro en Pi. No otorgar privilegios mediante una supuesta variable `PI_ADMIN_UID`. La identidad y el rol se comprueban en `omnidrop_users`.
 
-**Accesos y responsabilidades.** `/` abre la experiencia principal, `/merchant` Comercio, `/rider` Rider, `/admin` la torre de control, `/privacy` y `/terms` los textos públicos. Roles internos: `customer`, `merchant`, `rider`, `admin`, `moderator` y `support`. Las rutas inicializan una vista y no conceden permisos.
+**Accesos y responsabilidades.** `/` abre la experiencia principal, `/merchant` Comercio, `/rider` Rider, `/admin` la torre de control, `/privacy` y `/terms` los textos públicos. Roles internos: `customer`, `merchant`, `rider`, `admin`, `moderator` y `support`. Las rutas inicializan una vista y no conceden permisos. El rol de operador se obtiene al aprobar el alta en `/admin`. Quitar un acceso ya aprobado todavía se hace en Supabase.
 
-**Próximas decisiones.** Verificar el release Android y la privacidad del tracking, preparar un segundo origen verificable y un build independiente sin sustituir Testnet. Registrar otra app Pi Mainnet, separar Supabase y secretos, revisar el login propio frente a App Studio, confirmar KYC, App Wallet e Incoming Multisig. Resolver la autorización de salidas, liquidaciones, comisiones y devoluciones antes del primer cobro. Revisar requisitos de publicación, puntos `$OMNI`, conversiones informativas, enlaces externos, idiomas y páginas legales.
+**Próximas decisiones.** Completar las pruebas físicas con los 3 dispositivos, verificar la privacidad del tracking, preparar un segundo origen verificable y un build independiente sin sustituir Testnet. Registrar otra app Pi Mainnet, separar Supabase y secretos, revisar el login propio frente a App Studio, confirmar KYC, App Wallet e Incoming Multisig. Resolver la autorización de salidas, liquidaciones, comisiones y devoluciones antes del primer cobro. Revisar requisitos de publicación, puntos `$OMNI`, conversiones informativas, enlaces externos, idiomas y páginas legales.
 
-**Evidencia.** En este corte, sobre `8cf2a72`: TypeScript 0 errores, 7/7 reglas críticas, 16/16 suites con 338 comprobaciones (34 en R03 Payments), i18n 4/4 pruebas con 51 idiomas, 1.736 claves y 0 errores, y build de producción exitoso con 9/9 páginas generadas. Las pruebas financieras corrieron con Pi y Supabase simulados. La batería debe repetirse sobre el commit que se pretenda desplegar.
+**Evidencia.** En este corte: TypeScript 0 errores, 8/8 reglas críticas, 20/20 suites con 434 comprobaciones (34 en R03 Payments), i18n 9/9 pruebas con 51 idiomas, 1.766 claves y 0 errores, cabecera compacta 14/14 y build de producción exitoso con 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. La batería debe repetirse sobre el commit que se pretenda desplegar.
 
 **Forma de trabajo.** Verificar el alcance autorizado en la conversación, proteger los cambios de otros agentes y trabajar por bloques. Este archivo no autoriza cambios, publicación ni uso de fondos. No exponer credenciales o frases de recuperación. Preservar SDK Pi, `complete`, `supabase/schema.sql`, `rider-companion/` y `demo-video/` salvo que un trabajo autorizado los incluya. No hacer commit o push sin autorización.
 
@@ -65,7 +69,7 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 | 2C · Asignación y custodia | Toma de pedidos, identidad, códigos y transiciones | Cerrada y reforzada en servidor. |
 | 2D · Recorrido compartido | Coordinación de roles y estados hasta la entrega | Cerrada y ampliada con sincronización. |
 | 3 · Calidad | Validación TypeScript, reglas críticas, simulaciones y controles i18n | Implementada en los bloques indicados. Lint y verificación final independientes. |
-| 4 · Demo local | Separación de simulación, roles, recorrido visual, inicio y reinicio | Disponible. Portada actualizada en `faf2eff`. |
+| 4 · Demo local | Separación de simulación, roles, recorrido visual, inicio y reinicio | Disponible. Separada del Piloto Testnet en la bienvenida y en cada acceso. |
 | 5 · Supabase | Entidades, permisos, sesiones, custodia, operaciones, cotizaciones, pedidos y GPS | Integración incorporada. Verificar instalaciones y permisos externos por entorno. |
 | 6 · Pi Testnet | Autenticación, cotización y pago de prueba, recuperación y ledger | Flujo Testnet implementado. Riesgos y alcance Mainnet separados. |
 | 7 · Excepciones | Incidencias, atención, demoras, alertas y casos de custodia | Parcial. Completar políticas de cliente ausente, disputa y prueba alternativa autorizada. |
@@ -81,7 +85,7 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 - Comercio con vista de propietario y mostrador, preparación por minutos, demora, pausa, stock, menú, promociones y solicitudes de publicidad.
 - Rider con turnos, cupos por zona, grupos de rendimiento, pausas, oportunidades, ganancias, ayuda y registro de incidencias.
 - Cliente con carrito por comercio, dirección, teléfono opcional, cupones, seguimiento, chat y recibos. Mandados mantienen un recorrido propio.
-- Administración con embudo operativo, tesorería, soporte, auditoría cronológica, gestión de actores, altas y promociones.
+- Administración con embudo operativo, tesorería, soporte, auditoría cronológica, desglose contable por pedido, gestión de actores, aprobación de altas y promociones.
 
 ### 3.2. Componentes de referencia
 
@@ -89,6 +93,9 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 |---|---|
 | Entorno y SDK | `lib/system-config.ts`, `lib/pi.ts`, `contexts/pi-auth-context.tsx` |
 | Sesión y roles | `app/api/session/route.ts`, `app/api/orders/shared.ts`, `components/omnidrop/preview-access-screen.tsx` |
+| Bienvenida y accesos | `components/auth-loading-screen.tsx`, `components/omnidrop/testnet-access.tsx`, `components/omnidrop/preview-access-screen.tsx` |
+| Altas de operadores | `app/api/operator-access/`, `app/api/admin/operator-requests/` y la sección Actores de `control-tower-view.tsx` |
+| Navegación y Atrás | `contexts/omnidrop-navigation-context.tsx`, `lib/omnidrop/navigation-stack.ts` |
 | Núcleo cliente | `lib/omnidrop/store.tsx`, `components/omnidrop/omnidrop-app.tsx` |
 | Experiencia de compra | `components/omnidrop/customer-view.tsx`, `store-menu.tsx`, `cart-sheet.tsx` en la misma carpeta |
 | Comercio y horarios | `contexts/merchant-operations-context.tsx`, `components/omnidrop/merchant-view.tsx`, `components/omnidrop/store-hours.tsx` |
@@ -96,6 +103,7 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 | Sincronización | `lib/omnidrop/shared-state-client.ts`, `app/api/shared-state/route.ts` |
 | Precio y cotización | `lib/omnidrop/pricing.ts`, `app/api/quotes/route.ts` |
 | Pedidos y custodia | `app/api/orders/route.ts`, `app/api/orders/order-rules.ts`, `app/api/orders/custody/` y `app/api/orders/codes/` |
+| Desglose contable | `lib/omnidrop/financials.ts`, `components/omnidrop/order-settlement.tsx` |
 | Pagos y ledger | `app/api/pi/payments.ts`, `app/api/pi/approve/`, `app/api/pi/complete/`, `lib/omnidrop/pi-payment-client.ts`, `lib/omnidrop/ledger-server.ts` |
 | Reparto | `components/omnidrop/rider-view.tsx`, `components/omnidrop/rider-map.tsx`, `app/api/rider-location/`, `app/api/rider-device/` |
 | Android | `rider-companion/`, proyecto independiente de la web |
@@ -151,8 +159,15 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 | APK v1.2.2 | `4728c3e` | versionCode 5. Alarma del 20 % al 100 % en siete segundos, hasta 30 segundos, prueba de 12 segundos y sonido de Comercio tras interacción. |
 | F6.3 | `7465380` | Timbre y vibración para Cliente, teléfono opcional y WhatsApp del Rider después del retiro. |
 | Piloto | `8762cf7` | Ajuste de ubicación de la heladería de demostración en Mar del Plata. |
+| Versión instalada | `44335a3` | La app Android informa su versión y el perfil del Rider ofrece descargar, actualizar o muestra que está al día. |
+| OmniDrop GPS v1.2.3 | `62b0a7f`, `88a3fd1` | versionCode 6. Nombre e ícono nuevos, firma Release y GPS encendido solo durante el turno o un reparto en curso. |
+| Franjas | `61170c7` | Cuatro franjas de 4,5 horas, de 8:00 a 0:30, con 30 minutos de relevo entre una y otra. |
+| OmniDrop GPS v1.2.4 | `e3e4fcc` | versionCode 7. Pi Browser queda a la vista al iniciar o terminar el turno y el mapa muestra solo el trabajo activo. **Versión vigente.** |
+| Rider | `3b94d09`, `3dfce68` | Entregas terminadas en Pagos y ganancias. Pausa inmediata o hasta el fin del turno. Botones dentro del área segura del teléfono. |
 
-**Ensayo físico pendiente.** Comprobar versión firmada, enlace de descarga, reinstalación, revocación, permisos, GPS con bloqueo de pantalla, alarma en bolsillo, pérdida de internet, Xiaomi/HyperOS y final de turno. Diferenciar captura operativa de ubicación y visibilidad para el cliente. Que un rider esté de turno no habilita a cualquier cliente a consultarlo.
+**APK vigente.** OmniDrop GPS v1.2.4, versionCode 7. La versión, la firma Release y el enlace público están verificados. El detalle figura en la sección 3 de la auditoría.
+
+**Ensayo físico pendiente con los 3 dispositivos.** Comprobar instalación y reinstalación, revocación, permisos, GPS con bloqueo de pantalla, alarma en bolsillo, pérdida de internet, Xiaomi/HyperOS y final de turno. Diferenciar captura operativa de ubicación y visibilidad para el cliente. Que un rider esté de turno no habilita a cualquier cliente a consultarlo.
 
 ## 6. Cierres de preentrega y ampliaciones recientes
 
@@ -171,10 +186,15 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 | Accesos por rol | `27c9754` | Rutas `/merchant` y `/rider` con rol inicial y acceso por código de local en Comercio cuando corresponde. |
 | Portada y tracking | `faf2eff` | Retiro del cartel inicial, acceso del cliente al GPS después del retiro y mensaje de pedido retirado. |
 | HOR-E · Cancelación segura | `8cf2a72` | Corrección de H-HOR-02: confirmación de la cancelación en Pi antes de eliminar borradores, errores 503 recuperables y conservación de pagos aprobados o firmados. |
+| Altas Testnet | `fcfc05b`, `05ef829` | Registro e ingreso de Comercio y Rider con cuenta Pi, validados en servidor. Sin aprobación no hay acceso. |
+| NAV-1 y NAV-2 | `09c3194` | Historial único de navegación, botón Volver y protección del Atrás de Android en Rider. |
+| Cabecera compacta | `d16fb5a` | Una sola fila en Cliente, Comercio y Rider. Idioma y moneda pasan al perfil o a la cuenta. |
+| Idioma, NAV-3 y NAV-4 | `1545de5` | Selector de idioma en Cliente, pregunta en la primera visita y Atrás en Cliente y Comercio con aviso de cambios sin guardar. |
+| Altas, desglose y accesos | Este corte | Aprobación de operadores en `/admin`, reparto contable por pedido, separación de Demo Local y Piloto Testnet, y demo aislada del piloto. |
 
 ### 6.1. Cierre-E, selector y carrito
 
-El checkpoint de idiomas documentó 1.736 claves por catálogo y 88.536 entradas. La carga bajo demanda evita incluir todos los diccionarios en el inicio. Se guarda la preferencia del usuario. Los nombres nativos del selector quedan alineados uniformemente y el documento ajusta su dirección. Persisten textos en español e inglés fuera de los diccionarios. Verificar en particular los agregados posteriores de horarios y acceso por código.
+En este corte hay 1.766 claves por catálogo y 90.066 entradas (1.736 y 88.536 en Cierre-E). La carga bajo demanda evita incluir todos los diccionarios en el inicio. Se guarda la preferencia del usuario. Los nombres nativos del selector quedan alineados uniformemente y el documento ajusta su dirección. Persisten textos en español e inglés fuera de los diccionarios. Verificar en particular los agregados posteriores de horarios y acceso por código.
 
 La interfaz de carrito mantiene dirección, contacto, productos, banner, desglose, modalidad y nota promocional en un solo scroll. El total y las acciones quedan disponibles en el pie. Se preservan decremento, eliminación y limpieza cuando un comercio deja de aceptar pedidos.
 
@@ -208,19 +228,20 @@ Formato informado de 1080×1920, 9:16, 30 FPS, 2:40 y narración en inglés con 
 | Orden | Bloque propuesto | Entrega y condición de salida |
 |---:|---|---|
 | 1 | HOR-E · Cancelación segura | Hecho en `8cf2a72`: fallos inyectados en simulación sin pérdida de borradores. El ensayo con Pi Testnet queda en MN-7. |
-| 2 | QA · Acceso, GPS y APK | Revisar permisos de códigos, roles, aislamiento de locales, tracking y binario Android realmente distribuido. |
-| 3 | DOC · Continuidad | Mantener este archivo, auditoría y checklist alineados con cada checkpoint y resultados acreditados. |
-| 4 | MN-1 · Infraestructura | Conservar Testnet y preparar origen Mainnet con build y secretos independientes. Verificar cupo y uso comercial del hosting. |
-| 5 | MN-2 · Developer Portal | Crear registro Mainnet separado, verificar propiedad de URL y revisar identidad, marca, privacidad y términos. |
-| 6 | MN-3 · Supabase | Base aislada, esquema revisado, RLS, recuperación, identidad del fundador y permisos de servidor. |
-| 7 | MN-4 · Wallet | App Wallet, solicitud Incoming Multisig y segunda dirección cuando el formulario lo requiera. Confirmar firmantes y recuperación. |
-| 8 | MN-5 · Autenticación | Validar el login de Mainnet, eliminar dependencias accidentales del flujo heredado y conservar las restricciones de R6. |
-| 9 | MN-6 · Economía | Acreditar capacidad autorizada de salida, liquidaciones, devoluciones, conciliación, soporte y revisión fiscal y legal. |
-| 10 | MN-7 · Ensayo | Pruebas técnicas y físicas, fallos de red, dobles solicitudes, operaciones pendientes y rollback seguro. |
-| 11 | MN-8 · Listing | Preparar material fiel, revisar KYC, idioma, transacciones en Pi, enlaces externos, `$OMNI` y minimización de datos. |
-| 12 | MN-9 · Decisión | El fundador decide la activación limitada con evidencia. Enviar la solicitud de publicación cuando la app sea elegible. |
+| 2 | ADM · Altas, desglose y accesos | Hecho en este corte: aprobación en `/admin`, reparto por pedido y separación de Demo Local y Piloto Testnet. Falta aprobar una cuenta real en Testnet. |
+| 3 | QA · 3 dispositivos | Instalar OmniDrop GPS v1.2.4, ya verificado, y probar con Cliente, Comercio y Rider: roles, aislamiento de locales, turno, GPS con pantalla bloqueada, alarma y tracking. |
+| 4 | DOC · Continuidad | Mantener este archivo, auditoría y checklist alineados con cada checkpoint y resultados acreditados. |
+| 5 | MN-1 · Infraestructura | Conservar Testnet y preparar origen Mainnet con build y secretos independientes. Verificar cupo y uso comercial del hosting. |
+| 6 | MN-2 · Developer Portal | Crear registro Mainnet separado, verificar propiedad de URL y revisar identidad, marca, privacidad y términos. |
+| 7 | MN-3 · Supabase | Base aislada, esquema revisado, RLS, recuperación, identidad del fundador y permisos de servidor. |
+| 8 | MN-4 · Wallet | App Wallet, solicitud Incoming Multisig y segunda dirección cuando el formulario lo requiera. Confirmar firmantes y recuperación. |
+| 9 | MN-5 · Autenticación | Validar el login de Mainnet, eliminar dependencias accidentales del flujo heredado y conservar las restricciones de R6. |
+| 10 | MN-6 · Economía | Acreditar capacidad autorizada de salida, liquidaciones, devoluciones, conciliación, soporte y revisión fiscal y legal. |
+| 11 | MN-7 · Ensayo | Pruebas técnicas y físicas, fallos de red, dobles solicitudes, operaciones pendientes y rollback seguro. |
+| 12 | MN-8 · Listing | Preparar material fiel, revisar KYC, idioma, transacciones en Pi, enlaces externos, `$OMNI` y minimización de datos. |
+| 13 | MN-9 · Decisión | El fundador decide la activación limitada con evidencia. Enviar la solicitud de publicación cuando la app sea elegible. |
 
-El detalle operativo está en [CHECKLIST_MAINNET.md](CHECKLIST_MAINNET.md). La verificación de la cuenta, los dominios, el release y el portal requiere acceso a esos sistemas. No se deduce del historial del repositorio.
+El detalle operativo está en [CHECKLIST_MAINNET.md](CHECKLIST_MAINNET.md). **R6 (`mainnet_blocked`) sigue activo** hasta ejecutar los bloques MN y completar las pruebas con los 3 dispositivos. La verificación de la cuenta, los dominios y el portal requiere acceso a esos sistemas. No se deduce del historial del repositorio.
 
 ## 9. Verificación reproducible en el próximo bloque autorizado
 

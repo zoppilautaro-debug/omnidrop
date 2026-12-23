@@ -24,7 +24,7 @@ export async function resolve(specifier, context, next) {
 }`;
 register(`data:text/javascript,${encodeURIComponent(aliasHook)}`, import.meta.url);
 
-const { calculateRiderFee, calculateOrderFinancials, calculateOmniTokenRewards } = await import(`${ROOT}lib/omnidrop/financials.ts`);
+const { calculateRiderFee, calculateOrderFinancials, calculateOmniTokenRewards, reconcileOrder } = await import(`${ROOT}lib/omnidrop/financials.ts`);
 const pricing = await import(`${ROOT}lib/omnidrop/pricing.ts`);
 const data = await import(`${ROOT}lib/omnidrop/data.ts`);
 
@@ -221,6 +221,42 @@ test("free delivery never shows as a negative commission and the accounts close"
   assert.equal(courier.commissionPi, 0);
   assert.equal(courier.netPlatformPi, -1.15);
   assert.equal(pricing.roundPi(courier.merchantPi + courier.riderPi + courier.netPlatformPi), courier.chargePi);
+});
+
+test("the /admin breakdown closes, and one Pi payment covers its whole cart", () => {
+  const check = (order, orders = [order], products) =>
+    reconcileOrder(order, calculateOrderFinancials(order, config, products), orders);
+  const free = freeDeliveryOrder();
+  assert.deepEqual([check(free).chargePi, check(free).differencePi], [free.total, 0]);
+  // Every kind of order as the server prices it, in fractions that do not round evenly.
+  for (const subtotalPi of [0.1, 1.17, 9.99, 33.33]) {
+    for (const promoDiscountPi of [0, 0.07]) {
+      for (const promotionFreeDelivery of [false, true]) {
+        const discountedSubtotalPi = pricing.roundPi(subtotalPi - promoDiscountPi);
+        const amounts = pricing.authorizeStoreOrder(
+          { storeId: free.storeId, lines: [], subtotalPi, promoDiscountPi, discountedSubtotalPi, distanceKm: 3,
+            riderFeePi: 0.75, promotionFreeDelivery, commissionPercent: 5, totalPi: 0 },
+          { freeDelivery: false, commissionPercent: null },
+        );
+        const order = { ...free, items: `${data.PRODUCTS[0].id}:1:${subtotalPi}`, ...amounts };
+        assert.equal(check(order).differencePi + 0, 0, JSON.stringify(amounts));
+        // A product deleted from the catalog does not change what was charged.
+        assert.deepEqual([check(order, [order], []).chargePi, check(order, [order], []).differencePi + 0], [amounts.total, 0]);
+      }
+    }
+  }
+  const courier = { ...free, isCourier: true, items: "", total: 1.15, freeDelivery: undefined, riderFeePi: 1.15,
+    split_merchant_pi: 0, split_rider_pi: 1.15, split_admin_pi: 0 };
+  assert.equal(check(courier).differencePi, 0);
+  assert.equal(check({ ...courier, freeDelivery: true, total: 0 }).differencePi, 0);
+  // Money that its parts do not explain is shown, never hidden.
+  assert.equal(check({ ...free, total: free.total + 1 }).differencePi, 1);
+
+  const paid = (id, total, amountPi) => ({ ...free, id, total, payment: { paymentId: "pay-1", txid: "tx-1", amountPi } });
+  const cart = [paid("OD-1", 2.35, 5.9), paid("OD-2", 3.55, 5.9)];
+  assert.deepEqual([check(cart[0], [...cart, free]).paidOrders, check(cart[0], cart).paymentDifferencePi], [2, 0]);
+  assert.equal(check(cart[0], [cart[0]]).paymentDifferencePi, 3.55); // an order of the cart was never created
+  assert.deepEqual([check(free).paidOrders, check(free).paymentDifferencePi], [0, 0]);
 });
 
 test("ledger effects use fixed ids, so a retry never duplicates them", () => {

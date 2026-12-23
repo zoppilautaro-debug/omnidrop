@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Kobler til Pi...",
       "openDemo": "Åpen demo",
       "retryConnection": "Prøv å koble til på nytt",
-      "inTheDemoYouCanPlaceAn": "I demoen kan du legge inn en bestilling, bytte roller og spore levering ved å bruke en simulert saldo."
+      "inTheDemoYouCanPlaceAn": "I demoen kan du legge inn en bestilling, bytte roller og spore levering ved å bruke en simulert saldo.",
+      "freeAccess": "Fri tilgang, uten konto eller godkjenning. Ingenting du gjør i demoen, når pilotprosjektet.",
+      "withPiAccount": "Med Pi-kontoen din.",
+      "withApproval": "Med en ekte registrering, godkjent av teamet."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Kunne ikke sende billetten. Prøv igjen.",

@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Prisijungiama prie Pi…",
       "openDemo": "Atidaryti demonstracinę versiją",
       "retryConnection": "Bandykite prisijungti dar kartą",
-      "inTheDemoYouCanPlaceAn": "Demonstracinėje versijoje galite pateikti užsakymą, keisti vaidmenis ir stebėti pristatymą naudodami imituojamą balansą."
+      "inTheDemoYouCanPlaceAn": "Demonstracinėje versijoje galite pateikti užsakymą, keisti vaidmenis ir stebėti pristatymą naudodami imituojamą balansą.",
+      "freeAccess": "Laisva prieiga, be paskyros ir patvirtinimo. Niekas, ką darote demonstracinėje versijoje, nepasiekia bandomojo projekto.",
+      "withPiAccount": "Su savo Pi paskyra.",
+      "withApproval": "Su tikra registracija, kurią patvirtino komanda."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Nepavyko išsiųsti bilieto. Bandykite dar kartą.",

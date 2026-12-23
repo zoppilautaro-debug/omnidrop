@@ -1680,9 +1680,12 @@ const messages: TranslationMap = {
       "weCouldnTConnectToPi": "No ens hem pogut connectar a Pi.",
       "connectingToPiIsTakingLongerThan": "La connexió a Pi està trigant més de l'habitual.",
       "connectingToPi": "S'està connectant a Pi…",
-      "openDemo": "Demo oberta",
+      "openDemo": "Obre la demostració",
       "retryConnection": "Torna a provar la connexió",
-      "inTheDemoYouCanPlaceAn": "A la demostració podeu fer una comanda, canviar de rol i fer un seguiment de l'entrega mitjançant un saldo simulat."
+      "inTheDemoYouCanPlaceAn": "A la demostració podeu fer una comanda, canviar de rol i fer un seguiment de l'entrega mitjançant un saldo simulat.",
+      "freeAccess": "Accés lliure, sense compte ni aprovació. Res del que feu a la demostració arriba al projecte pilot.",
+      "withPiAccount": "Amb el vostre compte Pi.",
+      "withApproval": "Amb una alta real, aprovada per l'equip."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "No s'ha pogut enviar el bitllet. Torna-ho a provar.",

@@ -187,3 +187,33 @@ export function calculateOrderFinancials(
     referenceTotal: roundPi(totalPi * piExchangeRate),
   };
 }
+
+/**
+ * What /admin checks on one order. The charge is the one recorded with the
+ * order (priced by the server), never recalculated; differencePi is what its
+ * parts do not explain (0 when the accounts close). One Pi payment covers a
+ * whole cart, so its amount is compared with every order it paid.
+ * Informative: nothing here is settled.
+ */
+export function reconcileOrder(
+  order: Order,
+  financials: Pick<
+    ReturnType<typeof calculateOrderFinancials>,
+    "splitMerchantPi" | "splitRiderPi" | "platformNetPi"
+  >,
+  orders: readonly Order[],
+) {
+  const { payment } = order;
+  const paid = payment ? orders.filter((item) => item.payment?.paymentId === payment.paymentId) : [];
+  return {
+    chargePi: order.total,
+    differencePi: roundPi(
+      order.total - financials.splitMerchantPi - financials.splitRiderPi - financials.platformNetPi,
+    ),
+    /** Orders of the same cart paid with this Pi payment (this one included). */
+    paidOrders: paid.length,
+    paymentDifferencePi: payment
+      ? roundPi(payment.amountPi - paid.reduce((sum, item) => sum + item.total, 0))
+      : 0,
+  };
+}

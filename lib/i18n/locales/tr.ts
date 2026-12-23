@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Pi'e bağlanılıyor…",
       "openDemo": "Demoyu aç",
       "retryConnection": "Bağlantıyı yeniden dene",
-      "inTheDemoYouCanPlaceAn": "Demoda simüle edilmiş bir bakiye kullanarak sipariş verebilir, rolleri değiştirebilir ve teslimatı takip edebilirsiniz."
+      "inTheDemoYouCanPlaceAn": "Demoda simüle edilmiş bir bakiye kullanarak sipariş verebilir, rolleri değiştirebilir ve teslimatı takip edebilirsiniz.",
+      "freeAccess": "Hesap ve onay gerektirmeyen serbest erişim. Demoda yaptığınız hiçbir şey pilot projeye ulaşmaz.",
+      "withPiAccount": "Pi hesabınızla.",
+      "withApproval": "Ekibin onayladığı gerçek bir kayıtla."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Bilet gönderilemedi. Tekrar deneyin.",

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState, type FormEvent } from "react";
+import React, { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Activity,
   ArrowLeft,
@@ -106,6 +106,7 @@ import {
   useSubAccounts,
 } from "@/contexts/subaccount-context";
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 
 /**
  * Demo mode = Pi preview mode (browser demo). Only then do simulated bases
@@ -4655,6 +4656,319 @@ function OnboardingRequests({
   );
 }
 
+const OPERATOR_REQUESTS_URL = "/api/admin/operator-requests";
+type OperatorModule = "merchant" | "rider";
+
+/** A sign-up sent with a real Pi account from /merchant or /rider (no key, no hash). */
+interface OperatorRequest {
+  module: OperatorModule;
+  uid: string;
+  username: string;
+  level: "owner" | "employee";
+  name: string;
+  detail: string;
+  status: OnboardingStatus;
+  submittedAt: string | null;
+  actorId: string | null;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+}
+
+/** An account that operates a store or a rider today. */
+interface OperatorLink {
+  module: OperatorModule;
+  actorId: string;
+  uid: string;
+  username: string;
+}
+
+/** Why the server refused a review, in the Propietario's words. */
+const OPERATOR_REVIEW_PROBLEMS: Record<string, string> = {
+  unauthorized: "Tu sesión Pi venció. Cerrá y volvé a abrir OmniDrop.",
+  session_revoked: "Tu sesión Pi se cerró. Cerrá y volvé a abrir OmniDrop.",
+  role_forbidden: "Solo el Propietario puede aprobar o rechazar.",
+  request_not_found: "Esa solicitud ya no existe.",
+  already_reviewed: "Esa solicitud ya estaba revisada.",
+  conflict: "La solicitud cambió mientras la revisabas. Mirá cómo quedó.",
+  user_not_found: "Esa cuenta Pi ya no está registrada en OmniDrop.",
+  user_suspended: "La cuenta está suspendida: no se puede aprobar así.",
+  role_conflict: "Esa cuenta Pi ya tiene otro rol y solo puede tener uno. Tiene que pedir el alta con otra cuenta Pi.",
+  already_linked: "Esa cuenta ya está vinculada a otro comercio o rider.",
+  rider_taken: "Ese rider ya lo usa otra cuenta. Elegí otro.",
+  rate_limited: "Demasiadas revisiones seguidas. Esperá un minuto.",
+};
+
+/** The Testnet sign-ups as the server has them; read again on entering the board or the list. */
+function useOperatorRequests(enabled: boolean, section: AdminSection) {
+  const [data, setData] = useState<{ requests: OperatorRequest[]; links: OperatorLink[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const reload = useCallback(async () => {
+    try {
+      const response = await fetch(OPERATOR_REQUESTS_URL, {
+        headers: sessionAuthHeaders(),
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const answer = await response.json();
+      if (!response.ok || !Array.isArray(answer.requests) || !Array.isArray(answer.links)) throw new Error();
+      setData({ requests: answer.requests, links: answer.links });
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }, []);
+  const wanted = enabled && (section === "dashboard" || section === "actors");
+  useEffect(() => {
+    if (wanted) void reload();
+  }, [wanted, section, reload]);
+  return { data, failed, reload };
+}
+
+/**
+ * Merchant and Rider sign-ups of the Testnet pilot: the Propietario links each
+ * one to a store or rider of the app and approves it, or rejects it. The
+ * server checks the role and every rule again; the list always shows what it
+ * has, also after a failure or a lost answer.
+ */
+function OperatorRequests({
+  data,
+  failed,
+  reload,
+  language,
+}: ReturnType<typeof useOperatorRequests> & { language: string }) {
+  const { getStoreDetails } = useMerchantOperations();
+  const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const requests = data?.requests ?? [];
+  const links = data?.links ?? [];
+  const time = (value: string | null) => (value ? Date.parse(value) || 0 : 0);
+  // Who has waited longest goes first; the last one reviewed, too.
+  const pending = requests
+    .filter((request) => request.status === "pending")
+    .sort((a, b) => time(a.submittedAt) - time(b.submittedAt));
+  const reviewed = requests
+    .filter((request) => request.status !== "pending")
+    .sort((a, b) => time(b.reviewedAt) - time(a.reviewedAt));
+
+  const targetName = (module: OperatorModule, id: string) =>
+    module === "merchant"
+      ? getStoreDetails(id)?.name ?? id
+      : DEMO_RIDERS.find((rider) => rider.id === id)?.name ?? id;
+  const usersOf = (module: OperatorModule, id: string, exceptUid: string) =>
+    links
+      .filter((link) => link.module === module && link.actorId === id && link.uid !== exceptUid)
+      .map((link) => `@${link.username}`)
+      .join(", ");
+
+  async function review(request: OperatorRequest, decision: "approve" | "reject", actorId?: string) {
+    setBusy(`${request.module}:${request.uid}`);
+    setNotice(null);
+    let ok = false;
+    let text = "No hubo respuesta del servidor. Mirá cómo quedó la solicitud antes de repetir.";
+    try {
+      const response = await fetch(OPERATOR_REQUESTS_URL, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...sessionAuthHeaders() },
+        credentials: "same-origin",
+        cache: "no-store",
+        body: JSON.stringify({ module: request.module, uid: request.uid, decision, actorId }),
+      });
+      const answer = await response.json();
+      ok = response.ok && answer.ok === true;
+      if (!ok) text = OPERATOR_REVIEW_PROBLEMS[answer.reason] ?? "No se pudo guardar. Probá de nuevo.";
+      else if (decision === "reject") text = `La solicitud de @${request.username} quedó rechazada.`;
+      else {
+        text = `@${request.username} quedó aprobada y vinculada a ${targetName(request.module, actorId ?? "")}. Ya puede entrar con la clave que eligió.`;
+      }
+    } catch {
+      // The text above: the answer was lost and the list below is the truth.
+    }
+    await reload();
+    setNotice({ ok, text });
+    setBusy(null);
+  }
+
+  function renderRequest(request: OperatorRequest) {
+    const key = `${request.module}:${request.uid}`;
+    const merchant = request.module === "merchant";
+    const Icon = merchant ? Building2 : Bike;
+    const linked = links.some(
+      (link) => link.uid === request.uid && link.module === request.module && link.actorId === request.actorId,
+    );
+    const target = chosen[key] ?? "";
+    const options = (merchant ? STORES : DEMO_RIDERS).map(({ id }) => ({
+      id,
+      name: targetName(request.module, id),
+      users: usersOf(request.module, id, request.uid),
+    }));
+    const noRiderLeft = !merchant && options.every((option) => option.users);
+    return (
+      <li key={key} className="rounded-xl border border-border bg-card p-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-sm font-semibold">
+              <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="min-w-0 break-words">{request.name}</span>
+            </p>
+            <p className="break-all text-xs text-muted-foreground">@{request.username}</p>
+          </div>
+          <OnboardingStatusBadge status={request.status} />
+        </div>
+        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+          <dt className="text-muted-foreground">Rol pedido</dt>
+          <dd>{merchant ? `Comercio · ${request.level === "employee" ? "Empleado" : "Titular"}` : "Rider"}</dd>
+          <dt className="text-muted-foreground">{merchant ? "Comercio y dirección" : "Ciudad y vehículo"}</dt>
+          <dd className="break-words">{request.detail}</dd>
+          <dt className="text-muted-foreground">Fecha</dt>
+          <dd>{request.submittedAt ? formatDateTime(time(request.submittedAt), language) : "—"}</dd>
+          {request.reviewedAt && (
+            <>
+              <dt className="text-muted-foreground">Revisión</dt>
+              <dd>
+                @{request.reviewedBy} · {formatDateTime(time(request.reviewedAt), language)}
+              </dd>
+            </>
+          )}
+          {request.status === "approved" && request.actorId && (
+            <>
+              <dt className="text-muted-foreground">Vinculada a</dt>
+              <dd className="font-semibold">{targetName(request.module, request.actorId)}</dd>
+            </>
+          )}
+        </dl>
+        {request.status === "approved" ? (
+          !linked && (
+            <div className="mt-3 flex flex-col gap-2 rounded-lg bg-pi-gold-100 p-2 text-xs text-pi-violet-900">
+              <p>La solicitud está aprobada, pero hoy la cuenta no tiene acceso: falta vincularla o está suspendida.</p>
+              <Button
+                type="button"
+                disabled={busy !== null}
+                className="min-h-11"
+                onClick={() => void review(request, "approve", request.actorId ?? undefined)}
+              >
+                Volver a vincular
+              </Button>
+            </div>
+          )
+        ) : (
+          <div className="mt-3 flex flex-col gap-2">
+            <label className="flex flex-col gap-1 text-xs font-medium">
+              {merchant ? "Comercio que va a manejar" : "Rider que va a usar"}
+              <select
+                value={target}
+                disabled={busy !== null}
+                onChange={(event) => setChosen((current) => ({ ...current, [key]: event.target.value }))}
+                className="min-h-11 w-full rounded-lg border border-border bg-background px-2 text-sm"
+              >
+                <option value="">{merchant ? "Elegí un comercio…" : "Elegí un rider…"}</option>
+                {options.map((option) => (
+                  // Two accounts on one rider would share orders and GPS; a store may have several.
+                  <option key={option.id} value={option.id} disabled={!merchant && option.users !== ""}>
+                    {option.name}
+                    {option.users ? ` · ya lo usa ${option.users}` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {noRiderLeft && (
+              <p className="text-xs text-pi-gold-700">
+                No queda un rider libre: el piloto tiene {DEMO_RIDERS.length} y ya los usan otras cuentas.
+              </p>
+            )}
+            <div className={`grid gap-2 ${request.status === "pending" ? "grid-cols-2" : "grid-cols-1"}`}>
+              <Button
+                type="button"
+                disabled={busy !== null || !target}
+                className="min-h-11"
+                onClick={() => void review(request, "approve", target)}
+              >
+                <CheckCircle2 className="size-4" aria-hidden="true" />
+                {busy === key ? "Guardando…" : request.status === "pending" ? "Aprobar" : "Aprobar igual"}
+              </Button>
+              {request.status === "pending" && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy !== null}
+                  className="min-h-11"
+                  onClick={() => void review(request, "reject")}
+                >
+                  <X className="size-4" aria-hidden="true" />
+                  Rechazar
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+      </li>
+    );
+  }
+
+  return (
+    <section aria-labelledby="admin-operator-requests" className="flex flex-col gap-3">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h3 id="admin-operator-requests" className="text-base font-bold">
+            Solicitudes de Operadores (Comercios y Riders)
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Altas pedidas en el Piloto Testnet con una cuenta Pi real. Al aprobar, esa cuenta pasa a operar el comercio
+            o rider que elijas y deja de comprar como Cliente.
+          </p>
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={busy !== null}
+          className="min-h-11 shrink-0"
+          onClick={() => void reload()}
+        >
+          <RotateCcw className="size-4" aria-hidden="true" />
+          Actualizar
+        </Button>
+      </div>
+      {notice && (
+        <p
+          role={notice.ok ? "status" : "alert"}
+          className={`rounded-xl p-3 text-sm ${
+            notice.ok ? "bg-pi-violet-100 text-pi-violet-900" : "bg-destructive/10 text-destructive"
+          }`}
+        >
+          {notice.text}
+        </p>
+      )}
+      {failed && (
+        <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
+          No se pudieron leer las solicitudes del servidor. Tocá Actualizar.
+        </p>
+      )}
+      {!data ? (
+        !failed && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Leyendo las solicitudes…
+          </p>
+        )
+      ) : pending.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-border p-3 text-sm text-muted-foreground">
+          No hay solicitudes pendientes.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2">{pending.map(renderRequest)}</ul>
+      )}
+      {reviewed.length > 0 && (
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary">
+            Ya revisadas ({reviewed.length})
+          </summary>
+          <ul className="flex flex-col gap-2">{reviewed.map(renderRequest)}</ul>
+        </details>
+      )}
+    </section>
+  );
+}
+
 /**
  * Featured Placement requests from Merchant (optional advertising). Owner and
  * Lead Moderator approve or reject; the featured window starts on approval.
@@ -5268,6 +5582,10 @@ export function ControlTowerView({
     }
     setActorActive(actorId, !offboarded);
   }
+  // Testnet sign-ups: only for the Propietario verified on the server, in that view.
+  const reviewsOperators = allowedAdminModes !== undefined && adminPreviewMode === "owner";
+  const operatorRequests = useOperatorRequests(reviewsOperators, activeSection);
+  const pendingOperators = operatorRequests.data?.requests.filter((request) => request.status === "pending").length ?? 0;
   const [supportUsernameInput, setSupportUsernameInput] = useState("");
   const [supportAccountSaved, setSupportAccountSaved] = useState<
     "saved" | "failed" | null
@@ -5670,6 +5988,22 @@ export function ControlTowerView({
             </button>
           )}
 
+          {reviewsOperators && pendingOperators > 0 && (
+            <button
+              type="button"
+              onClick={() => setActiveSection("actors")}
+              className="flex items-center justify-between gap-3 rounded-2xl border-2 border-pi-gold-400 bg-pi-gold-100 p-4 text-left text-pi-violet-900 focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <span>
+                <span className="block text-base font-bold">
+                  {pendingOperators === 1 ? "1 solicitud de alta pendiente" : `${pendingOperators} solicitudes de alta pendientes`}
+                </span>
+                <span className="block text-xs">Comercios y Riders del Piloto Testnet que esperan tu aprobación</span>
+              </span>
+              <ArrowLeft className="size-5 shrink-0 rotate-180" aria-hidden="true" />
+            </button>
+          )}
+
           {/* Shortcuts to the separated Comercios / Riders lists. */}
           <div className="grid grid-cols-2 gap-3">
             {(
@@ -5985,19 +6319,23 @@ export function ControlTowerView({
           {storageError}
         </p>
       )}
-      <OnboardingRequests
-        role={adminPreviewMode}
-        reviewer={onboardingReviewer}
-        language={language}
-        onOpenRider={(application) =>
-          setSelectedActor({
-            id: application.riderId,
-            name: application.fullName,
-            type: "Repartidor",
-            Icon: Bike,
-          })
-        }
-      />
+      {reviewsOperators && <OperatorRequests {...operatorRequests} language={language} />}
+      {/* Demo sign-ups live in this browser: approving one there opens nothing on the server. */}
+      {!allowedAdminModes && (
+        <OnboardingRequests
+          role={adminPreviewMode}
+          reviewer={onboardingReviewer}
+          language={language}
+          onOpenRider={(application) =>
+            setSelectedActor({
+              id: application.riderId,
+              name: application.fullName,
+              type: "Repartidor",
+              Icon: Bike,
+            })
+          }
+        />
+      )}
       {/* Separate Comercios / Riders lists with their counts. */}
       <div role="tablist" aria-label={t("ui.controlTowerView.actorType")} className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
         {(

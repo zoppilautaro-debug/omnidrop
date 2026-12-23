@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Đang kết nối với Pi…",
       "openDemo": "Mở bản demo",
       "retryConnection": "Thử lại kết nối",
-      "inTheDemoYouCanPlaceAn": "Trong bản demo, bạn có thể đặt hàng, chuyển đổi vai trò và theo dõi quá trình giao hàng bằng số dư mô phỏng."
+      "inTheDemoYouCanPlaceAn": "Trong bản demo, bạn có thể đặt hàng, chuyển đổi vai trò và theo dõi quá trình giao hàng bằng số dư mô phỏng.",
+      "freeAccess": "Truy cập tự do, không cần tài khoản hay phê duyệt. Những gì bạn làm trong bản demo không ảnh hưởng đến chương trình thí điểm.",
+      "withPiAccount": "Bằng tài khoản Pi của bạn.",
+      "withApproval": "Bằng đăng ký thật đã được đội ngũ phê duyệt."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Không thể gửi vé. Hãy thử lại.",

@@ -10,7 +10,7 @@ import { useTranslation } from "@/lib/i18n";
 import { RoleOnboardingForm } from "@/components/omnidrop/role-onboarding-form";
 import { isTestnetEnv } from "@/lib/system-config";
 import { recallOperator, rememberOperator } from "@/lib/omnidrop/operator-session";
-import { TestnetAccess } from "./testnet-access";
+import { OtherEntry, TestnetAccess } from "./testnet-access";
 
 /** Demo-only access PIN: shown and accepted only in Pi preview mode (browser demo). */
 const DEMO_PIN = "1234";
@@ -140,7 +140,7 @@ export function PreviewAccessScreen({
           </span>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-              {t("previewAccess.eyebrow")}
+              {previewMode ? "Demo Local" : t("previewAccess.eyebrow")}
             </p>
             <h1 id="preview-access-title" className="text-xl font-bold">
               {t(`previewAccess.titles.${module}`)}
@@ -289,6 +289,10 @@ export function PreviewAccessScreen({
           </p>
         </form>
         </>
+        )}
+        {previewMode && canRegister && isTestnetEnv() && (
+          <OtherEntry title={t("ui.authLoadingScreen.testnetPilot")} text={t("ui.authLoadingScreen.withApproval")}
+            href="/" action={t("ui.previewAccessScreen.logIn")} />
         )}
       </div>
     </section>

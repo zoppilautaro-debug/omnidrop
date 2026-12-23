@@ -54,6 +54,15 @@ test("welcome and Back texts (NAV-3, NAV-4) in all 51 languages", async () => {
     assert.equal(picker.welcomeContinue.split("{language}").length, 2, id);
   }
 });
+test("Demo Local and Testnet pilot access texts in all 51 languages", async () => {
+  for (const { id } of LANGUAGE_OPTIONS) {
+    const { ui } = (await import(`../lib/i18n/locales/${id}.ts`)).default;
+    const { freeAccess, withPiAccount, withApproval } = ui.authLoadingScreen;
+    assert.ok(freeAccess?.trim() && withApproval?.trim(), id);
+    assert.match(withPiAccount, /Pi/, id);
+    if (id !== "en") assert.notEqual(withApproval, "With a real sign-up, approved by the team.", id);
+  }
+});
 test("compact header texts (CAB-5) in all 51 languages", async () => {
   const keys = ["header.account", "header.cityNotSaved", "customer.home.chooseAddress",
     "customer.profile.preferences", "customer.profile.referenceCurrency", "customer.profile.currencyNote",

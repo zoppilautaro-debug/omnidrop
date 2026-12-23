@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Yhdistetään verkkoon Pi…",
       "openDemo": "Avaa demo",
       "retryConnection": "Yritä muodostaa yhteys uudelleen",
-      "inTheDemoYouCanPlaceAn": "Demossa voit tehdä tilauksen, vaihtaa rooleja ja seurata toimitusta simuloidun saldon avulla."
+      "inTheDemoYouCanPlaceAn": "Demossa voit tehdä tilauksen, vaihtaa rooleja ja seurata toimitusta simuloidun saldon avulla.",
+      "freeAccess": "Vapaa pääsy ilman tiliä tai hyväksyntää. Mikään demossa tekemäsi ei päädy pilottihankkeeseen.",
+      "withPiAccount": "Pi-tililläsi.",
+      "withApproval": "Oikealla rekisteröitymisellä, jonka tiimi hyväksyy."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Lippua ei voitu lähettää. Yritä uudelleen.",

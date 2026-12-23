@@ -11,6 +11,17 @@ import type { OperatorAccess } from "./preview-access-screen";
 const input = "rounded-lg border border-border bg-background px-3 py-2.5";
 const label = "flex flex-col gap-1.5 text-sm font-medium";
 
+/** The way to the other environment. A full page load: neither keeps the other's data in memory. */
+export function OtherEntry({ title, text, href, action }: Record<"title" | "text" | "href" | "action", string>) {
+  return (
+    <div className="mt-5 border-t border-border pt-4 text-sm">
+      <p className="font-semibold">{title}</p>
+      <p className="mt-1 text-muted-foreground">{text}</p>
+      <Button asChild variant="outline" className="mt-3 min-h-11 w-full"><a href={href}>{action}</a></Button>
+    </div>
+  );
+}
+
 export function TestnetAccess({ module, onAccess }: {
   module: "merchant" | "rider";
   onAccess: (access: OperatorAccess) => void;
@@ -66,7 +77,7 @@ export function TestnetAccess({ module, onAccess }: {
         <div className="mb-5 flex items-center gap-3">
           <span className="flex size-11 items-center justify-center rounded-full bg-secondary text-primary"><Icon className="size-5" /></span>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-primary">{es ? "Piloto Testnet" : "Testnet pilot"}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">{t("ui.authLoadingScreen.testnetPilot")}</p>
             <h1 className="text-xl font-bold">{t(`previewAccess.titles.${module}`)}</h1>
           </div>
         </div>
@@ -117,6 +128,8 @@ export function TestnetAccess({ module, onAccess }: {
             </Button>
           </form>
         )}
+        <OtherEntry title="Demo Local" text={t("ui.authLoadingScreen.freeAccess")}
+          href="/?demo=1" action={t("ui.authLoadingScreen.openDemo")} />
       </div>
     </section>
   );

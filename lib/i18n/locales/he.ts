@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "מתחבר אל Pi...",
       "openDemo": "פתח הדגמה",
       "retryConnection": "נסה שוב להתחבר",
-      "inTheDemoYouCanPlaceAn": "בהדגמה תוכלו לבצע הזמנה, להחליף תפקידים ולעקוב אחר משלוח באמצעות איזון מדומה."
+      "inTheDemoYouCanPlaceAn": "בהדגמה תוכלו לבצע הזמנה, להחליף תפקידים ולעקוב אחר משלוח באמצעות איזון מדומה.",
+      "freeAccess": "גישה חופשית, ללא חשבון וללא אישור. שום דבר שתעשו בהדגמה לא מגיע לפיילוט.",
+      "withPiAccount": "עם חשבון ה-Pi שלכם.",
+      "withApproval": "עם הרשמה אמיתית שאושרה על ידי הצוות."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "לא ניתן לשלוח את הכרטיס. נסה שוב.",

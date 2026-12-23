@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Inaunganisha kwa Pi...",
       "openDemo": "Fungua onyesho",
       "retryConnection": "Jaribu tena muunganisho",
-      "inTheDemoYouCanPlaceAn": "Katika onyesho unaweza kuagiza, kubadilisha majukumu na kufuatilia uwasilishaji kwa kutumia salio lililoigwa."
+      "inTheDemoYouCanPlaceAn": "Katika onyesho unaweza kuagiza, kubadilisha majukumu na kufuatilia uwasilishaji kwa kutumia salio lililoigwa.",
+      "freeAccess": "Ufikiaji huru, bila akaunti wala idhini. Chochote unachofanya kwenye onyesho hakifiki kwenye mradi wa majaribio.",
+      "withPiAccount": "Kwa akaunti yako ya Pi.",
+      "withApproval": "Kwa usajili halisi ulioidhinishwa na timu."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Haikuweza kutuma tikiti. Jaribu tena.",

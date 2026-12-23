@@ -1391,8 +1391,8 @@ const messages: TranslationMap = {
     "orderSettlement": {
       "omnidropCommission": "Comisión OmniDrop",
       "platformSubsidyFreeDelivery": "Subsidio plataforma (envío gratis)",
-      "omnidropNet": "Neto OmniDrop",
-      "grossChargeToTheCustomer": "Cobro bruto al cliente",
+      "omnidropNet": "Comisión neta OmniDrop",
+      "grossChargeToTheCustomer": "Total pagado por el cliente",
       "freeDeliveryThePlatformCoversTheRider": "Envío gratis: la tarifa del rider la cubre la plataforma; no se descuenta al comercio."
     },
     "previewAccessScreen": {
@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Conectando con Pi…",
       "openDemo": "Abrir demostración",
       "retryConnection": "Reintentar conexión",
-      "inTheDemoYouCanPlaceAn": "En la demo podés hacer un pedido, cambiar de rol y seguir la entrega con saldo simulado."
+      "inTheDemoYouCanPlaceAn": "En la demo podés hacer un pedido, cambiar de rol y seguir la entrega con saldo simulado.",
+      "freeAccess": "Acceso libre, sin cuenta ni aprobación. Lo que hagas en la demo no llega al piloto.",
+      "withPiAccount": "Con tu cuenta Pi.",
+      "withApproval": "Con un alta real, aprobada por el equipo."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "No se pudo enviar el ticket. Probá de nuevo.",

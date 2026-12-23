@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Csatlakozás a következőhöz: Pi…",
       "openDemo": "Nyissa meg a demót",
       "retryConnection": "Próbálja újra a kapcsolatot",
-      "inTheDemoYouCanPlaceAn": "A demóban szimulált egyenleg segítségével rendelhet, szerepet cserélhet és követheti a szállítást."
+      "inTheDemoYouCanPlaceAn": "A demóban szimulált egyenleg segítségével rendelhet, szerepet cserélhet és követheti a szállítást.",
+      "freeAccess": "Szabad hozzáférés, fiók és jóváhagyás nélkül. Amit a demóban tesz, nem jut el a kísérleti projekthez.",
+      "withPiAccount": "Az Ön Pi-fiókjával.",
+      "withApproval": "Valódi regisztrációval, amelyet a csapat jóváhagy."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Nem sikerült elküldeni a jegyet. Próbáld újra.",

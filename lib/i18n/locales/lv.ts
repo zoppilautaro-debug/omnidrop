@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Savienojuma izveide ar Pi …",
       "openDemo": "Atvērt demonstrāciju",
       "retryConnection": "Mēģiniet vēlreiz izveidot savienojumu",
-      "inTheDemoYouCanPlaceAn": "Demonstrācijā varat veikt pasūtījumu, mainīt lomas un izsekot piegādi, izmantojot simulētu bilanci."
+      "inTheDemoYouCanPlaceAn": "Demonstrācijā varat veikt pasūtījumu, mainīt lomas un izsekot piegādi, izmantojot simulētu bilanci.",
+      "freeAccess": "Brīva piekļuve, bez konta un apstiprinājuma. Nekas, ko darāt demonstrācijā, nenonāk pilotprojektā.",
+      "withPiAccount": "Ar savu Pi kontu.",
+      "withApproval": "Ar īstu reģistrāciju, ko apstiprinājusi komanda."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Nevarēja nosūtīt biļeti. Mēģiniet vēlreiz.",

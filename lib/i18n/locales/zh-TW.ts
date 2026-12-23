@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "連接到Pi…",
       "openDemo": "打開演示",
       "retryConnection": "重試連接",
-      "inTheDemoYouCanPlaceAn": "在演示中，您可以使用模擬餘額下訂單、切換角色並追蹤交付。"
+      "inTheDemoYouCanPlaceAn": "在演示中，您可以使用模擬餘額下訂單、切換角色並追蹤交付。",
+      "freeAccess": "自由使用，無需帳號或審核。您在演示中的任何操作都不會影響試點計畫。",
+      "withPiAccount": "使用您的 Pi 帳號。",
+      "withApproval": "需經團隊核准的真實註冊。"
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "無法發送票。再試一次。",

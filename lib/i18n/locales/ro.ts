@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Se conectează la Pi…",
       "openDemo": "Deschideți demonstrația",
       "retryConnection": "Reîncercați conexiunea",
-      "inTheDemoYouCanPlaceAn": "În demo puteți plasa o comandă, schimba rolurile și urmăriți livrarea folosind un sold simulat."
+      "inTheDemoYouCanPlaceAn": "În demo puteți plasa o comandă, schimba rolurile și urmăriți livrarea folosind un sold simulat.",
+      "freeAccess": "Acces liber, fără cont și fără aprobare. Nimic din ce faceți în demo nu ajunge la proiectul-pilot.",
+      "withPiAccount": "Cu contul dvs. Pi.",
+      "withApproval": "Cu o înregistrare reală, aprobată de echipă."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Nu s-a putut trimite biletul. Încearcă din nou.",

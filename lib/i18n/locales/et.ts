@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Ühenduse loomine võrguga Pi…",
       "openDemo": "Ava demo",
       "retryConnection": "Proovige uuesti ühendada",
-      "inTheDemoYouCanPlaceAn": "Demos saate simuleeritud saldo abil esitada tellimust, vahetada rolle ja jälgida kohaletoimetamist."
+      "inTheDemoYouCanPlaceAn": "Demos saate simuleeritud saldo abil esitada tellimust, vahetada rolle ja jälgida kohaletoimetamist.",
+      "freeAccess": "Vaba juurdepääs, ilma konto ja kinnituseta. Miski, mida demos teete, ei jõua katseprojekti.",
+      "withPiAccount": "Teie Pi kontoga.",
+      "withApproval": "Päris registreerumisega, mille meeskond on kinnitanud."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Piletit ei saanud saata. Proovi uuesti.",

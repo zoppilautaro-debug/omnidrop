@@ -82,6 +82,12 @@ class Query {
   is(column, value) { this.filters.push((row) => (value === null ? row[column] == null : row[column] === value)); return this; }
   gte(column, value) { this.filters.push((row) => String(row[column]) >= String(value)); return this; }
   lt(column, value) { this.filters.push((row) => String(row[column]) < String(value)); return this; }
+  // Prefix pattern only ("text%"), as /api/admin/operator-requests uses it.
+  like(column, pattern) {
+    if (!/^[^%]*%$/.test(pattern)) throw new Error("fake like: unsupported " + pattern);
+    this.filters.push((row) => String(row[column]).startsWith(pattern.slice(0, -1)));
+    return this;
+  }
   not(column, op, value) {
     if (op === "is" && value === null) this.filters.push((row) => row[column] != null);
     return this;

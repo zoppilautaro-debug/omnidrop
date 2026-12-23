@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Pi에 연결 중…",
       "openDemo": "데모 열기",
       "retryConnection": "연결 재시도",
-      "inTheDemoYouCanPlaceAn": "데모에서는 시뮬레이션된 잔액을 사용하여 주문하고, 역할을 전환하고, 배송을 추적할 수 있습니다."
+      "inTheDemoYouCanPlaceAn": "데모에서는 시뮬레이션된 잔액을 사용하여 주문하고, 역할을 전환하고, 배송을 추적할 수 있습니다.",
+      "freeAccess": "계정이나 승인 없이 자유롭게 이용할 수 있습니다. 데모에서 하는 작업은 시범 사업에 반영되지 않습니다.",
+      "withPiAccount": "본인의 Pi 계정으로 이용합니다.",
+      "withApproval": "팀이 승인한 실제 가입이 필요합니다."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "티켓을 보낼 수 없습니다. 다시 시도해 보세요.",

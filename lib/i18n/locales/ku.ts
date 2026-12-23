@@ -1682,7 +1682,10 @@ const messages: TranslationMap = {
       "connectingToPi": "Têkilî bi Pi…",
       "openDemo": "Demo vekin",
       "retryConnection": "Ji nû ve girêdanê biceribîne",
-      "inTheDemoYouCanPlaceAn": "Di demo de hûn dikarin bi karanîna hevsengiyek simulkirî fermanek bidin, rolan biguhezînin û radestkirinê bişopînin."
+      "inTheDemoYouCanPlaceAn": "Di demo de hûn dikarin bi karanîna hevsengiyek simulkirî fermanek bidin, rolan biguhezînin û radestkirinê bişopînin.",
+      "freeAccess": "Gihîştina azad, bê hesab û bê pejirandin. Tiştê ku hûn di demoyê de dikin nagihîje projeya ceribandinê.",
+      "withPiAccount": "Bi hesabê xwe yê Pi.",
+      "withApproval": "Bi tomarkirineke rastîn ku ji aliyê tîmê ve hatiye pejirandin."
     },
     "riderHelpSheet": {
       "couldNotSendTheTicketTryAgain": "Nekarî bilêtê bişîne. Dubare bixebitin.",
