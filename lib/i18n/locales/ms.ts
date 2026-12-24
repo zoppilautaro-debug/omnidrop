@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Memuatkan kadar platform.",
       "invalid": "Masukkan kedua-dua alamat dan penerangan.",
       "failed": "Tidak dapat membuat Express Errand.",
-      "refused": "Tugasan ini tidak dapat didaftarkan dan anda tidak dikenakan bayaran. Sila minta sekali lagi."
+      "refused": "Tugasan ini tidak dapat didaftarkan dan anda tidak dikenakan bayaran. Sila minta sekali lagi.",
+      "pilotBalance": "Peringkat perintis: urusan menggunakan baki Test-Pi simulasi dan tidak pernah mengenakan caj pada dompet anda. Pembelian di kedai dibayar terus dengan Pi (Testnet)."
     },
     "point": {
       "mark": "Tandakan titik tepat pada peta",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Tambah Test-Pi",
     "clear": "Jelas",
     "lowBalance": "Baki Test-Pi anda terlalu rendah untuk pesanan ini.",
+    "orderPlacedLive": "Pesanan dibuat. Ikuti setiap langkah di sini.",
+    "wait": {
+      "store": "Kedai belum menerima pesanan anda. Anda boleh terus menunggu atau membatalkannya. Jika anda sudah membayar, pasukan memulangkan bayaran secara manual.",
+      "rider": "Belum ada rider yang mengambil pesanan ini. Kami terus menawarkannya kepada rider yang bertugas."
+    },
+    "storeTaglines": {
+      "greenleaf": "Sayur segar dan barangan runcit",
+      "cornerrx": "Kesihatan, kesejahteraan dan pertolongan cemas",
+      "risebake": "Roti hangat, pastri dan kopi",
+      "pawsome": "Makanan, snek dan mainan haiwan peliharaan",
+      "sparkgear": "Pengecas, kabel dan gajet kecil",
+      "polarscoop": "Gelato buatan tangan, sorbet dan kon"
+    },
     "orderPlaced": "Pesanan dibuat. Tukar kepada Pedagang untuk menandakannya Sedia.",
     "phoneExample": "{number} (tanpa 0 atau 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Penghantaran tidak dapat disahkan: PIN pelanggan tidak sepadan atau pesanan belum sedia untuk dihantar.",
       "failed": "Tidak dapat ditandakan sebagai dihantar: pesanan mesti sudah diambil dan ditugaskan kepada anda."
+    },
+    "hidden": {
+      "address": "Alamat tepat apabila anda mengambil pesanan",
+      "pickup": "Tempat ambil yang tepat apabila anda mengambil pesanan",
+      "detail": "Butiran urusan apabila anda mengambilnya"
     },
     "accept": {
       "paused": "Anda sedang dijeda. Sambung syif untuk menerima pesanan.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Mod",
     "manual": "Manual",
     "weekly": "Jadual mingguan",
+    "standard": "Waktu standard perintis: kedai dibuka dengan sendirinya. Simpan waktu anda sendiri untuk mengesahkan setiap pembukaan.",
     "about": "Waktu Buenos Aires. Jika waktu tamat lebih awal daripada waktu mula, sesi tamat pada hari berikutnya. Sahkan setiap pembukaan. Jika anda tutup, tiada pesanan masuk sehingga sesi seterusnya.",
     "copyToAll": "Salin ke semua",
     "start": "Dari",

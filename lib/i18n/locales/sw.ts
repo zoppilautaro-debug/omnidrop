@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Inapakia viwango vya jukwaa.",
       "invalid": "Weka anwani zote mbili na maelezo.",
       "failed": "Haikuweza kuunda Express Errand.",
-      "refused": "Kazi hii haikuweza kusajiliwa na hukutozwa. Tafadhali iombe tena."
+      "refused": "Kazi hii haikuweza kusajiliwa na hukutozwa. Tafadhali iombe tena.",
+      "pilotBalance": "Hatua ya majaribio: kazi hutumia salio la kuigiza la Test-Pi na kamwe hazitozi pochi yako. Ununuzi wa dukani hulipwa moja kwa moja kwa Pi (Testnet)."
     },
     "point": {
       "mark": "Weka alama mahali kamili kwenye ramani",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Ongeza Test-Pi",
     "clear": "Wazi",
     "lowBalance": "Salio lako Test-Pi ni la chini sana kwa agizo hili.",
+    "orderPlacedLive": "Agizo limewekwa. Fuatilia kila hatua hapa.",
+    "wait": {
+      "store": "Duka bado halijakubali agizo lako. Unaweza kuendelea kusubiri au kulighairi. Ikiwa tayari umelipa, timu hurudisha malipo kwa mkono.",
+      "rider": "Hakuna msafirishaji aliyechukua agizo hili bado. Tunaendelea kulitoa kwa wasafirishaji walio zamu."
+    },
+    "storeTaglines": {
+      "greenleaf": "Mboga safi na vyakula vya msingi",
+      "cornerrx": "Afya, ustawi na huduma ya kwanza",
+      "risebake": "Mkate wa moto, vitafunwa na kahawa",
+      "pawsome": "Chakula, vitamu na vinyago vya wanyama",
+      "sparkgear": "Chaja, nyaya na vifaa vidogo",
+      "polarscoop": "Gelato ya mkono, sorbeti na koni"
+    },
     "orderPlaced": "Agizo limewekwa. Badili hadi kwa Muuzaji ili kuashiria kuwa Tayari.",
     "phoneExample": "{number} (bila 0 wala 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Uwasilishaji haukuweza kuthibitishwa: PIN ya mteja hailingani au agizo halijawa tayari kuwasilishwa.",
       "failed": "Haikuweza kuwekwa kuwa limewasilishwa: agizo lazima liwe limechukuliwa na kupangiwa wewe."
+    },
+    "hidden": {
+      "address": "Anwani kamili utakapochukua agizo",
+      "pickup": "Mahali kamili pa kuchukulia utakapochukua agizo",
+      "detail": "Maelezo ya kazi utakapoichukua"
     },
     "accept": {
       "paused": "Umesimama. Endelea na zamu ili upokee maagizo.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Hali",
     "manual": "Kwa mkono",
     "weekly": "Ratiba ya kila wiki",
+    "standard": "Saa za kawaida za majaribio: duka hufunguka lenyewe. Hifadhi saa zako ili kuthibitisha kila ufunguzi.",
     "about": "Saa ya Buenos Aires. Ikiwa mwisho ni kabla ya mwanzo, kipindi huisha siku inayofuata. Thibitisha kila kufungua. Ukifunga, hakuna maagizo yanayoingia hadi kipindi kinachofuata.",
     "copyToAll": "Nakili kwa wote",
     "start": "Kuanzia",

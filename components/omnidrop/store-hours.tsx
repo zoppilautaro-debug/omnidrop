@@ -169,7 +169,7 @@ export function StoreHoursEditor({ storeId, preview }: { storeId: string; previe
           <option value="weekly">{t("storeHours.weekly")}</option>
         </select>
         {schedule.enabled && <>
-          <p className="text-xs">{t("storeHours.about")}</p>
+          <p className="text-xs">{t(schedule.automatic ? "storeHours.standard" : "storeHours.about")}</p>
           {schedule.weekly.map((slots, day) => (
             <div key={day} className="space-y-2 border-t pt-2">
               <div className="flex flex-wrap items-center justify-between gap-1">

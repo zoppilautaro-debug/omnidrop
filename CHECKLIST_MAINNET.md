@@ -1,6 +1,6 @@
 # OmniDrop π — Checklist de preparación y transición a Pi Mainnet
 
-**Base técnica:** `410bdfd`, más los mandados con número único, el punto confirmado en el mapa y OmniDrop GPS v1.2.5 · **Fecha de referencia:** 24 de diciembre de 2026  
+**Base técnica:** `1fe8126`, más el horario estándar del piloto, los reintentos de configuración y los permisos del pedido · **Fecha de referencia:** 24 de diciembre de 2026  
 **Estado:** preparación documental. El piloto funciona en Testnet. Los pedidos y cobros Mainnet siguen bloqueados. No hay autorización para mover Pi real.
 
 > **R6 (`mainnet_blocked`) sigue activo.** No se levanta hasta ejecutar el bloque de Mainnet y completar las pruebas físicas con los 3 dispositivos.
@@ -445,7 +445,7 @@ pnpm build
 
 Registrar revisión, fecha y resultados reales. Repetir las pruebas móviles en Pi Browser.
 
-**Resultados en este corte (24 de diciembre de 2026).** TypeScript 0 errores · reglas críticas 8/8 · simulaciones 22/22 suites con 480 comprobaciones (34 en R03 Payments, 17 en mandados y puntos del mapa) · i18n 14/14 pruebas, 51 idiomas, 2.107 claves y 0 errores · cabecera compacta 14/14 · build de producción exitoso, 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. No reemplazan las pruebas en Pi Browser ni la evidencia de la tabla siguiente en el entorno real.
+**Resultados en este corte (24 de diciembre de 2026).** TypeScript 0 errores · reglas críticas 8/8 · simulaciones 23/23 suites con 496 comprobaciones (34 en R03 Payments, 17 en mandados y puntos del mapa, 16 en horarios estándar y permisos del pedido) · i18n 14/14 pruebas, 51 idiomas, 2.121 claves y 0 errores · cabecera compacta 14/14 · build de producción exitoso, 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. No reemplazan las pruebas en Pi Browser ni la evidencia de la tabla siguiente en el entorno real.
 
 | Escenario | Evidencia exigida |
 |---|---|

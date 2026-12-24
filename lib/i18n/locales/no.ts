@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Laster plattformpriser.",
       "invalid": "Skriv inn begge adressene og en beskrivelse.",
       "failed": "Kunne ikke opprette Express Errand.",
-      "refused": "Dette ærendet kunne ikke registreres, og du ble ikke belastet. Bestill det på nytt."
+      "refused": "Dette ærendet kunne ikke registreres, og du ble ikke belastet. Bestill det på nytt.",
+      "pilotBalance": "Pilotfase: ærend bruker en simulert Test-Pi-saldo og trekker aldri fra lommeboken din. Kjøp i butikker betales direkte med Pi (Testnet)."
     },
     "point": {
       "mark": "Merk det nøyaktige stedet på kartet",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Legg til Test-Pi",
     "clear": "Klart",
     "lowBalance": "Din Test-Pi-saldo er for lav for denne bestillingen.",
+    "orderPlacedLive": "Bestillingen er lagt inn. Følg hvert steg her.",
+    "wait": {
+      "store": "Butikken har ikke godtatt bestillingen din ennå. Du kan vente videre eller avbestille. Hvis du allerede har betalt, betaler teamet tilbake manuelt.",
+      "rider": "Ingen bud har tatt denne bestillingen ennå. Vi fortsetter å tilby den til budene på vakt."
+    },
+    "storeTaglines": {
+      "greenleaf": "Ferske grønnsaker og dagligvarer",
+      "cornerrx": "Helse, velvære og førstehjelp",
+      "risebake": "Varmt brød, bakverk og kaffe",
+      "pawsome": "Fôr, godbiter og leker til kjæledyr",
+      "sparkgear": "Ladere, kabler og små dingser",
+      "polarscoop": "Håndlaget gelato, sorbet og kjeks"
+    },
     "orderPlaced": "Bestilling lagt inn. Bytt til selger for å merke den som klar.",
     "phoneExample": "{number} (uten 0 eller 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Leveringen kunne ikke bekreftes: kundens PIN stemmer ikke, eller bestillingen er ikke klar til levering.",
       "failed": "Kunne ikke markeres som levert: bestillingen må være hentet og tildelt deg."
+    },
+    "hidden": {
+      "address": "Nøyaktig adresse når du tar bestillingen",
+      "pickup": "Nøyaktig hentested når du tar bestillingen",
+      "detail": "Detaljer om ærendet når du tar det"
     },
     "accept": {
       "paused": "Du er på pause. Gjenoppta vakten for å godta bestillinger.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Modus",
     "manual": "Manuell",
     "weekly": "Ukeplan",
+    "standard": "Standard åpningstider i piloten: butikken åpner av seg selv. Lagre egne tider for å bekrefte hver åpning.",
     "about": "Buenos Aires-tid. Hvis slutten er før starten, slutter tidsrommet neste dag. Bekreft hver åpning. Hvis du stenger, kommer det ingen bestillinger før neste tidsrom.",
     "copyToAll": "Kopier til alle",
     "start": "Fra",

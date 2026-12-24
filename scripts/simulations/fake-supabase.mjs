@@ -1,5 +1,23 @@
 // In-memory stand-in for "@/lib/supabase/server" (verification only): the
 // subset of the supabase-js query builder the OmniDrop API routes use.
+
+// The standard hours of the pilot close the stores at night: every simulation
+// starts at 13:00 of this same day in Mar del Plata (UTC-3), when all are open.
+// Time still runs. performance.now() keeps the real clock.
+const RealDate = globalThis.Date;
+const realNow = RealDate.now();
+const START = Math.floor((realNow - 3 * 3_600_000) / 86_400_000) * 86_400_000 + 16 * 3_600_000;
+const clockShift = START - realNow;
+globalThis.Date = class Date extends RealDate {
+  constructor(...args) {
+    if (args.length > 0) super(...args);
+    else super(RealDate.now() + clockShift);
+  }
+  static now() {
+    return RealDate.now() + clockShift;
+  }
+};
+
 const PK = {
   omnidrop_users: "pi_uid",
   omnidrop_quotes: "id",

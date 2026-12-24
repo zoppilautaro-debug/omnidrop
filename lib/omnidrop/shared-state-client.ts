@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { SYNC_TOKEN_HEADER, readCloudSyncToken } from "@/contexts/rider-operations-context";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
+import { sharedStateDelay } from "@/lib/omnidrop/sync-rules";
 
 /**
  * Client side of /api/shared-state (Bloque 4C), used by the platform config
@@ -18,20 +19,17 @@ import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
  *   sent; sections changed elsewhere are applied here. If both changed, this
  *   device's version is sent (last write wins per section).
  * - Pulls every 8 s; pushes ~0.6 s after a local change.
- * - A missing table or sync turned off on the server (503) or no access
- *   (401) stops it quietly: the local fallback keeps working.
+ * - Any failure (network, database, no session yet, no access) only spaces
+ *   the next tries, up to one minute, and a good answer goes back to 8 s: the
+ *   local copy works meanwhile. Coming back online tries at once.
  */
 
 export type SharedStateKey = "platform_config" | "merchant_operations";
 export type SharedSections = Record<string, unknown>;
 
 const PATH = "/api/shared-state";
-const POLL_MS = 8_000;
 const PUSH_DELAY_MS = 600;
 const REQUEST_TIMEOUT_MS = 8_000;
-/** The Pi session opens in the background after login: try a few times. */
-const SESSION_PROBE_TRIES = 8;
-const SESSION_PROBE_MS = 15_000;
 
 interface RemoteEntry {
   value: SharedSections;
@@ -88,7 +86,7 @@ export function useSharedStateSync(
     let stopped = false;
     let busy = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    let sessionTries = 0;
+    let failures = 0;
     /** Section → JSON this device last agreed on with the server; null before the first pull. */
     let agreed: Map<string, string> | null = null;
 
@@ -118,22 +116,11 @@ export function useSharedStateSync(
         return;
       }
       busy = true;
-      let next = POLL_MS;
+      let answered = false;
       try {
         const response = await call("GET");
-        if (response.status === 401) {
-          // No sync key and no Pi session (yet): the session may still open.
-          sessionTries += 1;
-          if (token || sessionTries >= SESSION_PROBE_TRIES) stopped = true;
-          next = SESSION_PROBE_MS;
-          return;
-        }
-        if (response.status === 403 || response.status === 503) {
-          stopped = true; // no access, table missing or sync off: stay local
-          return;
-        }
         const data = (await response.json().catch(() => null)) as { state?: Record<string, unknown> } | null;
-        if (!response.ok || !data?.state) return;
+        if (!response.ok || !data?.state || stopped) return;
         const remote = readEntry(data.state[key]);
         const local = sectionsRef.current;
         const localJson = new Map(Object.entries(local).map(([name, value]) => [name, JSON.stringify(value)]));
@@ -170,25 +157,29 @@ export function useSharedStateSync(
         if (Object.keys(updates).length > 0) applyRef.current(updates);
         if (Object.keys(pending).length > 0) {
           const pushed = await call("PATCH", { key, sections: pending });
+          if (pushed.status >= 500 || pushed.status === 401 || pushed.status === 429) return; // resent on the next round
           if (pushed.ok || pushed.status === 403 || pushed.status === 422 || pushed.status === 413) {
             // Sent, or refused for this caller: stop resending the same version.
             for (const name of Object.keys(pending)) agreed.set(name, JSON.stringify(pending[name]));
-          } else if (pushed.status === 503) {
-            stopped = true;
           }
         }
+        answered = true;
       } catch {
         // Network trouble: try again on the next round.
       } finally {
         busy = false;
-        schedule(next);
+        failures = answered ? 0 : failures + 1;
+        schedule(sharedStateDelay(failures));
       }
     }
 
     kick.current = () => schedule(PUSH_DELAY_MS);
+    const onOnline = () => schedule(PUSH_DELAY_MS);
+    window.addEventListener("online", onOnline);
     void round();
     return () => {
       stopped = true;
+      window.removeEventListener("online", onOnline);
       kick.current = null;
       if (timer) clearTimeout(timer);
     };

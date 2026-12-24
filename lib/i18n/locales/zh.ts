@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "正在加载平台费率。",
       "invalid": "请输入两个地址和描述。",
       "failed": "无法创建快递跑腿订单。",
-      "refused": "此跑腿订单无法登记，且未向您收费。请重新提交。"
+      "refused": "此跑腿订单无法登记，且未向您收费。请重新提交。",
+      "pilotBalance": "试点阶段：跑腿使用模拟的 Test-Pi 余额，绝不会从您的钱包扣款。商家购物则直接用 Pi (Testnet) 支付。"
     },
     "point": {
       "mark": "在地图上标记准确位置",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "添加 Test-Pi",
     "clear": "清空",
     "lowBalance": "你的 Test-Pi 余额不足以支付此订单。",
+    "orderPlacedLive": "订单已提交。请在此跟踪每个步骤。",
+    "wait": {
+      "store": "商家尚未接受您的订单。您可以继续等待或取消。如果您已付款，团队会人工退款。",
+      "rider": "还没有骑手接下此订单。我们会继续推送给值班的骑手。"
+    },
+    "storeTaglines": {
+      "greenleaf": "新鲜蔬果和日常食品",
+      "cornerrx": "健康、保健和急救用品",
+      "risebake": "热面包、糕点和咖啡",
+      "pawsome": "宠物食品、零食和玩具",
+      "sparkgear": "充电器、数据线和小配件",
+      "polarscoop": "手工意式冰淇淋、雪葩和甜筒"
+    },
     "orderPlaced": "订单已提交。切换到商家端将其标记为已备好。",
     "phoneExample": "{number}（不带 0 或 15）"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "无法确认送达：顾客的 PIN 不匹配，或订单尚未可送达。",
       "failed": "无法标记为已送达：订单必须已取货并分配给您。"
+    },
+    "hidden": {
+      "address": "接单后显示确切地址",
+      "pickup": "接单后显示确切取件地点",
+      "detail": "接单后显示跑腿详情"
     },
     "accept": {
       "paused": "您已暂停。请恢复班次以接单。",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "模式",
     "manual": "手动",
     "weekly": "每周排班",
+    "standard": "试点标准营业时间：店铺会自动开门。保存您自己的时间即可逐次确认开门。",
     "about": "采用布宜诺斯艾利斯时间。结束时间早于开始时间时，该时段持续到次日。每次开业都需确认。关闭后，直到下一时段才会收到订单。",
     "copyToAll": "复制到全部",
     "start": "从",

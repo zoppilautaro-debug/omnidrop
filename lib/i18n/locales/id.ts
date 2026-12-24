@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Memuat tarif platform.",
       "invalid": "Masukkan kedua alamat dan deskripsi.",
       "failed": "Tidak dapat membuat Tugas Ekspres.",
-      "refused": "Tugas ini tidak dapat didaftarkan dan Anda tidak dikenai biaya. Silakan minta lagi."
+      "refused": "Tugas ini tidak dapat didaftarkan dan Anda tidak dikenai biaya. Silakan minta lagi.",
+      "pilotBalance": "Tahap uji coba: tugas memakai saldo Test-Pi simulasi dan tidak pernah menagih dompet Anda. Pembelian di toko dibayar langsung dengan Pi (Testnet)."
     },
     "point": {
       "mark": "Tandai titik tepat di peta",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Tambahkan Test-Pi",
     "clear": "Jelas",
     "lowBalance": "Test-Pi Saldo Anda terlalu sedikit untuk pesanan ini.",
+    "orderPlacedLive": "Pesanan dibuat. Ikuti setiap langkah di sini.",
+    "wait": {
+      "store": "Toko belum menerima pesanan Anda. Anda dapat terus menunggu atau membatalkannya. Jika sudah membayar, tim mengembalikan pembayaran secara manual.",
+      "rider": "Belum ada kurir yang mengambil pesanan ini. Kami terus menawarkannya kepada kurir yang bertugas."
+    },
+    "storeTaglines": {
+      "greenleaf": "Sayur segar dan bahan pokok",
+      "cornerrx": "Kesehatan, kebugaran, dan pertolongan pertama",
+      "risebake": "Roti hangat, kue, dan kopi",
+      "pawsome": "Makanan, camilan, dan mainan hewan peliharaan",
+      "sparkgear": "Pengisi daya, kabel, dan gawai kecil",
+      "polarscoop": "Gelato buatan tangan, sorbet, dan es krim cone"
+    },
     "orderPlaced": "Pesanan ditempatkan. Beralih ke Merchant untuk menandainya Siap.",
     "phoneExample": "{number} (tanpa 0 atau 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Pengantaran tidak dapat dikonfirmasi: PIN pelanggan tidak cocok atau pesanan belum siap diantar.",
       "failed": "Tidak dapat ditandai terkirim: pesanan harus sudah diambil dan ditugaskan kepada Anda."
+    },
+    "hidden": {
+      "address": "Alamat tepat saat Anda mengambil pesanan",
+      "pickup": "Titik pengambilan tepat saat Anda mengambil pesanan",
+      "detail": "Detail tugas saat Anda mengambilnya"
     },
     "accept": {
       "paused": "Anda sedang dijeda. Lanjutkan shift untuk menerima pesanan.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Mode",
     "manual": "Manual",
     "weekly": "Jadwal mingguan",
+    "standard": "Jam standar uji coba: toko buka dengan sendirinya. Simpan jam Anda sendiri untuk mengonfirmasi setiap pembukaan.",
     "about": "Waktu Buenos Aires. Jika jam selesai lebih awal dari jam mulai, sesi berakhir keesokan harinya. Konfirmasi setiap pembukaan. Jika Anda menutup, tidak ada pesanan masuk hingga sesi berikutnya.",
     "copyToAll": "Salin ke semua",
     "start": "Dari",

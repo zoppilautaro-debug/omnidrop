@@ -18,7 +18,8 @@ import {
   type Store,
 } from "@/lib/omnidrop/data";
 import { PLACEMENT_OFFER_PROMOTION_PREFIX } from "@/lib/omnidrop/pricing";
-import { availabilityFor, changeHours, validSchedule, type Hours, type Availability, type HoursAction } from "@/lib/omnidrop/store-availability";
+import { availabilityFor, changeHours, validSchedule, withStandardHours, type Hours, type Availability, type HoursAction } from "@/lib/omnidrop/store-availability";
+import { usePiAuth } from "@/contexts/pi-auth-context";
 import { sendHoursAction, useSharedStateSync, type SharedSections } from "@/lib/omnidrop/shared-state-client";
 
 const STORAGE_KEY = "merchant_operations";
@@ -886,11 +887,17 @@ export function MerchantOperationsProvider({
     [state.storePauses],
   );
 
+  // The open demo has no hours, so it can be tried at any time.
+  const { previewMode } = usePiAuth();
+  const hours = useMemo(
+    () => (previewMode ? state : { ...state, storeSchedules: withStandardHours(state.storeSchedules) }),
+    [previewMode, state],
+  );
   // Schedule boundaries occur on minute ticks. Exceptional openings may
   // expire between ticks. Recompute immediately after a background tab wakes.
   const [clock, setClock] = useState(0);
   useEffect(() => {
-    if (!Object.values(state.storeSchedules).some(schedule => schedule.enabled)) return;
+    if (!Object.values(hours.storeSchedules).some(schedule => schedule.enabled)) return;
     let timer: number;
     function scheduleTick() {
       const now = Date.now();
@@ -911,10 +918,10 @@ export function MerchantOperationsProvider({
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [state.storeSchedules, state.storeOpeningStates]);
+  }, [hours.storeSchedules, state.storeOpeningStates]);
   const availability = useCallback(
-    (id: string, active = true) => availabilityFor(state, id, Date.now(), active),
-    [state, clock],
+    (id: string, active = true) => availabilityFor(hours, id, Date.now(), active),
+    [hours, clock],
   );
   const isStoreClosed = useCallback((id: string) => {
     const status = availability(id).status;
@@ -1244,7 +1251,7 @@ export function MerchantOperationsProvider({
       setPromotionApproval,
       updateStoreDetails,
       getApprovedPromotions,
-      hours: state,
+      hours,
       availability,
       updateHours,
       getStorePause,

@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Įkeliami platformos tarifai.",
       "invalid": "Įveskite abu adresus ir aprašymą.",
       "failed": "Nepavyko sukurti greitojo užsakymo.",
-      "refused": "Šio užsakymo nepavyko užregistruoti ir mokestis nenuskaitytas. Užsakykite dar kartą."
+      "refused": "Šio užsakymo nepavyko užregistruoti ir mokestis nenuskaitytas. Užsakykite dar kartą.",
+      "pilotBalance": "Bandomasis etapas: pavedimai naudoja imituotą Test-Pi likutį ir niekada nenuskaito iš jūsų piniginės. Pirkiniai parduotuvėse apmokami tiesiogiai Pi (Testnet)."
     },
     "point": {
       "mark": "Pažymėkite tikslią vietą žemėlapyje",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Pridėti Test-Pi",
     "clear": "Aišku",
     "lowBalance": "Jūsų Test-Pi likutis per mažas šiam užsakymui.",
+    "orderPlacedLive": "Užsakymas pateiktas. Kiekvieną žingsnį stebėkite čia.",
+    "wait": {
+      "store": "Parduotuvė dar nepriėmė jūsų užsakymo. Galite toliau laukti arba jį atšaukti. Jei jau sumokėjote, komanda grąžina mokėjimą rankiniu būdu.",
+      "rider": "Šio užsakymo dar nepaėmė joks kurjeris. Toliau jį siūlome pamainoje esantiems kurjeriams."
+    },
+    "storeTaglines": {
+      "greenleaf": "Šviežios daržovės ir pagrindiniai maisto produktai",
+      "cornerrx": "Sveikata, gerovė ir pirmoji pagalba",
+      "risebake": "Šilta duona, kepiniai ir kava",
+      "pawsome": "Maistas, skanėstai ir žaislai augintiniams",
+      "sparkgear": "Įkrovikliai, laidai ir smulkūs prietaisai",
+      "polarscoop": "Rankų darbo ledai, šerbetai ir vafliniai rageliai"
+    },
     "orderPlaced": "Pateiktas užsakymas. Perjunkite į prekybininką, kad pažymėtumėte jį kaip paruoštą.",
     "phoneExample": "{number} (be 0 ir 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Nepavyko patvirtinti pristatymo: kliento PIN nesutampa arba užsakymas nepasirengęs pristatymui.",
       "failed": "Nepavyko pažymėti kaip pristatyto: užsakymas turi būti paimtas ir priskirtas jums."
+    },
+    "hidden": {
+      "address": "Tikslus adresas, kai paimsite užsakymą",
+      "pickup": "Tiksli paėmimo vieta, kai paimsite užsakymą",
+      "detail": "Pavedimo informacija, kai jį paimsite"
     },
     "accept": {
       "paused": "Esate pristabdę. Tęskite pamainą, kad galėtumėte priimti užsakymus.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Režimas",
     "manual": "Rankinis",
     "weekly": "Savaitės tvarkaraštis",
+    "standard": "Standartinis bandomojo etapo darbo laikas: parduotuvė atsidaro pati. Išsaugokite savo laiką, kad patvirtintumėte kiekvieną atidarymą.",
     "about": "Buenos Airių laikas. Jei pabaiga ankstesnė už pradžią, tarpsnis baigiasi kitą dieną. Patvirtinkite kiekvieną atidarymą. Jei uždarysite, užsakymų negausite iki kito tarpsnio.",
     "copyToAll": "Kopijuoti visiems",
     "start": "Nuo",

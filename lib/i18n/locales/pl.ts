@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Ładowanie stawek platformy.",
       "invalid": "Wprowadź oba adresy i opis.",
       "failed": "Nie można utworzyć zadania ekspresowego.",
-      "refused": "Nie udało się zarejestrować tego zlecenia i nie pobrano opłaty. Zamów je ponownie."
+      "refused": "Nie udało się zarejestrować tego zlecenia i nie pobrano opłaty. Zamów je ponownie.",
+      "pilotBalance": "Etap pilotażowy: przesyłki korzystają z symulowanego salda Test-Pi i nigdy nie obciążają Twojego portfela. Zakupy w sklepach opłaca się bezpośrednio w Pi (Testnet)."
     },
     "point": {
       "mark": "Zaznacz dokładne miejsce na mapie",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Dodaj Test-Pi",
     "clear": "Jasne",
     "lowBalance": "Twoje saldo Test-Pi jest zbyt niskie dla tego zamówienia.",
+    "orderPlacedLive": "Zamówienie złożone. Śledź tutaj każdy krok.",
+    "wait": {
+      "store": "Sklep jeszcze nie przyjął Twojego zamówienia. Możesz dalej czekać lub je anulować. Jeśli już zapłacono, zespół zwraca płatność ręcznie.",
+      "rider": "Żaden kurier nie przyjął jeszcze tego zamówienia. Nadal proponujemy je kurierom na zmianie."
+    },
+    "storeTaglines": {
+      "greenleaf": "Świeże warzywa i podstawowe produkty",
+      "cornerrx": "Zdrowie, dobre samopoczucie i pierwsza pomoc",
+      "risebake": "Ciepły chleb, wypieki i kawa",
+      "pawsome": "Karma, przysmaki i zabawki dla zwierząt",
+      "sparkgear": "Ładowarki, kable i drobne gadżety",
+      "polarscoop": "Rzemieślnicze lody, sorbety i rożki"
+    },
     "orderPlaced": "Zamówienie złożone. Przełącz się na Sprzedawcę, aby oznaczyć go jako Gotowy.",
     "phoneExample": "{number} (bez 0 i 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Nie udało się potwierdzić dostawy: PIN klienta się nie zgadza lub zamówienie nie jest gotowe do dostawy.",
       "failed": "Nie można oznaczyć jako dostarczone: zamówienie musi być odebrane i przypisane do ciebie."
+    },
+    "hidden": {
+      "address": "Dokładny adres po przyjęciu zamówienia",
+      "pickup": "Dokładne miejsce odbioru po przyjęciu zamówienia",
+      "detail": "Szczegóły przesyłki po jej przyjęciu"
     },
     "accept": {
       "paused": "Jesteś na pauzie. Wznów zmianę, aby przyjmować zamówienia.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Tryb",
     "manual": "Ręcznie",
     "weekly": "Plan tygodniowy",
+    "standard": "Standardowe godziny pilotażu: sklep otwiera się sam. Zapisz własne godziny, aby potwierdzać każde otwarcie.",
     "about": "Czas Buenos Aires. Jeśli koniec jest przed początkiem, przedział kończy się następnego dnia. Potwierdzaj każde otwarcie. Jeśli zamkniesz, zamówienia nie wpływają do następnego przedziału.",
     "copyToAll": "Kopiuj na wszystkie",
     "start": "Od",

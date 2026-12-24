@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Iekraušanas platformas tarifi.",
       "invalid": "Ievadiet abas adreses un aprakstu.",
       "failed": "Nevarēja izveidot ātro pasūtījumu.",
-      "refused": "Šo uzdevumu neizdevās reģistrēt, un maksa netika iekasēta. Lūdzu, pieprasiet to vēlreiz."
+      "refused": "Šo uzdevumu neizdevās reģistrēt, un maksa netika iekasēta. Lūdzu, pieprasiet to vēlreiz.",
+      "pilotBalance": "Izmēģinājuma posms: uzdevumi izmanto simulētu Test-Pi atlikumu un nekad nenoņem naudu no jūsu maka. Pirkumus veikalos apmaksā tieši ar Pi (Testnet)."
     },
     "point": {
       "mark": "Atzīmējiet precīzu vietu kartē",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Pievienojiet Test-Pi",
     "clear": "Skaidrs",
     "lowBalance": "Jūsu Test-Pi atlikums ir pārāk mazs šim pasūtījumam.",
+    "orderPlacedLive": "Pasūtījums veikts. Sekojiet katram solim šeit.",
+    "wait": {
+      "store": "Veikals vēl nav pieņēmis jūsu pasūtījumu. Varat turpināt gaidīt vai to atcelt. Ja jau samaksājāt, komanda atmaksā maksājumu manuāli.",
+      "rider": "Neviens kurjers vēl nav paņēmis šo pasūtījumu. Turpinām to piedāvāt kurjeriem maiņā."
+    },
+    "storeTaglines": {
+      "greenleaf": "Svaigi dārzeņi un pamata pārtika",
+      "cornerrx": "Veselība, labsajūta un pirmā palīdzība",
+      "risebake": "Silta maize, smalkmaizītes un kafija",
+      "pawsome": "Barība, gardumi un rotaļlietas mājdzīvniekiem",
+      "sparkgear": "Lādētāji, kabeļi un mazas ierīces",
+      "polarscoop": "Amatnieku saldējums, sorbeti un vafeļu konusi"
+    },
     "orderPlaced": "Pasūtījums veikts. Pārslēdzieties uz tirgotāju, lai atzīmētu to kā gatavu.",
     "phoneExample": "{number} (bez 0 un 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Piegādi neizdevās apstiprināt: klienta PIN nesakrīt vai pasūtījums nav gatavs piegādei.",
       "failed": "Neizdevās atzīmēt kā piegādātu: pasūtījumam jābūt paņemtam un piešķirtam jums."
+    },
+    "hidden": {
+      "address": "Precīza adrese, kad paņemsiet pasūtījumu",
+      "pickup": "Precīza saņemšanas vieta, kad paņemsiet pasūtījumu",
+      "detail": "Uzdevuma informācija, kad to paņemsiet"
     },
     "accept": {
       "paused": "Esat pauzē. Atsāciet maiņu, lai pieņemtu pasūtījumus.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Režīms",
     "manual": "Manuāls",
     "weekly": "Iknedēļas grafiks",
+    "standard": "Izmēģinājuma standarta darba laiks: veikals atveras pats. Saglabājiet savu laiku, lai apstiprinātu katru atvēršanu.",
     "about": "Buenosairesas laiks. Ja beigas ir pirms sākuma, laika posms beidzas nākamajā dienā. Apstipriniet katru atvēršanu. Ja aizverat, pasūtījumi nenāk līdz nākamajam laika posmam.",
     "copyToAll": "Kopēt visiem",
     "start": "No",

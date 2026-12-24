@@ -2,6 +2,7 @@ import { changeHours, type HoursAction, type Operations } from "@/lib/omnidrop/s
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { isRecord, isStaff, readBody, reply, resolveActor, type Actor, type JsonRecord } from "@/app/api/orders/shared";
 import { DEMO_PROMOTIONS, PRODUCTS, getStore } from "@/lib/omnidrop/data";
+import { isDemoLocalEnv } from "@/lib/system-config";
 
 /**
  * /api/shared-state — operating state shared by every device (Bloque 4C).
@@ -313,7 +314,7 @@ export async function PATCH(request: Request) {
         return reply(422, { ok: false, reason: "invalid_store" });
       }
       if (merchant && actor.actorId !== id) return reply(403, { ok: false, reason: "role_forbidden" });
-      const changed = changeHours((row?.value ?? {}) as Operations, id, action as HoursAction, Date.now());
+      const changed = changeHours((row?.value ?? {}) as Operations, id, action as HoursAction, Date.now(), !isDemoLocalEnv());
       if (!changed) return reply(422, { ok: false, reason: "invalid_hours" });
       written = changed;
     } else written = merchant ? ownStoreSections(actor.actorId as string, row?.value ?? {}, sections) : sections;

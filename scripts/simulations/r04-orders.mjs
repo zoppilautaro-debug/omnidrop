@@ -43,6 +43,7 @@ db.omnidrop_users.push(
   { pi_uid: "uid-admin", username: "founder", role: "admin", actor_id: null, verification_status: "pi_verified" },
   { pi_uid: "uid-mod", username: "mod", role: "moderator", actor_id: null, verification_status: "pi_verified" },
 );
+for (const user of db.omnidrop_users) if (user.role === "rider") user.rider_shift = { online: true, pausedUntil: null, updatedAt: Date.now() };
 const users = Object.fromEntries(db.omnidrop_users.map((user) => [user.username, user.pi_uid]));
 const tokenFor = (username) =>
   shared.signSession({ uid: users[username], username, exp: Math.floor(Date.now() / 1000) + 3600 });
@@ -207,8 +208,9 @@ expect(await patch("rider1", seed({ ...claimedBy("rider-demo-001") }), { status:
 ok("rider cancels the order it carries -> 403");
 expect(await patch("rider1", seed({ ...claimedBy("rider-demo-001"), pickedUp: true }), { status: "delivered" }), 403, "role_forbidden");
 ok("rider marks delivered without the custody route -> 403");
-res = await patch("rider1", seed({ ...claimedBy("rider-demo-001") }), { chatMessages: [{ from: "rider", text: "voy", at: NOW }] });
+res = await patch("rider1", seed({ ...claimedBy("rider-demo-001"), pickedUp: true }), { chatMessages: [{ id: "m1", sender: "rider", text: "voy", createdAt: NOW }] });
 assert.equal(res.status, 200, JSON.stringify(res.body));
+assert.deepEqual(res.body.order.payload.chatMessages.map((message) => message.text), ["voy"]);
 ok("rider writes in the chat of its own order -> 200");
 
 // ===== admin / support keep full control =====

@@ -1,6 +1,6 @@
 # OmniDrop π — Auditoría técnica actualizada
 
-**Corte:** 24 de diciembre de 2026 · `main` · base `410bdfd`, más los mandados con número único, el punto confirmado en el mapa y OmniDrop GPS v1.2.5  
+**Corte:** 24 de diciembre de 2026 · `main` · base `1fe8126`, más el horario estándar del piloto, los reintentos de configuración y los permisos del pedido  
 **Alcance:** revisión documental y de código. La auditoría original se conserva fuera del repositorio. El [plan maestro](MASTER_PLAN_ACTUALIZADO.md) organiza la continuidad y el [checklist Mainnet](CHECKLIST_MAINNET.md) reúne la preparación del despliegue.
 
 ## 1. Dictamen
@@ -56,6 +56,7 @@ En este informe, «implementado» significa incorporado al código. Las verifica
 | Rider | `3b94d09`, `3dfce68` | Entregas terminadas en Pagos y ganancias. Pausa inmediata o hasta el fin del turno. Botones dentro del área segura del teléfono. |
 | OmniDrop GPS v1.2.5 | Posterior a `410bdfd` | versionCode 8. Se conecta a la URL oficial del piloto Testnet. Exige volver a vincular el teléfono. **Versión vigente.** |
 | Mandados | Posterior a `410bdfd` | Número único por mandado. Un mandado rechazado se cancela con aviso, devuelve el saldo de demostración y no frena la lectura de pedidos. |
+| Resiliencia y permisos | Posterior a `1fe8126` | La configuración compartida reintenta siempre (8 s, 16 s, 32 s y luego cada minuto). Horario estándar en los 6 locales piloto. Aviso al cliente tras 5 minutos sin comercio o sin rider. Un rider pausado, suspendido o sin turno no toma pedidos, y cada rol modifica solo su parte del pedido, con control en servidor. |
 | Punto en el mapa | Posterior a `410bdfd` | El cliente confirma el punto exacto con pin, GPS o búsqueda de dirección. El servidor calcula distancia y tarifa con esos puntos, que también usan el mapa del Rider y Google Maps. Sin punto confirmado no se cotiza ni se paga. |
 
 La línea anterior 7A–7E-1 introdujo sesión Pi y GPS, Android con Capacitor, token de dispositivo revocable, vinculación verificada, actividad y recuperación. F6.1 completa la experiencia de instalación. F6.3b, Notification Center y Web Push quedan fuera de lo acreditado.
@@ -136,7 +137,7 @@ H11 y H12 son identificadores de seguimiento para los apartados de experiencia d
 
 ### HOR-1
 
-- `lib/omnidrop/store-availability.ts` resuelve disponibilidad, franjas semanales, cruce de medianoche, suspensión, cierre, pausa y confirmación por franja. Un comercio sin horario habilitado mantiene el modo manual y abre por defecto si nada lo bloquea.
+- `lib/omnidrop/store-availability.ts` resuelve disponibilidad, franjas semanales, cruce de medianoche, suspensión, cierre, pausa y confirmación por franja. Un comercio sin horario habilitado mantiene el modo manual y abre por defecto si nada lo bloquea. Desde este corte, fuera de la demo, un local piloto que no guardó horario sigue el horario estándar de `PILOT_STORE_HOURS` y abre sin confirmación. Lo que guarda el local tiene prioridad.
 - El horario del piloto utiliza Buenos Aires, UTC−03. La expansión a otras zonas exige reglas por ciudad y pruebas de cambios estacionales.
 - El comercio configura de lunes a domingo, puede copiar franjas, pausar y abrir fuera de hora durante un máximo de una hora o hasta la siguiente franja. El cierre programado no cancela pedidos ya aceptados.
 - Los avisos son visuales dentro de la app. Se mide puntualidad con cinco minutos de tolerancia y se contemplan franjas omitidas. La métrica es privada e independiente de `$OMNI`.
@@ -242,7 +243,7 @@ En `app/api/rider-location/route.ts:144-155`, la lectura del cliente selecciona 
 
 ## 8. Internacionalización y experiencia móvil
 
-- **51 catálogos.** Las 46 incorporaciones se suman a cinco idiomas originales. En este corte hay 2.107 claves por catálogo, 107.457 entradas y cero faltantes estructurales. `b7f03aa` sumó 321 y quitó 40; este corte suma 10. Distingue chino simplificado y tradicional. Árabe, hebreo, persa y urdu activan RTL en el documento. El selector conserva las filas alineadas a la izquierda.
+- **51 catálogos.** Las 46 incorporaciones se suman a cinco idiomas originales. En este corte hay 2.121 claves por catálogo, 108.171 entradas y cero faltantes estructurales. `b7f03aa` sumó 321 y quitó 40; `1fe8126` sumó 10 y este corte suma 14. Distingue chino simplificado y tradicional. Árabe, hebreo, persa y urdu activan RTL en el documento. El selector conserva las filas alineadas a la izquierda.
 - **Traducciones corregidas.** `4f284be` corrigió 689 textos traducidos automáticamente en 50 idiomas: importes, auditoría de pedidos y botones que nombra la guía. `7288aff` corrigió otros 317 de altas, documentos, vehículos y contacto. En `b7f03aa` cambiaron 4.516 entradas anteriores, la mayoría de `/admin`; las demás, de la bienvenida, los accesos y las pantallas del Rider. La traducción se hizo con IA, con controles automáticos y lectura parcial. Falta la revisión de hablantes nativos.
 - **Cobertura.** Todo `/admin`, los horarios, el alta de operadores y el acceso por código salen del catálogo. `scripts/test-i18n.mjs` rechaza textos fijos y condiciones del tipo `lang === "es"` en los componentes.
 - **Cobertura pendiente.** Siguen solo en español e inglés el contrato de adhesión y las páginas legales, a la espera de revisión legal. El aviso de WhatsApp del rider al cliente sale en español y la línea de la pantalla de carga, en inglés. Los registros de demo guardados antes conservan su texto. Fuera de `/admin` quedan traducciones viejas con la palabra equivocada: unas 370 usan «pedido» como orden o secuencia, y hay otras sin contar, como «ticket» o «propina». No declarar cobertura integral a partir del número de claves.
@@ -271,8 +272,8 @@ Resultados acreditados en este corte:
 
 - TypeScript: 0 errores.
 - Reglas críticas: 8/8.
-- Simulaciones: 22/22 suites, 480 comprobaciones (34 en R03 Payments, 17 en mandados y puntos del mapa, 24 en la aprobación y revocación de operadores, 9 en el historial por páginas).
-- i18n: 14/14 pruebas; 51 idiomas, 2.107 claves y 0 errores.
+- Simulaciones: 23/23 suites, 496 comprobaciones (34 en R03 Payments, 17 en mandados y puntos del mapa, 16 en horarios estándar y permisos del pedido, 24 en la aprobación y revocación de operadores, 9 en el historial por páginas).
+- i18n: 14/14 pruebas; 51 idiomas, 2.121 claves y 0 errores.
 - Cabecera compacta: 14/14 pruebas.
 - Build de producción: exitoso, 10/10 páginas generadas.
 - Navegador, en modo demo y a 360 px: todas las secciones de `/admin` en los 51 idiomas, sin desbordes ni textos en otro idioma. Lectura visual completa en árabe.

@@ -19,6 +19,7 @@ import {
   type Coordinates,
   type Order,
 } from "@/lib/omnidrop/data";
+import { orderText } from "@/lib/omnidrop/saved-notes";
 import { useTranslation } from "@/lib/i18n";
 import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
 import { Button } from "@/components/ui/button";
@@ -167,8 +168,8 @@ export function RiderMap({
   const delivery =
     order?.deliveryCoordinates ??
     getDemoDeliveryCoordinates(Number(order?.id.replace("OD-", "")) || 0);
-  const pickupAddress = order?.pickupAddress ?? store?.address ??
-    (t("ui.riderMap.pickupPoint"));
+  const pickupAddress = orderText(order?.pickupAddress, t) || store?.address || t("ui.riderMap.pickupPoint");
+  const deliveryAddress = orderText(order?.address, t);
   const storeName = order?.isCourier
     ? t("ui.riderMap.expressErrand")
     : store?.name ?? (t("ui.riderMap.store"));
@@ -321,12 +322,12 @@ export function RiderMap({
             <Marker
               position={deliveryPoint}
               icon={customerIcon}
-              title={order.address}
+              title={deliveryAddress}
             >
               <Popup>
                 <strong>{t("rider.deliveryAddress")}</strong>
                 <br />
-                {order.address}
+                {deliveryAddress}
               </Popup>
             </Marker>
           </>
@@ -388,12 +389,12 @@ export function RiderMap({
             {order && (
               <p className="truncate text-xs text-muted-foreground">
                 {order.isCourier && `${t("ui.riderMap.from")}: `}
-                {order.pickedUp ? order.address : pickupAddress}
+                {order.pickedUp ? deliveryAddress : pickupAddress}
               </p>
             )}
             {order?.isCourier && (
               <p className="truncate text-xs text-muted-foreground">
-                {t("ui.riderMap.to")}: {order.address}
+                {t("ui.riderMap.to")}: {deliveryAddress}
               </p>
             )}
           </div>

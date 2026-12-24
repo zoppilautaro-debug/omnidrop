@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Stopnje platforme za nalaganje.",
       "invalid": "Vnesite oba naslova in opis.",
       "failed": "Ni bilo mogoče ustvariti hitrega naročila.",
-      "refused": "Tega opravka ni bilo mogoče registrirati in nič vam ni bilo zaračunano. Naročite ga znova."
+      "refused": "Tega opravka ni bilo mogoče registrirati in nič vam ni bilo zaračunano. Naročite ga znova.",
+      "pilotBalance": "Pilotna faza: opravki uporabljajo simulirano stanje Test-Pi in nikoli ne bremenijo vaše denarnice. Nakupi v trgovinah se plačajo neposredno s Pi (Testnet)."
     },
     "point": {
       "mark": "Označite natančno mesto na zemljevidu",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Dodajte Test-Pi",
     "clear": "jasno",
     "lowBalance": "Vaše stanje Test-Pi je prenizko za to naročilo.",
+    "orderPlacedLive": "Naročilo je oddano. Tukaj spremljajte vsak korak.",
+    "wait": {
+      "store": "Trgovina vašega naročila še ni sprejela. Lahko še počakate ali ga prekličete. Če ste že plačali, ekipa plačilo vrne ročno.",
+      "rider": "Tega naročila še ni prevzel noben dostavljavec. Še naprej ga ponujamo dostavljavcem v izmeni."
+    },
+    "storeTaglines": {
+      "greenleaf": "Sveža zelenjava in osnovna živila",
+      "cornerrx": "Zdravje, dobro počutje in prva pomoč",
+      "risebake": "Topel kruh, pecivo in kava",
+      "pawsome": "Hrana, priboljški in igrače za ljubljenčke",
+      "sparkgear": "Polnilniki, kabli in majhne naprave",
+      "polarscoop": "Domač sladoled, sorbeti in korneti"
+    },
     "orderPlaced": "Naročilo oddano. Preklopite na trgovca, da ga označite kot pripravljenega.",
     "phoneExample": "{number} (brez 0 in 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Dostava ni potrjena: PIN stranke se ne ujema ali naročilo ni pripravljeno za dostavo.",
       "failed": "Ni mogoče označiti kot dostavljeno: naročilo mora biti prevzeto in dodeljeno vam."
+    },
+    "hidden": {
+      "address": "Točen naslov, ko prevzamete naročilo",
+      "pickup": "Točno mesto prevzema, ko prevzamete naročilo",
+      "detail": "Podrobnosti opravka, ko ga prevzamete"
     },
     "accept": {
       "paused": "Ste na premoru. Nadaljujte izmeno, da boste lahko sprejemali naročila.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Način",
     "manual": "Ročno",
     "weekly": "Tedenski urnik",
+    "standard": "Običajni pilotni delovni čas: trgovina se odpre sama. Shranite svoj čas, da potrdite vsako odprtje.",
     "about": "Čas v Buenos Airesu. Če je konec pred začetkom, se obdobje konča naslednji dan. Potrdite vsako odprtje. Če zaprete, naročila ne prihajajo do naslednjega obdobja.",
     "copyToAll": "Kopiraj na vse",
     "start": "Od",

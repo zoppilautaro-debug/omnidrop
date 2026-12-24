@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Učitavanje cijena platforme.",
       "invalid": "Unesite obje adrese i opis.",
       "failed": "Nije moguće izraditi ekspresnu narudžbu.",
-      "refused": "Ovu narudžbu nije bilo moguće registrirati i ništa vam nije naplaćeno. Zatražite je ponovno."
+      "refused": "Ovu narudžbu nije bilo moguće registrirati i ništa vam nije naplaćeno. Zatražite je ponovno.",
+      "pilotBalance": "Pilot-faza: poslovi koriste simulirani saldo Test-Pi i nikada ne terete vaš novčanik. Kupnje u trgovinama plaćaju se izravno s Pi (Testnet)."
     },
     "point": {
       "mark": "Označite točno mjesto na karti",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Dodajte Test-Pi",
     "clear": "čisto",
     "lowBalance": "Vaš Test-Pi saldo je prenizak za ovu narudžbu.",
+    "orderPlacedLive": "Narudžba je poslana. Pratite svaki korak ovdje.",
+    "wait": {
+      "store": "Trgovina još nije prihvatila vašu narudžbu. Možete nastaviti čekati ili je otkazati. Ako ste već platili, tim ručno vraća uplatu.",
+      "rider": "Nijedan dostavljač još nije preuzeo ovu narudžbu. I dalje je nudimo dostavljačima u smjeni."
+    },
+    "storeTaglines": {
+      "greenleaf": "Svježe povrće i osnovne namirnice",
+      "cornerrx": "Zdravlje, dobrobit i prva pomoć",
+      "risebake": "Topli kruh, peciva i kava",
+      "pawsome": "Hrana, poslastice i igračke za ljubimce",
+      "sparkgear": "Punjači, kabeli i mali uređaji",
+      "polarscoop": "Domaći sladoled, sorbeti i korneti"
+    },
     "orderPlaced": "Narudžba poslana. Prebacite se na trgovca da biste ga označili spremnim.",
     "phoneExample": "{number} (bez 0 i 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Dostava nije potvrđena: PIN kupca se ne podudara ili narudžba nije spremna za dostavu.",
       "failed": "Nije moguće označiti kao dostavljeno: narudžba mora biti preuzeta i dodijeljena vama."
+    },
+    "hidden": {
+      "address": "Točna adresa kad preuzmete narudžbu",
+      "pickup": "Točno mjesto preuzimanja kad preuzmete narudžbu",
+      "detail": "Pojedinosti posla kad ga preuzmete"
     },
     "accept": {
       "paused": "Na pauzi ste. Nastavite smjenu da biste prihvaćali narudžbe.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Način",
     "manual": "Ručno",
     "weekly": "Tjedni raspored",
+    "standard": "Standardno radno vrijeme pilota: trgovina se otvara sama. Spremite vlastito vrijeme kako biste potvrdili svako otvaranje.",
     "about": "Vrijeme Buenos Airesa. Ako je kraj prije početka, razdoblje završava sljedeći dan. Potvrdite svako otvaranje. Ako zatvorite, narudžbe ne stižu do sljedećeg razdoblja.",
     "copyToAll": "Kopiraj na sve",
     "start": "Od",

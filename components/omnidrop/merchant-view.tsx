@@ -72,6 +72,7 @@ import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useRiderOperations } from "@/contexts/rider-operations-context";
 import { useSubAccounts } from "@/contexts/subaccount-context";
 import { useOperatorAccess } from "@/components/omnidrop/preview-access-screen";
+import { storeTagline } from "@/lib/omnidrop/saved-notes";
 import { useTranslation } from "@/lib/i18n";
 import { formatLocale } from "@/lib/i18n/languages";
 import {
@@ -2460,7 +2461,7 @@ export function MerchantView() {
                                           : activeStore.name}
                                     </p>
                                     <p className="line-clamp-1 text-xs text-white/80">
-                                      {targetProduct ? activeStore.name : activeStore.tagline}
+                                      {targetProduct ? activeStore.name : storeTagline(activeStore, t)}
                                     </p>
                                   </div>
                                 </div>

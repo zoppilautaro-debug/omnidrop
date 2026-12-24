@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Loading platform rates.",
       "invalid": "Enter both addresses and a description.",
       "failed": "Could not create the Express Errand.",
-      "refused": "This errand could not be registered and you were not charged. Please request it again."
+      "refused": "This errand could not be registered and you were not charged. Please request it again.",
+      "pilotBalance": "Pilot stage: errands use a simulated Test-Pi balance and never charge your wallet. Store purchases are paid directly with Pi (Testnet)."
     },
     "point": {
       "mark": "Mark the exact point on the map",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Add Test-Pi",
     "clear": "Clear",
     "lowBalance": "Your Test-Pi balance is too low for this order.",
+    "orderPlacedLive": "Order placed. Follow each step here.",
+    "wait": {
+      "store": "The store has not accepted your order yet. You can keep waiting or cancel it. If you already paid, the team returns the payment by hand.",
+      "rider": "No rider has taken this order yet. We keep offering it to the riders on shift."
+    },
+    "storeTaglines": {
+      "greenleaf": "Fresh produce and pantry staples",
+      "cornerrx": "Health, wellness and first aid",
+      "risebake": "Warm bread, pastries and coffee",
+      "pawsome": "Food, treats and toys for pets",
+      "sparkgear": "Chargers, cables and small gadgets",
+      "polarscoop": "Artisan gelato, sorbets and cones"
+    },
     "orderPlaced": "Order placed. Switch to Merchant to mark it Ready.",
     "phoneExample": "{number} (without 0 or 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "The delivery could not be confirmed: the customer's PIN does not match or the order is not ready to be delivered.",
       "failed": "It could not be marked as delivered: the order must be picked up and assigned to you."
+    },
+    "hidden": {
+      "address": "Exact address when you take the order",
+      "pickup": "Exact pickup point when you take the order",
+      "detail": "Errand details when you take it"
     },
     "accept": {
       "paused": "You are paused. Resume your shift to accept orders.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Mode",
     "manual": "Manual",
     "weekly": "Weekly schedule",
+    "standard": "Standard pilot hours: the store opens by itself. Save your own hours to confirm each opening.",
     "about": "Buenos Aires time. If the end is earlier than the start, the slot ends the next day. Confirm each opening. If you close, no orders come in until the next slot.",
     "copyToAll": "Copy to all",
     "start": "From",

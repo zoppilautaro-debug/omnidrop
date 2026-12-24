@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Rêjeyên platformê barkirin.",
       "invalid": "Her du navnîşanan û ravekekê binivîse.",
       "failed": "Nekarî Express Errand biafirîne.",
-      "refused": "Ev kar nehat tomarkirin û tu pere ji te nehat standin. Ji kerema xwe dîsa bixwaze."
+      "refused": "Ev kar nehat tomarkirin û tu pere ji te nehat standin. Ji kerema xwe dîsa bixwaze.",
+      "pilotBalance": "Qonaxa pîlot: kar balansa Test-Pi ya simulekirî bi kar tînin û qet ji cizdanê te pere nakişînin. Kirînên ji dikanan rasterast bi Pi (Testnet) tên dayîn."
     },
     "point": {
       "mark": "Cihê rast li ser nexşeyê nîşan bike",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Test-Pi zêde bike",
     "clear": "Clear",
     "lowBalance": "Balansa Test-Pi we ji bo vê fermanê pir kêm e.",
+    "orderPlacedLive": "Ferman hat dayîn. Her gavê li vir bişopîne.",
+    "wait": {
+      "store": "Dikanê hê fermana te qebûl nekiriye. Tu dikarî li bendê bimînî an jî betal bikî. Heke te pere dabe, tîm wê bi destan vedigerîne.",
+      "rider": "Hê ti rider ev ferman negirtiye. Em wê hîn jî pêşkêşî riderên di şiftê de dikin."
+    },
+    "storeTaglines": {
+      "greenleaf": "Sebzeyên teze û xurekên bingehîn",
+      "cornerrx": "Tenduristî, başbûn û alîkariya pêşîn",
+      "risebake": "Nanê germ, paste û qehwe",
+      "pawsome": "Xwarin, xelat û pêlîstok ji bo heywanên malê",
+      "sparkgear": "Şarjker, kablo û amûrên biçûk",
+      "polarscoop": "Qeşaya destçêkirî, sorbe û kornet"
+    },
     "orderPlaced": "Siparîş kirin. Biguherîne Merchant da ku wê Amade nîşan bide.",
     "phoneExample": "{number} (bê 0 û 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Gihandin nehat piştrastkirin: PINa mişterî li hev nayê an siparîş ji bo gihandinê ne amade ye.",
       "failed": "Wekî gihandî nehat nîşankirin: siparîş divê hatibe wergirtin û ji we re were diyarkirin."
+    },
+    "hidden": {
+      "address": "Navnîşana rast dema tu fermanê digirî",
+      "pickup": "Cihê rast ê wergirtinê dema tu fermanê digirî",
+      "detail": "Hûragahiyên karî dema tu wî digirî"
     },
     "accept": {
       "paused": "Hûn di rawestînê de ne. Nobetê bidomînin da ku siparîşan qebûl bikin.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Moda",
     "manual": "Destî",
     "weekly": "Bernameya hefteyî",
+    "standard": "Demjimêrên standard ên pîlotê: dikan bi xwe vedibe. Demjimêrên xwe tomar bike da ku her vekirinê piştrast bikî.",
     "about": "Dema Buenos Airesê. Heke dawî ji destpêkê zûtir be, beş roja din diqede. Her vekirinê piştrast bikin. Heke bigirin, heta beşa din siparîş nayên.",
     "copyToAll": "Ji hemûyan re kopî bike",
     "start": "Ji",

@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Ladeplattformtarife.",
       "invalid": "Geben Sie beide Adressen und eine Beschreibung ein.",
       "failed": "Der Express-Besorgungsauftrag konnte nicht erstellt werden.",
-      "refused": "Diese Besorgung konnte nicht registriert werden und wurde nicht berechnet. Bitte fordern Sie sie erneut an."
+      "refused": "Diese Besorgung konnte nicht registriert werden und wurde nicht berechnet. Bitte fordern Sie sie erneut an.",
+      "pilotBalance": "Pilotphase: Besorgungen nutzen ein simuliertes Test-Pi-Guthaben und belasten nie Ihre Wallet. Einkäufe in Geschäften werden direkt mit Pi (Testnet) bezahlt."
     },
     "point": {
       "mark": "Genauen Punkt auf der Karte markieren",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Test-Pi hinzufügen",
     "clear": "Klar",
     "lowBalance": "Ihr Test-Pi-Guthaben ist für diese Bestellung zu niedrig.",
+    "orderPlacedLive": "Bestellung aufgegeben. Verfolgen Sie hier jeden Schritt.",
+    "wait": {
+      "store": "Das Geschäft hat Ihre Bestellung noch nicht angenommen. Sie können weiter warten oder stornieren. Falls Sie schon bezahlt haben, erstattet das Team die Zahlung von Hand.",
+      "rider": "Noch kein Kurier hat diese Bestellung übernommen. Wir bieten sie den Kurieren im Dienst weiter an."
+    },
+    "storeTaglines": {
+      "greenleaf": "Frisches Gemüse und Grundnahrungsmittel",
+      "cornerrx": "Gesundheit, Wohlbefinden und Erste Hilfe",
+      "risebake": "Warmes Brot, Gebäck und Kaffee",
+      "pawsome": "Futter, Leckerlis und Spielzeug für Haustiere",
+      "sparkgear": "Ladegeräte, Kabel und kleine Geräte",
+      "polarscoop": "Handwerkliches Eis, Sorbets und Eiswaffeln"
+    },
     "orderPlaced": "Bestellung aufgegeben. Wechseln Sie zum Händler, um es als „Bereit“ zu markieren.",
     "phoneExample": "{number} (ohne 0 oder 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Die Lieferung konnte nicht bestätigt werden: Die PIN des Kunden stimmt nicht überein oder die Bestellung ist nicht lieferbereit.",
       "failed": "Als geliefert markieren nicht möglich: Die Bestellung muss abgeholt und Ihnen zugewiesen sein."
+    },
+    "hidden": {
+      "address": "Genaue Adresse nach Annahme der Bestellung",
+      "pickup": "Genauer Abholort nach Annahme der Bestellung",
+      "detail": "Einzelheiten der Besorgung nach Annahme"
     },
     "accept": {
       "paused": "Sie sind pausiert. Setzen Sie Ihre Schicht fort, um Bestellungen anzunehmen.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Modus",
     "manual": "Manuell",
     "weekly": "Wöchentlich geplant",
+    "standard": "Standardzeiten des Piloten: Das Geschäft öffnet von selbst. Speichern Sie eigene Zeiten, um jede Öffnung zu bestätigen.",
     "about": "Zeit von Buenos Aires. Liegt das Ende vor dem Beginn, endet das Zeitfenster am nächsten Tag. Bestätigen Sie jede Öffnung. Wenn Sie schließen, kommen bis zum nächsten Zeitfenster keine Bestellungen.",
     "copyToAll": "Auf alle kopieren",
     "start": "Von",

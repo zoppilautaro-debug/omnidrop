@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Nilo-load ang mga rate ng platform.",
       "invalid": "Ilagay ang parehong address at isang paglalarawan.",
       "failed": "Hindi malikha ang Express Errand.",
-      "refused": "Hindi nairehistro ang utos na ito at hindi ka siningil. Pakihiling itong muli."
+      "refused": "Hindi nairehistro ang utos na ito at hindi ka siningil. Pakihiling itong muli.",
+      "pilotBalance": "Yugto ng pilot: gumagamit ang mga utos ng simulated na balanse ng Test-Pi at hindi kailanman sumisingil sa wallet mo. Direktang binabayaran sa Pi (Testnet) ang mga binili sa tindahan."
     },
     "point": {
       "mark": "Markahan ang eksaktong lugar sa mapa",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Magdagdag ng Test-Pi",
     "clear": "Maaliwalas",
     "lowBalance": "Ang iyong Test-Pi balanse ay masyadong mababa para sa order na ito.",
+    "orderPlacedLive": "Nailagay na ang order. Subaybayan dito ang bawat hakbang.",
+    "wait": {
+      "store": "Hindi pa tinatanggap ng tindahan ang order mo. Puwede kang maghintay o kanselahin ito. Kung nagbayad ka na, manu-manong ibinabalik ng team ang bayad.",
+      "rider": "Wala pang rider na kumuha ng order na ito. Patuloy namin itong iniaalok sa mga rider na naka-shift."
+    },
+    "storeTaglines": {
+      "greenleaf": "Sariwang gulay at mga pangunahing bilihin",
+      "cornerrx": "Kalusugan, kapakanan at pangunang lunas",
+      "risebake": "Mainit na tinapay, pastry at kape",
+      "pawsome": "Pagkain, treat at laruan para sa mga alaga",
+      "sparkgear": "Mga charger, kable at maliliit na gadget",
+      "polarscoop": "Artisan na gelato, sorbet at cone"
+    },
     "orderPlaced": "Inilagay ang order. Lumipat sa Merchant para markahan itong Handa.",
     "phoneExample": "{number} (walang 0 o 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Hindi makumpirma ang paghahatid: hindi tumutugma ang PIN ng customer o hindi pa handa ang order para ihatid.",
       "failed": "Hindi namarkahang naihatid: dapat nakuha na ang order at nakatalaga sa iyo."
+    },
+    "hidden": {
+      "address": "Eksaktong address kapag kinuha mo ang order",
+      "pickup": "Eksaktong lugar ng pickup kapag kinuha mo ang order",
+      "detail": "Detalye ng utos kapag kinuha mo ito"
     },
     "accept": {
       "paused": "Naka-pause ka. Ituloy ang shift para tumanggap ng order.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Mode",
     "manual": "Manual",
     "weekly": "Lingguhang iskedyul",
+    "standard": "Karaniwang oras ng pilot: kusang nagbubukas ang tindahan. I-save ang sarili mong oras para kumpirmahin ang bawat pagbubukas.",
     "about": "Oras ng Buenos Aires. Kung mas maaga ang pagtatapos kaysa sa simula, matatapos ang slot sa susunod na araw. Kumpirmahin ang bawat pagbubukas. Kapag nagsara ka, walang papasok na order hanggang sa susunod na slot.",
     "copyToAll": "Kopyahin sa lahat",
     "start": "Mula",

@@ -1,3 +1,5 @@
+import { PILOT_STORE_HOURS } from "@/lib/omnidrop/data";
+
 // The only city currently accepting delivery quotes is Mar del Plata.
 // Its civil time is UTC-03 year-round. Never use the customer's device zone.
 export const STORE_ZONE = "America/Argentina/Buenos_Aires";
@@ -5,7 +7,8 @@ const minute = 60_000;
 const day = 1440 * minute;
 const offset = -180 * minute;
 export type Slot = { start: string; end: string };
-export type Schedule = { enabled: boolean; weekly: Slot[][]; since?: number };
+/** automatic: standard pilot hours, never saved; the store opens by itself, with no confirmation. */
+export type Schedule = { enabled: boolean; weekly: Slot[][]; since?: number; automatic?: true };
 export type Opening = { confirmedStart?: number; openUntil?: number; closedUntil?: number };
 export type Metrics = { onTime: number; late: number; priorWindows?: number; lastStart?: number };
 export type Hours = {
@@ -61,6 +64,15 @@ export function validSchedule(value: unknown): value is Schedule {
     end <= (spans[i + 1]?.[0] ?? spans[0][0] + 7 * 1440));
 }
 
+const STANDARD_SCHEDULES: Record<string, Schedule> = Object.fromEntries(
+  Object.entries(PILOT_STORE_HOURS).map(([id, weekly]) => [id, { enabled: true, weekly, automatic: true }]),
+);
+
+/** The pilot's schedules: what each store saved (also "manual") and the standard hours for the rest. */
+export function withStandardHours(saved: Record<string, Schedule> = {}): Record<string, Schedule> {
+  return { ...STANDARD_SCHEDULES, ...saved };
+}
+
 function windows(s: Schedule, now: number, daysBack = 1) {
   const today = Math.floor((now + offset) / day) * day;
   const weekday = (new Date(today).getUTCDay() + 6) % 7;
@@ -103,7 +115,7 @@ export function resolveStoreAvailability(input: Input): Availability {
     return status("open");
   }
   if (!schedule?.enabled) return status("open");
-  if (current) return status(state?.confirmedStart === current.start ? "open" : "awaiting_confirmation");
+  if (current) return status(schedule.automatic || state?.confirmedStart === current.start ? "open" : "awaiting_confirmation");
   return status(result.nextOpeningAt !== null && result.nextOpeningAt - now <= 30 * minute ? "opening_soon" : "closed");
 }
 
@@ -133,22 +145,26 @@ export function eligibleWindows(schedule: Schedule | undefined, metrics: Metrics
 }
 
 // Same transitions in preview and on the server. No timestamps or scores from callers.
-export function changeHours(data: Operations, id: string, action: HoursAction, now: number): Operations | null {
+// standard: the pilot, where a store with no saved hours follows the standard ones.
+export function changeHours(
+  data: Operations, id: string, action: HoursAction, now: number, standard = false,
+): Operations | null {
   const next = {
     storeSchedules: { ...data.storeSchedules },
     storeOpeningStates: { ...data.storeOpeningStates },
     storeOpeningMetrics: { ...data.storeOpeningMetrics },
     storePauses: { ...data.storePauses }, storeClosures: { ...data.storeClosures },
   };
-  const schedule = next.storeSchedules[id];
+  const schedules = standard ? withStandardHours(next.storeSchedules) : next.storeSchedules;
+  const schedule = schedules[id];
   const state = next.storeOpeningStates[id] ?? {};
-  const current = availabilityFor(next, id, now);
+  const current = availabilityFor({ ...next, storeSchedules: schedules }, id, now);
   switch (action?.type) {
     case "schedule": {
       if (!validSchedule(action.schedule)) return null;
       const { enabled, weekly } = action.schedule;
       const clean = weekly.map(slots => slots.map(({start,end}) => ({start,end})));
-      if (schedule?.enabled === enabled && JSON.stringify(schedule.weekly) === JSON.stringify(clean)) return next;
+      if (!schedule?.automatic && schedule?.enabled === enabled && JSON.stringify(schedule.weekly) === JSON.stringify(clean)) return next;
       const metrics = next.storeOpeningMetrics[id] ?? { onTime: 0, late: 0 };
       next.storeOpeningMetrics[id] = { ...metrics, priorWindows: eligibleWindows(schedule, metrics, now) };
       next.storeSchedules[id] = { enabled, weekly: clean, since: now };
@@ -182,7 +198,8 @@ export function changeHours(data: Operations, id: string, action: HoursAction, n
       } else {
         next.storeOpeningStates[id] = { confirmedStart: start };
         const m = next.storeOpeningMetrics[id] ?? { onTime: 0, late: 0 };
-        if (state.confirmedStart !== start && (m.lastStart ?? -Infinity) < start && start >= (schedule.since ?? 0)) {
+        if (state.confirmedStart !== start && (m.lastStart ?? -Infinity) < start &&
+            !schedule.automatic && start >= (schedule.since ?? 0)) {
           const timely = now - start <= 5 * minute;
           next.storeOpeningMetrics[id] = {
             ...m, onTime: m.onTime + Number(timely), late: m.late + Number(!timely), lastStart: start,

@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Càrrega de tarifes de la plataforma.",
       "invalid": "Introduïu les dues adreces i una descripció.",
       "failed": "No s'ha pogut crear l'encàrrec exprés.",
-      "refused": "Aquest encàrrec no s'ha pogut registrar i no s'ha cobrat. Torneu-lo a demanar."
+      "refused": "Aquest encàrrec no s'ha pogut registrar i no s'ha cobrat. Torneu-lo a demanar.",
+      "pilotBalance": "Etapa pilot: els encàrrecs fan servir un saldo simulat de Test-Pi i mai no cobren de la vostra cartera. Les compres a botigues es paguen directament amb Pi (Testnet)."
     },
     "point": {
       "mark": "Marqueu el punt exacte al mapa",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Afegeix Test-Pi",
     "clear": "Clar",
     "lowBalance": "El vostre saldo Test-Pi és massa baix per a aquesta comanda.",
+    "orderPlacedLive": "Comanda feta. Seguiu cada pas aquí.",
+    "wait": {
+      "store": "La botiga encara no ha acceptat la vostra comanda. Podeu continuar esperant o cancel·lar-la. Si ja heu pagat, l'equip retorna el pagament a mà.",
+      "rider": "Cap repartidor ha agafat encara aquesta comanda. La continuem oferint als repartidors de torn."
+    },
+    "storeTaglines": {
+      "greenleaf": "Verdures fresques i productes de rebost",
+      "cornerrx": "Salut, benestar i primers auxilis",
+      "risebake": "Pa calent, pastes i cafè",
+      "pawsome": "Menjar, llaminadures i joguines per a mascotes",
+      "sparkgear": "Carregadors, cables i petits accessoris",
+      "polarscoop": "Gelat artesà, sorbets i cucurutxos"
+    },
     "orderPlaced": "Encàrrec realitzat. Canvia a Comerciant per marcar-lo a punt.",
     "phoneExample": "{number} (sense 0 ni 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "No s'ha pogut confirmar el lliurament: el PIN del client no coincideix o la comanda no està a punt per lliurar.",
       "failed": "No s'ha pogut marcar com a lliurada: la comanda ha d'estar recollida i assignada a tu."
+    },
+    "hidden": {
+      "address": "Adreça exacta en agafar la comanda",
+      "pickup": "Recollida exacta en agafar la comanda",
+      "detail": "Detall de l'encàrrec en agafar-lo"
     },
     "accept": {
       "paused": "Ets en pausa. Reprèn el torn per acceptar comandes.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Mode",
     "manual": "Manual",
     "weekly": "Programat per setmana",
+    "standard": "Horari estàndard del pilot: la botiga obre sola. Deseu el vostre horari per confirmar cada obertura.",
     "about": "Hora de Buenos Aires. Si el final és anterior a l'inici, la franja acaba l'endemà. Confirma cada obertura. Si tanques, no entren comandes fins a la propera franja.",
     "copyToAll": "Copia a tots",
     "start": "Des de",

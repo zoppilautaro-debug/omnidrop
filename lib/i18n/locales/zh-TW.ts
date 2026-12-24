@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "加載平台費率。",
       "invalid": "請輸入兩個地址和描述。",
       "failed": "無法創建快遞差事。",
-      "refused": "此差事無法登記，且未向您收費。請重新提出。"
+      "refused": "此差事無法登記，且未向您收費。請重新提出。",
+      "pilotBalance": "試行階段：差事使用模擬的 Test-Pi 餘額，絕不會從您的錢包扣款。商家購物則直接以 Pi (Testnet) 付款。"
     },
     "point": {
       "mark": "在地圖上標記準確位置",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "新增Test-Pi",
     "clear": "清除",
     "lowBalance": "對於此訂單，您的 Test-Pi 餘額太低。",
+    "orderPlacedLive": "已下訂單。請在此追蹤每個步驟。",
+    "wait": {
+      "store": "商家尚未接受您的訂單。您可以繼續等待或取消。若您已付款，團隊會以人工方式退款。",
+      "rider": "尚無外送員接下此訂單。我們會繼續向值班的外送員提供。"
+    },
+    "storeTaglines": {
+      "greenleaf": "新鮮蔬果與民生食品",
+      "cornerrx": "健康、保健與急救用品",
+      "risebake": "熱麵包、糕點與咖啡",
+      "pawsome": "寵物食品、零食與玩具",
+      "sparkgear": "充電器、線材與小型配件",
+      "polarscoop": "手工義式冰淇淋、雪酪與甜筒"
+    },
     "orderPlaced": "已下訂單。切換到商家以將其標記為就緒。",
     "phoneExample": "{number}（不含 0 或 15）"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "無法確認送達：客戶的 PIN 不相符，或訂單尚未可送達。",
       "failed": "無法標記為已送達：訂單必須已取貨並指派給您。"
+    },
+    "hidden": {
+      "address": "接單後顯示確切地址",
+      "pickup": "接單後顯示確切取件地點",
+      "detail": "接單後顯示差事詳情"
     },
     "accept": {
       "paused": "您已暫停。請恢復班次以接單。",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "模式",
     "manual": "手動",
     "weekly": "每週排程",
+    "standard": "試行標準營業時間：商店會自動開店。儲存您自己的時間即可逐次確認開店。",
     "about": "採用布宜諾斯艾利斯時間。結束時間早於開始時間時，該時段會持續到隔天。每次開店都需確認。關閉後，直到下一時段才會收到訂單。",
     "copyToAll": "複製到全部",
     "start": "從",

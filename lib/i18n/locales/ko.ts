@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "플랫폼 요금을 불러오는 중입니다.",
       "invalid": "두 주소와 설명을 입력하세요.",
       "failed": "익스프레스 심부름을 만들 수 없습니다.",
-      "refused": "이 심부름을 등록하지 못했으며 요금은 청구되지 않았습니다. 다시 요청하세요."
+      "refused": "이 심부름을 등록하지 못했으며 요금은 청구되지 않았습니다. 다시 요청하세요.",
+      "pilotBalance": "시범 단계: 심부름은 모의 Test-Pi 잔액을 사용하며 지갑에서 결제되지 않습니다. 매장 구매는 Pi(Testnet)로 직접 결제합니다."
     },
     "point": {
       "mark": "지도에서 정확한 위치 표시",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Test-Pi 추가",
     "clear": "비우기",
     "lowBalance": "이 주문을 결제하기에 Test-Pi 잔액이 부족합니다.",
+    "orderPlacedLive": "주문이 완료되었습니다. 여기에서 각 단계를 확인하세요.",
+    "wait": {
+      "store": "매장이 아직 주문을 수락하지 않았습니다. 계속 기다리거나 취소할 수 있습니다. 이미 결제했다면 팀이 직접 환불해 드립니다.",
+      "rider": "아직 이 주문을 맡은 라이더가 없습니다. 근무 중인 라이더에게 계속 안내하고 있습니다."
+    },
+    "storeTaglines": {
+      "greenleaf": "신선한 채소와 식료품",
+      "cornerrx": "건강, 웰빙, 응급 처치",
+      "risebake": "따뜻한 빵, 페이스트리, 커피",
+      "pawsome": "반려동물 사료, 간식, 장난감",
+      "sparkgear": "충전기, 케이블, 소형 기기",
+      "polarscoop": "수제 젤라토, 소르베, 콘"
+    },
     "orderPlaced": "주문이 완료되었습니다. 매장으로 전환해 준비 완료로 표시하세요.",
     "phoneExample": "{number} (0이나 15 제외)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "배달을 확인하지 못했어요: 고객의 PIN이 일치하지 않거나 주문이 아직 배달할 수 없는 상태예요.",
       "failed": "배달 완료로 표시하지 못했어요: 주문이 픽업되어 나에게 배정되어 있어야 해요."
+    },
+    "hidden": {
+      "address": "정확한 주소는 주문을 맡으면 표시됩니다",
+      "pickup": "정확한 픽업 장소는 주문을 맡으면 표시됩니다",
+      "detail": "심부름 내용은 맡으면 표시됩니다"
     },
     "accept": {
       "paused": "일시 중지 상태예요. 주문을 받으려면 근무를 다시 시작하세요.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "모드",
     "manual": "수동",
     "weekly": "주간 일정",
+    "standard": "시범 운영 기본 영업시간: 매장이 자동으로 열립니다. 매번 직접 확인하려면 자체 영업시간을 저장하세요.",
     "about": "부에노스아이레스 시간이에요. 종료 시각이 시작 시각보다 빠르면 그 시간대는 다음 날 끝나요. 영업을 시작할 때마다 확인하세요. 닫으면 다음 시간대까지 주문이 들어오지 않아요.",
     "copyToAll": "모두에 복사",
     "start": "시작",

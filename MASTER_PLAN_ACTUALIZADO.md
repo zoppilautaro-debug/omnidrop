@@ -2,7 +2,7 @@
 
 ## Contexto para Nuevo Chat
 
-> **Corte del proyecto:** 24 de diciembre de 2026. Rama `main`, base `410bdfd`, más los mandados con número único, el punto confirmado en el mapa y OmniDrop GPS v1.2.5. Confirmar la revisión vigente al retomar porque puede haber trabajo posterior.
+> **Corte del proyecto:** 24 de diciembre de 2026. Rama `main`, base `1fe8126`, más el horario estándar del piloto, los reintentos de configuración y los permisos del pedido. Confirmar la revisión vigente al retomar porque puede haber trabajo posterior.
 
 OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi Network. El piloto comercial se centra en Mar del Plata, Argentina. Hay perfiles de ocho ciudades y 51 catálogos de idiomas. Solo la ciudad piloto está habilitada en la cotización actual de entregas. No anunciar operación mundial efectiva.
 
@@ -40,7 +40,7 @@ OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi
 
 **Próximas decisiones.** Completar las pruebas físicas con los 3 dispositivos, verificar la privacidad del tracking, preparar un segundo origen verificable y un build independiente sin sustituir Testnet. Registrar otra app Pi Mainnet, separar Supabase y secretos, revisar el login propio frente a App Studio, confirmar KYC, App Wallet e Incoming Multisig. Resolver la autorización de salidas, liquidaciones, comisiones y devoluciones antes del primer cobro. Revisar requisitos de publicación, puntos `$OMNI`, conversiones informativas, enlaces externos, idiomas y páginas legales.
 
-**Evidencia.** En este corte: TypeScript 0 errores, 8/8 reglas críticas, 22/22 suites con 480 comprobaciones (34 en R03 Payments, 17 en mandados y puntos del mapa), i18n 14/14 pruebas con 51 idiomas, 2.107 claves y 0 errores, cabecera compacta 14/14 y build de producción exitoso con 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. La batería debe repetirse sobre el commit que se pretenda desplegar.
+**Evidencia.** En este corte: TypeScript 0 errores, 8/8 reglas críticas, 23/23 suites con 496 comprobaciones (34 en R03 Payments, 17 en mandados y puntos del mapa, 16 en horarios estándar y permisos del pedido), i18n 14/14 pruebas con 51 idiomas, 2.121 claves y 0 errores, cabecera compacta 14/14 y build de producción exitoso con 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. La batería debe repetirse sobre el commit que se pretenda desplegar.
 
 **Forma de trabajo.** Verificar el alcance autorizado en la conversación, proteger los cambios de otros agentes y trabajar por bloques. Este archivo no autoriza cambios, publicación ni uso de fondos. No exponer credenciales o frases de recuperación. Preservar SDK Pi, `complete`, `supabase/schema.sql`, `rider-companion/` y `demo-video/` salvo que un trabajo autorizado los incluya. No hacer commit o push sin autorización.
 
@@ -207,7 +207,7 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 
 ### 6.1. Cierre-E, selector y carrito
 
-En este corte hay 2.107 claves por catálogo y 107.457 entradas. La carga bajo demanda evita incluir todos los diccionarios en el inicio. Se guarda la preferencia del usuario. Los nombres nativos del selector quedan alineados uniformemente y el documento ajusta su dirección. Una prueba rechaza textos fijos en los componentes. Siguen solo en español e inglés el contrato de adhesión y las páginas legales. Falta la revisión de hablantes nativos y corregir las traducciones viejas fuera de `/admin` que usan la palabra equivocada (unas 370 solo con «pedido»).
+En este corte hay 2.121 claves por catálogo y 108.171 entradas. La carga bajo demanda evita incluir todos los diccionarios en el inicio. Se guarda la preferencia del usuario. Los nombres nativos del selector quedan alineados uniformemente y el documento ajusta su dirección. Una prueba rechaza textos fijos en los componentes. Siguen solo en español e inglés el contrato de adhesión y las páginas legales. Falta la revisión de hablantes nativos y corregir las traducciones viejas fuera de `/admin` que usan la palabra equivocada (unas 370 solo con «pedido»).
 
 La interfaz de carrito mantiene dirección, contacto, productos, banner, desglose, modalidad y nota promocional en un solo scroll. El total y las acciones quedan disponibles en el pie. Se preservan decremento, eliminación y limpieza cuando un comercio deja de aceptar pedidos.
 

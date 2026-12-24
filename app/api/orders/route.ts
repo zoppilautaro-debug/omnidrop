@@ -1,11 +1,13 @@
 import { availabilityFor } from "@/lib/omnidrop/store-availability";
 import { readStoreOperations, unavailableStoreResponse } from "@/lib/omnidrop/store-availability-server";
+import { ORDER_CHAT_MAX_MESSAGES, PREP_DELAY_EVENT_STATUS, RIDER_CONTACT_EVENT_STATUS } from "@/lib/omnidrop/data";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { recordLedgerEntry, refundLedgerEntry } from "@/lib/omnidrop/ledger-server";
 import { isDemoLocalEnv, isMainnetBlocked } from "@/lib/system-config";
 import {
   ROW_COLUMNS,
   SECRETS_TABLE,
+  USERS_TABLE,
   ID_PATTERN,
   fetchCurrent,
   fetchSecretRow,
@@ -17,12 +19,14 @@ import {
   readSecrets,
   reply,
   resolveActor,
+  shiftActive,
   storeSecrets,
   supabaseFailure,
   text,
   toClientRow,
   toColumns,
   type Actor,
+  type AdminClient,
   type JsonRecord,
   type OrderRow,
   type OrderStatus,
@@ -264,16 +268,17 @@ function approximate(value: unknown): JsonRecord | undefined {
  * amounts, distance and the approximate zone; never the customer, the exact
  * address, the phone, the errand details or the customer's name in the events.
  * The paged history is for its earnings: a finished order comes as that summary too.
+ * The hidden texts are keys of the catalog: each rider reads them in its language.
  */
 function forReader(actor: Actor, row: OrderRow, history = false): OrderRow {
   const order = row.payload;
   if (!order || actor.kind !== "pi" || actor.role !== "rider") return row;
   const closed = history && (order.status === "delivered" || order.status === "cancelled");
   if (!closed && actor.actorId && text(order.claimedByRiderId) === actor.actorId) return row;
-  const summary: JsonRecord = { ...order, customer: "Cliente", address: "Dirección exacta al tomar el pedido" };
+  const summary: JsonRecord = { ...order, customer: "nav.customer", address: "rider.hidden.address" };
   delete summary.customerPhone;
-  if (text(order.pickupAddress)) summary.pickupAddress = "Retiro exacto al tomar el pedido";
-  if (text(order.description)) summary.description = "Detalle del mandado al tomarlo";
+  if (text(order.pickupAddress)) summary.pickupAddress = "rider.hidden.pickup";
+  if (text(order.description)) summary.description = "rider.hidden.detail";
   for (const key of ROUTE_FIELDS) {
     const zone = approximate(order[key]);
     if (zone) summary[key] = zone;
@@ -282,27 +287,112 @@ function forReader(actor: Actor, row: OrderRow, history = false): OrderRow {
   if (Array.isArray(order.events)) {
     summary.events = order.events.map((event) =>
       isRecord(event) && typeof event.actor === "string" && event.actor.startsWith("@")
-        ? { ...event, actor: "cliente" }
+        ? { ...event, actor: "customer" }
         : event,
     );
   }
   return { ...row, payload: summary };
 }
 
-/** The points the delivery fee was charged for: nobody but Admin moves them later. */
 const ROUTE_FIELDS = ["deliveryCoordinates", "pickupCoordinates"] as const;
 
 /**
  * R7: a rider never changes the customer data. Whatever its device sent (it
- * may have seen only the summary), the stored values are kept. The customer
- * and the store keep the route that was priced.
+ * may have seen only the summary), the stored values are kept.
  */
 function keepPrivateFields(actor: Actor, previous: JsonRecord, next: JsonRecord): void {
-  if (actor.kind !== "pi" || isManager(actor)) return;
-  for (const key of actor.role === "rider" ? PRIVATE_FIELDS : ROUTE_FIELDS) {
+  if (actor.kind !== "pi" || actor.role !== "rider") return;
+  for (const key of PRIVATE_FIELDS) {
     if (previous[key] === undefined) delete next[key];
     else next[key] = previous[key];
   }
+}
+
+const listOf = (value: unknown): JsonRecord[] => (Array.isArray(value) ? value.filter(isRecord) : []);
+
+/**
+ * What each Pi role may write in an order that already exists; everything else
+ * (address, phone, route, description, other people's events and messages)
+ * stays as stored. mayUpdate() and checkTransition() already accepted the
+ * change of status or of rider. Admin and Moderator write the whole order.
+ */
+function ownChanges(actor: Actor, previous: JsonRecord, sent: JsonRecord): JsonRecord {
+  if (actor.kind !== "pi" || isManager(actor)) return sent;
+  const statusChange = sent.status !== previous.status;
+  const holds = text(sent.claimedByRiderId);
+  const claims = !text(previous.claimedByRiderId) && Boolean(holds);
+  const releases = Boolean(text(previous.claimedByRiderId)) && !holds;
+
+  const fields: string[] = [];
+  const events: unknown[] = [];
+  let signature = `@${actor.username}`;
+  if (actor.role === "rider") {
+    signature = `rider_${actor.actorId}`;
+    if (claims || releases) {
+      fields.push("claimed", "riderId", "claimedByRiderId", "claimedAt", "riderPriorityPassApplied");
+      events.push(claims ? "claimed" : "reassigned");
+    }
+    if (releases) fields.push("delayed");
+    if (previous.pickedUp === true) events.push(...Object.values(RIDER_CONTACT_EVENT_STATUS));
+  } else {
+    if (statusChange) {
+      fields.push("status");
+      events.push(sent.status);
+    }
+    if (actor.role === "merchant") {
+      signature = `merchant_${actor.actorId}`;
+      if (previous.status === "new" || previous.status === "preparing") {
+        fields.push("prepTimeMinutes", "prepDelayMinutes");
+        events.push(PREP_DELAY_EVENT_STATUS);
+      }
+    }
+  }
+
+  const next: JsonRecord = { ...previous };
+  for (const key of fields) {
+    if (sent[key] === undefined) delete next[key];
+    else next[key] = sent[key];
+  }
+  const before = listOf(previous.events);
+  next.events = [
+    ...before,
+    ...listOf(sent.events)
+      .slice(before.length)
+      .filter((event) => events.includes(event.status))
+      .map((event) => ({ ...event, actor: event.actor === actor.role ? event.actor : signature })),
+  ];
+  if (releases) {
+    const past = listOf(previous.previousRiderAssignments);
+    const added = listOf(sent.previousRiderAssignments).slice(past.length, past.length + 1);
+    next.previousRiderAssignments = [...past, ...added.map((item) => ({ ...item, riderId: actor.actorId }))];
+  }
+  if (actor.role === "customer" || (actor.role === "rider" && previous.pickedUp === true)) {
+    const chat = listOf(previous.chatMessages);
+    const known = new Set(chat.map((message) => message.id));
+    const added = listOf(sent.chatMessages).filter((message) => !known.has(message.id) && message.sender === actor.role);
+    if (added.length > 0) next.chatMessages = [...chat, ...added].slice(-ORDER_CHAT_MAX_MESSAGES);
+  }
+  return next;
+}
+
+/**
+ * Why this rider cannot take an order now, or null: suspended by Admin, paused
+ * or without an active shift. Hiding the button is not enough: it is checked here.
+ */
+async function claimBlock(client: AdminClient, actor: Actor): Promise<string | null> {
+  if (actor.kind !== "pi" || actor.role !== "rider") return null;
+  const [config, account] = await Promise.all([
+    client.from("omnidrop_shared_state").select("value").eq("key", "platform_config").maybeSingle(),
+    client.from(USERS_TABLE).select("rider_shift").eq("pi_uid", actor.uid).maybeSingle(),
+  ]);
+  if (config.error || account.error) return "unavailable";
+  const value = (config.data as { value: unknown } | null)?.value;
+  const statuses = isRecord(value) ? value.actorStatuses : null;
+  if (isRecord(statuses) && actor.actorId && statuses[actor.actorId] === false) return "rider_suspended";
+  const shift = (account.data as { rider_shift: unknown } | null)?.rider_shift;
+  const state = shiftActive(shift);
+  if (state.pausedUntil !== null || (state.active && isRecord(shift) && shift.pausePending === true)) return "rider_paused";
+  return state.active ? null : "rider_off_shift";
 }
 
 /**
@@ -545,6 +635,12 @@ export async function PATCH(request: Request) {
   if (transitionError) {
     return reply(422, { ok: false, reason: transitionError, order: currentRow() });
   }
+  if (!text(previous.claimedByRiderId) && text(checked.order.claimedByRiderId)) {
+    const block = await claimBlock(client, actor);
+    if (block === "unavailable") return reply(503, { ok: false, reason: "rider_status_unavailable" });
+    // With the stored copy, so the rider's phone gives the order back.
+    if (block) return reply(422, { ok: false, reason: block, order: currentRow() });
+  }
 
   // A store device that never saw the customer's pickup code issues its own
   // when it accepts the order (new → preparing), and only then.
@@ -563,7 +659,7 @@ export async function PATCH(request: Request) {
   }
 
   // Compare-and-set: only writes if updated_at is still the version read.
-  const stamped = current.payload ? stampUpdate(previous, checked.order, Date.now()) : checked.order;
+  const stamped = current.payload ? stampUpdate(previous, ownChanges(actor, previous, checked.order), Date.now()) : checked.order;
   // Bloque 6B: payment fields are the server's. A paid order cancelled before
   // pickup is refunded by hand from the app wallet (founder decision): it is
   // marked "pending_manual" and never credited to the simulated balance.

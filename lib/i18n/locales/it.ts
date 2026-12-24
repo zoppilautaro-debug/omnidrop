@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Caricamento tariffe piattaforma.",
       "invalid": "Inserisci entrambi gli indirizzi e una descrizione.",
       "failed": "Impossibile creare la commissione rapida.",
-      "refused": "Questa commissione non è stata registrata e non ti è stato addebitato nulla. Richiedila di nuovo."
+      "refused": "Questa commissione non è stata registrata e non ti è stato addebitato nulla. Richiedila di nuovo.",
+      "pilotBalance": "Fase pilota: le commissioni usano un saldo Test-Pi simulato e non addebitano mai il tuo portafoglio. Gli acquisti nei negozi si pagano direttamente con Pi (Testnet)."
     },
     "point": {
       "mark": "Segna il punto esatto sulla mappa",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Aggiungi Test-Pi",
     "clear": "Chiaro",
     "lowBalance": "Il tuo saldo Test-Pi è troppo basso per questo ordine.",
+    "orderPlacedLive": "Ordine effettuato. Segui qui ogni passaggio.",
+    "wait": {
+      "store": "Il negozio non ha ancora accettato il tuo ordine. Puoi continuare ad aspettare o annullarlo. Se hai già pagato, il team rimborsa il pagamento a mano.",
+      "rider": "Nessun rider ha ancora preso questo ordine. Continuiamo a proporlo ai rider in turno."
+    },
+    "storeTaglines": {
+      "greenleaf": "Verdura fresca e prodotti di base",
+      "cornerrx": "Salute, benessere e primo soccorso",
+      "risebake": "Pane caldo, dolci e caffè",
+      "pawsome": "Cibo, snack e giochi per animali",
+      "sparkgear": "Caricabatterie, cavi e piccoli gadget",
+      "polarscoop": "Gelato artigianale, sorbetti e coni"
+    },
     "orderPlaced": "Ordine effettuato. Passa a Commerciante per contrassegnarlo come Pronto.",
     "phoneExample": "{number} (senza 0 né 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Impossibile confermare la consegna: il PIN del cliente non corrisponde o l'ordine non è pronto per la consegna.",
       "failed": "Impossibile segnare come consegnato: l'ordine deve essere ritirato e assegnato a te."
+    },
+    "hidden": {
+      "address": "Indirizzo esatto quando prendi l'ordine",
+      "pickup": "Punto di ritiro esatto quando prendi l'ordine",
+      "detail": "Dettagli della commissione quando la prendi"
     },
     "accept": {
       "paused": "Sei in pausa. Riprendi il turno per accettare ordini.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Modalità",
     "manual": "Manuale",
     "weekly": "Programmato per settimana",
+    "standard": "Orari standard del pilota: il negozio apre da solo. Salva i tuoi orari per confermare ogni apertura.",
     "about": "Ora di Buenos Aires. Se la fine è prima dell'inizio, la fascia termina il giorno dopo. Conferma ogni apertura. Se chiudi, non arrivano ordini fino alla fascia successiva.",
     "copyToAll": "Copia su tutti",
     "start": "Dalle",

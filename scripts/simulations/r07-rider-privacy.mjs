@@ -41,6 +41,7 @@ db.omnidrop_users.push(
   { pi_uid: "uid-r2", username: "rider2", role: "rider", actor_id: "rider-demo-002", verification_status: "pi_verified" },
   { pi_uid: "uid-admin", username: "founder", role: "admin", actor_id: null, verification_status: "pi_verified" },
 );
+for (const user of db.omnidrop_users) if (user.role === "rider") user.rider_shift = { online: true, pausedUntil: null, updatedAt: Date.now() };
 const users = Object.fromEntries(db.omnidrop_users.map((user) => [user.username, user.pi_uid]));
 async function call(handler, path, who, body, method = "GET") {
   const token = shared.signSession({ uid: users[who], username: who, exp: Math.floor(Date.now() / 1000) + 3600 });
@@ -99,8 +100,9 @@ const ok = (label) => results.push(`ok  ${label}`);
 // ----- M5: summary before claiming -----
 const free = seed();
 let seen = await find("rider1", free);
-assert.equal(seen.customer, "Cliente");
-assert.equal(seen.address, "Dirección exacta al tomar el pedido");
+// Keys of the catalog: each rider reads them in its own language.
+assert.equal(seen.customer, "nav.customer");
+assert.equal(seen.address, "rider.hidden.address");
 assert.equal(seen.customerPhone, undefined);
 assert.deepEqual(seen.deliveryCoordinates, { latitude: -38.01, longitude: -57.55 });
 assert.equal(JSON.stringify(seen).includes("@buyer"), false);
@@ -120,10 +122,10 @@ const courier = seed({
 seen = await find("rider1", courier);
 assert.deepEqual(
   [seen.pickupAddress, seen.description, seen.pickupCoordinates],
-  ["Retiro exacto al tomar el pedido", "Detalle del mandado al tomarlo", { latitude: -38, longitude: -57.55 }],
+  ["rider.hidden.pickup", "rider.hidden.detail", { latitude: -38, longitude: -57.55 }],
 );
 assert.equal(JSON.stringify(seen).includes("Ana"), false);
-ok("M5 free mandado: pickup address and errand details hidden ('Detalle del mandado al tomarlo'), pickup zone ~1 km");
+ok("M5 free mandado: pickup address and errand details hidden (texts of the catalog), pickup zone ~1 km");
 
 // Claim from the summary, exactly as the device would send it.
 let res = await patch(
@@ -154,7 +156,7 @@ ok("the holding rider tries to change address, customer and details -> kept as s
 
 res = await patch("rider1", { ...(await find("rider1", free)), claimed: true, riderId: "rider-demo-001", claimedByRiderId: "rider-demo-001" }, "2000-01-01T00:00:00.000Z");
 assert.deepEqual([res.status, res.body.reason], [409, "conflict"]);
-assert.equal(res.body.order.payload.address, "Dirección exacta al tomar el pedido");
+assert.equal(res.body.order.payload.address, "rider.hidden.address");
 ok("rejected change on a free order (stale version) -> the answer carries the summary, not the customer data");
 
 // ----- other roles unchanged -----

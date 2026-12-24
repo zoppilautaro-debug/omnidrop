@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Platform oranları yükleniyor.",
       "invalid": "Her iki adresi ve bir açıklamayı girin.",
       "failed": "Ekspres Errand oluşturulamadı.",
-      "refused": "Bu iş kaydedilemedi ve sizden ücret alınmadı. Lütfen yeniden isteyin."
+      "refused": "Bu iş kaydedilemedi ve sizden ücret alınmadı. Lütfen yeniden isteyin.",
+      "pilotBalance": "Pilot aşama: işler simüle edilmiş Test-Pi bakiyesi kullanır ve cüzdanınızdan asla ücret almaz. Mağaza alışverişleri doğrudan Pi (Testnet) ile ödenir."
     },
     "point": {
       "mark": "Haritada tam noktayı işaretleyin",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Ekle Test-Pi",
     "clear": "Temizle",
     "lowBalance": "Test-Pi bakiyeniz bu sipariş için çok düşük.",
+    "orderPlacedLive": "Sipariş verildi. Her adımı buradan izleyin.",
+    "wait": {
+      "store": "Mağaza siparişinizi henüz kabul etmedi. Beklemeye devam edebilir veya iptal edebilirsiniz. Ödeme yaptıysanız ekip tutarı elle iade eder.",
+      "rider": "Bu siparişi henüz hiçbir kurye almadı. Vardiyadaki kuryelere sunmaya devam ediyoruz."
+    },
+    "storeTaglines": {
+      "greenleaf": "Taze sebze ve temel gıdalar",
+      "cornerrx": "Sağlık, iyi yaşam ve ilk yardım",
+      "risebake": "Sıcak ekmek, hamur işleri ve kahve",
+      "pawsome": "Evcil hayvanlar için mama, ödül ve oyuncak",
+      "sparkgear": "Şarj aletleri, kablolar ve küçük cihazlar",
+      "polarscoop": "El yapımı dondurma, sorbe ve külah"
+    },
     "orderPlaced": "Sipariş verildi. Hazır olarak işaretlemek için Satıcıya geçin.",
     "phoneExample": "{number} (başında 0 ve 15 olmadan)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Teslimat onaylanamadı: müşterinin PIN'i uyuşmuyor ya da sipariş teslime hazır değil.",
       "failed": "Teslim edildi olarak işaretlenemedi: sipariş teslim alınmış ve size atanmış olmalı."
+    },
+    "hidden": {
+      "address": "Tam adres, siparişi aldığınızda görünür",
+      "pickup": "Tam teslim alma noktası, siparişi aldığınızda görünür",
+      "detail": "İşin ayrıntıları, işi aldığınızda görünür"
     },
     "accept": {
       "paused": "Moladasınız. Sipariş kabul etmek için vardiyaya devam edin.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Mod",
     "manual": "Manuel",
     "weekly": "Haftalık program",
+    "standard": "Pilotun standart saatleri: mağaza kendiliğinden açılır. Her açılışı onaylamak için kendi saatlerinizi kaydedin.",
     "about": "Buenos Aires saati. Bitiş başlangıçtan önceyse dilim ertesi gün biter. Her açılışı onaylayın. Kapatırsanız sonraki dilime kadar sipariş gelmez.",
     "copyToAll": "Tümüne kopyala",
     "start": "Başlangıç",

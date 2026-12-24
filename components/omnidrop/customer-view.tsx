@@ -36,6 +36,8 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { CartSheet } from "@/components/omnidrop/cart-sheet";
 import { OrderCard } from "@/components/omnidrop/order-card";
+import { WaitingNotice } from "@/components/omnidrop/waiting-notice";
+import { storeTagline } from "@/lib/omnidrop/saved-notes";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
 import { CustomerPreferences } from "@/components/omnidrop/customer-preferences";
@@ -298,11 +300,12 @@ function matchesSearch(
   query: string,
   products: readonly { storeId: string; name: string }[],
   categoryLabels: readonly string[] = [],
+  tagline = store.tagline,
 ): boolean {
   const search = query.trim().toLocaleLowerCase();
   if (!search) return true;
   return (
-    [store.name, store.category, store.tagline, ...categoryLabels].some((value) =>
+    [store.name, store.category, store.tagline, tagline, ...categoryLabels].some((value) =>
       value.toLocaleLowerCase().includes(search),
     ) ||
     products.some(
@@ -374,7 +377,7 @@ export function CustomerView() {
   usePageScroll(pages);
   const [openedStore, setOpenedStore] = useState<Store | null>(null);
   const activeStore = page === "store" ? openedStore : null;
-  const [justPlaced, setJustPlaced] = useState(false);
+  const [justPlaced, setJustPlaced] = useState<"store" | "errand" | null>(null);
   const [homeQuery, setHomeQuery] = useState("");
   const [superQuery, setSuperQuery] = useState("");
   const [superCategory, setSuperCategory] = useState<SuperCategory>("all");
@@ -701,7 +704,7 @@ export function CustomerView() {
 
   function chooseTab(nextTab: CustomerTab) {
     nav.reset(nextTab === "home" ? null : nextTab);
-    if (nextTab === "orders") setJustPlaced(false);
+    if (nextTab === "orders") setJustPlaced(null);
   }
 
   function openProfilePage(page: ProfilePage) {
@@ -844,7 +847,7 @@ export function CustomerView() {
       return;
     }
     setCourierError(null);
-    setJustPlaced(true);
+    setJustPlaced("errand");
     nav.reset("orders");
   }
 
@@ -895,6 +898,10 @@ export function CustomerView() {
     }
   }
 
+  // Right-to-left pages count scrollLeft from 0 down to negative numbers. The
+  // carousel works with the distance from its first card in both directions.
+  const railSign = (rail: HTMLElement) => (getComputedStyle(rail).direction === "rtl" ? -1 : 1);
+
   // Promo carousel: gentle auto-advance every 4.5 s, paused for 8 s after a
   // touch and off when the user prefers reduced motion.
   const promoRailRef = useRef<HTMLUListElement | null>(null);
@@ -907,8 +914,9 @@ export function CustomerView() {
       if (!rail || Date.now() < promoRailPausedUntil.current) return;
       const card = rail.querySelector("li");
       const step = card ? card.getBoundingClientRect().width + 12 : rail.clientWidth * 0.8;
-      const atEnd = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 8;
-      rail.scrollTo({ left: atEnd ? 0 : rail.scrollLeft + step, behavior: "smooth" });
+      const position = Math.abs(rail.scrollLeft);
+      const atEnd = position + rail.clientWidth >= rail.scrollWidth - 8;
+      rail.scrollTo({ left: atEnd ? 0 : railSign(rail) * (position + step), behavior: "smooth" });
     }, 4500);
     return () => window.clearInterval(intervalId);
   }, []);
@@ -930,10 +938,11 @@ export function CustomerView() {
     if (!rail) return;
     promoRailPausedUntil.current = Date.now() + 8000;
     const maxScroll = rail.scrollWidth - rail.clientWidth;
-    let left = rail.scrollLeft + direction * promoCardStep(rail);
-    if (direction === 1 && rail.scrollLeft >= maxScroll - 8) left = 0;
-    if (direction === -1 && rail.scrollLeft <= 8) left = maxScroll;
-    rail.scrollTo({ left, behavior: "smooth" });
+    const position = Math.abs(rail.scrollLeft);
+    let next = Math.max(0, position + direction * promoCardStep(rail));
+    if (direction === 1 && position >= maxScroll - 8) next = 0;
+    if (direction === -1 && position <= 8) next = maxScroll;
+    rail.scrollTo({ left: railSign(rail) * next, behavior: "smooth" });
   }
 
   function handlePromoPointerDown(event: ReactPointerEvent<HTMLUListElement>) {
@@ -978,15 +987,15 @@ export function CustomerView() {
     rail.style.scrollBehavior = "";
     // Settle on the nearest card (same point CSS snap-start uses), then give
     // snapping back to CSS.
-    const railLeft = rail.getBoundingClientRect().left;
+    const sign = railSign(rail);
+    const railBox = rail.getBoundingClientRect();
     const maxScroll = rail.scrollWidth - rail.clientWidth;
     let target = rail.scrollLeft;
     let bestDistance = Number.POSITIVE_INFINITY;
     rail.querySelectorAll("li").forEach((card) => {
-      const left = Math.min(
-        maxScroll,
-        Math.max(0, rail.scrollLeft + card.getBoundingClientRect().left - railLeft),
-      );
+      const box = card.getBoundingClientRect();
+      const offset = sign === 1 ? box.left - railBox.left : railBox.right - box.right;
+      const left = sign * Math.min(maxScroll, Math.max(0, Math.abs(rail.scrollLeft) + offset));
       const distance = Math.abs(left - rail.scrollLeft);
       if (distance < bestDistance) {
         bestDistance = distance;
@@ -1061,7 +1070,7 @@ export function CustomerView() {
         )}
         <span className="absolute inset-x-0 bottom-0 p-3">
           <span className="line-clamp-2 text-lg font-extrabold leading-tight text-white drop-shadow">{title}</span>
-          <span className="mt-0.5 line-clamp-1 text-xs text-white/85">{subtitle}</span>
+          <span className="mt-0.5 line-clamp-2 text-xs text-white/85">{subtitle}</span>
         </span>
       </button>
     );
@@ -1217,8 +1226,8 @@ export function CustomerView() {
                 {/* Below the cover (no negative margin), so the photo never clips it. */}
                 <StoreIcon icon={store.icon} className="size-14 rounded-2xl border-2 border-white shadow-sm" />
                 <span className="flex min-w-0 flex-1 flex-col pt-0.5">
-                  <span className="truncate text-base font-bold text-pi-violet-900">{store.name}</span>
-                  <span className="truncate text-sm text-muted-foreground">{store.tagline}</span>
+                  <span className="break-words text-base font-bold leading-tight text-pi-violet-900">{store.name}</span>
+                  <span className="break-words text-sm text-muted-foreground">{storeTagline(store, t)}</span>
                   <span className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
                     <span className="inline-flex items-center gap-1 rounded-full bg-pi-gold-100 px-2 py-0.5 text-pi-gold-700">
                       <Star className="size-3.5 fill-current" aria-hidden="true" />
@@ -1280,11 +1289,11 @@ export function CustomerView() {
               >
                 <StoreIcon icon={store.icon} className="size-11 rounded-xl" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-bold text-pi-violet-900">
+                  <span className="block break-words font-bold leading-tight text-pi-violet-900">
                     {store.offer?.targetProductName ?? store.name}
                   </span>
-                  <span className="block truncate text-xs text-pi-violet-900/75">
-                    {store.offer?.targetProductName ? store.name : store.offer?.text || store.tagline}
+                  <span className="block break-words text-xs text-pi-violet-900/75">
+                    {store.offer?.targetProductName ? store.name : store.offer?.text || storeTagline(store, t)}
                   </span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
@@ -1715,52 +1724,54 @@ export function CustomerView() {
           </Empty>
         ) : (
           filteredOrders.map((order) => (
-            <OrderCard
-              key={order.id}
-              order={order}
-              showCustomer={false}
-              accent="pi"
-              showCustomerTracking={orderFilter === "active"}
-              customerReceipt
-              footer={
-                <div className="flex flex-col gap-3">
-                  <OrderSettlement order={order} role="customer" />
-                  {order.status === "new" && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => cancelCustomerOrder(order)}
-                      className="w-full border-destructive text-destructive hover:bg-destructive/10"
-                    >
-                      {t("customer.orders.cancel")}
-                    </Button>
-                  )}
-                  {order.status !== "cancelled" && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={!isActorActive(order.storeId) || isStorePaused(order.storeId)}
-                      onClick={() => addOrderAgain(order)}
-                      className="w-full border-pi-violet-700 text-pi-violet-700 hover:bg-pi-violet-100"
-                    >
-                      <ShoppingBasket className="size-4" aria-hidden="true" />
-                      {t("customer.orders.repeat")}
-                    </Button>
-                  )}
-                  {order.status === "delivered" && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => shareReview(order)}
-                      className="w-full border-pi-violet-700 text-pi-violet-700 hover:bg-pi-violet-100"
-                    >
-                      <Star className="size-4" aria-hidden="true" />
-                      {t("customer.orders.shareReview")}
-                    </Button>
-                  )}
-                </div>
-              }
-            />
+            <div key={order.id} className="flex flex-col gap-2">
+              <WaitingNotice order={order} />
+              <OrderCard
+                order={order}
+                showCustomer={false}
+                accent="pi"
+                showCustomerTracking={orderFilter === "active"}
+                customerReceipt
+                footer={
+                  <div className="flex flex-col gap-3">
+                    <OrderSettlement order={order} role="customer" />
+                    {order.status === "new" && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => cancelCustomerOrder(order)}
+                        className="w-full border-destructive text-destructive hover:bg-destructive/10"
+                      >
+                        {t("customer.orders.cancel")}
+                      </Button>
+                    )}
+                    {order.status !== "cancelled" && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={!isActorActive(order.storeId) || isStorePaused(order.storeId)}
+                        onClick={() => addOrderAgain(order)}
+                        className="w-full border-pi-violet-700 text-pi-violet-700 hover:bg-pi-violet-100"
+                      >
+                        <ShoppingBasket className="size-4" aria-hidden="true" />
+                        {t("customer.orders.repeat")}
+                      </Button>
+                    )}
+                    {order.status === "delivered" && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => shareReview(order)}
+                        className="w-full border-pi-violet-700 text-pi-violet-700 hover:bg-pi-violet-100"
+                      >
+                        <Star className="size-4" aria-hidden="true" />
+                        {t("customer.orders.shareReview")}
+                      </Button>
+                    )}
+                  </div>
+                }
+              />
+            </div>
           ))
         )}
       </section>
@@ -1870,7 +1881,7 @@ export function CustomerView() {
 
   const homeStores = activeStores.filter((store) =>
     homeQuery.trim()
-      ? matchesSearch(store, homeQuery, products, getStoreCategoryLabels(store, t))
+      ? matchesSearch(store, homeQuery, products, getStoreCategoryLabels(store, t), storeTagline(store, t))
       : homeCategory
         ? storeInHomeCategory(store, homeCategory)
         : false,
@@ -1878,7 +1889,7 @@ export function CustomerView() {
   const superStores = activeStores.filter(
     (store) =>
       matchesSuperCategory(store, superCategory) &&
-      matchesSearch(store, superQuery, products, getStoreCategoryLabels(store, t)),
+      matchesSearch(store, superQuery, products, getStoreCategoryLabels(store, t), storeTagline(store, t)),
   );
   const selectedHomeCategory = homeCategory && isHomeCategory(homeCategory)
     ? t(`customer.categories.${homeCategory}`)
@@ -1907,7 +1918,7 @@ export function CustomerView() {
               className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-start"
             >
               <MapPin className="size-5 shrink-0 text-pi-gold-400" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate text-sm">
+              <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-tight">
                 <span className="text-white/75">{t("customer.home.deliveryTo")} · </span>
                 <span className="font-semibold">{deliverySummary}</span>
               </span>
@@ -1962,10 +1973,10 @@ export function CustomerView() {
                 <Truck className="size-4" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold leading-tight text-[#1C140A]">
+                <span className="block text-balance break-words text-sm font-bold leading-tight text-[#1C140A]">
                   {t("customer.courier.title")}
                 </span>
-                <span className="block truncate text-xs font-medium leading-tight text-[#1C140A]">
+                <span className="mt-0.5 block break-words text-xs font-medium leading-tight text-[#1C140A]">
                   {t("customer.courier.subtitle")}
                 </span>
               </span>
@@ -1987,7 +1998,7 @@ export function CustomerView() {
                 className="group flex min-w-0 items-center gap-1.5 rounded-xl border border-pi-gold-400/65 bg-[#154036]/90 px-2.5 py-2 text-xs font-semibold text-white shadow-sm shadow-black/20 transition-colors hover:border-pi-gold-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE6BC]"
               >
                 <Bike className="size-4 shrink-0 text-[#F3D49B]" aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate text-left">{t("customer.home.joinRider")}</span>
+                <span className="min-w-0 flex-1 break-words text-start leading-tight">{t("customer.home.joinRider")}</span>
                 <ChevronRight className="size-3.5 shrink-0 text-[#E3B774] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </button>
               <button
@@ -1996,7 +2007,7 @@ export function CustomerView() {
                 className="group flex min-w-0 items-center gap-1.5 rounded-xl border border-pi-gold-400/65 bg-[#154036]/90 px-2.5 py-2 text-xs font-semibold text-white shadow-sm shadow-black/20 transition-colors hover:border-pi-gold-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE6BC]"
               >
                 <StoreIconLucide className="size-4 shrink-0 text-[#F3D49B]" aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate text-left">{t("customer.home.joinMerchant")}</span>
+                <span className="min-w-0 flex-1 break-words text-start leading-tight">{t("customer.home.joinMerchant")}</span>
                 <ChevronRight className="size-3.5 shrink-0 text-[#E3B774] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </button>
           </div>
@@ -2050,7 +2061,7 @@ export function CustomerView() {
                           onClick={() => scrollPromoRail(direction)}
                           className="flex size-8 items-center justify-center rounded-full border border-pi-gold-400 bg-white/10 text-pi-gold-400 shadow-sm transition-colors hover:bg-white/20 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pi-gold-400"
                         >
-                          <ArrowIcon className="size-4" aria-hidden="true" />
+                          <ArrowIcon className="size-4 rtl:-scale-x-100" aria-hidden="true" />
                         </button>
                       );
                     })}
@@ -2093,7 +2104,7 @@ export function CustomerView() {
                             : placement.offer?.text
                               ? `${heroStore.name} · ${placement.offer.text}`
                               : heroStore.name,
-                          subtitle: placement.offer?.targetProductName ? heroStore.name : heroStore.tagline,
+                          subtitle: placement.offer?.targetProductName ? heroStore.name : storeTagline(heroStore, t),
                           disabled: isStorePaused(heroStore.id),
                           onClick: () => {
                             if (offerPromotionId && approvedPromotions.some((promotion) => promotion.id === offerPromotionId)) {
@@ -2163,7 +2174,7 @@ export function CustomerView() {
                 block). Supermercados follows as a thin panoramic banner. */}
             <section aria-labelledby="customer-categories-title" className="flex flex-col gap-3">
               {/* One compact line: the subtitle was removed to show more categories. */}
-              <h2 id="customer-categories-title" className="truncate text-lg font-extrabold text-pi-violet-900">
+              <h2 id="customer-categories-title" className="text-lg font-extrabold leading-tight text-pi-violet-900">
                 {t("customer.home.categoriesTitle")}
               </h2>
               <div className="grid auto-rows-[8.5rem] grid-cols-2 gap-3">
@@ -2313,7 +2324,8 @@ export function CustomerView() {
           {justPlaced && !refusedErrandId && (
             <p role="status" className="rounded-xl bg-pi-violet-100 px-4 py-3 text-sm text-pi-violet-700">
               <Check className="mr-2 inline size-4" aria-hidden="true" />
-              {t("customer.orderPlaced")}
+              {/* Changing to Merchant is a step of the demo only. */}
+              {t(justPlaced === "store" && !realPiPayments ? "customer.orderPlaced" : "customer.orderPlacedLive")}
             </p>
           )}
           {renderOrders()}
@@ -2357,7 +2369,7 @@ export function CustomerView() {
           setPromotionDismissedFor(cartStoreKey);
         }}
         onPlaced={() => {
-          setJustPlaced(true);
+          setJustPlaced("store");
           nav.reset("orders");
           setSelectedPromotionId(null);
           setPromotionSource("manual");
@@ -2385,6 +2397,11 @@ export function CustomerView() {
             </div>
           </SheetHeader>
           <div className="mt-4 flex flex-col gap-3">
+            {realPiPayments && (
+              <p className="rounded-xl border border-pi-gold-400 bg-pi-gold-100 px-3 py-2 text-xs text-pi-violet-900">
+                {t("customer.courier.pilotBalance")}
+              </p>
+            )}
             <label className="text-sm font-medium">
               {t("customer.courier.pickup")}
               <input

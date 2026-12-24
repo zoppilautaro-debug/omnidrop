@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Carregando taxas da plataforma.",
       "invalid": "Insira os dois endereços e uma descrição.",
       "failed": "Não foi possível criar a tarefa expressa.",
-      "refused": "Esta tarefa não pôde ser registrada e nada foi cobrado. Solicite novamente."
+      "refused": "Esta tarefa não pôde ser registrada e nada foi cobrado. Solicite novamente.",
+      "pilotBalance": "Fase piloto: as tarefas usam um saldo simulado de Test-Pi e nunca cobram da sua carteira. As compras em lojas são pagas diretamente com Pi (Testnet)."
     },
     "point": {
       "mark": "Marque o ponto exato no mapa",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Adicionar Test-Pi",
     "clear": "Limpar",
     "lowBalance": "Seu saldo Test-Pi é muito baixo para este pedido.",
+    "orderPlacedLive": "Pedido feito. Acompanhe cada etapa aqui.",
+    "wait": {
+      "store": "A loja ainda não aceitou seu pedido. Você pode continuar esperando ou cancelar. Se já pagou, a equipe devolve o pagamento manualmente.",
+      "rider": "Nenhum entregador pegou este pedido ainda. Continuamos oferecendo aos entregadores em turno."
+    },
+    "storeTaglines": {
+      "greenleaf": "Verduras frescas e itens de mercearia",
+      "cornerrx": "Saúde, bem-estar e primeiros socorros",
+      "risebake": "Pão quente, doces e café",
+      "pawsome": "Ração, petiscos e brinquedos para pets",
+      "sparkgear": "Carregadores, cabos e pequenos acessórios",
+      "polarscoop": "Sorvete artesanal, sorbets e casquinhas"
+    },
     "orderPlaced": "Pedido feito. Mude para Merchant para marcá-lo como Pronto.",
     "phoneExample": "{number} (sem 0 nem 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Não foi possível confirmar a entrega: o PIN do cliente não confere ou o pedido não está pronto para ser entregue.",
       "failed": "Não foi possível marcar como entregue: o pedido precisa estar retirado e atribuído a você."
+    },
+    "hidden": {
+      "address": "Endereço exato ao pegar o pedido",
+      "pickup": "Local exato de retirada ao pegar o pedido",
+      "detail": "Detalhes da tarefa ao pegá-la"
     },
     "accept": {
       "paused": "Você está em pausa. Retome o turno para aceitar pedidos.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Modo",
     "manual": "Manual",
     "weekly": "Programado por semana",
+    "standard": "Horário padrão do piloto: a loja abre sozinha. Salve seu próprio horário para confirmar cada abertura.",
     "about": "Horário de Buenos Aires. Se o fim for anterior ao início, a faixa termina no dia seguinte. Confirme cada abertura. Se você fechar, não entram pedidos até a próxima faixa.",
     "copyToAll": "Copiar para todos",
     "start": "De",

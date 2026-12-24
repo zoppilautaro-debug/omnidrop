@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Platformdíjak betöltése.",
       "invalid": "Adja meg mindkét címet és egy leírást.",
       "failed": "Nem sikerült létrehozni az expressz megbízást.",
-      "refused": "Ezt a megbízást nem sikerült rögzíteni, és nem terheltük meg. Kérjük, adja le újra."
+      "refused": "Ezt a megbízást nem sikerült rögzíteni, és nem terheltük meg. Kérjük, adja le újra.",
+      "pilotBalance": "Próbaszakasz: a megbízások szimulált Test-Pi-egyenleget használnak, és soha nem terhelik a pénztárcáját. Az üzleti vásárlásokat közvetlenül Pivel (Testnet) kell fizetni."
     },
     "point": {
       "mark": "Jelölje meg a pontos helyet a térképen",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Test-Pi hozzáadása",
     "clear": "Világos",
     "lowBalance": "Test-Pi egyenlege túl alacsony ehhez a rendeléshez.",
+    "orderPlacedLive": "A rendelés leadva. Itt követhet minden lépést.",
+    "wait": {
+      "store": "Az üzlet még nem fogadta el a rendelését. Várhat tovább, vagy lemondhatja. Ha már fizetett, a csapat kézzel téríti vissza az összeget.",
+      "rider": "Még egyetlen futár sem vállalta el ezt a rendelést. Továbbra is felkínáljuk a műszakban lévő futároknak."
+    },
+    "storeTaglines": {
+      "greenleaf": "Friss zöldség és alapvető élelmiszerek",
+      "cornerrx": "Egészség, jóllét és elsősegély",
+      "risebake": "Meleg kenyér, péksütemény és kávé",
+      "pawsome": "Eledel, jutalomfalat és játék kisállatoknak",
+      "sparkgear": "Töltők, kábelek és apró kütyük",
+      "polarscoop": "Kézműves fagylalt, szorbet és tölcsér"
+    },
     "orderPlaced": "Megrendelés leadva. Váltson a kereskedőre, hogy készen álljon.",
     "phoneExample": "{number} (0 és 15 nélkül)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "A kézbesítést nem sikerült megerősíteni: az ügyfél PIN-je nem egyezik, vagy a rendelés nem kész a kézbesítésre.",
       "failed": "Nem sikerült kézbesítettnek jelölni: a rendelésnek átvettnek és Önhöz rendeltnek kell lennie."
+    },
+    "hidden": {
+      "address": "Pontos cím a rendelés elvállalása után",
+      "pickup": "Pontos átvételi hely a rendelés elvállalása után",
+      "detail": "A megbízás részletei az elvállalása után"
     },
     "accept": {
       "paused": "Szünetel. A rendelések elfogadásához folytassa a műszakot.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Mód",
     "manual": "Kézi",
     "weekly": "Heti ütemezés",
+    "standard": "A próbaszakasz általános nyitvatartása: az üzlet magától nyit. Mentsen saját nyitvatartást, ha minden nyitást meg szeretne erősíteni.",
     "about": "Buenos Aires-i idő szerint. Ha a vég korábbi a kezdetnél, az idősáv másnap ér véget. Erősítsen meg minden nyitást. Ha bezár, a következő idősávig nem érkezik rendelés.",
     "copyToAll": "Másolás mindre",
     "start": "Kezdet",

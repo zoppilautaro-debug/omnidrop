@@ -92,6 +92,7 @@ import {
   type PlatformConfig,
 } from "@/contexts/platform-config-context";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
+import { orderText } from "@/lib/omnidrop/saved-notes";
 import { useTranslation } from "@/lib/i18n";
 import { formatLocale, weekdayInitials, weekdayName } from "@/lib/i18n/languages";
 import { riderApkAction, riderApkLabel } from "@/lib/i18n/rider-apk";
@@ -478,14 +479,14 @@ function RiderTaskCard({
         <div className="mt-2 flex flex-col gap-1 text-xs text-muted-foreground">
           <p className="flex items-start gap-1.5">
             <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            <span>{order.pickupAddress}</span>
+            <span>{orderText(order.pickupAddress, t)}</span>
           </p>
           <p className="flex items-start gap-1.5">
             <MapPinned className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            <span>{order.address}</span>
+            <span>{orderText(order.address, t)}</span>
           </p>
           {order.description && (
-            <p className="pl-5">{order.description}</p>
+            <p className="ps-5">{orderText(order.description, t)}</p>
           )}
         </div>
       ) : (
@@ -1099,7 +1100,7 @@ export function RiderView() {
             id: `ready-${order.id}`,
             title: t("rider.noticeReadyOrder").replace("{id}", order.id),
             detail: order.isCourier
-              ? order.pickupAddress ?? ""
+              ? orderText(order.pickupAddress, t)
               : getStore(order.storeId)?.name ?? "",
           });
         }

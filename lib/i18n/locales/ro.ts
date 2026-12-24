@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Tarifele platformei de încărcare.",
       "invalid": "Introduceți ambele adrese și o descriere.",
       "failed": "Nu s-a putut crea comisia expres.",
-      "refused": "Acest comision nu a putut fi înregistrat și nu ați fost taxat. Solicitați-l din nou."
+      "refused": "Acest comision nu a putut fi înregistrat și nu ați fost taxat. Solicitați-l din nou.",
+      "pilotBalance": "Etapă pilot: comisioanele folosesc un sold Test-Pi simulat și nu debitează niciodată portofelul dvs. Cumpărăturile din magazine se plătesc direct cu Pi (Testnet)."
     },
     "point": {
       "mark": "Marcați punctul exact pe hartă",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Adăugați Test-Pi",
     "clear": "Clar",
     "lowBalance": "Soldul dvs. Test-Pi este prea mic pentru această comandă.",
+    "orderPlacedLive": "Comanda a fost plasată. Urmăriți fiecare pas aici.",
+    "wait": {
+      "store": "Magazinul nu a acceptat încă comanda. Puteți aștepta sau o puteți anula. Dacă ați plătit deja, echipa returnează plata manual.",
+      "rider": "Niciun curier nu a preluat încă această comandă. O oferim în continuare curierilor aflați în tură."
+    },
+    "storeTaglines": {
+      "greenleaf": "Legume proaspete și alimente de bază",
+      "cornerrx": "Sănătate, bunăstare și prim ajutor",
+      "risebake": "Pâine caldă, produse de patiserie și cafea",
+      "pawsome": "Hrană, recompense și jucării pentru animale",
+      "sparkgear": "Încărcătoare, cabluri și mici accesorii",
+      "polarscoop": "Înghețată artizanală, sorbeturi și cornete"
+    },
     "orderPlaced": "Comanda plasata. Comutați la Comerciant pentru a-l marca gata.",
     "phoneExample": "{number} (fără 0 sau 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Livrarea nu a putut fi confirmată: PIN-ul clientului nu se potrivește sau comanda nu este gata de livrare.",
       "failed": "Nu s-a putut marca drept livrată: comanda trebuie să fie ridicată și atribuită dvs."
+    },
+    "hidden": {
+      "address": "Adresa exactă după preluarea comenzii",
+      "pickup": "Locul exact de ridicare după preluarea comenzii",
+      "detail": "Detaliile comisionului după preluare"
     },
     "accept": {
       "paused": "Sunteți în pauză. Reluați tura pentru a accepta comenzi.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Mod",
     "manual": "Manual",
     "weekly": "Programat pe săptămână",
+    "standard": "Program standard al pilotului: magazinul se deschide singur. Salvați propriul program pentru a confirma fiecare deschidere.",
     "about": "Ora Buenos Aires. Dacă sfârșitul este înainte de început, intervalul se termină a doua zi. Confirmați fiecare deschidere. Dacă închideți, nu intră comenzi până la următorul interval.",
     "copyToAll": "Copiați la toate",
     "start": "De la",

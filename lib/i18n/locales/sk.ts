@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Sadzby platformy načítavania.",
       "invalid": "Zadajte obe adresy a popis.",
       "failed": "Nepodarilo sa vytvoriť Express Errand.",
-      "refused": "Túto pochôdzku sa nepodarilo zaregistrovať a nič vám nebolo účtované. Zadajte ju znova."
+      "refused": "Túto pochôdzku sa nepodarilo zaregistrovať a nič vám nebolo účtované. Zadajte ju znova.",
+      "pilotBalance": "Pilotná fáza: zásielky používajú simulovaný zostatok Test-Pi a nikdy nestrhávajú peniaze z vašej peňaženky. Nákupy v obchodoch sa platia priamo pomocou Pi (Testnet)."
     },
     "point": {
       "mark": "Označte presné miesto na mape",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Pridajte Test-Pi",
     "clear": "Jasné",
     "lowBalance": "Váš Test-Pi zostatok je pre túto objednávku príliš nízky.",
+    "orderPlacedLive": "Objednávka zadaná. Sledujte tu každý krok.",
+    "wait": {
+      "store": "Obchod vašu objednávku zatiaľ neprijal. Môžete ďalej čakať alebo ju zrušiť. Ak ste už zaplatili, tím platbu vráti ručne.",
+      "rider": "Túto objednávku zatiaľ neprevzal žiadny kuriér. Ďalej ju ponúkame kuriérom v službe."
+    },
+    "storeTaglines": {
+      "greenleaf": "Čerstvá zelenina a základné potraviny",
+      "cornerrx": "Zdravie, pohoda a prvá pomoc",
+      "risebake": "Teplý chlieb, pečivo a káva",
+      "pawsome": "Krmivo, maškrty a hračky pre zvieratá",
+      "sparkgear": "Nabíjačky, káble a drobná elektronika",
+      "polarscoop": "Remeselná zmrzlina, sorbety a kornúty"
+    },
     "orderPlaced": "Objednávka zadaná. Prepnite na obchodníka a označte ho ako pripravený.",
     "phoneExample": "{number} (bez 0 a 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Doručenie sa nepodarilo potvrdiť: PIN zákazníka nesúhlasí alebo objednávka nie je pripravená na doručenie.",
       "failed": "Nemožno označiť ako doručené: objednávka musí byť vyzdvihnutá a pridelená vám."
+    },
+    "hidden": {
+      "address": "Presná adresa po prevzatí objednávky",
+      "pickup": "Presné miesto vyzdvihnutia po prevzatí objednávky",
+      "detail": "Podrobnosti zásielky po prevzatí"
     },
     "accept": {
       "paused": "Ste na pauze. Obnovte zmenu, aby ste mohli prijímať objednávky.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Režim",
     "manual": "Ručne",
     "weekly": "Týždenný plán",
+    "standard": "Štandardný pilotný otvárací čas: obchod sa otvára sám. Uložte si vlastný čas a potvrdzujte každé otvorenie.",
     "about": "Čas Buenos Aires. Ak je koniec skôr ako začiatok, úsek končí nasledujúci deň. Potvrdzujte každé otvorenie. Ak zatvoríte, objednávky nechodia do ďalšieho úseku.",
     "copyToAll": "Skopírovať na všetky",
     "start": "Od",

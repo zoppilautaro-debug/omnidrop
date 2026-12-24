@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Ladataan alustahintoja.",
       "invalid": "Anna molemmat osoitteet ja kuvaus.",
       "failed": "Pikalähetystä ei voitu luoda.",
-      "refused": "Tätä tehtävää ei voitu rekisteröidä eikä sinua veloitettu. Tilaa se uudelleen."
+      "refused": "Tätä tehtävää ei voitu rekisteröidä eikä sinua veloitettu. Tilaa se uudelleen.",
+      "pilotBalance": "Pilottivaihe: asioinnit käyttävät simuloitua Test-Pi-saldoa eivätkä koskaan veloita lompakkoasi. Kauppaostokset maksetaan suoraan Pillä (Testnet)."
     },
     "point": {
       "mark": "Merkitse tarkka paikka kartalle",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Lisää Test-Pi",
     "clear": "Selkeä",
     "lowBalance": "Saldosi Test-Pi on liian pieni tälle tilaukselle.",
+    "orderPlacedLive": "Tilaus tehty. Seuraa jokaista vaihetta täällä.",
+    "wait": {
+      "store": "Kauppa ei ole vielä hyväksynyt tilaustasi. Voit odottaa tai peruuttaa sen. Jos olet jo maksanut, tiimi palauttaa maksun käsin.",
+      "rider": "Kukaan lähetti ei ole vielä ottanut tätä tilausta. Tarjoamme sitä edelleen vuorossa oleville läheteille."
+    },
+    "storeTaglines": {
+      "greenleaf": "Tuoreet vihannekset ja peruselintarvikkeet",
+      "cornerrx": "Terveys, hyvinvointi ja ensiapu",
+      "risebake": "Lämmintä leipää, leivonnaisia ja kahvia",
+      "pawsome": "Ruokaa, herkkuja ja leluja lemmikeille",
+      "sparkgear": "Latureita, kaapeleita ja pieniä laitteita",
+      "polarscoop": "Artesaanijäätelöä, sorbetteja ja tötteröitä"
+    },
     "orderPlaced": "Tilaus tehty. Vaihda kauppiaaksi ja merkitse se valmiiksi.",
     "phoneExample": "{number} (ilman 0:aa tai 15:ttä)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Toimitusta ei voitu vahvistaa: asiakkaan PIN-koodi ei täsmää tai tilaus ei ole valmis toimitettavaksi.",
       "failed": "Toimitetuksi merkitseminen ei onnistunut: tilauksen on oltava noudettu ja osoitettu sinulle."
+    },
+    "hidden": {
+      "address": "Tarkka osoite, kun otat tilauksen",
+      "pickup": "Tarkka noutopaikka, kun otat tilauksen",
+      "detail": "Asioinnin tiedot, kun otat sen"
     },
     "accept": {
       "paused": "Olet tauolla. Jatka vuoroasi ottaaksesi tilauksia vastaan.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Tila",
     "manual": "Käsin",
     "weekly": "Viikkoaikataulu",
+    "standard": "Pilotin vakioaukioloajat: kauppa avautuu itsestään. Tallenna omat aikasi, niin vahvistat jokaisen avauksen.",
     "about": "Buenos Airesin aika. Jos loppu on ennen alkua, ajanjakso päättyy seuraavana päivänä. Vahvista jokainen avaus. Jos suljet, tilauksia ei tule ennen seuraavaa ajanjaksoa.",
     "copyToAll": "Kopioi kaikille",
     "start": "Alkaen",

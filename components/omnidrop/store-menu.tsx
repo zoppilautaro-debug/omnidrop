@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Clock, MapPin, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { storeTagline } from "@/lib/omnidrop/saved-notes";
 import { getDeliveryEstimate, type Coordinates, type Store } from "@/lib/omnidrop/data";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import { OmniBackButton } from "@/components/omnidrop/omni-back-button";
@@ -113,7 +114,7 @@ export function StoreMenu({
             <h2 id="store-title" className="text-xl font-extrabold text-balance text-white drop-shadow">
               {store.name}
             </h2>
-            <p className="truncate text-sm font-medium text-white/90">{store.tagline}</p>
+            <p className="text-sm font-medium leading-tight text-white/90">{storeTagline(store, t)}</p>
           </div>
         </div>
       </header>

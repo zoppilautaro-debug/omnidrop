@@ -1,5 +1,13 @@
 import type { Order } from "@/lib/omnidrop/data";
 
+/**
+ * Wait before reading the shared settings again: 8 s while all is well, twice
+ * as long after each failure in a row and one minute at most. It never stops.
+ */
+export function sharedStateDelay(failures: number): number {
+  return Math.min(60_000, 8_000 * 2 ** Math.min(failures, 3));
+}
+
 /** What a device does with the server's answer to one order it uploaded. */
 export type PushOutcome = "saved" | "quote" | "conflict" | "refused" | "signed_out" | "failed";
 
@@ -25,4 +33,16 @@ export function pushOutcome(status: number, reason: string | undefined, hasOrder
 /** A mandado asked for on this device that no rider has taken yet. */
 export function isWaitingErrand(order: Order): boolean {
   return order.isCourier === true && order.mine && order.status === "ready" && !order.claimed && !order.pickedUp;
+}
+
+/** Minutes without an answer before the customer is told. */
+export const WAIT_NOTICE_MINUTES = 5;
+
+/** Who has kept this order waiting too long: the store, a rider or nobody (null). */
+export function waitingFor(order: Order, now: number): "store" | "rider" | null {
+  const since = (at: number) => now - at >= WAIT_NOTICE_MINUTES * 60_000;
+  if (order.status === "new") return since(order.createdAt) ? "store" : null;
+  if (order.status !== "ready" || order.claimed || order.pickedUp) return null;
+  const last = Date.parse(order.events?.at(-1)?.timestamp ?? "");
+  return since(Number.isFinite(last) ? last : order.createdAt) ? "rider" : null;
 }

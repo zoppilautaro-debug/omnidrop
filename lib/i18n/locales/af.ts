@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Laai platform tariewe.",
       "invalid": "Voer beide adresse en 'n beskrywing in.",
       "failed": "Kon nie die Express Errand skep nie.",
-      "refused": "Hierdie opdrag kon nie geregistreer word nie en jy is nie gehef nie. Versoek dit asseblief weer."
+      "refused": "Hierdie opdrag kon nie geregistreer word nie en jy is nie gehef nie. Versoek dit asseblief weer.",
+      "pilotBalance": "Loodsfase: opdragte gebruik 'n gesimuleerde Test-Pi-saldo en trek nooit geld uit jou beursie nie. Winkelaankope word direk met Pi (Testnet) betaal."
     },
     "point": {
       "mark": "Merk die presiese punt op die kaart",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Voeg Test-Pi by",
     "clear": "Duidelik",
     "lowBalance": "Jou Test-Pi-saldo is te laag vir hierdie bestelling.",
+    "orderPlacedLive": "Bestelling geplaas. Volg elke stap hier.",
+    "wait": {
+      "store": "Die winkel het nog nie jou bestelling aanvaar nie. Jy kan aanhou wag of dit kanselleer. As jy reeds betaal het, gee die span die betaling met die hand terug.",
+      "rider": "Geen koerier het nog hierdie bestelling geneem nie. Ons bied dit steeds aan die koeriers op skof aan."
+    },
+    "storeTaglines": {
+      "greenleaf": "Vars groente en kruideniersware",
+      "cornerrx": "Gesondheid, welstand en noodhulp",
+      "risebake": "Warm brood, gebak en koffie",
+      "pawsome": "Kos, lekkernye en speelgoed vir troeteldiere",
+      "sparkgear": "Laaiers, kabels en klein toestelle",
+      "polarscoop": "Ambagtelike roomys, sorbets en horinkies"
+    },
     "orderPlaced": "Bestelling geplaas. Skakel oor na Handelaar om dit Gereed te merk.",
     "phoneExample": "{number} (sonder 0 of 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Die aflewering kon nie bevestig word nie: die kliënt se PIN stem nie ooreen nie of die bestelling is nie gereed om afgelewer te word nie.",
       "failed": "Kon nie as afgelewer merk nie: die bestelling moet afgehaal en aan jou toegewys wees."
+    },
+    "hidden": {
+      "address": "Presiese adres wanneer jy die bestelling neem",
+      "pickup": "Presiese afhaalpunt wanneer jy die bestelling neem",
+      "detail": "Besonderhede van die opdrag wanneer jy dit neem"
     },
     "accept": {
       "paused": "Jy is onderbreek. Hervat jou skof om bestellings te aanvaar.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Modus",
     "manual": "Handmatig",
     "weekly": "Weeklikse skedule",
+    "standard": "Standaard loodsure: die winkel gaan vanself oop. Stoor jou eie ure om elke opening te bevestig.",
     "about": "Buenos Aires-tyd. As die einde voor die begin is, eindig die tydperk die volgende dag. Bevestig elke opening. As jy toemaak, kom daar geen bestellings in tot die volgende tydperk nie.",
     "copyToAll": "Kopieer na almal",
     "start": "Van",

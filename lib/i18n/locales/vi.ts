@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Đang tải tỷ lệ nền tảng.",
       "invalid": "Nhập cả hai địa chỉ và mô tả.",
       "failed": "Không thể tạo việc cần làm nhanh.",
-      "refused": "Không thể đăng ký việc này và bạn không bị tính phí. Vui lòng yêu cầu lại."
+      "refused": "Không thể đăng ký việc này và bạn không bị tính phí. Vui lòng yêu cầu lại.",
+      "pilotBalance": "Giai đoạn thử nghiệm: việc vặt dùng số dư Test-Pi mô phỏng và không bao giờ trừ tiền trong ví của bạn. Mua hàng tại cửa hàng được thanh toán trực tiếp bằng Pi (Testnet)."
     },
     "point": {
       "mark": "Đánh dấu điểm chính xác trên bản đồ",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Thêm Test-Pi",
     "clear": "Xóa",
     "lowBalance": "Số dư Test-Pi của bạn quá thấp cho đơn hàng này.",
+    "orderPlacedLive": "Đã đặt hàng. Theo dõi từng bước tại đây.",
+    "wait": {
+      "store": "Cửa hàng chưa nhận đơn của bạn. Bạn có thể chờ thêm hoặc hủy đơn. Nếu bạn đã thanh toán, đội ngũ sẽ hoàn tiền thủ công.",
+      "rider": "Chưa có tài xế nào nhận đơn này. Chúng tôi vẫn tiếp tục gửi đơn đến các tài xế đang trong ca."
+    },
+    "storeTaglines": {
+      "greenleaf": "Rau củ tươi và thực phẩm thiết yếu",
+      "cornerrx": "Sức khỏe, chăm sóc và sơ cứu",
+      "risebake": "Bánh mì nóng, bánh ngọt và cà phê",
+      "pawsome": "Thức ăn, bánh thưởng và đồ chơi thú cưng",
+      "sparkgear": "Bộ sạc, cáp và thiết bị nhỏ",
+      "polarscoop": "Kem gelato thủ công, sorbet và kem ốc quế"
+    },
     "orderPlaced": "Đặt hàng đã được đặt. Chuyển sang Người bán để đánh dấu là Sẵn sàng.",
     "phoneExample": "{number} (không có số 0 hoặc 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Không thể xác nhận giao hàng: PIN của khách hàng không khớp hoặc đơn chưa sẵn sàng để giao.",
       "failed": "Không thể đánh dấu đã giao: đơn phải đã được lấy và giao cho bạn."
+    },
+    "hidden": {
+      "address": "Địa chỉ chính xác khi bạn nhận đơn",
+      "pickup": "Điểm lấy hàng chính xác khi bạn nhận đơn",
+      "detail": "Chi tiết công việc khi bạn nhận"
     },
     "accept": {
       "paused": "Bạn đang tạm nghỉ. Hãy tiếp tục ca để nhận đơn.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Chế độ",
     "manual": "Thủ công",
     "weekly": "Theo lịch tuần",
+    "standard": "Giờ tiêu chuẩn của giai đoạn thử nghiệm: cửa hàng tự mở. Lưu giờ riêng của bạn để xác nhận mỗi lần mở cửa.",
     "about": "Giờ Buenos Aires. Nếu giờ kết thúc sớm hơn giờ bắt đầu, khung giờ sẽ kết thúc vào ngày hôm sau. Hãy xác nhận mỗi lần mở cửa. Nếu bạn đóng cửa, sẽ không có đơn mới cho đến khung giờ tiếp theo.",
     "copyToAll": "Sao chép cho tất cả",
     "start": "Từ",

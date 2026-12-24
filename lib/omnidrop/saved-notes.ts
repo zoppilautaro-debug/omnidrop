@@ -1,3 +1,5 @@
+import { getStore, type Store } from "@/lib/omnidrop/data";
+
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 /** Sentences this app and the server save with an order or a rider, and the text each one is shown with. */
@@ -27,6 +29,16 @@ export function savedNote(note: string, t: Translate): string {
         t(key, Object.fromEntries(names.map((name, index) => [name, found[index]])))),
     note.split(" · ").map((part) => t(part)).join(" · "),
   );
+}
+
+/** An order text a rider sees: the exact data, or what the server sends until it takes the order. */
+export function orderText(value: string | undefined, t: Translate): string {
+  return value?.startsWith("rider.hidden.") ? t(value) : value ?? "";
+}
+
+/** The store's line: translated while it is the original one, as written by the store afterwards. */
+export function storeTagline(store: Pick<Store, "id" | "tagline">, t: Translate): string {
+  return store.tagline === getStore(store.id)?.tagline ? t(`customer.storeTaglines.${store.id}`) : store.tagline;
 }
 
 /** Who did it: "merchant", "customer" and "admin" are roles; the rest is a user or an id. */

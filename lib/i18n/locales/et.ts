@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Platvormi määrade laadimine.",
       "invalid": "Sisestage mõlemad aadressid ja kirjeldus.",
       "failed": "Kiirülesannet ei saanud luua.",
-      "refused": "Seda ülesannet ei saanud registreerida ja teilt ei võetud tasu. Palun tellige see uuesti."
+      "refused": "Seda ülesannet ei saanud registreerida ja teilt ei võetud tasu. Palun tellige see uuesti.",
+      "pilotBalance": "Pilootetapp: toimetused kasutavad simuleeritud Test-Pi saldot ega võta kunagi raha teie rahakotist. Poeostude eest makstakse otse Pi-ga (Testnet)."
     },
     "point": {
       "mark": "Märgi kaardil täpne koht",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Lisage Test-Pi",
     "clear": "Selge",
     "lowBalance": "Teie Test-Pi saldo on selle tellimuse jaoks liiga madal.",
+    "orderPlacedLive": "Tellimus on esitatud. Jälgige siin iga sammu.",
+    "wait": {
+      "store": "Pood ei ole teie tellimust veel vastu võtnud. Võite edasi oodata või selle tühistada. Kui olete juba maksnud, tagastab meeskond makse käsitsi.",
+      "rider": "Ükski kuller pole seda tellimust veel võtnud. Pakume seda jätkuvalt vahetuses olevatele kulleritele."
+    },
+    "storeTaglines": {
+      "greenleaf": "Värsked köögiviljad ja toidukaubad",
+      "cornerrx": "Tervis, heaolu ja esmaabi",
+      "risebake": "Soe leib, saiakesed ja kohv",
+      "pawsome": "Toit, maiused ja mänguasjad lemmikloomadele",
+      "sparkgear": "Laadijad, kaablid ja väikesed seadmed",
+      "polarscoop": "Käsitööjäätis, sorbetid ja vahvlituutud"
+    },
     "orderPlaced": "Tellimus tehtud. Valige kaupmees, et märkida see Valmis.",
     "phoneExample": "{number} (ilma eesliiteta 0 või 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Kohaletoimetamist ei saanud kinnitada: kliendi PIN ei klapi või tellimus pole kohaletoimetamiseks valmis.",
       "failed": "Kohaletoimetatuks märkimine ei õnnestunud: tellimus peab olema kätte saadud ja teile määratud."
+    },
+    "hidden": {
+      "address": "Täpne aadress pärast tellimuse võtmist",
+      "pickup": "Täpne järeletulemise koht pärast tellimuse võtmist",
+      "detail": "Toimetuse üksikasjad pärast võtmist"
     },
     "accept": {
       "paused": "Olete pausil. Tellimuste vastuvõtmiseks jätkake vahetust.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Režiim",
     "manual": "Käsitsi",
     "weekly": "Nädala ajakava",
+    "standard": "Piloodi tavaline lahtiolekuaeg: pood avaneb ise. Salvestage oma ajad, et iga avamist kinnitada.",
     "about": "Buenos Airese aeg. Kui lõpp on enne algust, lõpeb ajavahemik järgmisel päeval. Kinnitage iga avamine. Kui sulgete, tellimusi ei tule enne järgmist ajavahemikku.",
     "copyToAll": "Kopeeri kõigile",
     "start": "Algus",

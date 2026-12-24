@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Ngarkimi i tarifave të platformës.",
       "invalid": "Futni të dy adresat dhe një përshkrim.",
       "failed": "Nuk mund të krijohej Errand Express.",
-      "refused": "Kjo porosi nuk u regjistrua dot dhe nuk u tarifuat. Kërkojeni përsëri."
+      "refused": "Kjo porosi nuk u regjistrua dot dhe nuk u tarifuat. Kërkojeni përsëri.",
+      "pilotBalance": "Faza pilot: detyrat përdorin një bilanc të simuluar Test-Pi dhe nuk tarifojnë kurrë portofolin tuaj. Blerjet në dyqane paguhen drejtpërdrejt me Pi (Testnet)."
     },
     "point": {
       "mark": "Shënoni pikën e saktë në hartë",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Shto Test-Pi",
     "clear": "E qartë",
     "lowBalance": "Bilanci juaj Test-Pi është shumë i ulët për këtë porosi.",
+    "orderPlacedLive": "Porosia u bë. Ndiqni këtu çdo hap.",
+    "wait": {
+      "store": "Dyqani nuk e ka pranuar ende porosinë tuaj. Mund të prisni ose ta anuloni. Nëse keni paguar tashmë, ekipi e kthen pagesën me dorë.",
+      "rider": "Asnjë korrier nuk e ka marrë ende këtë porosi. Vazhdojmë t'ua ofrojmë korrierëve në turn."
+    },
+    "storeTaglines": {
+      "greenleaf": "Perime të freskëta dhe ushqime bazë",
+      "cornerrx": "Shëndet, mirëqenie dhe ndihmë e parë",
+      "risebake": "Bukë e ngrohtë, ëmbëlsira dhe kafe",
+      "pawsome": "Ushqim, shpërblime dhe lodra për kafshët",
+      "sparkgear": "Karikues, kabllo dhe pajisje të vogla",
+      "polarscoop": "Akullore artizanale, sorbete dhe kone"
+    },
     "orderPlaced": "Porosia u bë. Kalo te \"Tregtar\" për ta shënuar \"Gati\".",
     "phoneExample": "{number} (pa 0 ose 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Dorëzimi nuk u konfirmua dot: PIN-i i klientit nuk përputhet ose porosia nuk është gati për t'u dorëzuar.",
       "failed": "Nuk u shënua dot si e dorëzuar: porosia duhet të jetë marrë dhe caktuar tek ju."
+    },
+    "hidden": {
+      "address": "Adresa e saktë kur ta merrni porosinë",
+      "pickup": "Vendi i saktë i marrjes kur ta merrni porosinë",
+      "detail": "Hollësitë e detyrës kur ta merrni"
     },
     "accept": {
       "paused": "Jeni në pauzë. Rifilloni ndërrimin për të pranuar porosi.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Mënyra",
     "manual": "Manuale",
     "weekly": "Orar javor",
+    "standard": "Orari standard i pilotit: dyqani hapet vetë. Ruani orarin tuaj për të konfirmuar çdo hapje.",
     "about": "Ora e Buenos Aires-it. Nëse fundi është para fillimit, intervali mbaron të nesërmen. Konfirmoni çdo hapje. Nëse mbyllni, nuk hyjnë porosi deri në intervalin tjetër.",
     "copyToAll": "Kopjo për të gjitha",
     "start": "Nga",

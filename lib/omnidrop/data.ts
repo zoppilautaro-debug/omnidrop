@@ -1,3 +1,4 @@
+import type { Slot } from "@/lib/omnidrop/store-availability";
 import {
   ACTIVE_CITY,
   PILOT_CITY,
@@ -236,6 +237,22 @@ const PILOT_STORES: Store[] = [
     kycVerified: true,
   },
 ];
+
+/**
+ * Standard hours of the pilot stores (Buenos Aires time, Monday first), inside
+ * the riders' shifts (8:00 to 0:30). They apply until the store saves its own.
+ */
+const everyDay = (start: string, end: string): Slot[][] => Array.from({ length: 7 }, () => [{ start, end }]);
+const shortSunday = (start: string, end: string, sundayEnd: string): Slot[][] =>
+  everyDay(start, end).map((slots, day) => (day === 6 ? [{ start, end: sundayEnd }] : slots));
+export const PILOT_STORE_HOURS: Record<string, Slot[][]> = {
+  greenleaf: shortSunday("08:30", "21:00", "14:00"),
+  cornerrx: everyDay("08:00", "22:00"),
+  risebake: everyDay("08:00", "20:30"),
+  pawsome: shortSunday("09:30", "20:00", "13:30"),
+  sparkgear: shortSunday("10:00", "20:00", "14:00"),
+  polarscoop: everyDay("12:00", "00:15"),
+};
 
 /**
  * Demo stores for the active city: same chains, moved to the equivalent

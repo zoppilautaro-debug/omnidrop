@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Tarifs de la plateforme de chargement.",
       "invalid": "Entrez les deux adresses et une description.",
       "failed": "Impossible de créer la course express.",
-      "refused": "Cette course n'a pas pu être enregistrée et ne vous a pas été facturée. Veuillez la demander à nouveau."
+      "refused": "Cette course n'a pas pu être enregistrée et ne vous a pas été facturée. Veuillez la demander à nouveau.",
+      "pilotBalance": "Phase pilote : les courses utilisent un solde Test-Pi simulé et ne débitent jamais votre portefeuille. Les achats en commerce se paient directement avec Pi (Testnet)."
     },
     "point": {
       "mark": "Marquer le point exact sur la carte",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Ajouter Test-Pi",
     "clear": "Effacer",
     "lowBalance": "Votre solde Test-Pi est trop faible pour cette commande.",
+    "orderPlacedLive": "Commande passée. Suivez chaque étape ici.",
+    "wait": {
+      "store": "Le commerce n'a pas encore accepté votre commande. Vous pouvez continuer d'attendre ou l'annuler. Si vous avez déjà payé, l'équipe rembourse le paiement à la main.",
+      "rider": "Aucun livreur n'a encore pris cette commande. Nous continuons de la proposer aux livreurs en service."
+    },
+    "storeTaglines": {
+      "greenleaf": "Légumes frais et produits d'épicerie",
+      "cornerrx": "Santé, bien-être et premiers secours",
+      "risebake": "Pain chaud, viennoiseries et café",
+      "pawsome": "Nourriture, friandises et jouets pour animaux",
+      "sparkgear": "Chargeurs, câbles et petits accessoires",
+      "polarscoop": "Glaces artisanales, sorbets et cornets"
+    },
     "orderPlaced": "Commande passée. Basculez vers Merchant pour le marquer comme prêt.",
     "phoneExample": "{number} (sans 0 ni 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "Impossible de confirmer la livraison : le PIN du client ne correspond pas ou la commande n'est pas prête à être livrée.",
       "failed": "Impossible de marquer comme livrée : la commande doit être retirée et vous être attribuée."
+    },
+    "hidden": {
+      "address": "Adresse exacte une fois la commande prise",
+      "pickup": "Lieu de retrait exact une fois la commande prise",
+      "detail": "Détails de la course une fois prise"
     },
     "accept": {
       "paused": "Vous êtes en pause. Reprenez votre quart pour accepter des commandes.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Mode",
     "manual": "Manuel",
     "weekly": "Planning hebdomadaire",
+    "standard": "Horaires standard du pilote : le commerce ouvre tout seul. Enregistrez vos propres horaires pour confirmer chaque ouverture.",
     "about": "Heure de Buenos Aires. Si la fin est antérieure au début, la plage se termine le lendemain. Confirmez chaque ouverture. Si vous fermez, aucune commande n'arrive avant la prochaine plage.",
     "copyToAll": "Copier à tous",
     "start": "De",

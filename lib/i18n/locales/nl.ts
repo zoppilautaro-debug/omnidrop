@@ -310,7 +310,8 @@ const messages: TranslationMap = {
       "configLoading": "Laadplatformtarieven.",
       "invalid": "Voer beide adressen en een beschrijving in.",
       "failed": "Kan de Express-boodschap niet maken.",
-      "refused": "Deze boodschap kon niet worden geregistreerd en er is niets in rekening gebracht. Vraag hem opnieuw aan."
+      "refused": "Deze boodschap kon niet worden geregistreerd en er is niets in rekening gebracht. Vraag hem opnieuw aan.",
+      "pilotBalance": "Pilotfase: boodschappen gebruiken een gesimuleerd Test-Pi-saldo en schrijven nooit iets af van uw portemonnee. Aankopen bij winkels worden rechtstreeks met Pi (Testnet) betaald."
     },
     "point": {
       "mark": "Markeer het exacte punt op de kaart",
@@ -431,6 +432,19 @@ const messages: TranslationMap = {
     "checkoutAdd": "Voeg Test-Pi toe",
     "clear": "Duidelijk",
     "lowBalance": "Uw Test-Pi saldo is te laag voor deze bestelling.",
+    "orderPlacedLive": "Bestelling geplaatst. Volg hier elke stap.",
+    "wait": {
+      "store": "De winkel heeft uw bestelling nog niet geaccepteerd. U kunt blijven wachten of annuleren. Als u al hebt betaald, betaalt het team het bedrag handmatig terug.",
+      "rider": "Nog geen bezorger heeft deze bestelling aangenomen. We blijven haar aanbieden aan de bezorgers die dienst hebben."
+    },
+    "storeTaglines": {
+      "greenleaf": "Verse groente en basisproducten",
+      "cornerrx": "Gezondheid, welzijn en eerste hulp",
+      "risebake": "Warm brood, gebak en koffie",
+      "pawsome": "Voer, snacks en speelgoed voor huisdieren",
+      "sparkgear": "Opladers, kabels en kleine gadgets",
+      "polarscoop": "Ambachtelijk ijs, sorbets en hoorntjes"
+    },
     "orderPlaced": "Bestelling geplaatst. Schakel over naar Merchant om deze als Klaar te markeren.",
     "phoneExample": "{number} (zonder 0 of 15)"
   },
@@ -789,6 +803,11 @@ const messages: TranslationMap = {
     "delivery": {
       "pinFailed": "De bezorging kon niet worden bevestigd: de PIN van de klant komt niet overeen of de bestelling is niet klaar om bezorgd te worden.",
       "failed": "Markeren als bezorgd is niet gelukt: de bestelling moet zijn opgehaald en aan jou zijn toegewezen."
+    },
+    "hidden": {
+      "address": "Exact adres zodra u de bestelling aanneemt",
+      "pickup": "Exact afhaalpunt zodra u de bestelling aanneemt",
+      "detail": "Details van de boodschap zodra u haar aanneemt"
     },
     "accept": {
       "paused": "Je staat op pauze. Hervat je dienst om bestellingen te accepteren.",
@@ -2414,6 +2433,7 @@ const messages: TranslationMap = {
     "mode": "Modus",
     "manual": "Handmatig",
     "weekly": "Wekelijks gepland",
+    "standard": "Standaardtijden van de pilot: de winkel gaat vanzelf open. Sla eigen tijden op om elke opening te bevestigen.",
     "about": "Tijd van Buenos Aires. Als het einde vóór het begin ligt, eindigt het tijdvak de volgende dag. Bevestig elke opening. Als je sluit, komen er geen bestellingen binnen tot het volgende tijdvak.",
     "copyToAll": "Naar alle kopiëren",
     "start": "Van",
