@@ -6,13 +6,18 @@ Vercel la ignora (`.vercelignore`) y el `tsconfig.json` de la raíz la excluye.
 
 ## Versión vigente
 
-**OmniDrop GPS v1.2.4** · `versionCode 7` · Release, `debuggable=false`.
+**OmniDrop GPS v1.2.5** · `versionCode 8` · Release, `debuggable=false` ·
+etiqueta `v1.2.5-rider`. Firma Release válida (`CN=OmniDrop GPS`). El archivo es
+`dist/omnidrop-pi-rider.apk`.
 
-Descarga pública verificada el 22/12/2026: `releases/latest` lleva a
-`v1.2.4-rider`, la firma Release es válida (`CN=OmniDrop GPS`) y el archivo es
-idéntico a `dist/omnidrop-pi-rider.apk`.
+Se conecta al piloto Testnet, `https://omnidrop-git-testnet-taro-36e3.vercel.app`.
+La dirección está fija en `www/app.js` y en `RiderTrackingService.java`: si el
+piloto cambia de URL, actualizar las dos, `CHECKLIST_MAINNET.md` y publicar otro APK.
 
-- SHA-256 del APK: `967b1b52c7d7216c9a3b2ec37d132227251b3e4d19670c67f6a8b8aa43789901`
+**Al pasar de v1.2.4 a v1.2.5 hay que volver a vincular el celular.** La versión
+anterior apuntaba a `omnidrop-iota.vercel.app`, reservada para Mainnet.
+
+- SHA-256 del APK: `6e2446775418845ed390c314cee26caa17efe57a04b6851f0eeaed6d6b1837a9`
 - SHA-256 del certificado: `caffe790d9d894d41c4993cae86c760c0e4c44489db7a0ff312c04071497ecd8`
 
 Faltan las pruebas físicas con los 3 dispositivos. La app funciona con el Piloto
@@ -67,7 +72,7 @@ Hasta ejecutarlo, la app responde `schema_update_required`.
 
 ## Versión y arranque
 
-- La versión se ve en el encabezado de la app ("OmniDrop GPS v1.2.4").
+- La versión se ve en el encabezado de la app ("OmniDrop GPS v1.2.5").
   Subir `versionCode` y `versionName` en `android/app/build.gradle` en cada APK nuevo,
   y `target` en `lib/i18n/rider-apk.ts`, que decide cuándo el perfil ofrece actualizar.
 - Después de reiniciar el celular o actualizar la app, el servicio arranca solo
@@ -117,11 +122,11 @@ Para que funcione:
 
 1. El repositorio debe ser **público**; si es privado, los riders no pueden descargarlo.
 2. GitHub > Releases > "Draft a new release", crear una etiqueta nueva por versión
-   (la vigente es `v1.2.4-rider`); así `latest` apunta siempre a la última.
+   (la vigente es `v1.2.5-rider`); así `latest` apunta siempre a la última.
 3. Adjuntar `dist/omnidrop-pi-rider.apk` con ese nombre **exacto**.
 4. Publicarla (no como pre-release: `latest` ignora borradores y pre-releases).
 
-Con GitHub CLI: `gh release create v1.2.4-rider dist/omnidrop-pi-rider.apk --title "OmniDrop GPS 1.2.4"`.
+Con GitHub CLI: `gh release create v1.2.5-rider dist/omnidrop-pi-rider.apk --title "OmniDrop GPS 1.2.5"`.
 
 ## En el celular
 

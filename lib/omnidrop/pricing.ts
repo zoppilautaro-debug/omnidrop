@@ -14,7 +14,6 @@ import type {
 import {
   DEMO_PROMOTIONS,
   distanceBetweenKm,
-  getDeliveryCoordinatesForAddress,
   type Coordinates,
   type Product,
 } from "@/lib/omnidrop/data";
@@ -145,11 +144,12 @@ export type CartQuote =
 /**
  * Quote of a cart, one order per store, with the same rules as the checkout:
  * catalog prices, stock and pauses, promotion validity by the given clock
- * (on one store; on one product when targeted), distance-tier delivery fee.
+ * (on one store; on one product when targeted), distance-tier delivery fee
+ * from each store to the point the customer confirmed on the map.
  */
 export function quoteCart(
   items: readonly { productId: string; qty: number }[],
-  address: string,
+  delivery: Coordinates,
   promotionId: string | null,
   context: PricingContext,
 ): CartQuote {
@@ -199,7 +199,6 @@ export function quoteCart(
     }
   }
 
-  const delivery = getDeliveryCoordinatesForAddress(address);
   const stores: StoreQuote[] = [...byStore.entries()].map(([storeId, lines]) => {
     const subtotalPi = roundPi(lines.reduce((sum, line) => sum + line.price * line.qty, 0));
     const appliesHere = promotion?.storeId === storeId;

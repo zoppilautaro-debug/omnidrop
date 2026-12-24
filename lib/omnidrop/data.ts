@@ -476,7 +476,7 @@ export function getDemoDeliveryCoordinates(seed: number): Coordinates {
   return DEMO_DELIVERY_POINTS[index];
 }
 
-export function getDemoCoordinatesForAddress(
+function getDemoCoordinatesForAddress(
   address: string,
   seed: number,
 ): Coordinates {
@@ -582,8 +582,36 @@ export function distanceBetweenKm(from: Coordinates, to: Coordinates): number {
 }
 
 /**
- * Demo delivery point of an address. The seed comes from the address text, so
- * the store list, the cart and the placed order always use the same point.
+ * A point sent by a device, or null unless it is a real position inside the
+ * active city's coverage. Same rule on the map of the customer and on the server.
+ */
+export function readCoveredPoint(value: unknown): Coordinates | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { latitude, longitude } = value as Record<string, unknown>;
+  if (typeof latitude !== "number" || typeof longitude !== "number") return null;
+  if (!(Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180)) return null;
+  const point = { latitude, longitude };
+  return distanceBetweenKm(ACTIVE_CITY.center, point) <= ACTIVE_CITY.maxRadiusKm ? point : null;
+}
+
+/**
+ * Order id unique across devices: the time plus a suffix. The orders of one
+ * paid cart use their index; a mandado uses random digits, so two accounts
+ * asking in the same millisecond do not share it.
+ */
+export function uniqueOrderId(suffix: number | string, now = Date.now()): string {
+  return `OD-${String(now % 1_000_000_000).padStart(9, "0")}${suffix}`;
+}
+
+/** Id of a new mandado. */
+export function createErrandId(now?: number): string {
+  const random = crypto.getRandomValues(new Uint32Array(1))[0] % 1000;
+  return uniqueOrderId(String(random).padStart(3, "0"), now);
+}
+
+/**
+ * Demo point of the city's demo address, by its zone. Real addresses never go
+ * through here: the customer confirms their point on the map.
  */
 export function getDeliveryCoordinatesForAddress(address: string): Coordinates {
   let seed = 0;
@@ -591,14 +619,6 @@ export function getDeliveryCoordinatesForAddress(address: string): Coordinates {
     seed = (seed * 31 + char.charCodeAt(0)) % 100_000;
   }
   return getDemoCoordinatesForAddress(address, seed);
-}
-
-/** Delivery distance from a store to an address (demo coordinates). */
-export function getStoreDeliveryDistanceKm(
-  store: Pick<Store, "coordinates">,
-  address: string,
-): number {
-  return distanceBetweenKm(store.coordinates, getDeliveryCoordinatesForAddress(address));
 }
 
 export type DeliveryVehicle = "bike" | "motorcycle" | "car";
@@ -623,13 +643,13 @@ export interface DeliveryEstimate {
 /**
  * Total delivery estimate: preparation + travel by vehicle + pickup margin.
  * For an order it uses the store's chosen time (plus delay) and the saved
- * distance; for a store, the default preparation and the distance to
- * `deliveryAddress`. Without a vehicle, a bike (the slowest) is assumed.
+ * distance; for a store, the default preparation and the distance to the
+ * confirmed delivery point. Without a vehicle, a bike (the slowest) is assumed.
  */
 export function getDeliveryEstimate(
   source: Order | Pick<Store, "coordinates">,
   vehicle: DeliveryVehicle = "bike",
-  deliveryAddress = "",
+  deliveryPoint?: Coordinates,
 ): DeliveryEstimate {
   let distanceKm: number;
   let prepMinutes: number;
@@ -647,7 +667,7 @@ export function getDeliveryEstimate(
         ? source.prepTimeMinutes + (source.prepDelayMinutes ?? 0)
         : DEFAULT_PREP_TIME_MINUTES;
   } else {
-    distanceKm = getStoreDeliveryDistanceKm(source, deliveryAddress);
+    distanceKm = deliveryPoint ? distanceBetweenKm(source.coordinates, deliveryPoint) : DEMO_DISTANCE_KM;
     prepMinutes = DEFAULT_PREP_TIME_MINUTES;
   }
   const travelMinutes = Math.max(1, Math.ceil((distanceKm / VEHICLE_SPEED_KMH[vehicle]) * 60));

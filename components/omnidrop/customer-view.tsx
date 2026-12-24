@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import dynamic from "next/dynamic";
 import {
   BadgeCheck,
   Bell,
@@ -29,6 +30,7 @@ import {
   Truck,
   UserRound,
   Wallet,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -75,7 +77,11 @@ import {
 import { StoreStatus } from "./store-hours";
 import { useTranslation } from "@/lib/i18n";
 import {
+  distanceBetweenKm,
+  getDeliveryCoordinatesForAddress,
   getDeliveryEstimate,
+  readCoveredPoint,
+  type Coordinates,
   STORES,
   decodeItems,
   formatPi,
@@ -164,14 +170,43 @@ const CUSTOMER_HELP_ISSUES: {
   },
 ];
 
+const LocationPicker = dynamic(
+  () => import("@/components/omnidrop/location-picker").then((module) => module.LocationPicker),
+  { ssr: false },
+);
+
 const ADDRESS_KEY = "omnidrop_delivery_address";
+const POINT_KEY = "omnidrop_delivery_point";
 const FAVORITES_KEY = "omnidrop_customer_favorites";
 const NOTIFICATIONS_KEY = "omnidrop_customer_notifications";
 // F6.3: last phone typed for the rider, saved as "+54 2235551234" on this phone only.
 const PHONE_KEY = "omnidrop_customer_phone";
-// Demo address of the active city (lib/omnidrop/cities.ts).
+// Demo address of the active city (lib/omnidrop/cities.ts), never used to deliver in the pilot.
 const DEFAULT_ADDRESS = ACTIVE_CITY.demoAddresses[0];
-const DEFAULT_COURIER_DISTANCE_KM = 3;
+
+/** A point the customer confirmed on the map, with the address it was confirmed for. */
+interface ConfirmedPlace {
+  address: string;
+  point: Coordinates;
+}
+type PlaceTarget = "delivery" | "pickup" | "dropoff";
+const DEFAULT_PLACE: ConfirmedPlace = {
+  address: DEFAULT_ADDRESS,
+  point: getDeliveryCoordinatesForAddress(DEFAULT_ADDRESS),
+};
+
+/** The confirmed point while the text is still the same address, else null. */
+function pointFor(address: string, place: ConfirmedPlace | null): Coordinates | null {
+  return place && place.address === address.trim() ? place.point : null;
+}
+
+function readSavedPlace(): ConfirmedPlace | null {
+  const saved: unknown = JSON.parse(window.localStorage.getItem(POINT_KEY) ?? "null");
+  if (typeof saved !== "object" || saved === null) return null;
+  const { address, point } = saved as Record<string, unknown>;
+  const covered = readCoveredPoint(point);
+  return typeof address === "string" && covered ? { address, point: covered } : null;
+}
 const STORE_RATINGS: Record<string, string> = {
   greenleaf: "4.9",
   cornerrx: "4.7",
@@ -188,7 +223,7 @@ function storeInHomeCategory(store: Store, category: HomeCategory): boolean {
 }
 
 /** Sheets and dialogs over a page: they never change which page is behind. */
-const CUSTOMER_OVERLAYS: readonly string[] = ["cart", "errands", "language"];
+const CUSTOMER_OVERLAYS: readonly string[] = ["cart", "errands", "language", "map"];
 
 const CUSTOMER_TABS: {
   id: CustomerTab;
@@ -300,6 +335,8 @@ export function CustomerView() {
     setRole,
     cancelOrder,
     createCourierOrder,
+    refusedErrandId,
+    dismissRefusedErrand,
     requestCourierQuote,
     createSupportTicket,
     supportTickets,
@@ -342,7 +379,11 @@ export function CustomerView() {
   const [superQuery, setSuperQuery] = useState("");
   const [superCategory, setSuperCategory] = useState<SuperCategory>("all");
   const [homeCategory, setHomeCategory] = useState<HomeCategory | null>(null);
-  const [deliveryAddress, setDeliveryAddress] = useState(DEFAULT_ADDRESS);
+  // P1-6: the pilot starts without an address; only the demo has one ready.
+  const [deliveryAddress, setDeliveryAddress] = useState(realPiPayments ? "" : DEFAULT_ADDRESS);
+  const [places, setPlaces] = useState<Partial<Record<PlaceTarget, ConfirmedPlace>>>({ delivery: DEFAULT_PLACE });
+  /** Which address the map is open for. */
+  const [mapTarget, setMapTarget] = useState<PlaceTarget>("delivery");
   const [selectedPromotionId, setSelectedPromotionId] = useState<string | null>(null);
   // "auto": applied by the cart itself; "manual": chosen by the customer (carousel, list or cart).
   const [promotionSource, setPromotionSource] = useState<"auto" | "manual">("manual");
@@ -351,9 +392,6 @@ export function CustomerView() {
   const [courierPickupAddress, setCourierPickupAddress] = useState("");
   const [courierDropoffAddress, setCourierDropoffAddress] = useState("");
   const [courierDescription, setCourierDescription] = useState("");
-  const [courierDistance, setCourierDistance] = useState(
-    String(DEFAULT_COURIER_DISTANCE_KM),
-  );
   /** Waiting for the server quote of the mandado (Bloque 5). */
   const [courierQuoting, setCourierQuoting] = useState(false);
   const [courierError, setCourierError] = useState<string | null>(null);
@@ -434,9 +472,23 @@ export function CustomerView() {
     (sum, [id, qty]) => sum + (getProduct(id, products)?.price ?? 0) * qty,
     0,
   );
-  // Per store: fee and total delivery estimate to the saved address (demo coordinates).
+  const addresses: Record<PlaceTarget, string> = {
+    delivery: deliveryAddress,
+    pickup: courierPickupAddress,
+    dropoff: courierDropoffAddress,
+  };
+  const confirmedPoint = (target: PlaceTarget) => {
+    // The demo address never counts as confirmed in the pilot.
+    if (realPiPayments && addresses[target].trim() === DEFAULT_ADDRESS) return null;
+    return pointFor(addresses[target], places[target] ?? null);
+  };
+  const deliveryPoint = confirmedPoint("delivery");
+  const courierPickupPoint = confirmedPoint("pickup");
+  const courierDropoffPoint = confirmedPoint("dropoff");
+  // Per store: fee and total delivery estimate to the confirmed point, or null without one.
   const getStoreDelivery = (store: Store) => {
-    const estimate = getDeliveryEstimate(store, "bike", deliveryAddress);
+    if (!deliveryPoint) return null;
+    const estimate = getDeliveryEstimate(store, "bike", deliveryPoint);
     return { estimate, fee: calculateRiderFee(estimate.distanceKm, config) };
   };
 
@@ -463,7 +515,7 @@ export function CustomerView() {
       return (base * (promotion.discountPercent ?? 0)) / 100;
     }
     const store = getStoreDetails(promotion.storeId);
-    return store ? getStoreDelivery(store).fee : 0;
+    return (store && getStoreDelivery(store)?.fee) ?? 0;
   };
   // Approved promotions of stores in the cart, best saving first.
   const cartPromotions = approvedPromotions
@@ -515,11 +567,9 @@ export function CustomerView() {
   const username = user?.username ?? "demo";
   const customerOmniBalance = getOmniBalance("customer");
   const freeDeliveryCoupons = omni.benefits.customer?.freeDeliveryCoupons ?? 0;
-  const parsedCourierDistance = Number(courierDistance);
-  const courierFee =
-    Number.isFinite(parsedCourierDistance) && parsedCourierDistance > 0
-      ? calculateRiderFee(parsedCourierDistance, config)
-      : 0;
+  const courierDistanceKm =
+    courierPickupPoint && courierDropoffPoint ? distanceBetweenKm(courierPickupPoint, courierDropoffPoint) : null;
+  const courierFee = courierDistanceKm === null ? 0 : calculateRiderFee(courierDistanceKm, config);
   // $OMNI the customer earns when this errand is delivered, from the same rule that
   // credits it (calculateOmniTokenRewards): +10 for an errand (+5 for store orders).
   // R5: with real payments the coupon is not used (the server charges the fee).
@@ -548,8 +598,10 @@ export function CustomerView() {
           savedAddress === "Your saved address"
             ? DEFAULT_ADDRESS
             : savedAddress;
-        setDeliveryAddress(normalizedAddress);
+        setDeliveryAddress(realPiPayments && normalizedAddress === DEFAULT_ADDRESS ? "" : normalizedAddress);
       }
+      const savedPlace = readSavedPlace();
+      if (savedPlace) setPlaces((current) => ({ ...current, delivery: savedPlace }));
 
       const savedFavorites = window.localStorage.getItem(FAVORITES_KEY);
       if (savedFavorites) {
@@ -588,6 +640,7 @@ export function CustomerView() {
     if (!preferencesReady) return;
     try {
       window.localStorage.setItem(ADDRESS_KEY, deliveryAddress);
+      window.localStorage.setItem(POINT_KEY, JSON.stringify(places.delivery ?? null));
       window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
       window.localStorage.setItem(NOTIFICATIONS_KEY, String(notificationsEnabled));
       // F6.3: an invalid phone being typed is not saved.
@@ -597,7 +650,33 @@ export function CustomerView() {
       console.error("Could not save customer preferences:", error);
       setStorageError(true);
     }
-  }, [customerPhone, deliveryAddress, favorites, notificationsEnabled, preferencesReady]);
+  }, [customerPhone, deliveryAddress, favorites, notificationsEnabled, places.delivery, preferencesReady]);
+
+  /** Opens the map for an address, or shows that its exact point is confirmed. */
+  function renderPointField(target: PlaceTarget) {
+    const confirmed = confirmedPoint(target) !== null;
+    const typed = addresses[target].trim() !== "";
+    return (
+      <div className="flex flex-col gap-1">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!typed}
+          onClick={() => {
+            setMapTarget(target);
+            nav.open("map");
+          }}
+          className={`h-auto min-h-11 w-full whitespace-normal font-semibold ${
+            confirmed ? "border-pi-violet-700/40 text-pi-violet-700" : "border-pi-gold-400 bg-pi-gold-100 text-pi-violet-900"
+          }`}
+        >
+          {confirmed ? <Check className="size-4" aria-hidden="true" /> : <MapPin className="size-4" aria-hidden="true" />}
+          {t(confirmed ? "customer.point.confirmed" : "customer.point.mark")}
+        </Button>
+        {!confirmed && <span className="text-xs text-muted-foreground">{t("customer.point.required")}</span>}
+      </div>
+    );
+  }
 
   /** F6.3: optional phone for the rider, shared by the cart and Mandados. */
   const phoneField = (
@@ -719,41 +798,43 @@ export function CustomerView() {
     if (
       !courierPickupAddress.trim() ||
       !courierDropoffAddress.trim() ||
-      !courierDescription.trim() ||
-      !Number.isFinite(parsedCourierDistance) ||
-      parsedCourierDistance <= 0 ||
-      parsedCourierDistance > 100 ||
-      courierFee <= 0
+      !courierDescription.trim()
     ) {
       setCourierError(t("customer.courier.invalid"));
       return;
     }
+    if (!courierPickupPoint || !courierDropoffPoint) {
+      setCourierError(t("customer.point.required"));
+      return;
+    }
+    const points = { pickupCoordinates: courierPickupPoint, deliveryCoordinates: courierDropoffPoint };
     if (customerPhone === null) {
       setCourierError(
         t("ui.customerView.checkThePhoneOnlyTheNumber6"),
       );
       return;
     }
-    // Bloque 5: with cloud sync the server prices the mandado (distance-tier
-    // fee, 15-minute Rate Lock); without it, or if it cannot, the local fee stays.
+    // Bloque 5: with cloud sync the server prices the mandado (distance between
+    // both points, 15-minute Rate Lock); in the demo without it, the local fee stays.
     setCourierQuoting(true);
     nav.setHold("errands", "block"); // Not closed halfway: the order would still be created.
     let quote: Awaited<ReturnType<typeof requestCourierQuote>>;
     try {
-      quote = await requestCourierQuote(parsedCourierDistance);
+      quote = await requestCourierQuote(points);
     } finally {
       setCourierQuoting(false);
       nav.setHold("errands", null);
     }
-    if (quote.status === "rejected") {
-      setCourierError(t("customer.courier.invalid"));
+    // In the pilot the server never registers a mandado without its quote.
+    if (quote.status === "rejected" || (realPiPayments && quote.status !== "ok")) {
+      setCourierError(t("ui.cartSheet.theServerCouldNotQuoteTheOrder"));
       return;
     }
     const result = createCourierOrder({
       pickupAddress: courierPickupAddress.trim(),
       dropoffAddress: courierDropoffAddress.trim(),
       description: courierDescription.trim(),
-      distanceKm: parsedCourierDistance,
+      ...points,
       feePi: quote.status === "ok" ? quote.totalPi : courierFee,
       ...(quote.status === "ok" ? { quoteId: quote.quoteId } : {}),
       ...(customerPhone ? { customerPhone } : {}),
@@ -1143,15 +1224,19 @@ export function CustomerView() {
                       <Star className="size-3.5 fill-current" aria-hidden="true" />
                       {STORE_RATINGS[store.id] ?? "4.8"}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">
-                      <Clock className="size-3.5" aria-hidden="true" />
-                      ~{delivery.estimate.totalMinutes} {t("rider.minuteUnit")}
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">
-                      <MapPin className="size-3.5" aria-hidden="true" />
-                      {delivery.estimate.distanceKm} km
-                    </span>
-                    {showDeliveryFee && (
+                    {delivery && (
+                      <>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">
+                          <Clock className="size-3.5" aria-hidden="true" />
+                          ~{delivery.estimate.totalMinutes} {t("rider.minuteUnit")}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">
+                          <MapPin className="size-3.5" aria-hidden="true" />
+                          {delivery.estimate.distanceKm} km
+                        </span>
+                      </>
+                    )}
+                    {delivery && showDeliveryFee && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-pi-violet-100 px-2 py-0.5 text-pi-violet-700">
                         <Truck className="size-3.5" aria-hidden="true" />
                         <Price amount={delivery.fee} className="text-xs" />
@@ -1413,6 +1498,7 @@ export function CustomerView() {
               />
               <span className="mt-2 block text-xs text-muted-foreground">{t("customer.profile.addressSaved")}</span>
             </label>
+            {renderPointField("delivery")}
             {/* CAB: coverage and pilot status moved here from the Home summary. */}
             <div className="flex items-start gap-3 rounded-2xl bg-pi-violet-100 p-4 text-sm text-pi-violet-900">
               <MapPin className="mt-0.5 size-5 shrink-0 text-pi-violet-700" aria-hidden="true" />
@@ -1918,7 +2004,7 @@ export function CustomerView() {
       )}
 
       {/* A store opens over the page it came from, and Back returns there. */}
-      {activeStore && <StoreMenu store={activeStore} deliveryAddress={deliveryAddress} />}
+      {activeStore && <StoreMenu store={activeStore} deliveryPoint={deliveryPoint} />}
 
       {tab === "home" && !activeStore && (
         browsing ? (
@@ -2205,9 +2291,26 @@ export function CustomerView() {
         </section>
       )}
 
+      {refusedErrandId && (
+        <div role="alert" className="-order-1 flex items-start gap-3 rounded-xl bg-warning px-4 py-3 text-sm text-warning-foreground">
+          <p className="min-w-0 flex-1">
+            <strong className="block"><bdi>{refusedErrandId}</bdi></strong>
+            {t("customer.courier.refused")}
+          </p>
+          <button
+            type="button"
+            onClick={dismissRefusedErrand}
+            aria-label={t("picker.close")}
+            className="-m-2 flex size-11 shrink-0 items-center justify-center rounded-full"
+          >
+            <X className="size-5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {tab === "orders" && !activeStore && (
         <>
-          {justPlaced && (
+          {justPlaced && !refusedErrandId && (
             <p role="status" className="rounded-xl bg-pi-violet-100 px-4 py-3 text-sm text-pi-violet-700">
               <Check className="mr-2 inline size-4" aria-hidden="true" />
               {t("customer.orderPlaced")}
@@ -2240,6 +2343,8 @@ export function CustomerView() {
         onOpenChange={(open) => !open && nav.close("cart")}
         deliveryAddress={deliveryAddress}
         onDeliveryAddressChange={setDeliveryAddress}
+        deliveryPoint={deliveryPoint}
+        pointField={renderPointField("delivery")}
         customerPhone={customerPhone}
         phoneField={phoneField}
         selectedPromotion={selectedPromotion}
@@ -2290,6 +2395,7 @@ export function CustomerView() {
                 className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3"
               />
             </label>
+            {renderPointField("pickup")}
             <label className="text-sm font-medium">
               {t("customer.courier.dropoff")}
               <input
@@ -2300,6 +2406,7 @@ export function CustomerView() {
                 className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3"
               />
             </label>
+            {renderPointField("dropoff")}
             <label className="text-sm font-medium">
               {t("customer.courier.descriptionField")}
               <input
@@ -2311,22 +2418,12 @@ export function CustomerView() {
               />
             </label>
             {phoneField}
-            <label className="text-sm font-medium">
-              {t("customer.courier.distance")}
-              <input
-                type="number"
-                min="0.1"
-                max="100"
-                step="0.1"
-                value={courierDistance}
-                onChange={(event) => setCourierDistance(event.target.value)}
-                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3"
-              />
-              <span className="mt-1 block text-xs text-muted-foreground">
-                {t("customer.courier.distanceNote")}
-              </span>
-            </label>
             <div className="rounded-xl bg-pi-violet-100 p-3">
+              <div className="mb-2 flex items-center justify-between gap-3 text-sm">
+                <span className="font-semibold">{t("customer.courier.distance")}</span>
+                <span className="shrink-0 font-bold text-pi-violet-700">{courierDistanceKm ?? "—"}</span>
+              </div>
+              <p className="mb-2 text-xs text-muted-foreground">{t("customer.courier.distanceNote")}</p>
               <div className="flex items-center justify-between text-sm">
                 <span className="font-semibold">{t("customer.courier.estimatedFee")}</span>
                 {courierCouponUsed ? (
@@ -2350,7 +2447,7 @@ export function CustomerView() {
                   .replace("{t3}", formatPi(config.riderTier3FeePi))
                   .replace("{km}", formatPi(config.riderExtraPerKmPi))}
               </p>
-              {/* Same reward as the card, recalculated with the distance typed here. */}
+              {/* Same reward as the card, recalculated with the distance between both points. */}
               <p className="mt-2 flex items-center gap-1.5 rounded-lg bg-[#0D2B24] px-2.5 py-1.5 text-xs font-semibold text-[#E3B774]">
                 <Sparkles className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
                 {t("customer.courier.omniReward").replace("{omni}", String(courierOmniReward))}
@@ -2371,6 +2468,28 @@ export function CustomerView() {
               {t("customer.courier.request")}
             </Button>
           </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={nav.top === "map"} onOpenChange={(open) => !open && nav.close("map")}>
+        <SheetContent
+          side="bottom"
+          closeLabel={t("picker.close")}
+          className="mx-auto h-[92dvh] max-w-md gap-3 rounded-t-3xl p-4 pb-[calc(1rem+var(--omni-bottom-safe))]"
+        >
+          <SheetHeader className="flex-row items-center gap-3 p-0 pr-8 text-left">
+            <OmniBackButton />
+            <SheetTitle className="min-w-0 text-pi-violet-700">{t("customer.point.mark")}</SheetTitle>
+          </SheetHeader>
+          <LocationPicker
+            address={addresses[mapTarget].trim()}
+            initial={confirmedPoint(mapTarget)}
+            onConfirm={(point) => {
+              setPlaces((current) => ({ ...current, [mapTarget]: { address: addresses[mapTarget].trim(), point } }));
+              setCourierError(null);
+              nav.close("map");
+            }}
+          />
         </SheetContent>
       </Sheet>
 

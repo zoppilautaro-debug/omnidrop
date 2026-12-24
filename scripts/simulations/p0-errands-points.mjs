@@ -1,0 +1,233 @@
+// P0 checks: two accounts can ask for a mandado at the same moment; a refused
+// one never stops the reading of the orders; the distance and the fee come only
+// from the points confirmed on the map; the address search stays in the city;
+// the Android companion talks to the pilot, never to the Mainnet deploy.
+// In-memory Supabase and address search. Run from the project root.
+import { readFileSync } from "node:fs";
+import { register } from "node:module";
+import { pathToFileURL } from "node:url";
+import assert from "node:assert/strict";
+
+process.env.NEXT_PUBLIC_OMNIDROP_ENV = "pi_testnet";
+process.env.OMNIDROP_SESSION_SECRET = "only-for-this-local-check";
+delete process.env.OMNIDROP_SYNC_TOKEN;
+
+const ROOT = pathToFileURL(`${process.cwd()}/`).href;
+const FAKE = new URL("./fake-supabase.mjs", import.meta.url).href;
+const hook = `
+export async function resolve(specifier, context, next) {
+  if (specifier === "@/lib/supabase/server") return next(${JSON.stringify(FAKE)}, context);
+  if (specifier === "next/server") return next("next/server.js", context);
+  if (specifier.startsWith("@/")) {
+    const path = specifier.slice(2);
+    return next(new URL(path.endsWith(".ts") ? path : path + ".ts", ${JSON.stringify(ROOT)}).href, context);
+  }
+  if ((specifier.startsWith("./") || specifier.startsWith("../")) && !/\\.[a-z]+$/i.test(specifier)) {
+    return next(specifier + ".ts", context);
+  }
+  return next(specifier, context);
+}`;
+register(`data:text/javascript,${encodeURIComponent(hook)}`, import.meta.url);
+
+// The address search (Nominatim): its answers, one per call.
+const searches = [];
+let found = [];
+globalThis.fetch = async (url, init) => {
+  searches.push({ url: new URL(url), headers: init.headers });
+  if (found === "down") throw new TypeError("Failed to fetch");
+  return new Response(JSON.stringify(found), { status: 200 });
+};
+
+const { db } = await import(FAKE);
+const shared = await import(`${ROOT}app/api/orders/shared.ts`);
+const orders = await import(`${ROOT}app/api/orders/route.ts`);
+const quotes = await import(`${ROOT}app/api/quotes/route.ts`);
+const geocode = await import(`${ROOT}app/api/geocode/route.ts`);
+const data = await import(`${ROOT}lib/omnidrop/data.ts`);
+const { ACTIVE_CITY } = await import(`${ROOT}lib/omnidrop/cities.ts`);
+const { calculateRiderFee } = await import(`${ROOT}lib/omnidrop/financials.ts`);
+const { DEFAULT_PRICING_CONFIG } = await import(`${ROOT}lib/omnidrop/pricing.ts`);
+const { isWaitingErrand, pushOutcome } = await import(`${ROOT}lib/omnidrop/sync-rules.ts`);
+
+for (const [uid, role, actorId] of [["ana", "customer", null], ["beto", "customer", null], ["shop", "merchant", "greenleaf"], ["boss", "admin", null]]) {
+  db.omnidrop_users.push({ pi_uid: uid, username: uid, role, actor_id: actorId, verification_status: "pi_verified" });
+}
+async function call(handler, path, uid, body, method = "POST") {
+  const headers = { "content-type": "application/json" };
+  if (uid) {
+    const token = shared.signSession({ uid, username: uid, exp: Math.floor(Date.now() / 1000) + 3600, iat: Date.now() });
+    headers.authorization = `Bearer ${token}`;
+  }
+  const response = await handler(
+    new Request(`https://omnidrop.example${path}`, { method, headers, ...(body ? { body: JSON.stringify(body) } : {}) }),
+  );
+  return { status: response.status, body: await response.json() };
+}
+const results = [];
+const ok = (label) => results.push(`ok  ${label}`);
+const row = (id) => db.omnidrop_orders.find((order) => order.id === id);
+
+// Real places of Mar del Plata, about 9.5 km apart.
+const NORTH = { latitude: -37.9631, longitude: -57.549 };
+const PORT = { latitude: -38.047, longitude: -57.535 };
+const CENTER = { latitude: -37.9998, longitude: -57.5455 };
+const FAR = { latitude: -34.6037, longitude: -58.3816 }; // Buenos Aires
+
+const errand = (uid, id, fields = {}) => ({
+  id, storeId: "courier-express", customer: `@${uid}`, address: "Av. Colón 1234", pickupAddress: "Rivadavia 2500",
+  description: "Llaves", items: "", total: 0.01, status: "ready", claimed: false, pickedUp: false, isCourier: true,
+  createdAt: Date.now(), events: [], ...fields,
+});
+const secrets = { deliveryPin: "4321", pickupPin: "1111", pickupQrToken: "QRtoken-courier01" };
+const askQuote = (uid, points) => call(quotes.POST, "/api/quotes", uid, { mode: "courier", ...points });
+async function askErrand(uid, id, points, fields) {
+  const quote = await askQuote(uid, points);
+  assert.equal(quote.status, 201, JSON.stringify(quote.body));
+  return call(orders.POST, "/api/orders", uid, { order: errand(uid, id, fields), quoteId: quote.body.quote.id, secrets });
+}
+
+// ===== P0-2: mandado ids =====
+const AT = 1_798_000_000_000;
+const sameMoment = new Set(Array.from({ length: 40 }, () => data.createErrandId(AT)));
+assert.ok(sameMoment.size > 30, `${sameMoment.size} different ids of 40`);
+for (const id of sameMoment) assert.match(id, /^OD-\d{12}$/);
+assert.equal(data.uniqueOrderId(0, AT), `OD-${String(AT % 1_000_000_000).padStart(9, "0")}0`);
+ok("mandados of the same millisecond get different ids; the ids of paid orders did not change");
+
+const route = { pickupCoordinates: NORTH, deliveryCoordinates: PORT };
+const [idAna, idBeto] = [...sameMoment];
+const both = await Promise.all([askErrand("ana", idAna, route), askErrand("beto", idBeto, route)]);
+assert.deepEqual(both.map((res) => res.status), [201, 201], JSON.stringify(both.map((res) => res.body)));
+assert.deepEqual([row(idAna).customer_uid, row(idBeto).customer_uid], ["ana", "beto"]);
+ok("first mandado of two accounts at the same time -> 201 and 201, each with its owner");
+
+// An id already used by another account: refused, without showing whose it is.
+let res = await askErrand("beto", idAna, route);
+assert.deepEqual([res.status, res.body.reason, res.body.order], [409, "already_exists", null]);
+assert.equal(row(idAna).customer_uid, "ana");
+assert.equal(pushOutcome(res.status, res.body.reason, false), "refused");
+res = await call(orders.GET, "/api/orders", "beto", undefined, "GET");
+assert.deepEqual(res.body.orders.map((order) => order.id), [idBeto]);
+ok("repeated id -> 409 without copy: a refusal for the phone, not a network failure; its orders are still read");
+
+// After a reload the phone has lost the quote: refused, but the order is on the server.
+res = await call(orders.POST, "/api/orders", "beto", { order: errand("beto", idBeto), secrets });
+assert.equal(pushOutcome(res.status, res.body.reason, false), "refused");
+res = await call(orders.GET, "/api/orders", "beto", undefined, "GET");
+assert.ok(res.body.orders.some((order) => order.id === idBeto));
+ok("same mandado sent again after a reload -> refused, and the list proves it is registered (never cancelled)");
+
+for (const [status, reason, hasOrder, expected] of [
+  [201, undefined, true, "saved"], [200, undefined, false, "failed"],
+  [409, "conflict", true, "conflict"], [422, "price_locked", true, "conflict"], [409, "already_exists", true, "conflict"],
+  [409, "already_exists", false, "refused"], [400, "only_new_orders", false, "refused"],
+  [402, "courier_quote_required", false, "refused"], [403, "role_forbidden", false, "refused"],
+  [404, "not_found", false, "refused"], [422, "invalid_order", false, "refused"],
+  [409, "quote_used", false, "quote"], [409, "quote_expired", false, "quote"],
+  [401, "session_revoked", false, "signed_out"], [503, "sync_disabled", false, "signed_out"],
+  [503, "supabase_unavailable", false, "failed"], [500, undefined, false, "failed"], [429, "rate_limited", false, "failed"],
+]) {
+  assert.equal(pushOutcome(status, reason, hasOrder), expected, `${status} ${reason} ${hasOrder}`);
+}
+ok("every server answer: only network and server trouble count as a failed round");
+const waiting = { ...errand("beto", idBeto), mine: true };
+assert.equal(isWaitingErrand(waiting), true);
+for (const fields of [{ mine: false }, { claimed: true }, { pickedUp: true }, { status: "cancelled" }, { isCourier: undefined }]) {
+  assert.equal(isWaitingErrand({ ...waiting, ...fields }), false, JSON.stringify(fields));
+}
+ok("only an own mandado no rider has taken can be cancelled by a refusal");
+
+// ===== P0-3 and P1-1: distance and fee from the confirmed points =====
+const km = data.distanceBetweenKm(NORTH, PORT);
+const fee = calculateRiderFee(km, DEFAULT_PRICING_CONFIG);
+assert.ok(km > 9 && km < 10, `${km} km`);
+res = await askQuote("ana", { ...route, distanceKm: 0.1 });
+assert.deepEqual([res.status, res.body.quote.distanceKm, res.body.quote.totalPi], [201, km, fee]);
+ok(`mandado of ${km} km declared as 0.1 km -> priced as ${km} km (π ${fee})`);
+
+for (const points of [{}, { distanceKm: 3 }, { deliveryCoordinates: PORT }, { pickupCoordinates: NORTH }, { ...route, deliveryCoordinates: FAR },
+  { ...route, pickupCoordinates: { latitude: "-38", longitude: -57.5 } }, { ...route, pickupCoordinates: { latitude: 0, longitude: 0 } }]) {
+  res = await askQuote("beto", points);
+  assert.deepEqual([res.status, res.body.reason], [422, "location_required"], JSON.stringify(points));
+}
+ok("mandado without both points, with a bad one or outside the city -> 422 location_required");
+
+db.omnidrop_quotes.splice(0);
+const id = data.createErrandId();
+res = await askErrand("ana", id, route, { deliveryCoordinates: CENTER, pickupCoordinates: CENTER, distanceKm: 0.5 });
+assert.equal(res.status, 201);
+let saved = row(id).payload;
+assert.deepEqual([saved.pickupCoordinates, saved.deliveryCoordinates, saved.distanceKm, saved.total], [NORTH, PORT, km, fee]);
+assert.deepEqual([row(id).pickup_latitude, row(id).delivery_longitude], [NORTH.latitude, PORT.longitude]);
+ok("the order keeps the points that were priced, not the ones the phone sends afterwards");
+
+const cart = (address, deliveryCoordinates) =>
+  call(quotes.POST, "/api/quotes", "beto", { mode: "delivery", items: [{ productId: "gl-1", qty: 1 }], address, deliveryCoordinates });
+const prices = [];
+for (const address of ["Av. Colón 1234", "Av. Colon 1234", "Colón 1234, 5º B"]) {
+  res = await cart(address, CENTER);
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  prices.push([res.body.quote.stores[0].distanceKm, res.body.quote.totalPi]);
+}
+const store = data.getStore("greenleaf").coordinates;
+assert.deepEqual(prices, Array(3).fill([data.distanceBetweenKm(store, CENTER), prices[0][1]]));
+res = await cart("Av. Colón 1234", PORT);
+assert.equal(res.body.quote.stores[0].distanceKm, data.distanceBetweenKm(store, PORT));
+assert.notEqual(res.body.quote.stores[0].distanceKm, prices[0][0]);
+ok("purchase: writing the address another way does not change the fee; another point does");
+assert.deepEqual((await cart("Av. Colón 1234")).body.reason, "location_required");
+assert.deepEqual((await cart("Güemes, Mar del Plata, Argentina")).body.reason, "location_required");
+ok("purchase without a confirmed point, also with the demo address -> 422 location_required");
+
+const update = async (uid, fields) => {
+  const current = row(id);
+  return call(orders.PATCH, "/api/orders", uid, { order: { ...current.payload, ...fields }, baseUpdatedAt: current.updated_at }, "PATCH");
+};
+res = await update("ana", { deliveryCoordinates: CENTER, pickupCoordinates: undefined });
+saved = row(id).payload;
+assert.deepEqual([res.status, saved.pickupCoordinates, saved.deliveryCoordinates], [200, NORTH, PORT]);
+res = await update("boss", { deliveryCoordinates: CENTER });
+assert.deepEqual([res.status, row(id).payload.deliveryCoordinates], [200, CENTER]);
+ok("the customer cannot move the destination after paying for another distance; Admin can fix it");
+
+// ===== Address search =====
+const search = (uid, address) => call(geocode.POST, "/api/geocode", uid, { address });
+const wait = () => new Promise((resolve) => setTimeout(resolve, 1_050));
+assert.equal((await search(null, "Rivadavia 2500")).status, 401);
+assert.equal((await search("ana", "  ")).status, 422);
+assert.equal(searches.length, 0);
+found = [{ lat: "-37.9998", lon: "-57.5455", display_name: "x" }];
+res = await search("ana", "Rivadavia 2500");
+assert.deepEqual([res.status, res.body.point], [200, CENTER]);
+const { url, headers } = searches[0];
+assert.equal(url.searchParams.get("q"), `Rivadavia 2500, ${ACTIVE_CITY.name}, ${ACTIVE_CITY.country}`);
+assert.deepEqual([url.origin, url.searchParams.get("bounded"), url.searchParams.get("limit")], ["https://nominatim.openstreetmap.org", "1", "1"]);
+assert.equal(JSON.stringify([url.href, headers]).includes("ana"), false);
+ok("address search: session needed, inside the city, and the search service never sees the account");
+assert.equal((await search("beto", "Rivadavia 2500")).status, 429);
+ok("two searches in the same second -> 429 (limit of the search service)");
+for (const [answer, status] of [[[], 404], [[{ lat: "-34.6037", lon: "-58.3816" }], 404], ["down", 502]]) {
+  await wait();
+  found = answer;
+  assert.equal((await search("beto", "Rivadavia 2500")).status, status);
+}
+ok("address not found, outside the city or search service down -> no point (the customer moves the map)");
+
+// ===== P0-1 and P0-4: the pilot's address =====
+const PILOT = "https://omnidrop-git-testnet-taro-36e3.vercel.app";
+const read = (path) => readFileSync(new URL(path, ROOT), "utf8");
+const app = "rider-companion/android/app/";
+const service = read(`${app}src/main/java/com/omnidrop/pi/rider/RiderTrackingService.java`);
+for (const source of [read("rider-companion/www/app.js"), service]) {
+  assert.deepEqual(source.match(/https:\/\/[\w.-]+\.vercel\.app/g), [PILOT]);
+}
+assert.ok(read("CHECKLIST_MAINNET.md").includes(PILOT));
+ok("Android app (screen and GPS service) and checklist point to the Testnet pilot");
+const gradle = read(`${app}build.gradle`);
+const target = /code: (\d+), name: "([\d.]+)"/.exec(read("lib/i18n/rider-apk.ts"));
+assert.deepEqual([/versionCode (\d+)/.exec(gradle)[1], /versionName "([\d.]+)"/.exec(gradle)[1]], [target[1], target[2]]);
+assert.deepEqual([target[1], target[2]], ["8", "1.2.5"]);
+ok("the web offers the same version the Android project builds (v1.2.5, versionCode 8)");
+
+console.log(results.join("\n"));
+console.log(`\n${results.length} checks passed`);

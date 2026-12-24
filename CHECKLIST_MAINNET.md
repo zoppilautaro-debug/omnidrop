@@ -1,6 +1,6 @@
 # OmniDrop π — Checklist de preparación y transición a Pi Mainnet
 
-**Base técnica:** `7288aff`, más `/admin` completo en 51 idiomas y la cobertura del Atrás · **Fecha de referencia:** 23 de diciembre de 2026  
+**Base técnica:** `410bdfd`, más los mandados con número único, el punto confirmado en el mapa y OmniDrop GPS v1.2.5 · **Fecha de referencia:** 24 de diciembre de 2026  
 **Estado:** preparación documental. El piloto funciona en Testnet. Los pedidos y cobros Mainnet siguen bloqueados. No hay autorización para mover Pi real.
 
 > **R6 (`mainnet_blocked`) sigue activo.** No se levanta hasta ejecutar el bloque de Mainnet y completar las pruebas físicas con los 3 dispositivos.
@@ -75,12 +75,16 @@ El piloto y la preparación de Mainnet pueden convivir sin costo adicional en Ve
 | Destino | Piloto Pi Testnet | Preparación Pi Mainnet |
 |---|---|---|
 | Rama y ámbito exclusivo | `testnet` → Preview filtrado por rama `testnet` | `main` → Production |
-| URL activa objetivo | `https://omnidrop-git-testnet-...vercel.app` (copiar la URL real de rama) | `https://omnidrop-iota.vercel.app` |
+| URL activa | `https://omnidrop-git-testnet-taro-36e3.vercel.app` (**URL oficial del piloto**) | `https://omnidrop-iota.vercel.app` |
 | Registro en develop.pi | App Testnet existente, pruebas con Test-Pi | App Mainnet separada, R6 activo |
 | Selector efectivo del build | `NEXT_PUBLIC_OMNIDROP_ENV=pi_testnet` | `NEXT_PUBLIC_OMNIDROP_ENV=pi_mainnet` |
 | `PI_API_KEY` del servidor | App Testnet | App Mainnet, solo cuando se autorice según §4.2 |
 | `PI_VALIDATION_KEY` para `/validation-key.txt` | Texto del registro Testnet | Texto del registro Mainnet |
 | Supabase y sesiones | Proyecto y secretos del piloto | Proyecto, claves y secreto de sesión independientes |
+
+**URL oficial del piloto Testnet:** `https://omnidrop-git-testnet-taro-36e3.vercel.app`. Es la que se comparte con evaluadores, comercios y riders. El 24 de diciembre de 2026 la portada, `/privacy`, `/terms` y `/validation-key.txt` respondieron HTTP 200 sin sesión de Vercel. Production ya compila como `pi_mainnet`: ahí solo funciona la demo local. Falta confirmar en develop.pi que la app Testnet tenga registrada la URL del piloto.
+
+**OmniDrop GPS lleva esa dirección adentro.** Desde v1.2.5 el APK se conecta al piloto (`rider-companion/www/app.js` y `RiderTrackingService.java`). La v1.2.4 apunta a Production y ya no recibe turnos ni pedidos del piloto: cada rider tiene que instalar v1.2.5 y volver a vincular el teléfono. Si la URL del piloto cambia, hay que publicar otro APK.
 
 **La red se fija al compilar.** En esta base, `lib/system-config.ts` lee `NEXT_PUBLIC_OMNIDROP_ENV`. Volver a desplegar el entorno después de modificar sus variables en Vercel.
 
@@ -441,7 +445,7 @@ pnpm build
 
 Registrar revisión, fecha y resultados reales. Repetir las pruebas móviles en Pi Browser.
 
-**Resultados en este corte (23 de diciembre de 2026).** TypeScript 0 errores · reglas críticas 8/8 · simulaciones 21/21 suites con 463 comprobaciones (34 en R03 Payments) · i18n 14/14 pruebas, 51 idiomas, 2.097 claves y 0 errores · cabecera compacta 14/14 · build de producción exitoso, 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. No reemplazan las pruebas en Pi Browser ni la evidencia de la tabla siguiente en el entorno real.
+**Resultados en este corte (24 de diciembre de 2026).** TypeScript 0 errores · reglas críticas 8/8 · simulaciones 22/22 suites con 480 comprobaciones (34 en R03 Payments, 17 en mandados y puntos del mapa) · i18n 14/14 pruebas, 51 idiomas, 2.107 claves y 0 errores · cabecera compacta 14/14 · build de producción exitoso, 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. No reemplazan las pruebas en Pi Browser ni la evidencia de la tabla siguiente en el entorno real.
 
 | Escenario | Evidencia exigida |
 |---|---|
@@ -473,7 +477,7 @@ Registrar revisión, fecha y resultados reales. Repetir las pruebas móviles en 
 | 8 | Configurar App Wallet y solicitar Incoming Multisig Wallet | Pendiente de portal |
 | 9 | Resolver autorizaciones de salida y liquidaciones | Pendiente |
 | 10 | Validar autenticación Mainnet, cierres, contabilidad, devoluciones y políticas | Pendiente |
-| 11 | Revisar cumplimiento, idiomas, APK y material del listing | APK público verificado: OmniDrop GPS v1.2.4, versionCode 7, firma Release. El resto, pendiente |
+| 11 | Revisar cumplimiento, idiomas, APK y material del listing | OmniDrop GPS v1.2.5, versionCode 8, firma Release verificada. El resto, pendiente |
 | 12 | Completar ensayos técnicos, físicos, reversión y soporte | Pendiente. Incluye las pruebas con los 3 dispositivos |
 | 13 | Decidir si se autoriza una activación limitada | Fundador, con evidencia técnica y operativa |
 | 14 | Presentar la app elegible al Ecosystem Listing y seguir la revisión | Sujeto a Pi |

@@ -125,7 +125,7 @@ const context = {
 };
 const product = data.PRODUCTS[0];
 const items = [{ productId: product.id, qty: 2 }];
-const quoted = pricing.quoteCart(items, "Centro", null, context);
+const quoted = pricing.quoteCart(items, { latitude: -38.0055, longitude: -57.5426 }, null, context);
 assert.equal(quoted.ok, true, "quote ok");
 const addQuote = (id, expiresAt) =>
   db.omnidrop_quotes.push({
@@ -511,7 +511,7 @@ ok("HOR-E recorded payment not approved at Pi yet, store closed -> retry 422 sto
 const session2 = shared.signSession({ uid: "uid-2", username: "other", exp: Math.floor(NOW / 1000) + 3600 });
 const secondProduct = data.PRODUCTS.find((p) => p.storeId !== sid);
 const cart = [...items, { productId: secondProduct.id, qty: 1 }];
-const multi = pricing.quoteCart(cart, "Centro", null, context);
+const multi = pricing.quoteCart(cart, { latitude: -38.0055, longitude: -57.5426 }, null, context);
 assert.equal(multi.ok, true);
 assert.equal(multi.stores.length, 2);
 const closeSecond = () => storeState({ storeClosures: { [secondProduct.storeId]: Date.now() } });

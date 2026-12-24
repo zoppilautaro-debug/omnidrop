@@ -157,6 +157,11 @@ export async function applyQuote(
     .filter(isRecord)
     .map((use) => ({ orderId: String(use.orderId), storeId: String(use.storeId) }));
   const payload = quote.payload;
+  // The order goes to the points that were priced, whatever the device sends now.
+  const route: JsonRecord = {
+    ...(payload.pickupCoordinates ? { pickupCoordinates: payload.pickupCoordinates } : {}),
+    ...(payload.deliveryCoordinates ? { deliveryCoordinates: payload.deliveryCoordinates } : {}),
+  };
   const orderId = order.id as string;
   const courier = payload.mode === "courier";
   const use: QuoteUse = { orderId, storeId: courier ? "courier" : (order.storeId as string) };
@@ -179,6 +184,7 @@ export async function applyQuote(
       use,
       order: {
         ...order,
+        ...route,
         freeDelivery: freeDelivery || undefined,
         distanceKm,
         riderFeePi: fee,
@@ -218,6 +224,7 @@ export async function applyQuote(
     use,
     order: {
       ...rest,
+      ...route,
       ...money,
       items: encodeLines(store.lines),
       riderFeePi: store.riderFeePi,

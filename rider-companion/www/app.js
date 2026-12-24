@@ -3,7 +3,8 @@
 // not here: this screen links the phone, walks the rider through the permissions
 // and shows what the service is doing. GPS is sent only while the rider's shift
 // (started in Pi Browser) is active.
-const API_BASE = "https://omnidrop-iota.vercel.app";
+// Pi Testnet pilot (branch testnet), never the Mainnet deploy. Same address in RiderTrackingService.java.
+const API_BASE = "https://omnidrop-git-testnet-taro-36e3.vercel.app";
 const TOKEN_KEY = "omnidrop_device_token"; // read by the native service too
 const AUTOSTART_KEY = "omnidrop_autostart_ok"; // R2: Xiaomi "Inicio automático" confirmed by the rider
 const DEAD_REASONS = ["device_revoked", "invalid_device_token", "unknown_user", "role_forbidden", "suspended"];

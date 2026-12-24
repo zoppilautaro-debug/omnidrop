@@ -2,7 +2,7 @@ import { readStoreOperations, unavailableStoreResponse } from "@/lib/omnidrop/st
 import { randomUUID } from "node:crypto";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
-import { PRODUCTS, getStore, type Product } from "@/lib/omnidrop/data";
+import { PRODUCTS, distanceBetweenKm, getStore, readCoveredPoint, type Product } from "@/lib/omnidrop/data";
 import { calculateRiderFee } from "@/lib/omnidrop/financials";
 import {
   DEFAULT_PRICING_CONFIG,
@@ -32,8 +32,12 @@ import { isDemoLocalEnv } from "@/lib/system-config";
  * POST /api/quotes — authoritative quote on the server (Bloque 4C).
  *
  * Delivery: { mode: "delivery", items: [{ productId, qty }], address,
- *             promotionId?, cityId? }
- * Mandado:  { mode: "courier", distanceKm, cityId? }
+ *             deliveryCoordinates, promotionId?, cityId? }
+ * Mandado:  { mode: "courier", pickupCoordinates, deliveryCoordinates, cityId? }
+ *
+ * The coordinates are the points the customer confirmed on the map. The server
+ * measures the distance between them (a distance sent by the device is
+ * ignored) and POST /api/orders copies them from the quote into the order.
  *
  * Recalculates with the base catalog + the shared state (stock, pauses,
  * promotions, placements, platform config): prices, promotion validity by
@@ -119,12 +123,19 @@ export async function POST(request: Request) {
   let expiresAt = now + RATE_LOCK_MS;
   let payload: JsonRecord;
   let totalPi: number;
-  if (mode === "courier") {
-    const distanceKm = finite(body?.distanceKm, 0.1, 100);
-    if (distanceKm === null) return reply(422, { ok: false, reason: "invalid_distance" });
+  const deliveryCoordinates = readCoveredPoint(body?.deliveryCoordinates);
+  const pickupCoordinates = readCoveredPoint(body?.pickupCoordinates);
+  if (!deliveryCoordinates || (mode === "courier" && !pickupCoordinates)) {
+    return reply(422, { ok: false, reason: "location_required" });
+  }
+  if (mode === "courier" && pickupCoordinates) {
+    const distanceKm = distanceBetweenKm(pickupCoordinates, deliveryCoordinates);
     const riderFeePi = calculateRiderFee(distanceKm, context.config);
     totalPi = riderFeePi;
-    payload = { mode, distanceKm, riderFeePi, totalPi, piExchangeRate: context.config.piExchangeRate };
+    payload = {
+      mode, pickupCoordinates, deliveryCoordinates, distanceKm, riderFeePi, totalPi,
+      piExchangeRate: context.config.piExchangeRate,
+    };
   } else {
     const rawItems: unknown[] | null = Array.isArray(body?.items) ? (body?.items as unknown[]) : null;
     if (!rawItems || rawItems.length === 0 || rawItems.length > MAX_ITEMS) {
@@ -134,12 +145,12 @@ export async function POST(request: Request) {
       productId: isRecord(item) && typeof item.productId === "string" ? item.productId : "",
       qty: isRecord(item) && typeof item.qty === "number" ? item.qty : 0,
     }));
-    const address = text(body?.address)?.slice(0, 300) ?? ACTIVE_CITY.demoAddresses[0];
-    const quote = quoteCart(items, address, text(body?.promotionId), context);
+    const address = text(body?.address)?.slice(0, 300) ?? "";
+    const quote = quoteCart(items, deliveryCoordinates, text(body?.promotionId), context);
     if (!quote.ok) return reply(422, { ok: false, reason: quote.reason, detail: quote.detail ?? null });
     if (quote.closingAt !== null) expiresAt = Math.min(expiresAt, quote.closingAt);
     totalPi = quote.totalPi;
-    payload = { mode, address, items, ...quote };
+    payload = { mode, address, deliveryCoordinates, items, ...quote };
   }
 
   const id = `Q-${randomUUID()}`;

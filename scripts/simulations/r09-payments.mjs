@@ -125,7 +125,7 @@ const context = {
 };
 const product = data.PRODUCTS[0];
 const items = [{ productId: product.id, qty: 2 }];
-const quoted = pricing.quoteCart(items, "Centro", null, context);
+const quoted = pricing.quoteCart(items, { latitude: -38.0055, longitude: -57.5426 }, null, context);
 assert.equal(quoted.ok, true, "quote ok");
 const addQuote = (id, expiresAt) =>
   db.omnidrop_quotes.push({

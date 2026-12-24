@@ -1,15 +1,15 @@
 # OmniDrop π — Auditoría técnica actualizada
 
-**Corte:** 23 de diciembre de 2026 · `main` · base `7288aff`, más `/admin` completo en 51 idiomas y la cobertura del Atrás  
+**Corte:** 24 de diciembre de 2026 · `main` · base `410bdfd`, más los mandados con número único, el punto confirmado en el mapa y OmniDrop GPS v1.2.5  
 **Alcance:** revisión documental y de código. La auditoría original se conserva fuera del repositorio. El [plan maestro](MASTER_PLAN_ACTUALIZADO.md) organiza la continuidad y el [checklist Mainnet](CHECKLIST_MAINNET.md) reúne la preparación del despliegue.
 
 ## 1. Dictamen
 
-El repositorio incluye el recorrido del piloto Testnet, simulación local, custodia de pedidos, operación comercial, GPS y controles financieros. Se verificó el historial hasta `7288aff`, incluidas la integración de HOR-E en `0cf7c1f`, la corrección de H-HOR-02 en `8cf2a72` y la aprobación de operadores con el desglose contable en `d1553b2`. `4f284be` agregó la revocación de accesos, 20 lugares de rider, el historial de pedidos por páginas y la guía para evaluadores (secciones 7 y 8). `7288aff` llevó a los 51 idiomas las altas, aprobaciones y bajas de `/admin`. Este corte hace lo mismo con el resto del panel, conecta al Atrás las ventanas que faltaban en Cliente, Comercio y Rider, y simplifica la primera visita (secciones 7 y 8). **No autorizar la operación con Pi real en este corte.**
+El repositorio incluye el recorrido del piloto Testnet, simulación local, custodia de pedidos, operación comercial, GPS y controles financieros. Se verificó el historial hasta `7288aff`, incluidas la integración de HOR-E en `0cf7c1f`, la corrección de H-HOR-02 en `8cf2a72` y la aprobación de operadores con el desglose contable en `d1553b2`. `4f284be` agregó la revocación de accesos, 20 lugares de rider, el historial de pedidos por páginas y la guía para evaluadores (secciones 7 y 8). `7288aff` llevó a los 51 idiomas las altas, aprobaciones y bajas de `/admin`. `b7f03aa` hizo lo mismo con el resto del panel, conectó al Atrás las ventanas que faltaban en Cliente, Comercio y Rider, y simplificó la primera visita (secciones 7 y 8). Este corte corrige la numeración de los mandados, calcula la distancia desde puntos confirmados en el mapa y lleva la app Android a la URL del piloto (sección 3). **No autorizar la operación con Pi real en este corte.**
 
-El riesgo de la ruta de cancelación por indisponibilidad (H-HOR-02) quedó corregido y verificado en código en `8cf2a72`. El servidor ya no marca una operación registrada como cancelada ni elimina sus borradores sin que Pi confirme la cancelación (sección 6). La verificación usó Pi y Supabase simulados. **Sigue prohibido operar con Pi real o Mainnet. R6 (`mainnet_blocked`) sigue activo** hasta ejecutar el bloque de Mainnet y completar las pruebas físicas con los 3 dispositivos. Faltan evidencias de autenticación Mainnet, billeteras, liquidaciones y devoluciones. El APK público ya se verificó (sección 3).
+El riesgo de la ruta de cancelación por indisponibilidad (H-HOR-02) quedó corregido y verificado en código en `8cf2a72`. El servidor ya no marca una operación registrada como cancelada ni elimina sus borradores sin que Pi confirme la cancelación (sección 6). La verificación usó Pi y Supabase simulados. **Sigue prohibido operar con Pi real o Mainnet. R6 (`mainnet_blocked`) sigue activo** hasta ejecutar el bloque de Mainnet y completar las pruebas físicas con los 3 dispositivos. Faltan evidencias de autenticación Mainnet, billeteras, liquidaciones y devoluciones. El APK vigente se revisó (sección 3).
 
-En este informe, «implementado» significa incorporado al código. Las verificaciones de checkpoints anteriores se identifican como históricas. Las pruebas de este corte figuran en la sección 10; las financieras corrieron con Pi y Supabase simulados. No se consultaron la base real ni la API de Pi, y no hubo movimientos de fondos. La única consulta externa fue la descarga pública del APK, el 22 de diciembre de 2026. No se verificó el estado del despliegue de Vercel.
+En este informe, «implementado» significa incorporado al código. Las verificaciones de checkpoints anteriores se identifican como históricas. Las pruebas de este corte figuran en la sección 10; las financieras corrieron con Pi y Supabase simulados. No se consultaron la base real ni la API de Pi, y no hubo movimientos de fondos. Consultas externas: la descarga pública del APK, las páginas públicas de los dos despliegues de Vercel (HTTP 200 sin sesión el 24 de diciembre de 2026) y dos búsquedas de direcciones de prueba en OpenStreetMap.
 
 ## 2. Remediación R1–R11
 
@@ -52,25 +52,29 @@ En este informe, «implementado» significa incorporado al código. Las verifica
 | Versión instalada | `44335a3` | La app Android informa su versión y el perfil del Rider ofrece descargar, actualizar o muestra que está al día. |
 | OmniDrop GPS v1.2.3 | `62b0a7f`, `88a3fd1` | versionCode 6. Nombre e ícono nuevos, firma Release y GPS encendido solo durante el turno o un reparto en curso. |
 | Franjas | `61170c7` | Cuatro franjas de 4,5 horas, de 8:00 a 0:30, con 30 minutos de relevo entre una y otra. |
-| OmniDrop GPS v1.2.4 | `e3e4fcc` | versionCode 7. Pi Browser queda a la vista al iniciar o terminar el turno y el mapa muestra solo el trabajo activo. **Versión vigente.** |
+| OmniDrop GPS v1.2.4 | `e3e4fcc` | versionCode 7. Pi Browser queda a la vista al iniciar o terminar el turno y el mapa muestra solo el trabajo activo. |
 | Rider | `3b94d09`, `3dfce68` | Entregas terminadas en Pagos y ganancias. Pausa inmediata o hasta el fin del turno. Botones dentro del área segura del teléfono. |
+| OmniDrop GPS v1.2.5 | Posterior a `410bdfd` | versionCode 8. Se conecta a la URL oficial del piloto Testnet. Exige volver a vincular el teléfono. **Versión vigente.** |
+| Mandados | Posterior a `410bdfd` | Número único por mandado. Un mandado rechazado se cancela con aviso, devuelve el saldo de demostración y no frena la lectura de pedidos. |
+| Punto en el mapa | Posterior a `410bdfd` | El cliente confirma el punto exacto con pin, GPS o búsqueda de dirección. El servidor calcula distancia y tarifa con esos puntos, que también usan el mapa del Rider y Google Maps. Sin punto confirmado no se cotiza ni se paga. |
 
 La línea anterior 7A–7E-1 introdujo sesión Pi y GPS, Android con Capacitor, token de dispositivo revocable, vinculación verificada, actividad y recuperación. F6.1 completa la experiencia de instalación. F6.3b, Notification Center y Web Push quedan fuera de lo acreditado.
 
-### APK público verificado
+### APK vigente
 
-Descarga desde `releases/latest/download/omnidrop-pi-rider.apk`, comprobada el 22 de diciembre de 2026.
+Archivo compilado y revisado el 24 de diciembre de 2026. Se descarga desde `releases/latest/download/omnidrop-pi-rider.apk`.
 
 | Dato | Resultado |
 |---|---|
-| Release | `latest` lleva a `v1.2.4-rider`. HTTP 200, 1.189.778 bytes |
-| Paquete | `com.omnidrop.pi.rider`, OmniDrop GPS v1.2.4, versionCode 7 |
+| Release | Etiqueta `v1.2.5-rider`. 1.189.882 bytes |
+| Paquete | `com.omnidrop.pi.rider`, OmniDrop GPS v1.2.5, versionCode 8 |
 | Tipo de build | Release, sin modo depuración (`debuggable=false`) |
 | Firma | Válida, esquema v2, certificado `CN=OmniDrop GPS, O=OmniDrop, C=AR` |
 | SHA-256 del certificado | `caffe790d9d894d41c4993cae86c760c0e4c44489db7a0ff312c04071497ecd8` |
-| SHA-256 del archivo | `967b1b52c7d7216c9a3b2ec37d132227251b3e4d19670c67f6a8b8aa43789901`, idéntico a `rider-companion/dist/omnidrop-pi-rider.apk` |
+| SHA-256 del archivo | `6e2446775418845ed390c314cee26caa17efe57a04b6851f0eeaed6d6b1837a9` (`rider-companion/dist/omnidrop-pi-rider.apk`) |
+| Servidor | `https://omnidrop-git-testnet-taro-36e3.vercel.app`, única dirección de OmniDrop dentro del APK |
 
-Esto acredita el binario que se descarga. No acredita su comportamiento en un teléfono.
+Esto acredita el binario. No acredita su comportamiento en un teléfono.
 
 ### H08 y H09 — Pruebas físicas pendientes con los 3 dispositivos
 
@@ -118,7 +122,7 @@ Esto acredita el binario que se descarga. No acredita su comportamiento en un te
 | H06 · Inicio de sync agotado | B reactiva al volver a estar visible o en línea y presenta reintento | Ensayar sesión tardía y desconexión prolongada en Pi Browser. |
 | H07 · Cierre global incompleto | B distingue cierre local y confirmación en otros dispositivos | Probar fallo de revocación remota. |
 | H08 · Turnos | F6.2 y R8 implementados | Pruebas físicas y de continuidad del reparto. |
-| H09 · GPS y alarma | OmniDrop GPS v1.2.4 publicado y verificado (sección 3) | Comportamiento real en segundo plano con los 3 dispositivos. |
+| H09 · GPS y alarma | OmniDrop GPS v1.2.5 compilado y revisado (sección 3) | Comportamiento real en segundo plano con los 3 dispositivos. |
 | H10 · Presentación de Mainnet bloqueado | C mejora el acceso al piloto y el manejo de errores. `d1553b2` separa Demo Local y Piloto Testnet en la bienvenida | Sigue bloqueado el flujo comercial Mainnet. |
 | H11 · Documentación legal, apartado 2.5 | C publicó textos para Testnet | Revisar condiciones para fondos reales y la atención del canal de soporte. |
 | H12 · Controles y recorrido, apartados 2.2 y 2.6 | D mejoró mapa y guía | El cartel se eliminó deliberadamente en `faf2eff`. Adaptar demo y capturas. |
@@ -238,11 +242,11 @@ En `app/api/rider-location/route.ts:144-155`, la lectura del cliente selecciona 
 
 ## 8. Internacionalización y experiencia móvil
 
-- **51 catálogos.** Las 46 incorporaciones se suman a cinco idiomas originales. En este corte hay 2.097 claves por catálogo, 106.947 entradas y cero faltantes estructurales. Desde `7288aff` se sumaron 321 y se quitaron 40. Distingue chino simplificado y tradicional. Árabe, hebreo, persa y urdu activan RTL en el documento. El selector conserva las filas alineadas a la izquierda.
-- **Traducciones corregidas.** `4f284be` corrigió 689 textos traducidos automáticamente en 50 idiomas: importes, auditoría de pedidos y botones que nombra la guía. `7288aff` corrigió otros 317 de altas, documentos, vehículos y contacto. En este corte cambiaron 4.516 entradas anteriores, la mayoría de `/admin`; las demás, de la bienvenida, los accesos y las pantallas del Rider. La traducción se hizo con IA, con controles automáticos y lectura parcial. Falta la revisión de hablantes nativos.
+- **51 catálogos.** Las 46 incorporaciones se suman a cinco idiomas originales. En este corte hay 2.107 claves por catálogo, 107.457 entradas y cero faltantes estructurales. `b7f03aa` sumó 321 y quitó 40; este corte suma 10. Distingue chino simplificado y tradicional. Árabe, hebreo, persa y urdu activan RTL en el documento. El selector conserva las filas alineadas a la izquierda.
+- **Traducciones corregidas.** `4f284be` corrigió 689 textos traducidos automáticamente en 50 idiomas: importes, auditoría de pedidos y botones que nombra la guía. `7288aff` corrigió otros 317 de altas, documentos, vehículos y contacto. En `b7f03aa` cambiaron 4.516 entradas anteriores, la mayoría de `/admin`; las demás, de la bienvenida, los accesos y las pantallas del Rider. La traducción se hizo con IA, con controles automáticos y lectura parcial. Falta la revisión de hablantes nativos.
 - **Cobertura.** Todo `/admin`, los horarios, el alta de operadores y el acceso por código salen del catálogo. `scripts/test-i18n.mjs` rechaza textos fijos y condiciones del tipo `lang === "es"` en los componentes.
 - **Cobertura pendiente.** Siguen solo en español e inglés el contrato de adhesión y las páginas legales, a la espera de revisión legal. El aviso de WhatsApp del rider al cliente sale en español y la línea de la pantalla de carga, en inglés. Los registros de demo guardados antes conservan su texto. Fuera de `/admin` quedan traducciones viejas con la palabra equivocada: unas 370 usan «pedido» como orden o secuencia, y hay otras sin contar, como «ticket» o «propina». No declarar cobertura integral a partir del número de claves.
-- **Atrás.** El Atrás del teléfono y el botón Volver usan un solo historial (`lib/omnidrop/navigation-stack.ts`). Este corte suma los menús de la cabecera (cuenta, demo e idioma), el idioma de la cuenta de Comercio, la confirmación para quitar un producto, el formulario de ayuda, y el ingreso y el alta de operadores con su contrato. Siguen protegidos el carrito, el pago Pi en curso y los cambios sin guardar de Comercio. Los filtros, acordeones y períodos no agregan pasos. La navegación interna de `/admin` todavía no responde al Atrás.
+- **Atrás.** El Atrás del teléfono y el botón Volver usan un solo historial (`lib/omnidrop/navigation-stack.ts`). `b7f03aa` sumó los menús de la cabecera (cuenta, demo e idioma), el idioma de la cuenta de Comercio, la confirmación para quitar un producto, el formulario de ayuda, y el ingreso y el alta de operadores con su contrato. Siguen protegidos el carrito, el pago Pi en curso y los cambios sin guardar de Comercio. Los filtros, acordeones y períodos no agregan pasos. La navegación interna de `/admin` todavía no responde al Atrás.
 - **Ancho de 360 px.** Se corrigieron desbordes en la fila superior de Comercio, en la cabecera con sesión Testnet y en `/admin`. El recorrido de la guía y todas las secciones de `/admin` entran en 360 px en los 51 idiomas. En los idiomas que se leen de derecha a izquierda, teléfonos, usuarios y pólizas conservan su orden.
 - **Carrito.** Una zona desplazable reúne dirección, productos, precio garantizado, desglose y modalidad. Total y acciones permanecen fijos. El checkpoint móvil registró 342, 407 y 591 px útiles para pantallas de 320×568, 360×640 y 390×844. Repetir con teclado virtual, áreas seguras, textos largos y RTL en Pi Browser.
 - **Jurado.** El guion, los textos y las escenas del video se rehicieron con la app de `7288aff`. Hay un borrador vertical de 2:40 con voz provisoria. Faltan las grabaciones de los 3 teléfonos y la voz definitiva. El video del 21 de diciembre muestra pantallas que ya cambiaron. El material está en `demo-video/`, fuera del repositorio.
@@ -257,7 +261,7 @@ En `app/api/rider-location/route.ts:144-155`, la lectura del cliente selecciona 
 | P0 | Control de acceso | Validar UID de fundador y permisos de servidor. No depender de `PI_ADMIN_UID`, rutas directas o códigos locales. Ensayar en Testnet, desde `/admin` y con cuentas reales, una aprobación, un rechazo y una revocación. |
 | P0 | Recepción, liquidación y devoluciones | Multisig entrante aprobada, mecanismo de salida autorizado, conciliación U2A/A2U, fondos de terceros y devoluciones ensayadas. |
 | P0 | Protección de datos y continuidad | RLS, permisos RPC y APIs, recuperación probada, registros sin secretos y ámbito de GPS verificado. |
-| P1 | APK y GPS | Binario v1.2.4 verificado (sección 3). Faltan los ensayos físicos de H08 y H09 con los 3 dispositivos. |
+| P1 | APK y GPS | Binario v1.2.5 revisado (sección 3). Faltan los ensayos físicos de H08 y H09 con los 3 dispositivos. |
 | P1 | Listing y condiciones comerciales | KYC, marca, reglas de Pi, puntos promocionales, referencias fiat, enlaces externos, datos mínimos, políticas actualizadas y soporte operativo. |
 | P1 | Calidad y alcance | Pruebas completas, lint independiente, revisión de idiomas y alcance geográfico, material actualizado. |
 
@@ -267,8 +271,8 @@ Resultados acreditados en este corte:
 
 - TypeScript: 0 errores.
 - Reglas críticas: 8/8.
-- Simulaciones: 21/21 suites, 463 comprobaciones (34 en R03 Payments, 24 en la aprobación y revocación de operadores, 9 en el historial por páginas).
-- i18n: 14/14 pruebas; 51 idiomas, 2.097 claves y 0 errores.
+- Simulaciones: 22/22 suites, 480 comprobaciones (34 en R03 Payments, 17 en mandados y puntos del mapa, 24 en la aprobación y revocación de operadores, 9 en el historial por páginas).
+- i18n: 14/14 pruebas; 51 idiomas, 2.107 claves y 0 errores.
 - Cabecera compacta: 14/14 pruebas.
 - Build de producción: exitoso, 10/10 páginas generadas.
 - Navegador, en modo demo y a 360 px: todas las secciones de `/admin` en los 51 idiomas, sin desbordes ni textos en otro idioma. Lectura visual completa en árabe.

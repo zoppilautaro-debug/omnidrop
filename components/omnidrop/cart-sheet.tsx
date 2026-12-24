@@ -11,12 +11,12 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import {
-  DEMO_DISTANCE_KM,
   getDeliveryEstimate,
   getStore,
   TOP_UP_AMOUNT,
   formatPi,
   getProduct,
+  type Coordinates,
 } from "@/lib/omnidrop/data";
 import { useOmnidrop, type PiCheckoutResult } from "@/lib/omnidrop/store";
 import { OmniBackButton } from "@/components/omnidrop/omni-back-button";
@@ -50,6 +50,8 @@ export function CartSheet({
   onPlaced,
   deliveryAddress,
   onDeliveryAddressChange,
+  deliveryPoint,
+  pointField,
   customerPhone = "",
   phoneField,
   selectedPromotion,
@@ -62,6 +64,10 @@ export function CartSheet({
   onPlaced: () => void;
   deliveryAddress: string;
   onDeliveryAddressChange: (address: string) => void;
+  /** Point confirmed on the map for that address: without it there is no fee and no payment. */
+  deliveryPoint: Coordinates | null;
+  /** Button that opens the map, drawn by the customer view (shared with Mandados). */
+  pointField?: ReactNode;
   /** F6.3: optional phone for the rider ("" none, null typed but invalid). */
   customerPhone?: string | null;
   /** F6.3: the phone field, drawn by the customer view (shared with Mandados). */
@@ -154,14 +160,12 @@ export function CartSheet({
   // Same distance and fee per store that checkout saves in the order.
   const storeDeliveries = storeIds.map((storeId) => {
     const store = getStoreDetails(storeId) ?? getStore(storeId);
-    const estimate = store ? getDeliveryEstimate(store, "bike", deliveryAddress) : null;
-    const distanceKm = estimate?.distanceKm ?? DEMO_DISTANCE_KM;
+    const estimate = store && deliveryPoint ? getDeliveryEstimate(store, "bike", deliveryPoint) : null;
     return {
       storeId,
       name: store?.name ?? storeId,
-      distanceKm,
-      totalMinutes: estimate?.totalMinutes ?? null,
-      fee: calculateRiderFee(distanceKm, config),
+      estimate,
+      fee: estimate ? calculateRiderFee(estimate.distanceKm, config) : 0,
     };
   });
   const feeForStore = (storeId: string) =>
@@ -276,6 +280,10 @@ export function CartSheet({
       setError(t("cart.addressRequired"));
       return false;
     }
+    if (!deliveryPoint) {
+      setError(t("customer.point.required"));
+      return false;
+    }
     if (customerPhone === null) {
       setError(
         t("ui.cartSheet.checkThePhoneOnlyTheNumber6"),
@@ -295,6 +303,7 @@ export function CartSheet({
     try {
       quote = await requestQuote({
         address: deliveryAddress,
+        deliveryCoordinates: deliveryPoint,
         ...(selectedPromotion ? { promotionId: selectedPromotion.id } : {}),
       });
     } finally {
@@ -322,6 +331,7 @@ export function CartSheet({
       try {
         paid = await checkoutWithPi(quote.piExchangeRate, {
           address: deliveryAddress,
+          deliveryCoordinates: deliveryPoint,
           ...(customerPhone ? { customerPhone } : {}),
           ...(selectedPromotion ? { promotionId: selectedPromotion.id } : {}),
           quoteId: quote.quoteId,
@@ -355,6 +365,7 @@ export function CartSheet({
 
     const result = checkout(activeRateLock.rate, {
       address: deliveryAddress,
+      deliveryCoordinates: deliveryPoint,
       ...(customerPhone ? { customerPhone } : {}),
       ...(selectedPromotion ? { promotionId: selectedPromotion.id } : {}),
       ...(quote.status === "ok" ? { quoteId: quote.quoteId } : {}),
@@ -437,6 +448,7 @@ export function CartSheet({
                   className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm font-normal"
                 />
               </label>
+              {pointField}
               {phoneField}
               {selectedPromotion && (
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-pi-gold-400/60 bg-pi-gold-100 p-3 text-sm">
@@ -588,20 +600,19 @@ export function CartSheet({
                         className="mr-2 text-xs text-muted-foreground line-through"
                       />
                     )}
-                    <Price amount={deliveryDue} />
+                    {deliveryPoint ? <Price amount={deliveryDue} /> : "—"}
                   </dd>
                 </div>
-                {storeDeliveries.map((item) => (
+                {storeDeliveries.map((item) => item.estimate && (
                   <div
                     key={item.storeId}
                     className="flex justify-between gap-3 text-xs text-muted-foreground"
                   >
                     <dt className="min-w-0 truncate">
-                      {item.name} · {item.distanceKm} km
+                      {item.name} · {item.estimate.distanceKm} km
                     </dt>
                     <dd className="shrink-0 text-right">
-                      {item.totalMinutes !== null &&
-                        (t("ui.cartSheet.estimatedDeliveryValue1Min", { value1: item.totalMinutes }))}
+                      {t("ui.cartSheet.estimatedDeliveryValue1Min", { value1: item.estimate.totalMinutes })}
                     </dd>
                   </div>
                 ))}
@@ -700,7 +711,7 @@ export function CartSheet({
               ) : (
                 <Button
                   onClick={() => void handleCheckout()}
-                  disabled={!configReady || !rateLock || blockedLines.length > 0 || submitting}
+                  disabled={!configReady || !rateLock || !deliveryPoint || blockedLines.length > 0 || submitting}
                   aria-busy={submitting}
                   // Bloque 6C-fix: white text on solid dark forest green, explicit colors
                   // (no theme tokens), also while processing or disabled.

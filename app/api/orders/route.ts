@@ -274,7 +274,7 @@ function forReader(actor: Actor, row: OrderRow, history = false): OrderRow {
   delete summary.customerPhone;
   if (text(order.pickupAddress)) summary.pickupAddress = "Retiro exacto al tomar el pedido";
   if (text(order.description)) summary.description = "Detalle del mandado al tomarlo";
-  for (const key of ["deliveryCoordinates", "pickupCoordinates"] as const) {
+  for (const key of ROUTE_FIELDS) {
     const zone = approximate(order[key]);
     if (zone) summary[key] = zone;
     else delete summary[key];
@@ -289,13 +289,17 @@ function forReader(actor: Actor, row: OrderRow, history = false): OrderRow {
   return { ...row, payload: summary };
 }
 
+/** The points the delivery fee was charged for: nobody but Admin moves them later. */
+const ROUTE_FIELDS = ["deliveryCoordinates", "pickupCoordinates"] as const;
+
 /**
  * R7: a rider never changes the customer data. Whatever its device sent (it
- * may have seen only the summary), the stored values are kept.
+ * may have seen only the summary), the stored values are kept. The customer
+ * and the store keep the route that was priced.
  */
 function keepPrivateFields(actor: Actor, previous: JsonRecord, next: JsonRecord): void {
-  if (actor.kind !== "pi" || actor.role !== "rider") return;
-  for (const key of PRIVATE_FIELDS) {
+  if (actor.kind !== "pi" || isManager(actor)) return;
+  for (const key of actor.role === "rider" ? PRIVATE_FIELDS : ROUTE_FIELDS) {
     if (previous[key] === undefined) delete next[key];
     else next[key] = previous[key];
   }

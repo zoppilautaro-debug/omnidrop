@@ -90,14 +90,14 @@ test("an expired campaign promotion gives no discount", () => {
   // Campaign ended an hour ago (server clock): not active, quote refused.
   const expired = [campaign(NOW - HOUR)];
   assert.equal(pricing.isPromotionActive(promotion, expired, NOW), false);
-  const refused = pricing.quoteCart(items, "Centro", promotion.id, context({ promotions: [promotion], placementRequests: expired }));
+  const refused = pricing.quoteCart(items, { latitude: -38.0055, longitude: -57.5426 }, promotion.id, context({ promotions: [promotion], placementRequests: expired }));
   assert.equal(refused.ok, false);
   assert.equal(refused.reason, "promotion_unavailable");
 
   // Same promotion while the campaign is live: 20 % off the store's products.
   const live = [campaign(NOW + HOUR)];
   assert.equal(pricing.isPromotionActive(promotion, live, NOW), true);
-  const quoted = pricing.quoteCart(items, "Centro", promotion.id, context({ promotions: [promotion], placementRequests: live }));
+  const quoted = pricing.quoteCart(items, { latitude: -38.0055, longitude: -57.5426 }, promotion.id, context({ promotions: [promotion], placementRequests: live }));
   assert.equal(quoted.ok, true);
   assert.equal(quoted.promoDiscountPi, pricing.roundPi(product.price * 2 * 0.2));
 

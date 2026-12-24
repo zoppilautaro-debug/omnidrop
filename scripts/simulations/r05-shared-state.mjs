@@ -309,7 +309,7 @@ assert.deepEqual((await read("buyer")).body.state.merchant_operations.value.stor
 ok("HOR-1 per-store writes and private metrics");
 
 const quotesApi = await import(`${ROOT}app/api/quotes/route.ts`);
-const cartQuote = () => call(quotesApi.POST, "/api/quotes", "buyer", { items: [{productId: "gl-3", qty: 1}] }, "POST");
+const cartQuote = () => call(quotesApi.POST, "/api/quotes", "buyer", { items: [{productId: "gl-3", qty: 1}], deliveryCoordinates: { latitude: -38.0055, longitude: -57.5426 } }, "POST");
 const beforeQuotes = db.omnidrop_quotes.length;
 controls.fail.push({ table: "omnidrop_shared_state", op: "select" });
 const unavailable = await cartQuote();

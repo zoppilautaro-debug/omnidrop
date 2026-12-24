@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Clock, MapPin, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getDeliveryEstimate, type Store } from "@/lib/omnidrop/data";
+import { getDeliveryEstimate, type Coordinates, type Store } from "@/lib/omnidrop/data";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import { OmniBackButton } from "@/components/omnidrop/omni-back-button";
 import { Price } from "@/components/omnidrop/price";
@@ -68,13 +68,13 @@ export function FoodPhoto({
 
 export function StoreMenu({
   store,
-  deliveryAddress = "",
+  deliveryPoint,
 }: {
   store: Store;
-  /** Saved delivery address, for the distance-based delivery estimate. */
-  deliveryAddress?: string;
+  /** Confirmed delivery point; without it there is no time or distance to show. */
+  deliveryPoint: Coordinates | null;
 }) {
-  const estimate = getDeliveryEstimate(store, "bike", deliveryAddress);
+  const estimate = deliveryPoint && getDeliveryEstimate(store, "bike", deliveryPoint);
   const { cart, setQty } = useOmnidrop();
   const { isActorActive } = usePlatformConfig();
   const { products: catalogProducts, isProductInStock, isStorePaused, isProductRemoved, getProductImage } =
@@ -117,7 +117,8 @@ export function StoreMenu({
           </div>
         </div>
       </header>
-      <div className="-mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
+      {estimate && (
+        <div className="-mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
           <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">
             <Clock className="size-3.5" aria-hidden="true" />~{estimate.totalMinutes} {t("rider.minuteUnit")}
           </span>
@@ -126,6 +127,7 @@ export function StoreMenu({
             {estimate.distanceKm} km
           </span>
         </div>
+      )}
 
       <div role="status" className="rounded-xl bg-secondary px-4 py-2">
         <StoreStatus storeId={store.id} />

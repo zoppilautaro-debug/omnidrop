@@ -2,7 +2,7 @@
 
 ## Contexto para Nuevo Chat
 
-> **Corte del proyecto:** 23 de diciembre de 2026. Rama `main`, base `7288aff`, más `/admin` completo en 51 idiomas y la cobertura del Atrás. Confirmar la revisión vigente al retomar porque puede haber trabajo posterior.
+> **Corte del proyecto:** 24 de diciembre de 2026. Rama `main`, base `410bdfd`, más los mandados con número único, el punto confirmado en el mapa y OmniDrop GPS v1.2.5. Confirmar la revisión vigente al retomar porque puede haber trabajo posterior.
 
 OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi Network. El piloto comercial se centra en Mar del Plata, Argentina. Hay perfiles de ocho ciudades y 51 catálogos de idiomas. Solo la ciudad piloto está habilitada en la cotización actual de entregas. No anunciar operación mundial efectiva.
 
@@ -12,7 +12,7 @@ OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi
 
 - Núcleo local 2A–2D, interfaz móvil, alta de comercios y riders, persistencia, roles, backend compartido, cotizaciones y pruebas automatizadas.
 - Remediaciones R1–R11 incorporadas. F6.1, F6.2 y F6.3 implementadas. El Notification Center y Web Push de F6.3b siguen pendientes.
-- OmniDrop GPS v1.2.4, versionCode 7, firma Release y sin modo depuración. La descarga pública se verificó el 22 de diciembre de 2026 y es idéntica al APK del repositorio. Faltan las pruebas físicas con los 3 dispositivos, con pantalla bloqueada y conectividad intermitente.
+- OmniDrop GPS v1.2.5, versionCode 8, firma Release y sin modo depuración. Se conecta a la URL oficial del piloto Testnet, `https://omnidrop-git-testnet-taro-36e3.vercel.app`. Quien tenga v1.2.4 debe actualizar y volver a vincular el teléfono. Faltan las pruebas físicas con los 3 dispositivos, con pantalla bloqueada y conectividad intermitente.
 - Cierres A–D y Cierre-E de internacionalización. 46 idiomas adicionales más los cinco originales. RTL para árabe, hebreo, persa y urdu. Validación lingüística pendiente.
 - Selector alineado a la izquierda y carrito con scroll único. El pie conserva total y acciones.
 - HOR-1 `9d26fb8` implementa horarios semanales, apertura confirmada por franja, cierre automático, pausas, alerta visual y puntualidad privada. Los comercios sin horario habilitado siguen disponibles salvo cierre, pausa o suspensión.
@@ -26,6 +26,8 @@ OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi
 - **Historial completo de pedidos.** El servidor entrega los pedidos antiguos por páginas. El Rider los carga en Pagos y ganancias, y el Propietario en la auditoría de pedidos.
 - **Dos entradas sin confusión.** Demo Local, de acceso libre a los tres roles, y Piloto Testnet, con cuenta Pi y altas aprobadas. La demo quedó aislada: ya no puede escribir en la configuración compartida del piloto aunque haya una sesión Pi abierta en el navegador.
 - **Primera visita más corta.** La bienvenida se abre en el idioma del teléfono y muestra juntas las dos entradas. La demo ya no vuelve a preguntar el idioma.
+- **Punto exacto en el mapa.** El cliente confirma su dirección, y el origen y destino de un mandado, con un pin, el GPS o la búsqueda de dirección. El servidor calcula distancia (en línea recta) y tarifa con esos puntos. El Rider recibe los mismos puntos en su mapa y en Google Maps.
+- **Mandados sin choques.** Cada mandado tiene un número único. Si el servidor lo rechaza, el cliente ve un aviso y sus demás pedidos se siguen actualizando.
 - **Guía para evaluadores.** Debajo de las dos entradas explica en tres pasos el recorrido Cliente, Comercio, Rider y Admin, en los 51 idiomas.
 - **`/admin` completo en 51 idiomas.** Barra inferior, resumen, finanzas, analítica, tickets, mensajería, altas y fichas, también en los idiomas que se leen de derecha a izquierda.
 - **Atrás en los tres roles.** El Atrás del teléfono y el botón Volver cierran también los menús de la cabecera, el alta con su contrato, la ayuda y las confirmaciones. Siguen protegidos el carrito, el pago Pi en curso y los cambios sin guardar de Comercio.
@@ -38,7 +40,7 @@ OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi
 
 **Próximas decisiones.** Completar las pruebas físicas con los 3 dispositivos, verificar la privacidad del tracking, preparar un segundo origen verificable y un build independiente sin sustituir Testnet. Registrar otra app Pi Mainnet, separar Supabase y secretos, revisar el login propio frente a App Studio, confirmar KYC, App Wallet e Incoming Multisig. Resolver la autorización de salidas, liquidaciones, comisiones y devoluciones antes del primer cobro. Revisar requisitos de publicación, puntos `$OMNI`, conversiones informativas, enlaces externos, idiomas y páginas legales.
 
-**Evidencia.** En este corte: TypeScript 0 errores, 8/8 reglas críticas, 21/21 suites con 463 comprobaciones (34 en R03 Payments), i18n 14/14 pruebas con 51 idiomas, 2.097 claves y 0 errores, cabecera compacta 14/14 y build de producción exitoso con 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. La batería debe repetirse sobre el commit que se pretenda desplegar.
+**Evidencia.** En este corte: TypeScript 0 errores, 8/8 reglas críticas, 22/22 suites con 480 comprobaciones (34 en R03 Payments, 17 en mandados y puntos del mapa), i18n 14/14 pruebas con 51 idiomas, 2.107 claves y 0 errores, cabecera compacta 14/14 y build de producción exitoso con 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. La batería debe repetirse sobre el commit que se pretenda desplegar.
 
 **Forma de trabajo.** Verificar el alcance autorizado en la conversación, proteger los cambios de otros agentes y trabajar por bloques. Este archivo no autoriza cambios, publicación ni uso de fondos. No exponer credenciales o frases de recuperación. Preservar SDK Pi, `complete`, `supabase/schema.sql`, `rider-companion/` y `demo-video/` salvo que un trabajo autorizado los incluya. No hacer commit o push sin autorización.
 
@@ -168,10 +170,11 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 | Versión instalada | `44335a3` | La app Android informa su versión y el perfil del Rider ofrece descargar, actualizar o muestra que está al día. |
 | OmniDrop GPS v1.2.3 | `62b0a7f`, `88a3fd1` | versionCode 6. Nombre e ícono nuevos, firma Release y GPS encendido solo durante el turno o un reparto en curso. |
 | Franjas | `61170c7` | Cuatro franjas de 4,5 horas, de 8:00 a 0:30, con 30 minutos de relevo entre una y otra. |
-| OmniDrop GPS v1.2.4 | `e3e4fcc` | versionCode 7. Pi Browser queda a la vista al iniciar o terminar el turno y el mapa muestra solo el trabajo activo. **Versión vigente.** |
+| OmniDrop GPS v1.2.4 | `e3e4fcc` | versionCode 7. Pi Browser queda a la vista al iniciar o terminar el turno y el mapa muestra solo el trabajo activo. |
 | Rider | `3b94d09`, `3dfce68` | Entregas terminadas en Pagos y ganancias. Pausa inmediata o hasta el fin del turno. Botones dentro del área segura del teléfono. |
+| OmniDrop GPS v1.2.5 | Posterior a `410bdfd` | versionCode 8. Se conecta a la URL oficial del piloto Testnet. Exige volver a vincular el teléfono. **Versión vigente.** |
 
-**APK vigente.** OmniDrop GPS v1.2.4, versionCode 7. La versión, la firma Release y el enlace público están verificados. El detalle figura en la sección 3 de la auditoría.
+**APK vigente.** OmniDrop GPS v1.2.5, versionCode 8. La versión, la firma Release y la dirección del piloto están verificadas en el archivo. El detalle figura en la sección 3 de la auditoría.
 
 **Ensayo físico pendiente con los 3 dispositivos.** Comprobar instalación y reinstalación, revocación, permisos, GPS con bloqueo de pantalla, alarma en bolsillo, pérdida de internet, Xiaomi/HyperOS y final de turno. Diferenciar captura operativa de ubicación y visibilidad para el cliente. Que un rider esté de turno no habilita a cualquier cliente a consultarlo.
 
@@ -199,11 +202,12 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 | Altas, desglose y accesos | `d1553b2` | Aprobación de operadores en `/admin`, reparto contable por pedido, separación de Demo Local y Piloto Testnet, y demo aislada del piloto. |
 | Revocación, historial y guía | `4f284be` | Revocación de accesos desde `/admin`, 20 lugares de rider, historial de pedidos por páginas, secciones nuevas de `/admin` en 51 idiomas y guía para evaluadores en la bienvenida. |
 | Altas en 51 idiomas y video | `7288aff` | Solicitudes, aprobaciones, bajas y fichas de `/admin` en los 51 idiomas, enlaces de la documentación corregidos y video de presentación rehecho en borrador. |
-| Idiomas, Atrás y primera visita | Posterior a `7288aff` | Resto de `/admin` en los 51 idiomas, textos fijos en español o inglés pasados al catálogo, Atrás en las ventanas que faltaban y bienvenida en el idioma del teléfono. |
+| Idiomas, Atrás y primera visita | `b7f03aa` | Resto de `/admin` en los 51 idiomas, textos fijos en español o inglés pasados al catálogo, Atrás en las ventanas que faltaban y bienvenida en el idioma del teléfono. |
+| Mandados, mapa y APK | Posterior a `410bdfd` | Número único por mandado, punto confirmado en el mapa, distancia y tarifa calculadas en el servidor y OmniDrop GPS v1.2.5 conectado al piloto. |
 
 ### 6.1. Cierre-E, selector y carrito
 
-En este corte hay 2.097 claves por catálogo y 106.947 entradas. La carga bajo demanda evita incluir todos los diccionarios en el inicio. Se guarda la preferencia del usuario. Los nombres nativos del selector quedan alineados uniformemente y el documento ajusta su dirección. Una prueba rechaza textos fijos en los componentes. Siguen solo en español e inglés el contrato de adhesión y las páginas legales. Falta la revisión de hablantes nativos y corregir las traducciones viejas fuera de `/admin` que usan la palabra equivocada (unas 370 solo con «pedido»).
+En este corte hay 2.107 claves por catálogo y 107.457 entradas. La carga bajo demanda evita incluir todos los diccionarios en el inicio. Se guarda la preferencia del usuario. Los nombres nativos del selector quedan alineados uniformemente y el documento ajusta su dirección. Una prueba rechaza textos fijos en los componentes. Siguen solo en español e inglés el contrato de adhesión y las páginas legales. Falta la revisión de hablantes nativos y corregir las traducciones viejas fuera de `/admin` que usan la palabra equivocada (unas 370 solo con «pedido»).
 
 La interfaz de carrito mantiene dirección, contacto, productos, banner, desglose, modalidad y nota promocional en un solo scroll. El total y las acciones quedan disponibles en el pie. Se preservan decremento, eliminación y limpieza cuando un comercio deja de aceptar pedidos.
 
@@ -242,7 +246,7 @@ Falta grabar los 3 teléfonos y generar la voz definitiva: la actual es provisor
 |---:|---|---|
 | 1 | HOR-E · Cancelación segura | Hecho en `8cf2a72`: fallos inyectados en simulación sin pérdida de borradores. El ensayo con Pi Testnet queda en MN-7. |
 | 2 | ADM · Altas, desglose y accesos | Hecho en `d1553b2` y `4f284be`: aprobación y revocación en `/admin`, 20 riders, reparto e historial de pedidos, y separación de Demo Local y Piloto Testnet. Falta aprobar y revocar una cuenta real en Testnet. |
-| 3 | QA · 3 dispositivos | Instalar OmniDrop GPS v1.2.4, ya verificado, y probar con Cliente, Comercio y Rider: roles, aislamiento de locales, turno, GPS con pantalla bloqueada, alarma y tracking. |
+| 3 | QA · 3 dispositivos | Instalar OmniDrop GPS v1.2.5, vincular el teléfono y probar con Cliente, Comercio y Rider: roles, aislamiento de locales, turno, GPS con pantalla bloqueada, alarma y tracking. |
 | 4 | DOC · Continuidad | Mantener este archivo, auditoría y checklist alineados con cada checkpoint y resultados acreditados. |
 | 5 | MN-1 · Infraestructura | Conservar Testnet y preparar origen Mainnet con build y secretos independientes. Verificar cupo y uso comercial del hosting. |
 | 6 | MN-2 · Developer Portal | Crear registro Mainnet separado, verificar propiedad de URL y revisar identidad, marca, privacidad y términos. |

@@ -63,7 +63,8 @@ import org.json.JSONObject;
  */
 public class RiderTrackingService extends Service {
 
-    static final String API_BASE = "https://omnidrop-iota.vercel.app";
+    // Pi Testnet pilot (branch testnet), never the Mainnet deploy. Same address in www/app.js.
+    static final String API_BASE = "https://omnidrop-git-testnet-taro-36e3.vercel.app";
     static final String TOKEN_PREFS = "CapacitorStorage";
     static final String TOKEN_KEY = "omnidrop_device_token";
     static final String STATUS_PREFS = "omnidrop_rider_status";

@@ -432,23 +432,23 @@ ok("(h) status appAlive follows the heartbeat only (true without any GPS; false 
 const { riderApkAction, riderApkLabel } = await import("../../lib/i18n/rider-apk.ts");
 assert.equal(riderApkAction(null), "download");
 assert.equal(riderApkAction({ linked: false, versionCode: 5 }), "download");
-assert.equal(riderApkAction({ linked: true, lastSeenAt: null, versionCode: 7 }), "current");
-assert.equal(riderApkAction({ linked: true, lastSeenAt: null, versionCode: 6 }), "update");
+assert.equal(riderApkAction({ linked: true, lastSeenAt: null, versionCode: 8 }), "current");
+assert.equal(riderApkAction({ linked: true, lastSeenAt: null, versionCode: 7 }), "update");
 ok("Off shift: APK status uses the linked version even without a live heartbeat");
 assert.equal(riderApkAction({ linked: true, lastSeenAt: null }), "download");
 assert.equal(riderApkAction({ linked: true, lastSeenAt: 1 }), "update");
 const { translate } = await import("../../lib/i18n/resolve.ts");
 for (const [locale, action, label] of [["es", "update", "Actualizar app"], ["en", "current", "App up to date"]]) {
   const { default: texts } = await import(`../../lib/i18n/locales/${locale}.ts`);
-  assert.equal(riderApkLabel((key) => translate(texts, texts, key), action, false), `${label} · OmniDrop GPS (v1.2.4)`);
+  assert.equal(riderApkLabel((key) => translate(texts, texts, key), action, false), `${label} · OmniDrop GPS (v1.2.5)`);
 }
-for (const [code, version] of [[5, "1.2.2"], [6, "1.2.3"], [7, "1.2.4"], [8, "1.2.5"]]) {
+for (const [code, version] of [[5, "1.2.2"], [6, "1.2.3"], [7, "1.2.4"], [8, "1.2.5"], [9, "1.2.6"]]) {
   r = await call(poll.GET, "/api/rider-device/poll?versionCode=" + code + "&versionName=" + version, { headers: device(riderDevice2) });
   assert.equal(r.status, 200);
   r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });
   assert.equal(r.body.versionCode, code);
   assert.equal(r.body.versionName, version);
-  assert.equal(riderApkAction(r.body), code < 7 ? "update" : "current");
+  assert.equal(riderApkAction(r.body), code < 8 ? "update" : "current");
 }
 riderRow.rider_device_id = "replacement";
 r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });

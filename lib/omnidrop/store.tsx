@@ -26,10 +26,9 @@ import {
   STARTING_BALANCE,
   TOP_UP_AMOUNT,
   buildSeedOrders,
+  createErrandId,
   encodeItems,
   formatPi,
-  getDemoCoordinatesForAddress,
-  getDeliveryCoordinatesForAddress,
   distanceBetweenKm,
   getStore,
   getProduct,
@@ -43,6 +42,7 @@ import {
   ORDER_CHAT_MAX_LENGTH,
   ORDER_CHAT_MAX_MESSAGES,
   RIDER_CONTACT_EVENT_STATUS,
+  uniqueOrderId,
   type Coordinates,
   type Order,
   type OrderChatMessage,
@@ -60,6 +60,7 @@ import {
 } from "@/lib/omnidrop/financials";
 import { isTestnetEnv, usesOwnPiLogin } from "@/lib/system-config";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
+import { isWaitingErrand, pushOutcome } from "@/lib/omnidrop/sync-rules";
 import { startPiPayment, type PiPaymentStage } from "@/lib/omnidrop/pi-payment-client";
 
 const STATE_KEY = "omnidrop";
@@ -124,7 +125,7 @@ const QUOTE_REJECT_REASONS = new Set([
   "store_paused",
   "empty_cart",
   "invalid_quantity",
-  "invalid_distance",
+  "location_required",
 ]);
 
 /**
@@ -214,6 +215,8 @@ export interface CheckoutOptions {
   /** Server quote (Bloque 4C): each order is sent with it and checked by the server. */
   quoteId?: string;
   address?: string;
+  /** Point the customer confirmed on the map for that address (required). */
+  deliveryCoordinates?: Coordinates;
   promoDiscountPi?: number;
   promoLabel?: string;
   promotionId?: string;
@@ -284,8 +287,10 @@ export interface CreateSupportTicketInput {
 export interface CreateCourierOrderInput {
   pickupAddress: string;
   dropoffAddress: string;
+  /** Points the customer confirmed on the map for both addresses. */
+  pickupCoordinates: Coordinates;
+  deliveryCoordinates: Coordinates;
   description: string;
-  distanceKm: number;
   feePi: number;
   /** Server quote of the mandado (Bloque 5): sent with the order and checked. */
   quoteId?: string;
@@ -1872,9 +1877,19 @@ interface OmnidropContextValue {
    * Bloque 4C: asks the server to price the current cart (prices, promotion
    * validity by the server clock, delivery fees, 15-minute Rate Lock).
    */
-  requestQuote: (input: { address: string; promotionId?: string }) => Promise<QuoteRequestResult>;
-  /** Bloque 5: server quote of a mandado (distance-tier fee, Rate Lock). */
-  requestCourierQuote: (distanceKm: number) => Promise<QuoteRequestResult>;
+  requestQuote: (input: {
+    address: string;
+    deliveryCoordinates: Coordinates;
+    promotionId?: string;
+  }) => Promise<QuoteRequestResult>;
+  /** Bloque 5: server quote of a mandado (distance-tier fee between both points, Rate Lock). */
+  requestCourierQuote: (points: {
+    pickupCoordinates: Coordinates;
+    deliveryCoordinates: Coordinates;
+  }) => Promise<QuoteRequestResult>;
+  /** Id of the mandado the server refused to register (already cancelled here, not charged), or null. */
+  refusedErrandId: string | null;
+  dismissRefusedErrand: () => void;
   /**
    * Returns ok: false, without changing the order, unless it is picked up, not
    * yet delivered and has a valid assigned rider. The bonus must come from the
@@ -2097,6 +2112,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
 
   // --- Cloud order sync (Fase 5, bloque 2) ---------------------------------
   const [cloudSync, setCloudSync] = useState<CloudSyncState>("off");
+  const [refusedErrandId, setRefusedErrandId] = useState<string | null>(null);
   /** Per order: the shared copy this device last agreed on with the server. */
   const cloudAgreed = useRef(new Map<string, string>());
   /** Per order: server version (updated_at) of that agreed copy. */
@@ -2237,7 +2253,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         act({ type: "hydrate", state: next });
       };
 
-      async function pushLocalChanges(rejected: CloudOrderRow[], forced: Set<string>) {
+      async function pushLocalChanges(rejected: CloudOrderRow[], forced: Set<string>, refused: Set<string>) {
         for (const order of latest.current.orders) {
           const key = sharedOrderKey(order);
           if (cloudAgreed.current.get(order.id) === key) continue;
@@ -2266,42 +2282,57 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             reason?: string;
           } | null;
           const row = data?.order;
-          if (response.ok && isCloudOrderRow(row)) {
+          const outcome = pushOutcome(response.status, data?.reason, isCloudOrderRow(row));
+          if (outcome === "saved" && isCloudOrderRow(row)) {
             rememberCustody(row);
             pendingPickupCodes.current.delete(order.id);
             orderQuotes.current.delete(order.id);
             cloudAgreed.current.set(order.id, key);
             cloudVersions.current.set(order.id, row.updatedAt);
-          } else if (typeof data?.reason === "string" && data.reason.startsWith("quote_")) {
+          } else if (outcome === "quote") {
             // Expired, used or not matching quote (e.g. offline for over 15
             // minutes): the next round uploads it without the quote.
-            console.warn(`Order ${order.id}: quote not accepted (${data.reason}).`);
+            console.warn(`Order ${order.id}: quote not accepted (${data?.reason}).`);
             orderQuotes.current.delete(order.id);
-          } else if ((response.status === 409 || response.status === 422) && isCloudOrderRow(row)) {
+          } else if (outcome === "conflict" && isCloudOrderRow(row)) {
             // Someone else changed it first, or the server refused the change.
             pendingPickupCodes.current.delete(order.id);
             rejected.push(row);
             forced.add(order.id);
-          } else if (
-            response.status === 400 ||
-            response.status === 402 ||
-            response.status === 403 ||
-            response.status === 422 ||
-            response.status === 404
-          ) {
-            // 400: the server only creates fresh orders (e.g. old demo orders).
-            // 402: on the Pi Testnet deploy a store order needs its real Pi payment (Bloque 6B).
-            // 403: this Pi session's role may not change that order.
-            // Invalid for the server and nothing to restore from: stop retrying it.
+          } else if (outcome === "refused") {
             console.warn(`Order ${order.id} not synced: ${data?.reason ?? response.status}`);
-            cloudAgreed.current.set(order.id, key);
-          } else if (response.status === 401 || data?.reason === "sync_disabled") {
+            // A mandado waiting for a rider: the round decides after reading the
+            // server's orders (it may already be there, e.g. after a reload).
+            if (!base && isWaitingErrand(order)) refused.add(order.id);
+            // Nothing to restore from: stop retrying it.
+            else cloudAgreed.current.set(order.id, key);
+          } else if (outcome === "signed_out") {
             throw Object.assign(new Error("Sync key rejected"), { rejectedKey: true });
           } else {
             throw new Error(`Order sync failed (${response.status})`);
           }
         }
       }
+
+      /** The server will never have this mandado: cancelled and refunded here, and the customer is told. */
+      const cancelRefusedErrand = (orderId: string) => {
+        const order = latest.current.orders.find((item) => item.id === orderId);
+        if (!order || !isWaitingErrand(order)) return;
+        const action: Action = {
+          type: "cancel",
+          orderId,
+          reason: "customer.courier.refused",
+          actor: "system",
+          at: Date.now(),
+          onlyIfNew: false,
+        };
+        act(action);
+        latest.current = reducer(latest.current, action);
+        const cancelled = latest.current.orders.find((item) => item.id === orderId);
+        if (cancelled) cloudAgreed.current.set(orderId, sharedOrderKey(cancelled));
+        orderQuotes.current.delete(orderId);
+        setRefusedErrandId(orderId);
+      };
 
       /** Server copy → local order (secrets kept), recorded as agreed. */
       const adoptRow = (row: CloudOrderRow): Order | null => {
@@ -2428,7 +2459,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         try {
           const rejected: CloudOrderRow[] = [];
           const forced = new Set<string>();
-          await pushLocalChanges(rejected, forced);
+          const refused = new Set<string>();
+          await pushLocalChanges(rejected, forced, refused);
           const response = await request("GET");
           const data = (await response.json().catch(() => null)) as {
             orders?: unknown;
@@ -2442,7 +2474,11 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             throw new Error(`Order list failed (${response.status})`);
           }
           if (stopped) return;
-          applyRows([...rejected, ...rows.filter(isCloudOrderRow)], forced);
+          const served = rows.filter(isCloudOrderRow);
+          applyRows([...rejected, ...served], forced);
+          for (const id of refused) {
+            if (!served.some((row) => row.id === id)) cancelRefusedErrand(id);
+          }
           setCloudSync("online");
           await fetchMissingCodes().catch(() => undefined);
           await syncLedger().catch(() => undefined);
@@ -2497,7 +2533,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           const rejected: CloudOrderRow[] = [];
           const forced = new Set<string>();
           try {
-            await pushLocalChanges(rejected, forced);
+            // A refused mandado is decided by the next round, after reading the orders.
+            await pushLocalChanges(rejected, forced, new Set());
           } catch {
             // The custody request below reports the problem.
           }
@@ -2847,6 +2884,10 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         }
       }
       if (!address) address = ACTIVE_CITY.demoAddresses[0];
+      const deliveryCoordinates = options.deliveryCoordinates;
+      if (!deliveryCoordinates) {
+        return { ok: false, message: "Confirm the delivery point on the map." };
+      }
 
       const current = latest.current;
       const byStore = new Map<string, { productId: string; qty: number; price: number }[]>();
@@ -2951,9 +2992,6 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       let freeDeliveryCouponsUsed = 0;
       let explicitFreeDeliveryOrders = 0;
       const now = Date.now();
-      // Bloque 6B: paid orders get ids unique across devices (time-based),
-      // since the server creates them and refuses a repeated id.
-      const checkoutStamp = String(Date.now() % 1_000_000_000).padStart(9, "0");
       let nextNumber =
         current.orders.reduce((max, o) => {
           const n = Number(o.id.replace("OD-", ""));
@@ -2984,7 +3022,6 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         const discountedSubtotal = round2(subtotal - promoDiscountPi);
         const pickupStore =
           merchantOperations.getStoreDetails(storeId) ?? getStore(storeId);
-        const deliveryCoordinates = getDeliveryCoordinatesForAddress(address);
         const distanceKm = pickupStore
           ? distanceBetweenKm(pickupStore.coordinates, deliveryCoordinates)
           : DEMO_DISTANCE_KM;
@@ -3046,7 +3083,9 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           .filter(Boolean)
           .join(" · ");
         const store = merchantOperations.getStoreDetails(storeId);
-        const orderId = uniqueIds ? `OD-${checkoutStamp}${index}` : `OD-${orderNumber}`;
+        // Bloque 6B: paid orders get ids unique across devices (time-based),
+        // since the server creates them and refuses a repeated id.
+        const orderId = uniqueIds ? uniqueOrderId(index, now) : `OD-${orderNumber}`;
         const orderPin = createPickupPin();
         orders.push({
           id: orderId,
@@ -3113,6 +3152,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       ready,
       sync,
       cloudSync,
+      refusedErrandId,
+      dismissRefusedErrand: () => setRefusedErrandId(null),
       retryCloudSync: () => {
         if (cloudKick.current) cloudKick.current();
         else setSyncAttempt((attempt) => attempt + 1);
@@ -3308,7 +3349,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         return true;
       },
       deliveryPinRequired,
-      requestQuote: async ({ address, promotionId }) => {
+      requestQuote: async ({ address, deliveryCoordinates, promotionId }) => {
         const call = cloudQuoteCall.current;
         if (!call) return { status: "unavailable" };
         const items = Object.entries(latest.current.cart)
@@ -3319,6 +3360,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             mode: "delivery",
             items,
             address,
+            deliveryCoordinates,
             cityId: ACTIVE_CITY.id,
             ...(promotionId ? { promotionId } : {}),
           });
@@ -3327,12 +3369,12 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           return { status: "unavailable" };
         }
       },
-      requestCourierQuote: async (distanceKm) => {
+      requestCourierQuote: async (points) => {
         const call = cloudQuoteCall.current;
-        if (!call || !Number.isFinite(distanceKm) || distanceKm <= 0) return { status: "unavailable" };
+        if (!call) return { status: "unavailable" };
         try {
           return await readQuoteResponse(
-            await call({ mode: "courier", distanceKm, cityId: ACTIVE_CITY.id }),
+            await call({ mode: "courier", ...points, cityId: ACTIVE_CITY.id }),
           );
         } catch {
           return { status: "unavailable" };
@@ -3726,18 +3768,6 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             message: "Pickup, dropoff, and description are required.",
           };
         }
-        if (
-          !Number.isFinite(input.distanceKm) ||
-          input.distanceKm <= 0 ||
-          !Number.isFinite(input.feePi) ||
-          input.feePi <= 0
-        ) {
-          return {
-            ok: false,
-            message: "Courier distance and fee must be greater than zero.",
-          };
-        }
-
         const current = latest.current;
         const feePi = round2(input.feePi);
         if (!Number.isFinite(feePi) || feePi <= 0) {
@@ -3754,13 +3784,9 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             message: `You need ${(total - current.balance).toFixed(2)} more Test-Pi to create this courier order.`,
           };
         }
-        const orderNumber =
-          current.orders.reduce((max, order) => {
-            const number = Number(order.id.replace("OD-", ""));
-            return Number.isFinite(number) ? Math.max(max, number) : max;
-          }, 1000) + 1;
-        const orderId = `OD-${orderNumber}`;
         const now = Date.now();
+        // Unique across accounts: the server refuses a repeated id.
+        const orderId = createErrandId(now);
         const actor = userRef.current?.username
           ? `@${userRef.current.username}`
           : "customer";
@@ -3784,15 +3810,9 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           mine: true,
           createdAt: now,
           isCourier: true,
-          distanceKm: input.distanceKm,
-          pickupCoordinates: getDemoCoordinatesForAddress(
-            pickupAddress,
-            orderNumber,
-          ),
-          deliveryCoordinates: getDemoCoordinatesForAddress(
-            dropoffAddress,
-            orderNumber + 1,
-          ),
+          distanceKm: distanceBetweenKm(input.pickupCoordinates, input.deliveryCoordinates),
+          pickupCoordinates: input.pickupCoordinates,
+          deliveryCoordinates: input.deliveryCoordinates,
           pi_rate_locked: platformConfig.piExchangeRate,
           pickupPin: orderPin,
           pickupQrToken: createPickupQrToken(orderId),
@@ -3829,6 +3849,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         });
         // Sent with the server quote; the server re-checks it (Bloque 5).
         if (input.quoteId) orderQuotes.current.set(orderId, input.quoteId);
+        setRefusedErrandId(null);
         return { ok: true, orderId };
       },
       redeemOmniTokens: ({ roleKey, amount, rewardType, label }) => {
@@ -3917,6 +3938,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
     ready,
     sync,
     cloudSync,
+    refusedErrandId,
     platformConfig,
     platformConfigReady,
     isActorActive,

@@ -64,7 +64,11 @@ async function call(handler, path, { method = "POST", token, body, ip = "200.0.0
   );
   return { status: response.status, body: await response.json(), headers: response.headers };
 }
-const quote = (token) => call(quotes.POST, "/api/quotes", { token, body: { mode: "courier", distanceKm: 2 } });
+const quote = (token) => call(quotes.POST, "/api/quotes", { token, body: {
+  mode: "courier",
+  pickupCoordinates: { latitude: -38.0055, longitude: -57.5426 },
+  deliveryCoordinates: { latitude: -38.0192, longitude: -57.5357 },
+} });
 const results = [];
 const ok = (label) => results.push(`ok  [${ENV}] ${label}`);
 
