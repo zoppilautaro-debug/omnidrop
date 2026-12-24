@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Ingiza Hali ya Onyesho la Kuchungulia (Onyesho la Kivinjari)",
     "previewHint": "Imefunguliwa nje Pi Browser — hali ya onyesho bila pochi halisi"
   },
+  "mainnet": {
+    "badge": "Mainnet · uchunguzi",
+    "login": "Ingia kwa akaunti yako ya Pi kutoka Pi Browser na utazame maduka, kikapu na kazi.",
+    "pending": "Malipo ya Mainnet yanawashwa: tunasubiri Pi Core Team iidhinishe App Wallet yetu. Hakuna kilichotozwa na hakuna agizo lililoundwa. Kwa sasa, unaweza kujaribu malipo halisi ya Test-Pi katika majaribio ya Testnet.",
+    "tryPilot": "Fungua majaribio ya Testnet",
+    "views": "Ili kuona sehemu hii, fungua onyesho lenye data ya mfano. Hakuna unachofanya humo kinachohamisha Pi halisi."
+  },
   "customer": {
     "navLabel": "Urambazaji wa mteja",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Mradi wa majaribio",
       "weReTestingDeliveriesInMarDel": "Tunajaribu uwasilishaji huko Mar del Plata kwa malipo ya majaribio. Katika hatua hii hakuna Pi halisi inayohamishwa.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Onyesho lililoigwa pekee linapatikana kwenye Mainnet.",
       "weCouldnTConnectToPi": "Hatukuweza kuunganisha kwa Pi.",
       "connectingToPiIsTakingLongerThan": "Kuunganisha kwa Pi kunachukua muda mrefu kuliko kawaida.",
       "connectingToPi": "Inaunganisha kwa Pi...",

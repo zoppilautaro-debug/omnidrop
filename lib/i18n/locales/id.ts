@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Masuk ke Mode Pratinjau (Demo Browser)",
     "previewHint": "Dibuka di luar Pi Browser — mode demo tanpa dompet asli"
   },
+  "mainnet": {
+    "badge": "Mainnet · jelajah",
+    "login": "Masuk dengan akun Pi Anda dari Pi Browser dan jelajahi toko, keranjang, dan tugas.",
+    "pending": "Pembayaran Mainnet sedang diaktifkan: kami menunggu Pi Core Team menyetujui App Wallet kami. Tidak ada yang ditagih dan tidak ada pesanan yang dibuat. Sementara itu, Anda dapat mencoba pembayaran Test-Pi sungguhan di uji coba Testnet.",
+    "tryPilot": "Buka uji coba Testnet",
+    "views": "Untuk melihat modul ini, buka demo dengan data contoh. Apa pun yang Anda lakukan di sana tidak memindahkan Pi sungguhan."
+  },
   "customer": {
     "navLabel": "Navigasi pelanggan",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Proyek percontohan",
       "weReTestingDeliveriesInMarDel": "Kami sedang menguji pengiriman di Mar del Plata dengan pembayaran uji coba. Pada tahap ini tidak ada Pi asli yang dipindahkan.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Hanya demo simulasi yang tersedia di Mainnet.",
       "weCouldnTConnectToPi": "Kami tidak dapat terhubung ke Pi.",
       "connectingToPiIsTakingLongerThan": "Menghubungkan ke Pi memakan waktu lebih lama dari biasanya.",
       "connectingToPi": "Menghubungkan ke Pi…",

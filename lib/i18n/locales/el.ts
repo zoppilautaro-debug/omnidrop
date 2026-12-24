@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Είσοδος σε λειτουργία προεπισκόπησης (Επίδειξη προγράμματος περιήγησης)",
     "previewHint": "Άνοιξε έξω Pi Browser — λειτουργία επίδειξης χωρίς πραγματικό πορτοφόλι"
   },
+  "mainnet": {
+    "badge": "Mainnet · εξερεύνηση",
+    "login": "Συνδεθείτε με τον λογαριασμό σας Pi από το Pi Browser και εξερευνήστε τα καταστήματα, το καλάθι και τα θελήματα.",
+    "pending": "Οι πληρωμές στο Mainnet ενεργοποιούνται: περιμένουμε την Pi Core Team να εγκρίνει το App Wallet μας. Δεν χρεώθηκε τίποτα και δεν δημιουργήθηκε παραγγελία. Στο μεταξύ, μπορείτε να δοκιμάσετε πραγματικές πληρωμές με Test-Pi στο πιλοτικό Testnet.",
+    "tryPilot": "Άνοιγμα του πιλοτικού Testnet",
+    "views": "Για να δείτε αυτή την ενότητα, ανοίξτε την επίδειξη με δοκιμαστικά δεδομένα. Τίποτα από όσα κάνετε εκεί δεν μετακινεί πραγματικά Pi."
+  },
   "customer": {
     "navLabel": "Πλοήγηση πελατών",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Πιλοτικό πρόγραμμα",
       "weReTestingDeliveriesInMarDel": "Δοκιμάζουμε παραδόσεις στο Mar del Plata με δοκιμαστικές πληρωμές. Σε αυτό το στάδιο δεν διακινούνται πραγματικά Pi.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Μόνο η προσομοιωμένη επίδειξη είναι διαθέσιμη στο Mainnet.",
       "weCouldnTConnectToPi": "Δεν μπορέσαμε να συνδεθούμε στο Pi.",
       "connectingToPiIsTakingLongerThan": "Η σύνδεση στο Pi διαρκεί περισσότερο από το συνηθισμένο.",
       "connectingToPi": "Σύνδεση σε Pi…",

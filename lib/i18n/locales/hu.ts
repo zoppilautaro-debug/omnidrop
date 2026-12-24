@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Belépés Előnézet módba (böngésző bemutató)",
     "previewHint": "Kívül nyitott Pi Browser — demó mód valódi pénztárca nélkül"
   },
+  "mainnet": {
+    "badge": "Mainnet · felfedezés",
+    "login": "Jelentkezzen be Pi-fiókjával a Pi Browserben, és nézze meg az üzleteket, a kosarat és a megbízásokat.",
+    "pending": "A Mainnet-fizetések aktiválása folyamatban van: arra várunk, hogy a Pi Core Team jóváhagyja az App Walletünket. Nem történt terhelés, és nem jött létre rendelés. Addig is kipróbálhatja a valódi Test-Pi-fizetést a Testnet-próbaüzemben.",
+    "tryPilot": "A Testnet-próbaüzem megnyitása",
+    "views": "A modul megtekintéséhez nyissa meg a mintaadatokat tartalmazó demót. Semmi, amit ott tesz, nem mozgat valódi Pit."
+  },
   "customer": {
     "navLabel": "Ügyfél-navigáció",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Kísérleti projekt",
       "weReTestingDeliveriesInMarDel": "Kiszállításokat tesztelünk Mar del Plata városában, tesztfizetésekkel. Ebben a szakaszban nem mozog valódi Pi.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Csak a szimulált demó érhető el a Mainnet oldalon.",
       "weCouldnTConnectToPi": "Nem tudtunk csatlakozni a Pi-hez.",
       "connectingToPiIsTakingLongerThan": "A Pi-hez való csatlakozás a szokásosnál tovább tart.",
       "connectingToPi": "Csatlakozás a következőhöz: Pi…",

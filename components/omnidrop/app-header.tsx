@@ -314,8 +314,8 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
       previewAccess.accessLevel === "support");
 
   const syncText = t(sync === "saved" ? "common.save" : "common." + sync);
-  const localDemo = OMNIDROP_ENV === "demo_local" || (previewMode && OMNIDROP_ENV === "pi_testnet");
-  const envLabel = localDemo ? "Demo Local" : t("ui.appHeader.testnetPilot");
+  const localDemo = OMNIDROP_ENV === "demo_local" || previewMode;
+  const envLabel = localDemo ? "Demo Local" : t(OMNIDROP_ENV === "pi_mainnet" ? "mainnet.badge" : "ui.appHeader.testnetPilot");
 
   // Active city, read after mount so the server render (default city) matches.
   const [cityId, setCityId] = useState<CityId>(DEFAULT_CITY_ID);

@@ -52,7 +52,7 @@ La red seleccionada al registrar la app en Pi y el modo de ejecución del build 
 
 ### 2.3. Autenticación
 
-`app/api/session/route.ts` verifica la identidad con `GET /v2/me`. El valor por defecto de `PI_PLATFORM_API_URL` es `https://api.minepi.com`. En `lib/system-config.ts`, `usesOwnPiLogin()` devuelve `!isMainnetBlocked()`. La ruta heredada en `lib/pi.ts` intercambia el token con el backend de App Studio. Hay que confirmar cuál se ejecuta en cada pantalla y qué acceso permite el build bloqueado.
+`app/api/session/route.ts` verifica la identidad con `GET /v2/me`. El valor por defecto de `PI_PLATFORM_API_URL` es `https://api.minepi.com`. En `lib/system-config.ts`, `usesOwnPiLogin()` devuelve siempre `true`: Mainnet también usa el login propio, solo para explorar. La ruta heredada en `lib/pi.ts` intercambia el token con el backend de App Studio. Hay que confirmar cuál se ejecuta en cada pantalla y qué acceso permite el build bloqueado.
 
 - [ ] Revisar el inicio de sesión desde la aplicación registrada en Mainnet sin levantar R6.
 - [ ] Verificar que no se dependa accidentalmente del backend heredado de App Studio.
@@ -82,7 +82,7 @@ El piloto y la preparación de Mainnet pueden convivir sin costo adicional en Ve
 | `PI_VALIDATION_KEY` para `/validation-key.txt` | Texto del registro Testnet | Texto del registro Mainnet |
 | Supabase y sesiones | Proyecto y secretos del piloto | Proyecto, claves y secreto de sesión independientes |
 
-**URL oficial del piloto Testnet:** `https://omnidrop-git-testnet-taro-36e3.vercel.app`. Es la que se comparte con evaluadores, comercios y riders. El 24 de diciembre de 2026 la portada, `/privacy`, `/terms` y `/validation-key.txt` respondieron HTTP 200 sin sesión de Vercel. Production ya compila como `pi_mainnet`: ahí solo funciona la demo local. Falta confirmar en develop.pi que la app Testnet tenga registrada la URL del piloto.
+**URL oficial del piloto Testnet:** `https://omnidrop-git-testnet-taro-36e3.vercel.app`. Es la que se comparte con evaluadores, comercios y riders. El 24 de diciembre de 2026 la portada, `/privacy`, `/terms` y `/validation-key.txt` respondieron HTTP 200 sin sesión de Vercel. Production compila como `pi_mainnet`: permite entrar con Pi y explorar, o abrir la demo local, pero no crea pedidos ni cobra. Falta confirmar en develop.pi que la app Testnet tenga registrada la URL del piloto.
 
 **OmniDrop GPS lleva esa dirección adentro.** Desde v1.2.5 el APK se conecta al piloto (`rider-companion/www/app.js` y `RiderTrackingService.java`). La v1.2.4 apunta a Production y ya no recibe turnos ni pedidos del piloto: cada rider tiene que instalar v1.2.5 y volver a vincular el teléfono. Si la URL del piloto cambia, hay que publicar otro APK.
 
@@ -445,7 +445,7 @@ pnpm build
 
 Registrar revisión, fecha y resultados reales. Repetir las pruebas móviles en Pi Browser.
 
-**Resultados en este corte (24 de diciembre de 2026).** TypeScript 0 errores · reglas críticas 8/8 · simulaciones 23/23 suites con 496 comprobaciones (34 en R03 Payments, 17 en mandados y puntos del mapa, 16 en horarios estándar y permisos del pedido) · i18n 14/14 pruebas, 51 idiomas, 2.121 claves y 0 errores · cabecera compacta 14/14 · build de producción exitoso, 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. No reemplazan las pruebas en Pi Browser ni la evidencia de la tabla siguiente en el entorno real.
+**Resultados en este corte (24 de diciembre de 2026).** TypeScript 0 errores · reglas críticas 8/8 · simulaciones 23/23 suites con 498 comprobaciones (34 en R03 Payments, 17 en mandados y puntos del mapa, 16 en horarios estándar y permisos del pedido) · i18n 14/14 pruebas, 51 idiomas, 2.125 claves y 0 errores · cabecera compacta 14/14 · build de producción exitoso, 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. No reemplazan las pruebas en Pi Browser ni la evidencia de la tabla siguiente en el entorno real.
 
 | Escenario | Evidencia exigida |
 |---|---|

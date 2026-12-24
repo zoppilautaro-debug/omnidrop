@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "প্রিভিউ মোডে প্রবেশ করুন (ব্রাউজার ডেমো)",
     "previewHint": "বাইরে খোলা Pi Browser — প্রকৃত ওয়ালেট ছাড়াই ডেমো মোড৷"
   },
+  "mainnet": {
+    "badge": "Mainnet · অন্বেষণ",
+    "login": "Pi Browser থেকে আপনার Pi অ্যাকাউন্ট দিয়ে সাইন ইন করুন এবং দোকান, কার্ট ও কাজগুলো ঘুরে দেখুন।",
+    "pending": "Mainnet পেমেন্ট চালু করা হচ্ছে: আমরা Pi Core Team-এর কাছ থেকে আমাদের App Wallet অনুমোদনের অপেক্ষায় আছি। কোনো টাকা কাটা হয়নি এবং কোনো অর্ডার তৈরি হয়নি। এর মধ্যে আপনি Testnet পাইলটে আসল Test-Pi পেমেন্ট চেষ্টা করতে পারেন।",
+    "tryPilot": "Testnet পাইলট খুলুন",
+    "views": "এই মডিউলটি ঘুরে দেখতে নমুনা ডেটাসহ ডেমো খুলুন। সেখানে যা-ই করুন, আসল Pi স্থানান্তর হয় না।"
+  },
   "customer": {
     "navLabel": "গ্রাহক নেভিগেশন",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · পরীক্ষামূলক প্রকল্প",
       "weReTestingDeliveriesInMarDel": "আমরা Mar del Plata-তে পরীক্ষামূলক পেমেন্ট দিয়ে ডেলিভারি যাচাই করছি। এই পর্যায়ে কোনো আসল Pi লেনদেন হয় না।",
-      "onlyTheSimulatedDemoIsAvailableOn": "শুধুমাত্র সিমুলেটেড ডেমো Mainnet এ উপলব্ধ।",
       "weCouldnTConnectToPi": "আমরা Pi এর সাথে সংযোগ করতে পারিনি।",
       "connectingToPiIsTakingLongerThan": "Pi এর সাথে সংযোগ করতে স্বাভাবিকের চেয়ে বেশি সময় নিচ্ছে।",
       "connectingToPi": "Pi এর সাথে সংযুক্ত হচ্ছে...",

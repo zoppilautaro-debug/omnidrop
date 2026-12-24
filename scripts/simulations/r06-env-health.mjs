@@ -198,6 +198,22 @@ if (ENV === "pi_mainnet") {
   }
   assert.equal(db.omnidrop_orders.length, 0);
   ok("M4 Mainnet: nothing was created");
+
+  // Mainnet can be explored with a Pi session, and every payment route stays closed.
+  const config = await import(`${ROOT}lib/system-config.ts`);
+  assert.deepEqual([config.isMainnetBlocked(), config.isTestnetEnv(), config.usesOwnPiLogin()], [true, false, true]);
+  const session = await import(`${ROOT}app/api/session/route.ts`);
+  const signedIn = await call(session.GET, "/api/session", "buyer");
+  assert.deepEqual([signedIn.status, signedIn.body.user.role], [200, "customer"]);
+  ok("Mainnet: a verified Pi session works, to explore the app");
+  for (const name of ["approve", "complete"]) {
+    const route = await import(`${ROOT}app/api/pi/${name}/route.ts`);
+    for (const who of ["buyer", "founder"]) {
+      expect(await call(route.POST, `/api/pi/${name}`, who, { paymentId: "pay-1", txid: "tx-1", quoteId: "q-1", orders: [] }, "POST"), 403, "payments_disabled");
+    }
+  }
+  assert.equal(db.omnidrop_payments.length + db.omnidrop_orders.length, 0);
+  ok("Mainnet: with that session, approve and complete -> 403 payments_disabled and nothing is written");
 }
 
 console.log(results.join("\n"));

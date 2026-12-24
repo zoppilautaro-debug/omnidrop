@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Önizleme Moduna Girin (Tarayıcı Demosu)",
     "previewHint": "Dışarıda açıldı Pi Browser — gerçek cüzdansız demo modu"
   },
+  "mainnet": {
+    "badge": "Mainnet · keşif",
+    "login": "Pi Browser'da Pi hesabınızla giriş yapın; mağazaları, sepeti ve işleri keşfedin.",
+    "pending": "Mainnet ödemeleri etkinleştirilme aşamasında: Pi Core Team'in App Wallet'ımızı onaylamasını bekliyoruz. Hiçbir ücret alınmadı ve sipariş oluşturulmadı. Bu sırada Testnet pilotunda gerçek Test-Pi ödemelerini deneyebilirsiniz.",
+    "tryPilot": "Testnet pilotunu aç",
+    "views": "Bu modülü görmek için örnek verili demoyu açın. Orada yaptığınız hiçbir şey gerçek Pi'yi hareket ettirmez."
+  },
   "customer": {
     "navLabel": "Müşteri navigasyonu",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Pilot proje",
       "weReTestingDeliveriesInMarDel": "Mar del Plata şehrinde test ödemeleriyle teslimatları deniyoruz. Bu aşamada gerçek Pi aktarılmaz.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Mainnet'de yalnızca simüle edilmiş demo mevcuttur.",
       "weCouldnTConnectToPi": "Pi'ye bağlanamadık.",
       "connectingToPiIsTakingLongerThan": "Pi'ye bağlanmak normalden daha uzun sürüyor.",
       "connectingToPi": "Pi'e bağlanılıyor…",

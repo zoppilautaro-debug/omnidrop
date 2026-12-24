@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Ipasok ang Preview Mode (Browser Demo)",
     "previewHint": "Binuksan sa labas Pi Browser — demo mode na walang totoong wallet"
   },
+  "mainnet": {
+    "badge": "Mainnet · pagtingin",
+    "login": "Mag-sign in gamit ang Pi account mo sa Pi Browser at tingnan ang mga tindahan, cart at mga utos.",
+    "pending": "Ina-activate pa ang mga bayad sa Mainnet: hinihintay naming aprubahan ng Pi Core Team ang aming App Wallet. Walang siningil at walang nagawang order. Habang naghihintay, puwede mong subukan ang totoong bayad na Test-Pi sa Testnet pilot.",
+    "tryPilot": "Buksan ang Testnet pilot",
+    "views": "Para makita ang module na ito, buksan ang demo na may halimbawang data. Walang gagalaw na totoong Pi sa anumang gawin mo roon."
+  },
   "customer": {
     "navLabel": "Pag-navigate ng customer",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Paunang proyekto",
       "weReTestingDeliveriesInMarDel": "Sinusubukan namin ang mga delivery sa Mar del Plata gamit ang mga pansubok na bayad. Walang totoong Pi na inililipat sa yugtong ito.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Tanging ang simulate na demo ang available sa Mainnet.",
       "weCouldnTConnectToPi": "Hindi kami makakonekta sa Pi.",
       "connectingToPiIsTakingLongerThan": "Ang pagkonekta sa Pi ay mas tumatagal kaysa karaniwan.",
       "connectingToPi": "Kumokonekta sa Pi…",

@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Vstup do režimu náhledu (ukázka prohlížeče)",
     "previewHint": "Otevřeno venku Pi Browser — demo režim bez skutečné peněženky"
   },
+  "mainnet": {
+    "badge": "Mainnet · prohlídka",
+    "login": "Přihlaste se v Pi Browser svým účtem Pi a prohlédněte si obchody, košík a pochůzky.",
+    "pending": "Platby na Mainnet se aktivují: čekáme, až Pi Core Team schválí naši App Wallet. Nic nebylo strženo a žádná objednávka nevznikla. Zatím můžete vyzkoušet skutečné platby Test-Pi v pilotu Testnet.",
+    "tryPilot": "Otevřít pilot Testnet",
+    "views": "Chcete-li si modul prohlédnout, otevřete demo s ukázkovými daty. Nic, co tam uděláte, nepřesouvá skutečné Pi."
+  },
   "customer": {
     "navLabel": "Zákaznická navigace",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Pilotní projekt",
       "weReTestingDeliveriesInMarDel": "Testujeme doručování v Mar del Plata s testovacími platbami. V této fázi se nepřesouvá žádné skutečné Pi.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Na Mainnet je k dispozici pouze simulované demo.",
       "weCouldnTConnectToPi": "Nepodařilo se nám připojit k Pi.",
       "connectingToPiIsTakingLongerThan": "Připojení k Pi trvá déle než obvykle.",
       "connectingToPi": "Připojování k Pi…",

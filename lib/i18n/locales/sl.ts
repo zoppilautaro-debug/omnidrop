@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Vstop v način predogleda (predstavitev brskalnika)",
     "previewHint": "Odprto zunaj Pi Browser — demo način brez prave denarnice"
   },
+  "mainnet": {
+    "badge": "Mainnet · ogled",
+    "login": "Prijavite se s svojim računom Pi v Pi Browser ter si oglejte trgovine, košarico in opravke.",
+    "pending": "Plačila v Mainnetu se aktivirajo: čakamo, da Pi Core Team odobri naš App Wallet. Nič ni bilo zaračunano in nobeno naročilo ni nastalo. Medtem lahko v pilotu Testnet preizkusite prava plačila s Test-Pi.",
+    "tryPilot": "Odpri pilot Testnet",
+    "views": "Za ogled tega modula odprite predstavitev z vzorčnimi podatki. Nič, kar tam storite, ne premakne pravih Pi."
+  },
   "customer": {
     "navLabel": "Navigacija za stranke",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Pilotni projekt",
       "weReTestingDeliveriesInMarDel": "Preizkušamo dostavo v mestu Mar del Plata s testnimi plačili. V tej fazi se ne prenaša pravi Pi.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Na Mainnet je na voljo samo simulirana predstavitev.",
       "weCouldnTConnectToPi": "Nismo mogli vzpostaviti povezave z Pi.",
       "connectingToPiIsTakingLongerThan": "Povezovanje na Pi traja dlje kot običajno.",
       "connectingToPi": "Povezovanje z Pi …",

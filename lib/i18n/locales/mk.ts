@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Влезете во режим на преглед (демо на прелистувачот)",
     "previewHint": "Отворено надвор Pi Browser — демо режим без вистински паричник"
   },
+  "mainnet": {
+    "badge": "Mainnet · разгледување",
+    "login": "Најавете се со вашата Pi сметка од Pi Browser и разгледајте ги продавниците, кошничката и задачите.",
+    "pending": "Плаќањата на Mainnet се активираат: чекаме Pi Core Team да го одобри нашиот App Wallet. Ништо не е наплатено и не е создадена нарачка. Во меѓувреме може да пробате вистински плаќања со Test-Pi во пилотот на Testnet.",
+    "tryPilot": "Отвори го пилотот Testnet",
+    "views": "За да го разгледате овој модул, отворете го демото со примерни податоци. Ништо што правите таму не поместува вистински Pi."
+  },
   "customer": {
     "navLabel": "Навигација на клиенти",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Пилот-проект",
       "weReTestingDeliveriesInMarDel": "Тестираме достави во Mar del Plata со пробни плаќања. Во оваа фаза не се пренесуваат вистински Pi.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Само симулираното демо е достапно на Mainnet.",
       "weCouldnTConnectToPi": "Не можевме да се поврземе на Pi.",
       "connectingToPiIsTakingLongerThan": "Поврзувањето со Pi трае подолго од вообичаеното.",
       "connectingToPi": "Се поврзува со Pi…",

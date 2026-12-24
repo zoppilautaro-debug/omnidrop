@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "შედით წინასწარი გადახედვის რეჟიმში (ბრაუზერის დემო)",
     "previewHint": "გაიხსნა გარეთ Pi Browser — დემო რეჟიმი რეალური საფულის გარეშე"
   },
+  "mainnet": {
+    "badge": "Mainnet · დათვალიერება",
+    "login": "შედით თქვენი Pi ანგარიშით Pi Browser-იდან და დაათვალიერეთ მაღაზიები, კალათა და დავალებები.",
+    "pending": "Mainnet-ის გადახდები აქტიურდება: ველოდებით, რომ Pi Core Team-მა დაამტკიცოს ჩვენი App Wallet. თანხა არ ჩამოჭრილა და შეკვეთა არ შექმნილა. მანამდე შეგიძლიათ სცადოთ ნამდვილი Test-Pi გადახდები Testnet-ის პილოტში.",
+    "tryPilot": "Testnet-ის პილოტის გახსნა",
+    "views": "ამ მოდულის სანახავად გახსენით დემო ნიმუშის მონაცემებით. იქ შესრულებული არაფერი გადაიტანს ნამდვილ Pi-ს."
+  },
   "customer": {
     "navLabel": "მომხმარებელთა ნავიგაცია",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · საპილოტე პროექტი",
       "weReTestingDeliveriesInMarDel": "ვამოწმებთ მიწოდებას Mar del Plata-ში სატესტო გადახდებით. ამ ეტაპზე რეალური Pi არ გადაირიცხება.",
-      "onlyTheSimulatedDemoIsAvailableOn": "მხოლოდ იმიტირებული დემო ვერსიაა ხელმისაწვდომი Mainnet-ზე.",
       "weCouldnTConnectToPi": "Pi-თან დაკავშირება ვერ მოხერხდა.",
       "connectingToPiIsTakingLongerThan": "Pi-თან დაკავშირებას ჩვეულებრივზე მეტი დრო სჭირდება.",
       "connectingToPi": "დაკავშირება Pi…",

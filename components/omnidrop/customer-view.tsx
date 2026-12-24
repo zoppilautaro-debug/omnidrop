@@ -36,6 +36,7 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { CartSheet } from "@/components/omnidrop/cart-sheet";
 import { OrderCard } from "@/components/omnidrop/order-card";
+import { MainnetNotice } from "@/components/omnidrop/mainnet-notice";
 import { WaitingNotice } from "@/components/omnidrop/waiting-notice";
 import { storeTagline } from "@/lib/omnidrop/saved-notes";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
@@ -345,6 +346,7 @@ export function CustomerView() {
     supportTickets,
     redeemOmniTokens,
     realPiPayments,
+    mainnetExploring,
   } = useOmnidrop();
   // Demo: one customer per browser, so every customer ticket here is theirs.
   const customerTickets = supportTickets.filter((ticket) => ticket.source === "customer");
@@ -377,6 +379,8 @@ export function CustomerView() {
   usePageScroll(pages);
   const [openedStore, setOpenedStore] = useState<Store | null>(null);
   const activeStore = page === "store" ? openedStore : null;
+  /** Taps on "Request" in Mainnet, where R6 allows no mandado. */
+  const [mainnetAttempts, setMainnetAttempts] = useState(0);
   const [justPlaced, setJustPlaced] = useState<"store" | "errand" | null>(null);
   const [homeQuery, setHomeQuery] = useState("");
   const [superQuery, setSuperQuery] = useState("");
@@ -793,6 +797,7 @@ export function CustomerView() {
   }
 
   async function submitCourierOrder() {
+    if (mainnetExploring) return setMainnetAttempts((count) => count + 1);
     if (courierQuoting) return;
     if (!configReady) {
       setCourierError(t("customer.courier.configLoading"));
@@ -2397,6 +2402,7 @@ export function CustomerView() {
             </div>
           </SheetHeader>
           <div className="mt-4 flex flex-col gap-3">
+            {mainnetExploring && <MainnetNotice attempts={mainnetAttempts} />}
             {realPiPayments && (
               <p className="rounded-xl border border-pi-gold-400 bg-pi-gold-100 px-3 py-2 text-xs text-pi-violet-900">
                 {t("customer.courier.pilotBalance")}
@@ -2477,7 +2483,7 @@ export function CustomerView() {
             )}
             <Button
               type="button"
-              disabled={!configReady || courierFee <= 0 || courierQuoting}
+              disabled={!mainnetExploring && (!configReady || courierFee <= 0 || courierQuoting)}
               aria-busy={courierQuoting}
               onClick={() => void submitCourierOrder()}
               className="bg-pi-violet-700 text-white hover:bg-pi-violet-600"

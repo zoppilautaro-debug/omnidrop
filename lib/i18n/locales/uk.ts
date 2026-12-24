@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Увійти в режим попереднього перегляду (демонстрація браузера)",
     "previewHint": "Відкрито поза Pi Browser — демо-режим без справжнього гаманця"
   },
+  "mainnet": {
+    "badge": "Mainnet · ознайомлення",
+    "login": "Увійдіть зі своїм акаунтом Pi через Pi Browser і перегляньте магазини, кошик та доручення.",
+    "pending": "Платежі в Mainnet підключаються: ми чекаємо, коли Pi Core Team схвалить наш App Wallet. Нічого не списано, і замовлення не створено. А поки ви можете спробувати справжні платежі в Test-Pi у пілоті Testnet.",
+    "tryPilot": "Відкрити пілот Testnet",
+    "views": "Щоб переглянути цей розділ, відкрийте демо з прикладами даних. Ніщо з того, що ви там робите, не переміщує справжні Pi."
+  },
   "customer": {
     "navLabel": "Навігація по клієнту",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Пілотний проєкт",
       "weReTestingDeliveriesInMarDel": "Ми тестуємо доставку в Mar del Plata з тестовими платежами. На цьому етапі справжні Pi не переказуються.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Лише змодельована демонстрація доступна на Mainnet.",
       "weCouldnTConnectToPi": "Не вдалося підключитися до Pi.",
       "connectingToPiIsTakingLongerThan": "Підключення до Pi триває довше, ніж зазвичай.",
       "connectingToPi": "Підключення до Pi…",

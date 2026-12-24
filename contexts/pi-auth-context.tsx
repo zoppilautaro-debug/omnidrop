@@ -8,7 +8,7 @@ import React, {
   useEffect,
   type ReactNode,
 } from "react";
-import { PI_NETWORK_CONFIG, isMainnetBlocked, usesOwnPiLogin } from "@/lib/system-config";
+import { PI_NETWORK_CONFIG, usesOwnPiLogin } from "@/lib/system-config";
 import { pi, type PiUser } from "@/lib/pi";
 import { clearSessionToken, saveSessionToken, sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { completeIncompletePayment } from "@/lib/omnidrop/pi-payment-client";
@@ -392,8 +392,8 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
   };
 
   /**
-   * Bloque 6A-fix: the app's own Pi login (every environment except the
-   * blocked Mainnet, see usesOwnPiLogin). One Pi.authenticate and the app's
+   * Bloque 6A-fix: the app's own Pi login (every environment, Mainnet only to
+   * explore, see usesOwnPiLogin). One Pi.authenticate and the app's
    * own verified session (/api/session). The Pi App Studio backend and
    * SDKLite are not used here: they only know apps hosted by App Studio
    * (their login answered 404 on Vercel).
@@ -441,11 +441,6 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
   };
 
   const initialize = async () => {
-    if (isMainnetBlocked()) {
-      setHasError(true);
-      setAuthMessage("OmniDrop π — Piloto Testnet");
-      return;
-    }
     // Every attempt starts from a clean Pi session, so a retry re-authenticates instead of
     // reusing a user cached by an earlier, partially failed attempt.
     pi.auth.reset();
@@ -455,8 +450,8 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     setHasError(false);
     setRestoredPurchases(null);
     try {
-      // Bloque 6A-fix2: own login everywhere except the blocked Mainnet, so the
-      // Pi App Studio backend (lib/pi.ts, SDKLite) is never called.
+      // Bloque 6A-fix2: own login everywhere, so the Pi App Studio backend
+      // (lib/pi.ts, SDKLite) is never called.
       if (usesOwnPiLogin()) {
         await initializeOwnLogin();
         return;

@@ -20,6 +20,7 @@ import {
 import { PLACEMENT_OFFER_PROMOTION_PREFIX } from "@/lib/omnidrop/pricing";
 import { availabilityFor, changeHours, validSchedule, withStandardHours, type Hours, type Availability, type HoursAction } from "@/lib/omnidrop/store-availability";
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { isMainnetBlocked } from "@/lib/system-config";
 import { sendHoursAction, useSharedStateSync, type SharedSections } from "@/lib/omnidrop/shared-state-client";
 
 const STORAGE_KEY = "merchant_operations";
@@ -887,10 +888,10 @@ export function MerchantOperationsProvider({
     [state.storePauses],
   );
 
-  // The open demo has no hours, so it can be tried at any time.
+  // The open demo and Mainnet, which takes no orders, have no hours: they can be explored at any time.
   const { previewMode } = usePiAuth();
   const hours = useMemo(
-    () => (previewMode ? state : { ...state, storeSchedules: withStandardHours(state.storeSchedules) }),
+    () => (previewMode || isMainnetBlocked() ? state : { ...state, storeSchedules: withStandardHours(state.storeSchedules) }),
     [previewMode, state],
   );
   // Schedule boundaries occur on minute ticks. Exceptional openings may

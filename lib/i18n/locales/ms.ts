@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Masukkan Mod Pratonton (Demo Penyemak Imbas)",
     "previewHint": "Dibuka di luar Pi Browser — mod demo tanpa dompet sebenar"
   },
+  "mainnet": {
+    "badge": "Mainnet · terokai",
+    "login": "Log masuk dengan akaun Pi anda dari Pi Browser dan terokai kedai, troli dan urusan.",
+    "pending": "Pembayaran Mainnet sedang diaktifkan: kami menunggu Pi Core Team meluluskan App Wallet kami. Tiada caj dikenakan dan tiada pesanan dibuat. Sementara itu, anda boleh mencuba pembayaran Test-Pi sebenar dalam perintis Testnet.",
+    "tryPilot": "Buka perintis Testnet",
+    "views": "Untuk melihat modul ini, buka demo dengan data contoh. Apa sahaja yang anda lakukan di sana tidak memindahkan Pi sebenar."
+  },
   "customer": {
     "navLabel": "Navigasi pelanggan",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Projek rintis",
       "weReTestingDeliveriesInMarDel": "Kami sedang menguji penghantaran di Mar del Plata dengan pembayaran ujian. Pada peringkat ini tiada Pi sebenar dipindahkan.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Hanya demo simulasi tersedia pada Mainnet.",
       "weCouldnTConnectToPi": "Kami tidak dapat menyambung ke Pi.",
       "connectingToPiIsTakingLongerThan": "Menyambung ke Pi mengambil masa lebih lama daripada biasa.",
       "connectingToPi": "Menyambung ke Pi…",

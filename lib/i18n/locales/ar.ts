@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "الدخول إلى وضع المعاينة (عرض المتصفح)",
     "previewHint": "مفتوح بالخارج Pi Browser — الوضع التجريبي بدون محفظة حقيقية"
   },
+  "mainnet": {
+    "badge": "Mainnet · استكشاف",
+    "login": "سجّل الدخول بحساب Pi من Pi Browser واستكشف المتاجر والسلة والمهمات.",
+    "pending": "مدفوعات Mainnet قيد التفعيل: ننتظر أن يوافق Pi Core Team على App Wallet الخاصة بنا. لم يُخصم أي مبلغ ولم يُنشأ أي طلب. في هذه الأثناء، يمكنك تجربة مدفوعات Test-Pi حقيقية في تجربة Testnet.",
+    "tryPilot": "فتح تجربة Testnet",
+    "views": "لاستكشاف هذا القسم، افتح العرض التجريبي ببيانات نموذجية. لا شيء تفعله هناك يحرّك Pi حقيقيًا."
+  },
   "customer": {
     "navLabel": "الملاحة العملاء",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · مشروع تجريبي",
       "weReTestingDeliveriesInMarDel": "نختبر التوصيل في Mar del Plata بمدفوعات تجريبية. لا تُنقل أي عملة Pi حقيقية في هذه المرحلة.",
-      "onlyTheSimulatedDemoIsAvailableOn": "على Mainnet لا يتوفر سوى العرض التجريبي المحاكى.",
       "weCouldnTConnectToPi": "لم نتمكن من الاتصال بـPi.",
       "connectingToPiIsTakingLongerThan": "يستغرق الاتصال بـPi وقتًا أطول من المعتاد.",
       "connectingToPi": "جارٍ الاتصال بـPi…",

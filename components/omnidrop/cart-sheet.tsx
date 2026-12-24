@@ -19,6 +19,7 @@ import {
   type Coordinates,
 } from "@/lib/omnidrop/data";
 import { useOmnidrop, type PiCheckoutResult } from "@/lib/omnidrop/store";
+import { MainnetNotice } from "@/components/omnidrop/mainnet-notice";
 import { OmniBackButton } from "@/components/omnidrop/omni-back-button";
 import { Price } from "@/components/omnidrop/price";
 import { useOmniNavigation } from "@/contexts/omnidrop-navigation-context";
@@ -86,6 +87,7 @@ export function CartSheet({
     checkout,
     checkoutWithPi,
     realPiPayments,
+    mainnetExploring,
     requestQuote,
     balance,
     omni,
@@ -97,6 +99,8 @@ export function CartSheet({
   const [error, setError] = useState<string | null>(null);
   /** Waiting for the server quote (Bloque 4C). */
   const [submitting, setSubmitting] = useState(false);
+  /** Taps on "Pay" in Mainnet, where R6 allows no order. */
+  const [mainnetAttempts, setMainnetAttempts] = useState(0);
   const alertRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (open && error) alertRef.current?.scrollIntoView({ block: "nearest" });
@@ -204,7 +208,7 @@ export function CartSheet({
   }, 0);
   const total = Math.max(0, subtotal - promoDiscount + deliveryDue);
   // Bloque 6B: a real Pi payment does not use the simulated balance.
-  const shortfall = !realPiPayments && total > balance;
+  const shortfall = !realPiPayments && !mainnetExploring && total > balance;
   const displayRate = rateLock?.rate ?? config.piExchangeRate;
   const secondsRemaining = rateLock
     ? Math.max(0, Math.ceil((rateLock.expiresAt - clockNow) / 1000))
@@ -255,6 +259,7 @@ export function CartSheet({
   }
 
   async function handleCheckout() {
+    if (mainnetExploring) return setMainnetAttempts((count) => count + 1);
     if (submitting || payingRef.current) return;
     // R9: locked from the first tap (before the quote), so a double tap starts one payment.
     payingRef.current = true;
@@ -651,7 +656,9 @@ export function CartSheet({
                 {t("orders.referenceValue")}: {formatPi(total * displayRate)}
               </p>
 
-              {realPiPayments ? (
+              {mainnetExploring ? (
+                <MainnetNotice attempts={mainnetAttempts} />
+              ) : realPiPayments ? (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Wallet className="size-4 shrink-0" aria-hidden="true" />
                   {t("ui.cartSheet.piTestnetTestWallet")}
@@ -711,7 +718,7 @@ export function CartSheet({
               ) : (
                 <Button
                   onClick={() => void handleCheckout()}
-                  disabled={!configReady || !rateLock || !deliveryPoint || blockedLines.length > 0 || submitting}
+                  disabled={!mainnetExploring && (!configReady || !rateLock || !deliveryPoint || blockedLines.length > 0 || submitting)}
                   aria-busy={submitting}
                   // Bloque 6C-fix: white text on solid dark forest green, explicit colors
                   // (no theme tokens), also while processing or disabled.

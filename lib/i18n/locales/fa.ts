@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "وارد حالت پیش نمایش (نمایشگر مرورگر) شوید",
     "previewHint": "باز شده در خارج Pi Browser - حالت نمایشی بدون کیف پول واقعی"
   },
+  "mainnet": {
+    "badge": "Mainnet · گشت‌وگذار",
+    "login": "از Pi Browser با حساب Pi خود وارد شوید و فروشگاه‌ها، سبد خرید و خرده‌کارها را ببینید.",
+    "pending": "پرداخت‌های Mainnet در حال فعال‌سازی است: منتظریم Pi Core Team کیف پول App Wallet ما را تأیید کند. هیچ مبلغی کم نشد و هیچ سفارشی ساخته نشد. در این میان می‌توانید پرداخت واقعی با Test-Pi را در نسخهٔ آزمایشی Testnet امتحان کنید.",
+    "tryPilot": "باز کردن نسخهٔ آزمایشی Testnet",
+    "views": "برای دیدن این بخش، نسخهٔ نمایشی با داده‌های نمونه را باز کنید. هیچ کاری در آنجا Pi واقعی را جابه‌جا نمی‌کند."
+  },
   "customer": {
     "navLabel": "ناوبری مشتری",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · طرح آزمایشی",
       "weReTestingDeliveriesInMarDel": "ما تحویل سفارش را در Mar del Plata با پرداخت‌های آزمایشی امتحان می‌کنیم. در این مرحله هیچ Pi واقعی جابه‌جا نمی‌شود.",
-      "onlyTheSimulatedDemoIsAvailableOn": "فقط نسخه ی نمایشی شبیه سازی شده در Mainnet موجود است.",
       "weCouldnTConnectToPi": "نتوانستیم به Pi وصل شویم.",
       "connectingToPiIsTakingLongerThan": "اتصال به Pi بیشتر از حد معمول طول می کشد.",
       "connectingToPi": "در حال اتصال به Pi…",

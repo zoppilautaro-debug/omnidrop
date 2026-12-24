@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Enter Preview Mode (Browser Demo)",
     "previewHint": "Opened outside Pi Browser — demo mode without real wallet"
   },
+  "mainnet": {
+    "badge": "Mainnet · preview",
+    "login": "Sign in with your Pi account in Pi Browser and explore the stores, the cart and the errands.",
+    "pending": "Mainnet payments are being activated: we are waiting for the Pi Core Team to approve our App Wallet. Nothing was charged and no order was created. Meanwhile, you can try real Test-Pi payments in the Testnet pilot.",
+    "tryPilot": "Open the Testnet pilot",
+    "views": "To look around this module, open the demo with sample data. Nothing you do there moves real Pi."
+  },
   "customer": {
     "navLabel": "Customer navigation",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet pilot",
       "weReTestingDeliveriesInMarDel": "We’re testing deliveries in Mar del Plata with test payments. No real Pi changes hands during this pilot.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Only the simulated demo is available on Mainnet.",
       "weCouldnTConnectToPi": "We couldn’t connect to Pi.",
       "connectingToPiIsTakingLongerThan": "Connecting to Pi is taking longer than usual.",
       "connectingToPi": "Connecting to Pi…",

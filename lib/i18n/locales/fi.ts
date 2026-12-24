@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Siirry esikatselutilaan (selaimen esittely)",
     "previewHint": "Avattu ulkopuolella Pi Browser — demotila ilman oikeaa lompakkoa"
   },
+  "mainnet": {
+    "badge": "Mainnet · tutustuminen",
+    "login": "Kirjaudu Pi Browserissa Pi-tililläsi ja tutustu kauppoihin, ostoskoriin ja asiointeihin.",
+    "pending": "Mainnet-maksuja otetaan käyttöön: odotamme, että Pi Core Team hyväksyy App Walletimme. Mitään ei veloitettu eikä tilausta luotu. Sillä välin voit kokeilla oikeita Test-Pi-maksuja Testnet-pilotissa.",
+    "tryPilot": "Avaa Testnet-pilotti",
+    "views": "Tutustu tähän osioon avaamalla demo, jossa on esimerkkitietoja. Mikään siellä tekemäsi ei siirrä oikeaa Pi:tä."
+  },
   "customer": {
     "navLabel": "Asiakasnavigointi",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Pilottihanke",
       "weReTestingDeliveriesInMarDel": "Testaamme toimituksia kaupungissa Mar del Plata testimaksuilla. Tässä vaiheessa oikeaa Pi:tä ei siirretä.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Vain simuloitu demo on saatavilla osoitteessa Mainnet.",
       "weCouldnTConnectToPi": "Emme saaneet yhteyttä kohteeseen Pi.",
       "connectingToPiIsTakingLongerThan": "Yhteyden muodostaminen verkkoon Pi kestää tavallista kauemmin.",
       "connectingToPi": "Yhdistetään verkkoon Pi…",

@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Vào Chế độ xem trước (Bản demo trình duyệt)",
     "previewHint": "Đã mở bên ngoài Pi Browser — chế độ demo không có ví thật"
   },
+  "mainnet": {
+    "badge": "Mainnet · khám phá",
+    "login": "Đăng nhập bằng tài khoản Pi trong Pi Browser và khám phá các cửa hàng, giỏ hàng và việc vặt.",
+    "pending": "Thanh toán trên Mainnet đang được kích hoạt: chúng tôi đang chờ Pi Core Team phê duyệt App Wallet của mình. Không có khoản nào bị trừ và không có đơn nào được tạo. Trong lúc đó, bạn có thể thử thanh toán Test-Pi thật trong bản thử nghiệm Testnet.",
+    "tryPilot": "Mở bản thử nghiệm Testnet",
+    "views": "Để xem mục này, hãy mở bản demo với dữ liệu mẫu. Không thao tác nào ở đó di chuyển Pi thật."
+  },
   "customer": {
     "navLabel": "Điều hướng khách hàng",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Thí điểm",
       "weReTestingDeliveriesInMarDel": "Chúng tôi đang thử nghiệm giao hàng tại Mar del Plata bằng thanh toán thử. Ở giai đoạn này không có Pi thật nào được chuyển.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Chỉ có bản demo mô phỏng có sẵn trên Mainnet.",
       "weCouldnTConnectToPi": "Chúng tôi không thể kết nối với Pi.",
       "connectingToPiIsTakingLongerThan": "Việc kết nối với Pi mất nhiều thời gian hơn bình thường.",
       "connectingToPi": "Đang kết nối với Pi…",

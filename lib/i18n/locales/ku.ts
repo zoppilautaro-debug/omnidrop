@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Têkeve Moda Pêşdîtinê (Demoya Gerokê)",
     "previewHint": "Li derve hat vekirin Pi Browser - moda demo bêyî berîka rastîn"
   },
+  "mainnet": {
+    "badge": "Mainnet · gerîn",
+    "login": "Bi hesabê xwe yê Pi ji Pi Browser têkeve û li dikan, selik û karan bigere.",
+    "pending": "Dayînên li Mainnet tên çalakkirin: em li bendê ne ku Pi Core Team App Wallet a me pejirîne. Tiştek nehat birîn û ti ferman nehat afirandin. Di vê navberê de tu dikarî dayînên rastîn ên Test-Pi di pîlota Testnet de biceribînî.",
+    "tryPilot": "Pîlota Testnet veke",
+    "views": "Ji bo dîtina vê modulê, demoya bi daneyên nimûne veke. Tiştê ku tu li wir dikî Pi ya rastîn nalivîne."
+  },
   "customer": {
     "navLabel": "navîgasyon Mişterî",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Projeya ceribandinê",
       "weReTestingDeliveriesInMarDel": "Em radestkirinan li Mar del Plata bi dravdanên testê diceribînin. Di vê qonaxê de tu Pi ya rastîn nayê veguhastin.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Tenê demoya simulkirî li ser Mainnet heye.",
       "weCouldnTConnectToPi": "Me nekarî bi Pi-ê ve girêbidin.",
       "connectingToPiIsTakingLongerThan": "Girêdana bi Pi-ê ji ya berê dirêjtir digire.",
       "connectingToPi": "Têkilî bi Pi…",

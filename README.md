@@ -94,7 +94,7 @@ With `NEXT_PUBLIC_OMNIDROP_ENV=demo_local` the app runs with demo data and needs
 |---|---|
 | `demo_local` | Demo with a simulated balance |
 | `pi_testnet` | Pilot: Pi sign-in and Test-Pi payments |
-| `pi_mainnet` | Orders and payments blocked; only the demo is available |
+| `pi_mainnet` | Exploration only: Pi sign-in and browsing; orders and payments are blocked |
 
 ### Checks
 

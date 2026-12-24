@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Ieiet priekšskatījuma režīmā (pārlūka demonstrācija)",
     "previewHint": "Atvērts ārpus Pi Browser — demonstrācijas režīms bez īsta maka"
   },
+  "mainnet": {
+    "badge": "Mainnet · apskate",
+    "login": "Piesakieties ar savu Pi kontu Pi Browser un apskatiet veikalus, grozu un uzdevumus.",
+    "pending": "Mainnet maksājumi tiek aktivizēti: gaidām, kad Pi Core Team apstiprinās mūsu App Wallet. Nekas nav iekasēts, un pasūtījums nav izveidots. Tikmēr varat izmēģināt īstus Test-Pi maksājumus Testnet izmēģinājumā.",
+    "tryPilot": "Atvērt Testnet izmēģinājumu",
+    "views": "Lai apskatītu šo moduli, atveriet demonstrāciju ar parauga datiem. Nekas, ko tur darāt, nepārvieto īstus Pi."
+  },
   "customer": {
     "navLabel": "Klientu navigācija",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Pilotprojekts",
       "weReTestingDeliveriesInMarDel": "Mēs izmēģinām piegādes pilsētā Mar del Plata ar testa maksājumiem. Šajā posmā īsti Pi netiek pārvietoti.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Tikai simulēta demonstrācija ir pieejama vietnē Mainnet.",
       "weCouldnTConnectToPi": "Mēs nevarējām izveidot savienojumu ar Pi.",
       "connectingToPiIsTakingLongerThan": "Savienojuma izveide ar Pi aizņem ilgāku laiku nekā parasti.",
       "connectingToPi": "Savienojuma izveide ar Pi …",

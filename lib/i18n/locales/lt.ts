@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Įjunkite peržiūros režimą (naršyklės demonstracija)",
     "previewHint": "Atidarytas lauke Pi Browser – demonstracinis režimas be tikros piniginės"
   },
+  "mainnet": {
+    "badge": "Mainnet · apžvalga",
+    "login": "Prisijunkite savo Pi paskyra per Pi Browser ir apžiūrėkite parduotuves, krepšelį ir pavedimus.",
+    "pending": "Mainnet mokėjimai aktyvinami: laukiame, kol Pi Core Team patvirtins mūsų App Wallet. Pinigai nebuvo nuskaityti ir užsakymas nesukurtas. Kol kas galite išbandyti tikrus Test-Pi mokėjimus Testnet bandomojoje versijoje.",
+    "tryPilot": "Atidaryti Testnet bandomąją versiją",
+    "views": "Norėdami apžiūrėti šį modulį, atidarykite demonstraciją su pavyzdiniais duomenimis. Niekas, ką ten darote, nejudina tikrų Pi."
+  },
   "customer": {
     "navLabel": "Kliento navigacija",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Bandomasis projektas",
       "weReTestingDeliveriesInMarDel": "Išbandome pristatymus mieste Mar del Plata su bandomaisiais mokėjimais. Šiame etape tikri Pi nepervedami.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Tik modeliuojama demonstracinė versija pasiekiama Mainnet.",
       "weCouldnTConnectToPi": "Nepavyko prisijungti prie Pi.",
       "connectingToPiIsTakingLongerThan": "Prisijungimas prie Pi užtrunka ilgiau nei įprastai.",
       "connectingToPi": "Prisijungiama prie Pi…",

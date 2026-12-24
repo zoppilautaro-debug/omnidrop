@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Sisenege eelvaaterežiimi (brauseri demo)",
     "previewHint": "Avatud väljaspool Pi Browser — demorežiim ilma tõelise rahakotita"
   },
+  "mainnet": {
+    "badge": "Mainnet · tutvumine",
+    "login": "Logige Pi Browseris oma Pi kontoga sisse ning tutvuge poodide, ostukorvi ja toimetustega.",
+    "pending": "Mainneti makseid aktiveeritakse: ootame, et Pi Core Team kiidaks heaks meie App Walleti. Midagi ei võetud maha ja tellimust ei loodud. Seni saate Testneti piloodis proovida päris Test-Pi makseid.",
+    "tryPilot": "Ava Testneti piloot",
+    "views": "Selle mooduliga tutvumiseks avage näidisandmetega demo. Miski, mida seal teete, ei liiguta päris Pi-d."
+  },
   "customer": {
     "navLabel": "Kliendi navigeerimine",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Katseprojekt",
       "weReTestingDeliveriesInMarDel": "Testime kohaletoimetamist linnas Mar del Plata testmaksetega. Selles etapis päris Pi’d ei liigutata.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Ainult simuleeritud demo on saadaval saidil Mainnet.",
       "weCouldnTConnectToPi": "Me ei saanud ühendust võrguga Pi.",
       "connectingToPiIsTakingLongerThan": "Ühenduse loomine võrguga Pi võtab kauem aega kui tavaliselt.",
       "connectingToPi": "Ühenduse loomine võrguga Pi…",

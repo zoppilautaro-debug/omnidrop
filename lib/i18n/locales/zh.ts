@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "进入预览模式（浏览器演示）",
     "previewHint": "在 Pi Browser 之外打开——无真实钱包的演示模式"
   },
+  "mainnet": {
+    "badge": "Mainnet · 浏览",
+    "login": "请在 Pi Browser 中用您的 Pi 账户登录，浏览店铺、购物车和跑腿。",
+    "pending": "Mainnet 支付正在启用中：我们正在等待 Pi Core Team 批准我们的 App Wallet。没有扣款，也没有创建订单。在此期间，您可以在 Testnet 试点中体验真实的 Test-Pi 支付。",
+    "tryPilot": "打开 Testnet 试点",
+    "views": "要浏览此模块，请打开带示例数据的演示。您在其中的任何操作都不会转移真实的 Pi。"
+  },
   "customer": {
     "navLabel": "顾客导航",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · 试点项目",
       "weReTestingDeliveriesInMarDel": "我们正在 Mar del Plata 用测试付款试运行配送。此阶段不涉及真实的 Pi。",
-      "onlyTheSimulatedDemoIsAvailableOn": "Mainnet 上仅提供模拟演示。",
       "weCouldnTConnectToPi": "我们无法连接到Pi。",
       "connectingToPiIsTakingLongerThan": "连接到Pi所需的时间比平时要长。",
       "connectingToPi": "连接到Pi…",

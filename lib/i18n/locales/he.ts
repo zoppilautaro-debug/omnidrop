@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "היכנס למצב תצוגה מקדימה (הדגמת דפדפן)",
     "previewHint": "נפתח בחוץ Pi Browser - מצב הדגמה ללא ארנק אמיתי"
   },
+  "mainnet": {
+    "badge": "Mainnet · סיור",
+    "login": "התחברו עם חשבון Pi שלכם מתוך Pi Browser וסיירו בחנויות, בעגלה ובשליחויות.",
+    "pending": "התשלומים ב-Mainnet בתהליך הפעלה: אנחנו ממתינים שצוות Pi Core Team יאשר את ה-App Wallet שלנו. לא חויבתם בדבר ולא נוצרה הזמנה. בינתיים אפשר לנסות תשלומי Test-Pi אמיתיים בפיילוט Testnet.",
+    "tryPilot": "פתיחת הפיילוט ב-Testnet",
+    "views": "כדי לסייר במודול הזה, פתחו את ההדגמה עם נתונים לדוגמה. שום פעולה שם לא מעבירה Pi אמיתי."
+  },
   "customer": {
     "navLabel": "ניווט לקוחות",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · מיזם ניסיוני",
       "weReTestingDeliveriesInMarDel": "אנחנו בודקים משלוחים ב-Mar del Plata עם תשלומי בדיקה. בשלב זה לא מועבר Pi אמיתי.",
-      "onlyTheSimulatedDemoIsAvailableOn": "רק ההדגמה המדומה זמינה ב-Mainnet.",
       "weCouldnTConnectToPi": "לא יכולנו להתחבר אל Pi.",
       "connectingToPiIsTakingLongerThan": "החיבור אל Pi לוקח יותר זמן מהרגיל.",
       "connectingToPi": "מתחבר אל Pi...",

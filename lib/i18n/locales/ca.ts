@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Entra al mode de vista prèvia (demo del navegador)",
     "previewHint": "Obert fora Pi Browser: mode de demostració sense cartera real"
   },
+  "mainnet": {
+    "badge": "Mainnet · exploració",
+    "login": "Inicieu sessió amb el vostre compte Pi des de Pi Browser i exploreu les botigues, el carret i els encàrrecs.",
+    "pending": "Els pagaments a Mainnet s'estan activant: esperem que el Pi Core Team aprovi la nostra App Wallet. No s'ha cobrat res ni s'ha creat cap comanda. Mentrestant, podeu provar pagaments reals amb Test-Pi al pilot Testnet.",
+    "tryPilot": "Obre el pilot Testnet",
+    "views": "Per recórrer aquest mòdul, obriu la demostració amb dades d'exemple. Res del que hi feu mou Pi real."
+  },
   "customer": {
     "navLabel": "Navegació del client",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Projecte pilot",
       "weReTestingDeliveriesInMarDel": "Estem provant lliuraments a Mar del Plata amb pagaments de prova. En aquesta etapa no es mou cap Pi real.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Només la demostració simulada està disponible a Mainnet.",
       "weCouldnTConnectToPi": "No ens hem pogut connectar a Pi.",
       "connectingToPiIsTakingLongerThan": "La connexió a Pi està trigant més de l'habitual.",
       "connectingToPi": "S'està connectant a Pi…",

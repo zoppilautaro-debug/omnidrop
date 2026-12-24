@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Gaan voorskoumodus in (blaaier-demo)",
     "previewHint": "Buite oopgemaak Pi Browser — demo-modus sonder regte beursie"
   },
+  "mainnet": {
+    "badge": "Mainnet · verkenning",
+    "login": "Meld in Pi Browser met jou Pi-rekening aan en verken die winkels, die mandjie en die opdragte.",
+    "pending": "Mainnet-betalings word geaktiveer: ons wag dat die Pi Core Team ons App Wallet goedkeur. Niks is gehef nie en geen bestelling is geskep nie. Intussen kan jy regte Test-Pi-betalings in die Testnet-loods probeer.",
+    "tryPilot": "Maak die Testnet-loods oop",
+    "views": "Om hierdie module te verken, maak die demo met voorbeelddata oop. Niks wat jy daar doen, skuif regte Pi nie."
+  },
   "customer": {
     "navLabel": "Kliënt navigasie",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Loodsprojek",
       "weReTestingDeliveriesInMarDel": "Ons toets aflewerings in Mar del Plata met toetsbetalings. Geen regte Pi word in hierdie stadium geskuif nie.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Slegs die gesimuleerde demo is beskikbaar op Mainnet.",
       "weCouldnTConnectToPi": "Ons kon nie aan Pi koppel nie.",
       "connectingToPiIsTakingLongerThan": "Dit neem langer as gewoonlik om aan Pi te koppel.",
       "connectingToPi": "Koppel tans aan Pi...",

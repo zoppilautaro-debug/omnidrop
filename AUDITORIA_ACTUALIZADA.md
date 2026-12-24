@@ -220,7 +220,7 @@ La conciliación con Pi muestra estado del pago, red, `paymentId`, `txid` e impo
 
 ### Demo Local y Piloto Testnet
 
-La bienvenida se abre en el idioma del teléfono, o en el que la persona eligió antes, y lo deja cambiar arriba de todo. Presenta dos entradas separadas, a la vista en la primera pantalla. **Demo Local** es de acceso libre a Cliente, Comercio y Rider con saldo simulado. **Piloto Testnet** usa la cuenta Pi, y Comercio y Rider requieren un alta aprobada. Cada pantalla de acceso nombra su entorno y ofrece la puerta al otro. `/?demo=1` abre la demo directamente. En un build `pi_mainnet` la bienvenida sigue ofreciendo solo la demo y no llama al SDK de Pi.
+La bienvenida se abre en el idioma del teléfono, o en el que la persona eligió antes, y lo deja cambiar arriba de todo. Presenta dos entradas separadas, a la vista en la primera pantalla. **Demo Local** es de acceso libre a Cliente, Comercio y Rider con saldo simulado. **Piloto Testnet** usa la cuenta Pi, y Comercio y Rider requieren un alta aprobada. Cada pantalla de acceso nombra su entorno y ofrece la puerta al otro. `/?demo=1` abre la demo directamente. En un build `pi_mainnet` se puede entrar con la cuenta Pi para explorar tiendas, carrito y mandados. Al pagar aparece un aviso con enlace al piloto y no se crea ningún pedido. Comercio, Rider y Admin se recorren en la demo. R6 sigue bloqueando pedidos y pagos en el servidor.
 
 Debajo de las dos entradas hay una guía para evaluadores en el idioma activo: tres pasos que recorren Cliente, Comercio, Rider y Admin. Cada pantalla de acceso de la demo repite su parte. Los nombres de los botones salen del mismo catálogo que los botones (`components/omnidrop/evaluator-guide.tsx`). La demo ya no vuelve a preguntar el idioma. La pregunta aparte (`components/omnidrop/language-welcome.tsx`) queda para quien entra directo con su cuenta Pi.
 
@@ -243,7 +243,7 @@ En `app/api/rider-location/route.ts:144-155`, la lectura del cliente selecciona 
 
 ## 8. Internacionalización y experiencia móvil
 
-- **51 catálogos.** Las 46 incorporaciones se suman a cinco idiomas originales. En este corte hay 2.121 claves por catálogo, 108.171 entradas y cero faltantes estructurales. `b7f03aa` sumó 321 y quitó 40; `1fe8126` sumó 10 y este corte suma 14. Distingue chino simplificado y tradicional. Árabe, hebreo, persa y urdu activan RTL en el documento. El selector conserva las filas alineadas a la izquierda.
+- **51 catálogos.** Las 46 incorporaciones se suman a cinco idiomas originales. En este corte hay 2.125 claves por catálogo, 108.375 entradas y cero faltantes estructurales. `b7f03aa` sumó 321 y quitó 40; `1fe8126` sumó 10 y `06fd0fa` sumó 14 y este corte suma 5 y quita 1. Distingue chino simplificado y tradicional. Árabe, hebreo, persa y urdu activan RTL en el documento. El selector conserva las filas alineadas a la izquierda.
 - **Traducciones corregidas.** `4f284be` corrigió 689 textos traducidos automáticamente en 50 idiomas: importes, auditoría de pedidos y botones que nombra la guía. `7288aff` corrigió otros 317 de altas, documentos, vehículos y contacto. En `b7f03aa` cambiaron 4.516 entradas anteriores, la mayoría de `/admin`; las demás, de la bienvenida, los accesos y las pantallas del Rider. La traducción se hizo con IA, con controles automáticos y lectura parcial. Falta la revisión de hablantes nativos.
 - **Cobertura.** Todo `/admin`, los horarios, el alta de operadores y el acceso por código salen del catálogo. `scripts/test-i18n.mjs` rechaza textos fijos y condiciones del tipo `lang === "es"` en los componentes.
 - **Cobertura pendiente.** Siguen solo en español e inglés el contrato de adhesión y las páginas legales, a la espera de revisión legal. El aviso de WhatsApp del rider al cliente sale en español y la línea de la pantalla de carga, en inglés. Los registros de demo guardados antes conservan su texto. Fuera de `/admin` quedan traducciones viejas con la palabra equivocada: unas 370 usan «pedido» como orden o secuencia, y hay otras sin contar, como «ticket» o «propina». No declarar cobertura integral a partir del número de claves.
@@ -257,7 +257,7 @@ En `app/api/rider-location/route.ts:144-155`, la lectura del cliente selecciona 
 | Prioridad | Riesgo | Evidencia para cerrarlo |
 |---|---|---|
 | P0 | Cancelación incierta y duplicados | H-HOR-02 corregido y verificado en código en `8cf2a72` con Pi y Supabase simulados (sección 6). Falta el ensayo en Pi Testnet y la conciliación documentada. |
-| P0 | Autenticación Mainnet | Resolver `usesOwnPiLogin()` y la ruta heredada App Studio. Verificar UID, roles, sesión y revocación. |
+| P0 | Autenticación Mainnet | Mainnet usa el login propio, solo para explorar. Falta probarlo en Pi Browser y retirar la ruta heredada App Studio. Verificar UID, roles, sesión y revocación. |
 | P0 | Separación de entornos | Dos registros Pi, URLs distintas, secretos y datos aislados. Mantener `mainnet_blocked` y `payments_disabled` durante la preparación. |
 | P0 | Control de acceso | Validar UID de fundador y permisos de servidor. No depender de `PI_ADMIN_UID`, rutas directas o códigos locales. Ensayar en Testnet, desde `/admin` y con cuentas reales, una aprobación, un rechazo y una revocación. |
 | P0 | Recepción, liquidación y devoluciones | Multisig entrante aprobada, mecanismo de salida autorizado, conciliación U2A/A2U, fondos de terceros y devoluciones ensayadas. |
@@ -272,8 +272,8 @@ Resultados acreditados en este corte:
 
 - TypeScript: 0 errores.
 - Reglas críticas: 8/8.
-- Simulaciones: 23/23 suites, 496 comprobaciones (34 en R03 Payments, 17 en mandados y puntos del mapa, 16 en horarios estándar y permisos del pedido, 24 en la aprobación y revocación de operadores, 9 en el historial por páginas).
-- i18n: 14/14 pruebas; 51 idiomas, 2.121 claves y 0 errores.
+- Simulaciones: 23/23 suites, 498 comprobaciones (34 en R03 Payments, 17 en mandados y puntos del mapa, 16 en horarios estándar y permisos del pedido, 24 en la aprobación y revocación de operadores, 9 en el historial por páginas).
+- i18n: 14/14 pruebas; 51 idiomas, 2.125 claves y 0 errores.
 - Cabecera compacta: 14/14 pruebas.
 - Build de producción: exitoso, 10/10 páginas generadas.
 - Navegador, en modo demo y a 360 px: todas las secciones de `/admin` en los 51 idiomas, sin desbordes ni textos en otro idioma. Lectura visual completa en árabe.

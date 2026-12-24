@@ -58,7 +58,7 @@ import {
   calculateOmniTokenRewards,
   calculateRiderFee,
 } from "@/lib/omnidrop/financials";
-import { isTestnetEnv, usesOwnPiLogin } from "@/lib/system-config";
+import { isMainnetBlocked, isTestnetEnv, usesOwnPiLogin } from "@/lib/system-config";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { isWaitingErrand, pushOutcome } from "@/lib/omnidrop/sync-rules";
 import { startPiPayment, type PiPaymentStage } from "@/lib/omnidrop/pi-payment-client";
@@ -1854,6 +1854,8 @@ interface OmnidropContextValue {
   ) => Promise<PiCheckoutResult>;
   /** Bloque 6B: true when the cart is paid with real Pi (Testnet deploy, signed in with Pi). */
   realPiPayments: boolean;
+  /** Mainnet, signed in with Pi: everything can be explored, but nothing is ordered or paid (R6). */
+  mainnetExploring: boolean;
   markReady: (orderId: string) => void;
   /** Accepts a new order with a preparation estimate (15/20/25/40, default 20 min). */
   acceptOrder: (orderId: string, prepTimeMinutes?: number) => void;
@@ -1971,8 +1973,10 @@ const OmnidropContext = createContext<OmnidropContextValue | undefined>(undefine
 
 export function OmnidropProvider({ children }: { children: ReactNode }) {
   const { user, previewMode } = usePiAuth();
-  // Bloque 6A-fix / 6A-fix2: with the app's own Pi login (every environment
-  // except the blocked Mainnet) there is no App Studio storage (pi.userState),
+  // R6: not even a simulated order with a real Pi session in Mainnet.
+  const mainnetExploring = isMainnetBlocked() && !previewMode;
+  // Bloque 6A-fix / 6A-fix2: with the app's own Pi login (every
+  // environment) there is no App Studio storage (pi.userState),
   // so this state stays on the device, one key per Pi user, like the browser
   // demo. Orders, shared state and the ledger still sync through Supabase
   // with the Pi session.
@@ -2254,6 +2258,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       };
 
       async function pushLocalChanges(rejected: CloudOrderRow[], forced: Set<string>, refused: Set<string>) {
+        if (isMainnetBlocked()) return; // R6: exploring Mainnet sends no order at all.
         for (const order of latest.current.orders) {
           const key = sharedOrderKey(order);
           if (cloudAgreed.current.get(order.id) === key) continue;
@@ -3183,6 +3188,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       clearCart: () => act({ type: "clearCart" }),
       topUp: () => act({ type: "topUp" }),
       checkout: (piRateLocked, options = {}) => {
+        if (mainnetExploring) return { ok: false, message: "mainnet_blocked" };
         const built = buildCheckout(piRateLocked, options);
         if (!built.ok) return built;
         const { orders, spent, freeDeliveryCouponsUsed, merchantDiscountsUsed } = built;
@@ -3208,6 +3214,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         return { ok: true };
       },
       checkoutWithPi: async (piRateLocked, options) => {
+        if (mainnetExploring) return { ok: false, reason: "payments_disabled" };
         const built = buildCheckout(piRateLocked, options, true);
         if (!built.ok) return { ok: false, reason: "checkout_invalid", message: built.message };
         const { orders, spent, freeDeliveryCouponsUsed, merchantDiscountsUsed } = built;
@@ -3265,6 +3272,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         return { ok: true, orderIds };
       },
       realPiPayments: isTestnetEnv() && !previewMode,
+      mainnetExploring,
       acceptOrder: (orderId, prepTimeMinutes) => {
         const order = latest.current.orders.find((item) => item.id === orderId);
         // Synced order created on another device: the server never shares the
@@ -3756,6 +3764,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         return { ok: true };
       },
       createCourierOrder: (input) => {
+        if (mainnetExploring) return { ok: false, message: "mainnet_blocked" };
         if (!platformConfigReady) {
           return { ok: false, message: "Platform configuration is still loading." };
         }

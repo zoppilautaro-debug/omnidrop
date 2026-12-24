@@ -22,10 +22,10 @@ export function AuthLoadingScreen() {
   const blocked = isMainnetBlocked();
 
   useEffect(() => {
-    if (blocked || hasError) return;
+    if (hasError) return;
     const timer = window.setTimeout(() => setSlow(true), 8000);
     return () => window.clearTimeout(timer);
-  }, [blocked, hasError]);
+  }, [hasError]);
 
   // "/?demo=1" (the Merchant and Rider access of the pilot links here) opens the demo, like its
   // button below. The timer lets the provider start first; reloading leaves the demo, as always.
@@ -73,18 +73,17 @@ export function AuthLoadingScreen() {
         </section>
         <section aria-labelledby="entry-pilot" className={CARD}>
           <h2 id="entry-pilot" className="text-lg font-bold">
-            {t("ui.authLoadingScreen.testnetPilot")}
+            {blocked ? t("mainnet.badge") : t("ui.authLoadingScreen.testnetPilot")}
           </h2>
+          {blocked && <p>{t("mainnet.login")}</p>}
           <p role="status">
-            {blocked
-              ? t("ui.authLoadingScreen.onlyTheSimulatedDemoIsAvailableOn")
-              : hasError
-                ? `${t("ui.authLoadingScreen.weCouldnTConnectToPi")} ${t("ui.authLoadingScreen.pilotInPiBrowser")}`
-                : slow
-                  ? t("ui.authLoadingScreen.connectingToPiIsTakingLongerThan")
-                  : t("ui.authLoadingScreen.connectingToPi")}
+            {hasError
+              ? `${t("ui.authLoadingScreen.weCouldnTConnectToPi")}${blocked ? "" : ` ${t("ui.authLoadingScreen.pilotInPiBrowser")}`}`
+              : slow
+                ? t("ui.authLoadingScreen.connectingToPiIsTakingLongerThan")
+                : t("ui.authLoadingScreen.connectingToPi")}
           </p>
-          {(blocked || slow || hasError) && (
+          {(slow || hasError) && (
             <button type="button" onClick={() => window.location.reload()}
               className="w-full rounded-lg border px-4 py-2.5 font-semibold hover:bg-secondary">
               {t("ui.authLoadingScreen.retryConnection")}

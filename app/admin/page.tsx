@@ -9,7 +9,7 @@ import { usePiAuth } from "@/contexts/pi-auth-context";
 import { useSubAccounts, type AdminPreviewMode } from "@/contexts/subaccount-context";
 import { PreviewAccessGate } from "@/components/omnidrop/preview-access-screen";
 import { useTranslation } from "@/lib/i18n";
-import { isTestnetEnv } from "@/lib/system-config";
+import { isMainnetBlocked, isTestnetEnv } from "@/lib/system-config";
 import { useServerRole } from "@/lib/omnidrop/server-role";
 import { DatabaseHealthCard } from "@/components/omnidrop/database-health-card";
 
@@ -74,7 +74,8 @@ export default function AdminPage() {
     if (allowedViews && !allowedViews.includes(adminPreviewMode)) setAdminPreviewMode(allowedViews[0]);
   }, [allowedViews, adminPreviewMode, setAdminPreviewMode]);
 
-  if (previewMode) {
+  // Mainnet has no operators yet: the gate offers the demo.
+  if (previewMode || isMainnetBlocked()) {
     return (
       <PreviewAccessGate module="admin">
         <AdminDashboard />

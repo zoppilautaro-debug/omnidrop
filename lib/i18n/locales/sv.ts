@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Gå in i förhandsgranskningsläge (webbläsardemo)",
     "previewHint": "Öppnad utanför Pi Browser — demoläge utan riktig plånbok"
   },
+  "mainnet": {
+    "badge": "Mainnet · utforska",
+    "login": "Logga in med ditt Pi-konto i Pi Browser och utforska butikerna, varukorgen och ärendena.",
+    "pending": "Betalningar på Mainnet håller på att aktiveras: vi väntar på att Pi Core Team ska godkänna vår App Wallet. Inget har debiterats och ingen beställning har skapats. Under tiden kan du prova riktiga Test-Pi-betalningar i Testnet-piloten.",
+    "tryPilot": "Öppna Testnet-piloten",
+    "views": "Öppna demon med exempeldata för att se den här modulen. Inget du gör där flyttar riktiga Pi."
+  },
   "customer": {
     "navLabel": "Kundnavigering",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Pilotprojekt",
       "weReTestingDeliveriesInMarDel": "Vi testar leveranser i Mar del Plata med testbetalningar. I det här skedet flyttas inga riktiga Pi.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Endast den simulerade demon är tillgänglig på Mainnet.",
       "weCouldnTConnectToPi": "Vi kunde inte ansluta till Pi.",
       "connectingToPiIsTakingLongerThan": "Att ansluta till Pi tar längre tid än vanligt.",
       "connectingToPi": "Ansluter till Pi...",

@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "Entre no modo de visualização (demonstração do navegador)",
     "previewHint": "Aberto fora Pi Browser — modo de demonstração sem carteira real"
   },
+  "mainnet": {
+    "badge": "Mainnet · exploração",
+    "login": "Entre com sua conta Pi pelo Pi Browser e explore as lojas, o carrinho e as tarefas.",
+    "pending": "Os pagamentos na Mainnet estão em processo de ativação: aguardamos que o Pi Core Team aprove nossa App Wallet. Nada foi cobrado e nenhum pedido foi criado. Enquanto isso, você pode testar pagamentos reais com Test-Pi no piloto Testnet.",
+    "tryPilot": "Abrir o piloto Testnet",
+    "views": "Para conhecer este módulo, abra a demonstração com dados de exemplo. Nada do que você fizer ali move Pi real."
+  },
   "customer": {
     "navLabel": "Navegação do cliente",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · Projeto piloto",
       "weReTestingDeliveriesInMarDel": "Estamos testando entregas em Mar del Plata com pagamentos de teste. Nesta etapa não movimentamos Pi real.",
-      "onlyTheSimulatedDemoIsAvailableOn": "Apenas a demonstração simulada está disponível em Mainnet.",
       "weCouldnTConnectToPi": "Não foi possível conectar-se a Pi.",
       "connectingToPiIsTakingLongerThan": "A conexão com Pi está demorando mais que o normal.",
       "connectingToPi": "Conectando a Pi…",

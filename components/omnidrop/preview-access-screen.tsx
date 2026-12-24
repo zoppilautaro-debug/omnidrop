@@ -9,7 +9,7 @@ import { useSubAccounts } from "@/contexts/subaccount-context";
 import type { PreviewModule } from "@/contexts/subaccount-context";
 import { useTranslation } from "@/lib/i18n";
 import { RoleOnboardingForm } from "@/components/omnidrop/role-onboarding-form";
-import { isTestnetEnv } from "@/lib/system-config";
+import { isMainnetBlocked, isTestnetEnv } from "@/lib/system-config";
 import { forgetOperator, recallOperator, rememberOperator, stillApproved } from "@/lib/omnidrop/operator-session";
 import { readServerRole } from "@/lib/omnidrop/server-role";
 import { EvaluatorGuide } from "./evaluator-guide";
@@ -42,12 +42,14 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
   // Demo mode = Pi preview mode. Outside it there is no demo PIN and no bypass:
   // operational access needs a role assigned and verified by the platform.
   const { previewMode } = usePiAuth();
+  // Mainnet, signed in with Pi: no operators yet, each module is explored in the demo.
+  const mainnetExploring = isMainnetBlocked() && !previewMode;
   // Merchant and Rider: "Ingresar" (demo quick access) or "Registrarme"
   // (sign-up request reviewed in /admin). Back returns to "Ingresar".
   const nav = useOmniNavigation();
   const accessTab = nav.screens.includes("register") ? "register" : "login";
   const [requestSent, setRequestSent] = useState(false);
-  const canRegister = module === "merchant" || module === "rider";
+  const canRegister = !mainnetExploring && (module === "merchant" || module === "rider");
 
   /**
    * After a sign-up. Demo: enter the panel in evaluation mode. Real Pi
@@ -138,7 +140,7 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
           )}
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-              {previewMode ? "Demo Local" : t("previewAccess.eyebrow")}
+              {previewMode ? "Demo Local" : t(mainnetExploring ? "mainnet.badge" : "previewAccess.eyebrow")}
             </p>
             <h1 id="preview-access-title" className="text-xl font-bold">
               {t(`previewAccess.titles.${module}`)}
@@ -147,7 +149,7 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
         </div>
 
         <p className="mb-5 text-sm text-muted-foreground">
-          {t("previewAccess.description")}
+          {t(mainnetExploring ? "mainnet.views" : "previewAccess.description")}
         </p>
 
         {canRegister && (
@@ -175,7 +177,10 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
           </div>
         )}
 
-        {module !== "admin" && accessTab === "register" ? (
+        {mainnetExploring ? (
+          <OtherEntry title="Demo Local" text={t("ui.authLoadingScreen.freeAccess")}
+            href={`/${module}?demo=1`} action={t("ui.authLoadingScreen.openDemo")} />
+        ) : module !== "admin" && accessTab === "register" ? (
           requestSent ? (
             <p role="status" className="rounded-xl bg-pi-violet-100 p-3 text-sm text-pi-violet-900">
               {t("ui.previewAccessScreen.yourRequestWasRecordedOperationalAccessOpens")}
@@ -279,6 +284,10 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
           <EvaluatorGuide role={module} />
         </form>
         </>
+        )}
+        {previewMode && isMainnetBlocked() && (
+          <OtherEntry title={t("mainnet.badge")} text={t("mainnet.login")}
+            href="/" action={t("ui.previewAccessScreen.logIn")} />
         )}
         {previewMode && canRegister && isTestnetEnv() && (
           <OtherEntry title={t("ui.authLoadingScreen.testnetPilot")} text={t("ui.authLoadingScreen.withApproval")}

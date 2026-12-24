@@ -18,8 +18,8 @@ export const PI_NETWORK_CONFIG = {
  * Where this build runs, from NEXT_PUBLIC_OMNIDROP_ENV (set per deploy):
  * - "demo_local": local demo (default when the variable is missing).
  * - "pi_testnet": deployed over HTTPS, registered on Pi Testnet.
- * - "pi_mainnet": BLOCKED. No real-money flow exists or is authorized yet,
- *   so this value only turns the blocked flag on.
+ * - "pi_mainnet": exploration only. People sign in with Pi and look around;
+ *   orders and payments are BLOCKED (R6) here and on the server.
  * It does not replace previewMode (the browser demo inside a build).
  */
 export type OmnidropEnv = "demo_local" | "pi_testnet" | "pi_mainnet";
@@ -39,22 +39,24 @@ export function isTestnetEnv(): boolean {
   return OMNIDROP_ENV === "pi_testnet";
 }
 
-/** True when the build asks for Mainnet: every payment flow must refuse to run. */
+/** True when the build asks for Mainnet: every order and payment flow must refuse to run (R6). */
 export function isMainnetBlocked(): boolean {
   return OMNIDROP_ENV === "pi_mainnet";
 }
 
 /**
- * Bloque 6A-fix2: every environment except the blocked Mainnet (demo_local and
- * pi_testnet, inside Pi Browser or not) logs in with the app's own verified
- * session (/api/session). The Pi App Studio backend (lib/pi.ts login and user
- * state, SDKLite) is then never called: it only knows apps hosted by App
- * Studio and answered 404 on Vercel. The store follows the same rule and keeps
- * its data on the device.
+ * Bloque 6A-fix2: every environment (Mainnet too, to explore the app) logs in
+ * with the app's own verified session (/api/session). The Pi App Studio backend
+ * (lib/pi.ts login and user state, SDKLite) is then never called: it only knows
+ * apps hosted by App Studio and answered 404 on Vercel. The store follows the
+ * same rule and keeps its data on the device.
  */
 export function usesOwnPiLogin(): boolean {
-  return !isMainnetBlocked();
+  return true;
 }
+
+/** The Testnet pilot, where Test-Pi payments work. */
+export const PILOT_URL = "https://omnidrop-git-testnet-taro-36e3.vercel.app";
 
 /** Short label for the visible environment badge. */
 export function omnidropEnvLabel(language: "es" | "en"): string {

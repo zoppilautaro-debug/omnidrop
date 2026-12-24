@@ -61,6 +61,13 @@ const messages: TranslationMap = {
     "previewButton": "プレビュー モードに入る (ブラウザ デモ)",
     "previewHint": "外部で開くPi Browser — リアルウォレットを使用しないデモモード"
   },
+  "mainnet": {
+    "badge": "Mainnet・閲覧",
+    "login": "Pi BrowserからPiアカウントでサインインし、お店、カート、おつかいをご覧ください。",
+    "pending": "Mainnetでの支払いは有効化の手続き中です。Pi Core Teamによる当アプリのApp Walletの承認を待っています。請求は行われず、注文も作成されていません。その間、Testnetの試験版で実際のTest-Pi決済をお試しいただけます。",
+    "tryPilot": "Testnetの試験版を開く",
+    "views": "このモジュールを見るには、サンプルデータ入りのデモを開いてください。デモでの操作で本物のPiが動くことはありません。"
+  },
   "customer": {
     "navLabel": "カスタマーナビゲーション",
     "tabs": {
@@ -1720,7 +1727,6 @@ const messages: TranslationMap = {
     "authLoadingScreen": {
       "testnetPilot": "Testnet · 実証実験",
       "weReTestingDeliveriesInMarDel": "Mar del Plataで、テスト決済を使った配達を試験中です。この段階では本物のPiは動きません。",
-      "onlyTheSimulatedDemoIsAvailableOn": "Mainnetは模擬デモのみご利用いただけます。",
       "weCouldnTConnectToPi": "Piには接続できませんでした。",
       "connectingToPiIsTakingLongerThan": "Piへの接続に通常より時間がかかります。",
       "connectingToPi": "Piに接続…",
