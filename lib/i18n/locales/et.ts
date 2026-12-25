@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Test-Pi makstakse Pi Browseris. Seda ostukorvi üle ei kanta ja midagi ei võetud maha.",
     "openIn": "Pärast kinnitamist avaneb teie paneel rakenduses {app}."
   },
+  "handoff": {
+    "ready": "Teil on rakenduses koostatud ost, mis on valmis maksmiseks.",
+    "review": "Vaata üle ja maksa",
+    "saved": "Teie ost on salvestatud. Selle maksmiseks avage Pi Browser sama kontoga.",
+    "inPi": "Teie ost on avatud Pi Browseris. Lõpetage makse seal.",
+    "paying": "Selle ostu makse on pooleli. Ärge makske uuesti.",
+    "paid": "Ost on makstud. Nüüd saate oma tellimust jälgida.",
+    "failed": "Selle ostuga ei õnnestunud jätkata. Kontrollige seda ja proovige paari minuti pärast uuesti."
+  },
   "customer": {
     "navLabel": "Kliendi navigeerimine",
     "tabs": {

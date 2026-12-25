@@ -37,6 +37,8 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { CartSheet } from "@/components/omnidrop/cart-sheet";
 import { OrderCard } from "@/components/omnidrop/order-card";
 import { MainnetNotice } from "@/components/omnidrop/mainnet-notice";
+import { CheckoutHandoffNotice } from "@/components/omnidrop/checkout-handoff-notice";
+import { useCheckoutHandoff, type PendingPurchase } from "@/lib/omnidrop/checkout-handoff";
 import { WaitingNotice } from "@/components/omnidrop/waiting-notice";
 import { storeTagline } from "@/lib/omnidrop/saved-notes";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
@@ -227,7 +229,7 @@ function storeInHomeCategory(store: Store, category: HomeCategory): boolean {
 }
 
 /** Sheets and dialogs over a page: they never change which page is behind. */
-const CUSTOMER_OVERLAYS: readonly string[] = ["cart", "errands", "language", "map"];
+const CUSTOMER_OVERLAYS: readonly string[] = ["cart", "errands", "handoff", "language", "map"];
 
 const CUSTOMER_TABS: {
   id: CustomerTab;
@@ -347,6 +349,7 @@ export function CustomerView() {
     supportTickets,
     redeemOmniTokens,
     realPiPayments,
+    ready: cartLoaded,
     mainnetExploring,
   } = useOmnidrop();
   // Demo: one customer per browser, so every customer ticket here is theirs.
@@ -491,6 +494,36 @@ export function CustomerView() {
     if (realAccount && addresses[target].trim() === DEFAULT_ADDRESS) return null;
     return pointFor(addresses[target], places[target] ?? null);
   };
+  // Etapa 2B: the cart put together in the app, paid in Pi Browser.
+  const handoff = useCheckoutHandoff({
+    // Only once the saved cart is here: a paid purchase is taken out of it.
+    account: realPiPayments && cartLoaded ? (user?.uid ?? null) : null,
+    onPaid: (items) => {
+      // What was paid leaves the app's cart, once; what was added later stays.
+      for (const { productId, qty } of items) setQty(productId, Math.max(0, (cart[productId] ?? 0) - qty));
+    },
+  });
+  /** The purchase as it was opened: it stays the same on the screen while it is paid. */
+  const [reviewing, setReviewing] = useState<PendingPurchase | null>(null);
+  const handoffScreen = nav.top === "handoff";
+  useEffect(() => {
+    // Back on this screen after a reload: it is opened again from the notice.
+    if (handoffScreen && !reviewing) nav.close("handoff");
+  }, [handoffScreen, reviewing]);
+  const handoffNotice = (className?: string) => (
+    <CheckoutHandoffNotice
+      className={className}
+      handoff={handoff}
+      onReview={(purchase) => {
+        setReviewing(purchase);
+        nav.open("handoff");
+      }}
+      onOrders={() => {
+        handoff.dismiss();
+        nav.reset("orders");
+      }}
+    />
+  );
   const deliveryPoint = confirmedPoint("delivery");
   const courierPickupPoint = confirmedPoint("pickup");
   const courierDropoffPoint = confirmedPoint("dropoff");
@@ -1916,6 +1949,8 @@ export function CustomerView() {
 
   return (
     <div className="flex flex-col gap-5">
+      {/* The home header climbs over the usual gap. */}
+      {handoffNotice(tab === "home" && !activeStore ? "mb-5" : undefined)}
       {tab === "home" && !activeStore && (
         <header className="-mx-4 -mt-5 rounded-b-[24px] border-b-2 border-pi-gold-400/50 bg-linear-to-b from-pi-violet-900 via-pi-violet-900 to-pi-violet-700 px-4 pb-3 pt-2 text-white shadow-lg">
           {/* CAB: one 44 px row, destination and cart. Help and notifications
@@ -2369,6 +2404,7 @@ export function CustomerView() {
         pointField={renderPointField("delivery")}
         customerPhone={customerPhone}
         phoneField={phoneField}
+        handoff={handoff.canSend ? { send: handoff.send, notice: handoffNotice("mb-2") } : undefined}
         selectedPromotion={selectedPromotion}
         availablePromotions={cartPromotions}
         onSelectPromotion={choosePromotion}
@@ -2386,6 +2422,33 @@ export function CustomerView() {
           setPromotionDismissedFor(null);
         }}
       />
+      {reviewing && (
+        <CartSheet
+          key={reviewing.id}
+          open={handoffScreen}
+          onOpenChange={(open) => {
+            if (open) return;
+            nav.close("handoff");
+            void handoff.refresh();
+          }}
+          deliveryAddress={reviewing.selection.address}
+          onDeliveryAddressChange={() => undefined}
+          deliveryPoint={reviewing.selection.deliveryCoordinates}
+          customerPhone={reviewing.selection.customerPhone ?? ""}
+          purchase={reviewing}
+          onPurchaseChanged={() => {
+            void handoff.refresh().then((now) => {
+              if (now?.selection) setReviewing({ id: now.id, version: now.version, selection: now.selection });
+            });
+          }}
+          selectedPromotion={approvedPromotions.find(({ id }) => id === reviewing.selection.promotionId) ?? null}
+          onRemovePromotion={() => undefined}
+          onPlaced={() => {
+            setJustPlaced("store");
+            nav.reset("orders");
+          }}
+        />
+      )}
 
       <Sheet
         open={nav.top === "errands"}

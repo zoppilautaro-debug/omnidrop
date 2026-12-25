@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Test-Pi dibayar di Pi Browser. Keranjang ini tidak dipindahkan dan tidak ada yang ditagih.",
     "openIn": "Setelah disetujui, panel Anda terbuka di aplikasi {app}."
   },
+  "handoff": {
+    "ready": "Anda punya pembelian yang siap dibayar, disusun di aplikasi.",
+    "review": "Tinjau dan bayar",
+    "saved": "Pembelian Anda tersimpan. Buka Pi Browser dengan akun yang sama untuk membayarnya.",
+    "inPi": "Pembelian Anda terbuka di Pi Browser. Selesaikan pembayarannya di sana.",
+    "paying": "Pembayaran untuk pembelian ini sedang berlangsung. Jangan bayar lagi.",
+    "paid": "Pembelian sudah dibayar. Sekarang Anda bisa mengikuti pesanan Anda.",
+    "failed": "Kami tidak dapat melanjutkan pembelian ini. Periksa lalu coba lagi beberapa menit lagi."
+  },
   "customer": {
     "navLabel": "Navigasi pelanggan",
     "tabs": {

@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Test-Pi, Pi Browser'da ödenir. Bu sepet aktarılmaz ve hiçbir ücret alınmadı.",
     "openIn": "Onaylandıktan sonra paneliniz {app} uygulamasında açılır."
   },
+  "handoff": {
+    "ready": "Uygulamada hazırladığınız, ödemeye hazır bir alışverişiniz var.",
+    "review": "İncele ve öde",
+    "saved": "Alışverişiniz kaydedildi. Ödemek için Pi Browser'ı aynı hesapla açın.",
+    "inPi": "Alışverişiniz Pi Browser'da açık. Ödemeyi orada tamamlayın.",
+    "paying": "Bu alışveriş için devam eden bir ödeme var. Tekrar ödeme yapmayın.",
+    "paid": "Alışveriş ödendi. Artık siparişinizi takip edebilirsiniz.",
+    "failed": "Bu alışverişe devam edemedik. Kontrol edin ve birkaç dakika sonra tekrar deneyin."
+  },
   "customer": {
     "navLabel": "Müşteri navigasyonu",
     "tabs": {

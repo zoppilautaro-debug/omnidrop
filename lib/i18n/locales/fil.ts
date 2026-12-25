@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Sa Pi Browser binabayaran ang Test-Pi. Hindi inililipat ang cart na ito at walang siningil.",
     "openIn": "Kapag naaprubahan, magbubukas ang panel mo sa {app} app."
   },
+  "handoff": {
+    "ready": "May binili kang handa nang bayaran, na inihanda sa app.",
+    "review": "Suriin at magbayad",
+    "saved": "Naka-save ang binili mo. Buksan ang Pi Browser gamit ang parehong account para bayaran ito.",
+    "inPi": "Nakabukas ang binili mo sa Pi Browser. Tapusin doon ang pagbabayad.",
+    "paying": "May kasalukuyang pagbabayad para sa binili mong ito. Huwag nang magbayad ulit.",
+    "paid": "Bayad na ang binili mo. Masusundan mo na ang iyong order.",
+    "failed": "Hindi namin naituloy ang pagbiling ito. Suriin ito at subukan ulit pagkalipas ng ilang minuto."
+  },
   "customer": {
     "navLabel": "Pag-navigate ng customer",
     "tabs": {

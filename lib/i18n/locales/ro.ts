@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Test-Pi se plătește în Pi Browser. Acest coș nu se transferă și nu s-a debitat nimic.",
     "openIn": "După aprobare, panoul dvs. se deschide în aplicația {app}."
   },
+  "handoff": {
+    "ready": "Aveți o achiziție gata de plată, pregătită în aplicație.",
+    "review": "Verificați și plătiți",
+    "saved": "Achiziția dvs. este salvată. Deschideți Pi Browser cu același cont pentru a o plăti.",
+    "inPi": "Achiziția dvs. este deschisă în Pi Browser. Finalizați plata acolo.",
+    "paying": "Există o plată în curs pentru această achiziție. Nu plătiți din nou.",
+    "paid": "Achiziție plătită. Acum vă puteți urmări comanda.",
+    "failed": "Nu am putut continua cu această achiziție. Verificați-o și încercați din nou peste câteva minute."
+  },
   "customer": {
     "navLabel": "Navigarea clientului",
     "tabs": {

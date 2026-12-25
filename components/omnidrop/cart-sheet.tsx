@@ -20,6 +20,7 @@ import {
 } from "@/lib/omnidrop/data";
 import { useOmnidrop, type PiCheckoutResult } from "@/lib/omnidrop/store";
 import { isNativeApp } from "@/lib/omnidrop/native-app";
+import { cancelPurchase, takeToPay, type PendingPurchase, type PurchaseSelection } from "@/lib/omnidrop/checkout-handoff";
 import { MainnetNotice } from "@/components/omnidrop/mainnet-notice";
 import { OmniBackButton } from "@/components/omnidrop/omni-back-button";
 import { Price } from "@/components/omnidrop/price";
@@ -56,6 +57,9 @@ export function CartSheet({
   pointField,
   customerPhone = "",
   phoneField,
+  handoff,
+  purchase,
+  onPurchaseChanged,
   selectedPromotion,
   onRemovePromotion,
   availablePromotions = [],
@@ -74,6 +78,12 @@ export function CartSheet({
   customerPhone?: string | null;
   /** F6.3: the phone field, drawn by the customer view (shared with Mandados). */
   phoneField?: ReactNode;
+  /** Etapa 2B, in the Android app: "Pay" sends the cart to Pi Browser. Without it, the app only explains where to pay. */
+  handoff?: { send: (selection: PurchaseSelection) => Promise<boolean>; notice: ReactNode };
+  /** Etapa 2B, in Pi Browser: a purchase put together in the app. It is read, paid or cancelled, not edited. */
+  purchase?: PendingPurchase;
+  /** The app changed it after it was opened here: show what it is now. */
+  onPurchaseChanged?: () => void;
   selectedPromotion: MerchantPromotion | null;
   onRemovePromotion: () => void;
   /** Approved promotions of the stores in the cart (titles already localized). */
@@ -82,7 +92,7 @@ export function CartSheet({
   onSelectPromotion?: (promotionId: string) => void;
 }) {
   const {
-    cart,
+    cart: ownCart,
     setQty,
     clearCart,
     checkout,
@@ -94,6 +104,9 @@ export function CartSheet({
     omni,
     topUp,
   } = useOmnidrop();
+  const cart = purchase
+    ? Object.fromEntries(purchase.selection.items.map(({ productId, qty }) => [productId, qty]))
+    : ownCart;
   const { config, ready: configReady, isActorActive } = usePlatformConfig();
   const { products, getStoreDetails, isProductInStock, isStorePaused } = useMerchantOperations();
   const { t } = useTranslation();
@@ -102,7 +115,7 @@ export function CartSheet({
   const [submitting, setSubmitting] = useState(false);
   /** OmniDrop for Android has no Pi SDK: Test-Pi is paid in Pi Browser. */
   const payElsewhere = realPiPayments && isNativeApp();
-  const noPayment = mainnetExploring || payElsewhere;
+  const noPayment = mainnetExploring || (payElsewhere && !handoff);
   /** Taps on "Pay" where it cannot be paid: Mainnet (R6 allows no order) and the Android app. */
   const [mainnetAttempts, setMainnetAttempts] = useState(0);
   const alertRef = useRef<HTMLParagraphElement>(null);
@@ -163,6 +176,8 @@ export function CartSheet({
   const blockedLines = lines.filter(
     ({ product }) => !isProductInStock(product.id) || unavailable(product.storeId),
   );
+  /** A product of the purchase that this device does not know: what is shown would not be what is paid. */
+  const incomplete = purchase !== undefined && lines.length !== purchase.selection.items.length;
   const storeIds = Array.from(new Set(lines.map((l) => l.product.storeId)));
   const subtotal = lines.reduce((sum, l) => sum + l.product.price * l.qty, 0);
   // Same distance and fee per store that checkout saves in the order.
@@ -304,17 +319,45 @@ export function CartSheet({
       return false;
     }
 
+    if (purchase?.selection.promotionId && !selectedPromotion) {
+      setError(t("ui.cartSheet.theSelectedPromotionIsNoLongerActive"));
+      return false;
+    }
+    const selection = {
+      address: deliveryAddress,
+      deliveryCoordinates: deliveryPoint,
+      ...(selectedPromotion ? { promotionId: selectedPromotion.id } : {}),
+    };
+    if (handoff) {
+      setSubmitting(true);
+      const sent = await handoff.send({
+        ...selection,
+        items: lines.map(({ product, qty }) => ({ productId: product.id, qty })),
+        ...(customerPhone ? { customerPhone } : {}),
+      });
+      setSubmitting(false);
+      setError(sent ? null : t("handoff.failed"));
+      return false;
+    }
+
     // Bloque 4C: with cloud sync the server prices the cart first (catalog,
     // promotion validity by its clock, delivery fees, 15-minute Rate Lock).
     // Without sync, or if the server cannot price it, checkout stays local.
     setSubmitting(true);
     let quote: Awaited<ReturnType<typeof requestQuote>>;
     try {
-      quote = await requestQuote({
-        address: deliveryAddress,
-        deliveryCoordinates: deliveryPoint,
-        ...(selectedPromotion ? { promotionId: selectedPromotion.id } : {}),
-      });
+      if (purchase) {
+        // One quote per purchase, whichever tab or retry asks for it.
+        const taken = await takeToPay(purchase, () => requestQuote({ ...selection, cart }));
+        if (!("status" in taken)) {
+          if (taken.reason === "changed") onPurchaseChanged?.();
+          setError(t(taken.reason === "payment_in_progress" || taken.reason === "already_paid" ? "handoff.paying" : "handoff.failed"));
+          return false;
+        }
+        quote = taken;
+      } else {
+        quote = await requestQuote(selection);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -344,6 +387,7 @@ export function CartSheet({
           ...(customerPhone ? { customerPhone } : {}),
           ...(selectedPromotion ? { promotionId: selectedPromotion.id } : {}),
           quoteId: quote.quoteId,
+          ...(purchase ? { cart } : {}),
         });
       } finally {
         setSubmitting(false);
@@ -385,6 +429,15 @@ export function CartSheet({
     }
     setError(null);
     return true;
+  }
+
+  async function cancelThisPurchase() {
+    if (!purchase || payingRef.current) return;
+    setSubmitting(true);
+    const reason = await cancelPurchase(purchase.id);
+    setSubmitting(false);
+    if (reason === null) onOpenChange(false);
+    else setError(t(reason === "payment_in_progress" || reason === "already_paid" ? "handoff.paying" : "handoff.failed"));
   }
 
   return (
@@ -436,13 +489,13 @@ export function CartSheet({
             <div key={id} className="mb-3 space-y-2 rounded-xl border p-3 text-sm">
               <strong>{getStoreDetails(id)?.name}</strong>
               <StoreStatus storeId={id} />
-              <Button type="button" variant="outline" className="h-auto min-h-11 w-full whitespace-normal" onClick={() => {
+              {!purchase && <Button type="button" variant="outline" className="h-auto min-h-11 w-full whitespace-normal" onClick={() => {
                 for (const { product } of lines) if (product.storeId === id) setQty(product.id, 0);
                 if (selectedPromotion?.storeId === id) onRemovePromotion();
                 setError(null);
               }}>
                 {t("cart.removeStoreItems")}
-              </Button>
+              </Button>}
             </div>
           ))}
           {lines.length > 0 && (
@@ -452,6 +505,7 @@ export function CartSheet({
                 <input
                   value={deliveryAddress}
                   onChange={(event) => onDeliveryAddressChange(event.target.value)}
+                  readOnly={purchase !== undefined}
                   maxLength={160}
                   placeholder={t("customer.profile.addressPlaceholder")}
                   className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm font-normal"
@@ -459,6 +513,9 @@ export function CartSheet({
               </label>
               {pointField}
               {phoneField}
+              {purchase?.selection.customerPhone && (
+                <p dir="ltr" className="text-sm font-semibold rtl:text-right">{purchase.selection.customerPhone}</p>
+              )}
               {selectedPromotion && (
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-pi-gold-400/60 bg-pi-gold-100 p-3 text-sm">
                   <span className="min-w-0">
@@ -475,7 +532,7 @@ export function CartSheet({
                       {getStoreDetails(selectedPromotion.storeId)?.name}
                     </span>
                   </span>
-                  <Button
+                  {!purchase && <Button
                     type="button"
                     size="sm"
                     variant="ghost"
@@ -483,7 +540,7 @@ export function CartSheet({
                     className="shrink-0"
                   >
                     {t("cart.removePromotion")}
-                  </Button>
+                  </Button>}
                 </div>
               )}
               {onSelectPromotion &&
@@ -551,7 +608,7 @@ export function CartSheet({
                       )}
                       {unavailable(product.storeId) && <StoreStatus storeId={product.storeId} />}
                     </div>
-                    <div className="flex items-center gap-1">
+                    {purchase ? <span className="shrink-0 font-semibold tabular-nums">× {qty}</span> : <div className="flex items-center gap-1">
                       <Button
                         variant="outline"
                         size="icon"
@@ -581,7 +638,7 @@ export function CartSheet({
                       >
                         <Trash2 className="size-4" aria-hidden="true" />
                       </Button>
-                    </div>
+                    </div>}
                   </li>
                 );
               })}
@@ -660,7 +717,7 @@ export function CartSheet({
                 {t("orders.referenceValue")}: {formatPi(total * displayRate)}
               </p>
 
-              {noPayment ? (
+              {handoff ? null : noPayment ? (
                 <MainnetNotice attempts={mainnetAttempts} native={payElsewhere} />
               ) : realPiPayments ? (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -684,7 +741,7 @@ export function CartSheet({
                 </p>
               )}
 
-              {blockedLines.length > 0 && (
+              {(blockedLines.length > 0 || incomplete) && (
                 <p role="alert" className="rounded-lg border border-pi-gold-400 bg-pi-gold-100 px-3 py-2 text-xs font-semibold text-pi-gold-700">
                   {t("ui.cartSheet.someItemsAreSoldOutOrFrom")}
                 </p>
@@ -695,6 +752,7 @@ export function CartSheet({
 
         {lines.length > 0 && (
           <div className="shrink-0 border-t border-stone-200 bg-white px-4 pt-2 pb-[calc(0.5rem+var(--omni-bottom-safe))]">
+            {handoff?.notice}
             <dl className="mb-2">
               <div className="flex items-center justify-between gap-3">
                 <dt className="font-bold text-stone-900">{t("cart.total")}</dt>
@@ -706,14 +764,16 @@ export function CartSheet({
             <div className="flex gap-2">
               <Button
                 variant="outline"
+                disabled={purchase !== undefined && submitting}
                 onClick={() => {
+                  if (purchase) return void cancelThisPurchase();
                   clearCart();
                   onRemovePromotion();
                 }}
                 // Bloque 6C-fix: explicit high-contrast colors (no theme tokens).
                 className="flex-1 border border-stone-300 bg-white font-semibold text-stone-900 hover:bg-stone-100 hover:text-stone-900 dark:border-stone-300 dark:bg-white dark:text-stone-900 dark:hover:bg-stone-100"
               >
-                {t("customer.clear")}
+                {t(purchase ? "ui.appHeader.cancel" : "customer.clear")}
               </Button>
               {shortfall ? (
                 <Button onClick={topUp} className="flex-[2] border border-pi-gold-400 bg-pi-violet-700 text-white hover:bg-pi-violet-600">
@@ -722,13 +782,13 @@ export function CartSheet({
               ) : (
                 <Button
                   onClick={() => void handleCheckout()}
-                  disabled={!noPayment && (!configReady || !rateLock || !deliveryPoint || blockedLines.length > 0 || submitting)}
+                  disabled={!noPayment && (!configReady || !rateLock || !deliveryPoint || blockedLines.length > 0 || incomplete || submitting)}
                   aria-busy={submitting}
                   // Bloque 6C-fix: white text on solid dark forest green, explicit colors
                   // (no theme tokens), also while processing or disabled.
                   className="h-auto min-h-10 flex-[2] flex-wrap whitespace-normal bg-[#143d2b] font-semibold text-white shadow-md hover:bg-[#1b5139] disabled:bg-[#1b5139] disabled:text-white/90 disabled:opacity-100 dark:bg-[#143d2b] dark:text-white dark:hover:bg-[#1b5139]"
                 >
-                  {submitting && realPiPayments ? (
+                  {submitting && realPiPayments && !handoff ? (
                     t("ui.cartSheet.processingPiPayment")
                   ) : (
                     t("cart.pay")

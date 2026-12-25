@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Test-Pi mokama Pi Browser naršyklėje. Šis krepšelis neperkeliamas ir nieko nenuskaityta.",
     "openIn": "Patvirtinus jūsų skydelis atsidarys programėlėje {app}."
   },
+  "handoff": {
+    "ready": "Turite programėlėje paruoštą pirkinį, kurį galite apmokėti.",
+    "review": "Peržiūrėti ir mokėti",
+    "saved": "Jūsų pirkinys išsaugotas. Kad apmokėtumėte, atverkite Pi Browser su ta pačia paskyra.",
+    "inPi": "Jūsų pirkinys atvertas Pi Browser. Užbaikite mokėjimą ten.",
+    "paying": "Šio pirkinio mokėjimas vykdomas. Nemokėkite dar kartą.",
+    "paid": "Pirkinys apmokėtas. Dabar galite sekti savo užsakymą.",
+    "failed": "Nepavyko tęsti šio pirkinio. Patikrinkite jį ir po kelių minučių bandykite dar kartą."
+  },
   "customer": {
     "navLabel": "Kliento navigacija",
     "tabs": {

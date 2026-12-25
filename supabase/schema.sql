@@ -629,4 +629,56 @@ grant select, insert, update, delete on table
   public.omnidrop_payments
 to service_role;
 
+-- ---------------------------------------------------------------------
+-- Etapa 2B: compra armada en la app Android que se paga en Pi Browser
+-- (/api/checkout-intents, solo Testnet). No guarda precios ni pagos.
+-- Aplicado en Supabase el 25/12/2026.
+-- ---------------------------------------------------------------------
+create table if not exists public.omnidrop_checkout_intents (
+  id                 uuid primary key default gen_random_uuid(),
+  customer_uid       text not null,
+  status             text not null default 'open'
+                     check (status in ('open', 'claimed', 'done', 'cancelled', 'expired')),
+  payload            jsonb,
+  quote_id           text,
+  quote_expires_at   timestamptz,
+  previous_quote_ids text[] not null default '{}',
+  app_version        text,
+  expires_at         timestamptz not null,
+  created_at         timestamptz not null default now(),
+  updated_at         timestamptz not null default now(),
+  -- Los datos personales existen solo mientras la compra está viva.
+  constraint omnidrop_checkout_intents_payload_check
+    check ((status in ('open', 'claimed')) = (payload is not null)),
+  constraint omnidrop_checkout_intents_size_check
+    check (payload is null or (jsonb_typeof(payload) = 'object' and octet_length(payload::text) <= 16384)),
+  -- Una compra terminada siempre dice con qué cotización se pagó.
+  constraint omnidrop_checkout_intents_done_check
+    check (status <> 'done' or quote_id is not null)
+);
+
+-- Una sola compra viva por cliente.
+create unique index if not exists omnidrop_checkout_intents_live_idx
+  on public.omnidrop_checkout_intents (customer_uid)
+  where status in ('open', 'claimed');
+
+-- Una cotización pertenece a una sola compra.
+create unique index if not exists omnidrop_checkout_intents_quote_idx
+  on public.omnidrop_checkout_intents (quote_id)
+  where quote_id is not null;
+
+create index if not exists omnidrop_checkout_intents_customer_idx
+  on public.omnidrop_checkout_intents (customer_uid, created_at desc);
+
+create or replace trigger omnidrop_checkout_intents_updated_at
+  before update on public.omnidrop_checkout_intents
+  for each row execute function public.omnidrop_set_updated_at();
+
+-- Solo el servidor puede leerla o escribirla.
+alter table public.omnidrop_checkout_intents enable row level security;
+revoke all on table public.omnidrop_checkout_intents from public, anon, authenticated;
+grant select, insert, update, delete on table public.omnidrop_checkout_intents to service_role;
+
+notify pgrst, 'reload schema';
+
 -- Fin del esquema. Verificar desde la app: GET /api/health/supabase

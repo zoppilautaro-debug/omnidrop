@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Test-Pi hulipwa katika Pi Browser. Kikapu hiki hakihamishwi na hakuna kilichotozwa.",
     "openIn": "Ukiidhinishwa, paneli yako itafunguka kwenye programu ya {app}."
   },
+  "handoff": {
+    "ready": "Una ununuzi ulio tayari kulipiwa, ulioandaliwa kwenye programu.",
+    "review": "Kagua na ulipe",
+    "saved": "Ununuzi wako umehifadhiwa. Fungua Pi Browser kwa akaunti hii hii ili uulipie.",
+    "inPi": "Ununuzi wako umefunguliwa katika Pi Browser. Kamilisha malipo huko.",
+    "paying": "Kuna malipo yanayoendelea kwa ununuzi huu. Usilipe tena.",
+    "paid": "Ununuzi umelipiwa. Sasa unaweza kufuatilia agizo lako.",
+    "failed": "Hatukuweza kuendelea na ununuzi huu. Ukague na ujaribu tena baada ya dakika chache."
+  },
   "customer": {
     "navLabel": "Urambazaji wa mteja",
     "tabs": {

@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Test-Pi paguhet në Pi Browser. Kjo shportë nuk transferohet dhe nuk u tarifua asgjë.",
     "openIn": "Pas miratimit, paneli juaj hapet në aplikacionin {app}."
   },
+  "handoff": {
+    "ready": "Keni një blerje gati për pagesë, të përgatitur në aplikacion.",
+    "review": "Shikoni dhe paguani",
+    "saved": "Blerja juaj u ruajt. Hapni Pi Browser me të njëjtën llogari për ta paguar.",
+    "inPi": "Blerja juaj është e hapur në Pi Browser. Përfundojeni pagesën atje.",
+    "paying": "Ka një pagesë në vazhdim për këtë blerje. Mos paguani përsëri.",
+    "paid": "Blerja u pagua. Tani mund ta ndiqni porosinë tuaj.",
+    "failed": "Nuk mundëm të vazhdonim me këtë blerje. Kontrollojeni dhe provoni përsëri pas disa minutash."
+  },
   "customer": {
     "navLabel": "Navigimi i klientit",
     "tabs": {

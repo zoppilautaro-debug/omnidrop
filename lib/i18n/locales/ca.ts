@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Test-Pi es paga a Pi Browser. Aquest cistell no es transfereix i no s'ha cobrat res.",
     "openIn": "Quan us aprovin, el vostre tauler s'obre a l'app {app}."
   },
+  "handoff": {
+    "ready": "Teniu una compra a punt per pagar, preparada a l'aplicació.",
+    "review": "Revisar i pagar",
+    "saved": "La vostra compra està desada. Obriu Pi Browser amb aquest mateix compte per pagar-la.",
+    "inPi": "La vostra compra està oberta a Pi Browser. Acabeu-hi el pagament.",
+    "paying": "Hi ha un pagament en curs per a aquesta compra. No torneu a pagar.",
+    "paid": "Compra pagada. Ja podeu seguir la vostra comanda.",
+    "failed": "No hem pogut continuar amb aquesta compra. Reviseu-la i torneu-ho a provar d'aquí a un parell de minuts."
+  },
   "customer": {
     "navLabel": "Navegació del client",
     "tabs": {

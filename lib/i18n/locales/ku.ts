@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Test-Pi di Pi Browser de tê dayîn. Ev sepet nayê veguhastin û tiştek nehatiye standin.",
     "openIn": "Piştî pejirandinê, panela we di sepana {app} de vedibe."
   },
+  "handoff": {
+    "ready": "Kirînek te ya ku di sepanê de hatiye amadekirin ji bo dayînê amade ye.",
+    "review": "Binêre û bide",
+    "saved": "Kirîna te hat tomarkirin. Ji bo dayînê Pi Browser bi heman hesabî veke.",
+    "inPi": "Kirîna te di Pi Browser de vekirî ye. Dayînê li wir biqedîne.",
+    "paying": "Dayînek ji bo vê kirînê didome. Dîsa nede.",
+    "paid": "Kirîn hat dayîn. Niha tu dikarî fermana xwe bişopînî.",
+    "failed": "Me nekarî vê kirînê bidomînin. Wê kontrol bike û piştî çend deqeyan dîsa biceribîne."
+  },
   "customer": {
     "navLabel": "navîgasyon Mişterî",
     "tabs": {

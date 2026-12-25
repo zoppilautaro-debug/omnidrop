@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Test-Pi word in Pi Browser betaal. Hierdie mandjie word nie oorgedra nie en niks is gehef nie.",
     "openIn": "Sodra jy goedgekeur is, maak jou paneel in die {app}-app oop."
   },
+  "handoff": {
+    "ready": "Jy het 'n aankoop gereed om te betaal, saamgestel in die app.",
+    "review": "Gaan na en betaal",
+    "saved": "Jou aankoop is gestoor. Maak Pi Browser met dieselfde rekening oop om dit te betaal.",
+    "inPi": "Jou aankoop is oop in Pi Browser. Voltooi die betaling daar.",
+    "paying": "'n Betaling vir hierdie aankoop is aan die gang. Moenie weer betaal nie.",
+    "paid": "Aankoop betaal. Jy kan nou jou bestelling volg.",
+    "failed": "Ons kon nie met hierdie aankoop voortgaan nie. Gaan dit na en probeer weer oor 'n paar minute."
+  },
   "customer": {
     "navLabel": "Kliënt navigasie",
     "tabs": {

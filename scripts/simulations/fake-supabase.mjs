@@ -27,7 +27,16 @@ const PK = {
   omnidrop_ledger: "id",
   omnidrop_shared_state: "key",
   omnidrop_rider_locations: "rider_id",
+  omnidrop_checkout_intents: "id",
 };
+/** Etapa 2B: the unique indexes and the checks of omnidrop_checkout_intents. */
+function intentError(table, row) {
+  const live = (item) => item.status === "open" || item.status === "claimed";
+  if (live(row) !== (row.payload != null) || (row.status === "done" && !row.quote_id)) return { code: "23514" };
+  const taken = table.some((other) => other.id !== row.id &&
+    ((live(row) && live(other) && other.customer_uid === row.customer_uid) || (row.quote_id && other.quote_id === row.quote_id)));
+  return taken ? { code: "23505" } : null;
+}
 export const db = Object.fromEntries(Object.keys(PK).map((table) => [table, []]));
 let tick = 0;
 // R3 test controls: inject temporary failures, simulate a missing SQL function, run code before an insert.
@@ -195,8 +204,13 @@ class Query {
       if (items.some((item) => table.some((row) => row[key] === item[key]))) {
         return { data: null, error: { code: "23505" }, status: 409 };
       }
+      if (this.table === "omnidrop_checkout_intents") {
+        const error = intentError(table, items[0]);
+        if (error) return { data: null, error, status: 409 };
+      }
       // Column defaults of schema.sql that the routes rely on.
-      const defaults = this.table === "omnidrop_payments" ? { status: "approved", order_status: "pending" } : {};
+      const defaults = this.table === "omnidrop_payments" ? { status: "approved", order_status: "pending" }
+        : this.table === "omnidrop_checkout_intents" ? { quote_id: null, quote_expires_at: null, previous_quote_ids: [] } : {};
       const added = items.map((item) => ({ created_at: stamp(), ...defaults, ...clone(item), updated_at: stamp() }));
       table.push(...added);
       return this.returning ? this.finish(added, 201) : { data: null, error: null, status: 201 };
@@ -219,6 +233,10 @@ class Query {
     }
     if (this.op === "update") {
       const rows = table.filter(match);
+      if (this.table === "omnidrop_checkout_intents") {
+        const error = rows.map((row) => intentError(table, { ...row, ...this.payload })).find(Boolean);
+        if (error) return { data: null, error, status: 409 };
+      }
       for (const row of rows) Object.assign(row, clone(this.payload), { updated_at: stamp() });
       return this.returning ? this.finish(rows) : { data: null, error: null, status: 204 };
     }

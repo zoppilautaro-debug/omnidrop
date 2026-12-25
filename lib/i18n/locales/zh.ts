@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Test-Pi 需在 Pi Browser 中支付。此购物车不会转移，也没有扣款。",
     "openIn": "获批后，您的面板会在 {app} 应用中打开。"
   },
+  "handoff": {
+    "ready": "您有一笔在应用中准备好的购物，可以付款了。",
+    "review": "查看并付款",
+    "saved": "您的购物已保存。请用同一账户打开 Pi Browser 付款。",
+    "inPi": "您的购物已在 Pi Browser 中打开。请在那里完成付款。",
+    "paying": "这笔购物正在付款中。请勿重复付款。",
+    "paid": "购物已付款。您现在可以跟踪订单。",
+    "failed": "无法继续这笔购物。请检查后过几分钟再试一次。"
+  },
   "customer": {
     "navLabel": "顾客导航",
     "tabs": {

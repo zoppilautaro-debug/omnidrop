@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Test-Pi płaci się w Pi Browser. Ten koszyk nie jest przenoszony i nic nie pobrano.",
     "openIn": "Po zatwierdzeniu Twój panel otworzy się w aplikacji {app}."
   },
+  "handoff": {
+    "ready": "Masz zakupy gotowe do opłacenia, przygotowane w aplikacji.",
+    "review": "Sprawdź i zapłać",
+    "saved": "Twoje zakupy są zapisane. Otwórz Pi Browser na tym samym koncie, aby za nie zapłacić.",
+    "inPi": "Twoje zakupy są otwarte w Pi Browser. Dokończ tam płatność.",
+    "paying": "Płatność za te zakupy jest w toku. Nie płać ponownie.",
+    "paid": "Zakupy opłacone. Możesz teraz śledzić swoje zamówienie.",
+    "failed": "Nie udało się kontynuować tych zakupów. Sprawdź je i spróbuj ponownie za kilka minut."
+  },
   "customer": {
     "navLabel": "Nawigacja klienta",
     "tabs": {

@@ -213,6 +213,8 @@ export type OmniRewardType =
   | "store_feature";
 
 export interface CheckoutOptions {
+  /** Etapa 2B: pays these products (put together in the app) and leaves this device's cart as it is. */
+  cart?: Record<string, number>;
   /** Server quote (Bloque 4C): each order is sent with it and checked by the server. */
   quoteId?: string;
   address?: string;
@@ -447,6 +449,7 @@ type Action =
       spent: number;
       freeDeliveryCouponsUsed: number;
       merchantDiscountsUsed: string[];
+      keepCart?: boolean;
     }
   | {
       type: "accept";
@@ -757,7 +760,7 @@ function reducer(state: DomainState, action: Action): DomainState {
       }
       return {
         ...state,
-        cart: {},
+        cart: action.keepCart ? state.cart : {},
         orders: [...action.orders, ...state.orders],
         balance: round2(state.balance - action.spent),
         omniBenefits,
@@ -1884,6 +1887,7 @@ interface OmnidropContextValue {
     address: string;
     deliveryCoordinates: Coordinates;
     promotionId?: string;
+    cart?: Record<string, number>;
   }) => Promise<QuoteRequestResult>;
   /** Bloque 5: server quote of a mandado (distance-tier fee between both points, Rate Lock). */
   requestCourierQuote: (points: {
@@ -2897,7 +2901,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
 
       const current = latest.current;
       const byStore = new Map<string, { productId: string; qty: number; price: number }[]>();
-      for (const [productId, qty] of Object.entries(current.cart)) {
+      for (const [productId, qty] of Object.entries(options.cart ?? current.cart)) {
         const product = getProduct(productId, merchantOperations.products);
         if (!product || qty <= 0) continue;
         if (!merchantOperations.isProductInStock(productId)) {
@@ -3268,6 +3272,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           spent: 0,
           freeDeliveryCouponsUsed,
           merchantDiscountsUsed,
+          keepCart: options.cart !== undefined,
         });
         // The cloud sync then adopts the server's copy of each order.
         for (const order of paidOrders) orderQuotes.current.set(order.id, options.quoteId);
@@ -3359,10 +3364,10 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         return true;
       },
       deliveryPinRequired,
-      requestQuote: async ({ address, deliveryCoordinates, promotionId }) => {
+      requestQuote: async ({ address, deliveryCoordinates, promotionId, cart }) => {
         const call = cloudQuoteCall.current;
         if (!call) return { status: "unavailable" };
-        const items = Object.entries(latest.current.cart)
+        const items = Object.entries(cart ?? latest.current.cart)
           .filter(([, qty]) => qty > 0)
           .map(([productId, qty]) => ({ productId, qty }));
         try {

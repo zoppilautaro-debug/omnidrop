@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Test-Pi được thanh toán trong Pi Browser. Giỏ hàng này không được chuyển sang và chưa có khoản nào bị trừ.",
     "openIn": "Sau khi được duyệt, bảng điều khiển của bạn mở trong ứng dụng {app}."
   },
+  "handoff": {
+    "ready": "Bạn có một đơn mua đã soạn trong ứng dụng, sẵn sàng thanh toán.",
+    "review": "Xem lại và thanh toán",
+    "saved": "Đơn mua của bạn đã được lưu. Mở Pi Browser bằng chính tài khoản này để thanh toán.",
+    "inPi": "Đơn mua của bạn đang mở trong Pi Browser. Hãy hoàn tất thanh toán ở đó.",
+    "paying": "Đơn mua này đang được thanh toán. Đừng thanh toán lại.",
+    "paid": "Đã thanh toán. Bây giờ bạn có thể theo dõi đơn hàng.",
+    "failed": "Chúng tôi không thể tiếp tục đơn mua này. Hãy kiểm tra và thử lại sau vài phút."
+  },
   "customer": {
     "navLabel": "Điều hướng khách hàng",
     "tabs": {

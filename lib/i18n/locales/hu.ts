@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "A Test-Pi-fizetés a Pi Browserben történik. Ez a kosár nem kerül át, és semmit sem vontunk le.",
     "openIn": "Jóváhagyás után a felülete a(z) {app} alkalmazásban nyílik meg."
   },
+  "handoff": {
+    "ready": "Van egy fizetésre kész vásárlása, amelyet az alkalmazásban állított össze.",
+    "review": "Ellenőrzés és fizetés",
+    "saved": "A vásárlását elmentettük. A fizetéshez nyissa meg a Pi Browsert ugyanezzel a fiókkal.",
+    "inPi": "A vásárlása meg van nyitva a Pi Browserben. Ott fejezze be a fizetést.",
+    "paying": "Ehhez a vásárláshoz már folyamatban van egy fizetés. Ne fizessen újra.",
+    "paid": "A vásárlás ki van fizetve. Most már követheti a rendelését.",
+    "failed": "Nem tudtuk folytatni ezt a vásárlást. Ellenőrizze, és próbálja újra néhány perc múlva."
+  },
   "customer": {
     "navLabel": "Ügyfél-navigáció",
     "tabs": {

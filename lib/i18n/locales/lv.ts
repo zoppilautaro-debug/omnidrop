@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Test-Pi maksā pārlūkā Pi Browser. Šis grozs netiek pārnests, un nekas nav iekasēts.",
     "openIn": "Pēc apstiprināšanas jūsu panelis atveras lietotnē {app}."
   },
+  "handoff": {
+    "ready": "Jums ir lietotnē sagatavots pirkums, kas gatavs apmaksai.",
+    "review": "Pārskatīt un maksāt",
+    "saved": "Jūsu pirkums ir saglabāts. Lai to apmaksātu, atveriet Pi Browser ar to pašu kontu.",
+    "inPi": "Jūsu pirkums ir atvērts Pi Browser. Pabeidziet maksājumu tur.",
+    "paying": "Šī pirkuma maksājums jau notiek. Nemaksājiet vēlreiz.",
+    "paid": "Pirkums ir apmaksāts. Tagad varat sekot savam pasūtījumam.",
+    "failed": "Neizdevās turpināt šo pirkumu. Pārbaudiet to un pēc pāris minūtēm mēģiniet vēlreiz."
+  },
   "customer": {
     "navLabel": "Klientu navigācija",
     "tabs": {

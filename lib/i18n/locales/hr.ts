@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Test-Pi plaća se u Pi Browseru. Ova se košarica ne prenosi i ništa nije naplaćeno.",
     "openIn": "Nakon odobrenja vaša se ploča otvara u aplikaciji {app}."
   },
+  "handoff": {
+    "ready": "Imate kupnju spremnu za plaćanje, pripremljenu u aplikaciji.",
+    "review": "Pregledaj i plati",
+    "saved": "Vaša je kupnja spremljena. Otvorite Pi Browser s istim računom da je platite.",
+    "inPi": "Vaša je kupnja otvorena u Pi Browseru. Ondje dovršite plaćanje.",
+    "paying": "Plaćanje za ovu kupnju je u tijeku. Nemojte platiti ponovno.",
+    "paid": "Kupnja je plaćena. Sada možete pratiti svoju narudžbu.",
+    "failed": "Nismo mogli nastaviti s ovom kupnjom. Provjerite je i pokušajte ponovno za nekoliko minuta."
+  },
   "customer": {
     "navLabel": "Navigacija za korisnike",
     "tabs": {

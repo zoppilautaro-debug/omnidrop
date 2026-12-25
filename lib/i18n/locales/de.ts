@@ -87,6 +87,15 @@ const messages: TranslationMap = {
     "pay": "Test-Pi wird in Pi Browser bezahlt. Dieser Warenkorb wird nicht übertragen und es wurde nichts abgebucht.",
     "openIn": "Nach der Genehmigung öffnet sich Ihr Bereich in der App {app}."
   },
+  "handoff": {
+    "ready": "Sie haben einen Einkauf bereit zum Bezahlen, zusammengestellt in der App.",
+    "review": "Prüfen und bezahlen",
+    "saved": "Ihr Einkauf ist gespeichert. Öffnen Sie Pi Browser mit demselben Konto, um ihn zu bezahlen.",
+    "inPi": "Ihr Einkauf ist in Pi Browser geöffnet. Schließen Sie die Zahlung dort ab.",
+    "paying": "Für diesen Einkauf läuft gerade eine Zahlung. Bezahlen Sie nicht noch einmal.",
+    "paid": "Einkauf bezahlt. Sie können Ihre Bestellung jetzt verfolgen.",
+    "failed": "Wir konnten mit diesem Einkauf nicht fortfahren. Prüfen Sie ihn und versuchen Sie es in ein paar Minuten erneut."
+  },
   "customer": {
     "navLabel": "Kundennavigation",
     "tabs": {
