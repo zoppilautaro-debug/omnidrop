@@ -1,8 +1,8 @@
 /** The published APK. A test compares it with rider-companion (version and SHA-256 of the file). */
 export const target = {
-  code: 9,
-  name: "1.3.0",
-  sha256: "f913ca768f785bfec1716fd56891fb64ad2be97f01075b85ca8072fc6bbfa610",
+  code: 10,
+  name: "1.3.1",
+  sha256: "8b2be48147a43e5516885c7d01a6e8b96202e3d648be6cd389e91ba9b3f11fd3",
 };
 
 export const COMPANION_APK_URL =

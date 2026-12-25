@@ -71,9 +71,15 @@ const messages: TranslationMap = {
   "nativeApp": {
     "continue": "在 Pi Browser 中继续",
     "gps": "GPS 与班次",
-    "operators": "您的用户名和密钥会与 Pi 账户一起验证，因此该入口会在 Pi Browser 中打开。",
     "optional": "可选应用：您可以继续在这里使用 OmniDrop。Android 会请您允许安装。",
-    "why": "Pi 登录和 Test-Pi 支付可在 Pi Browser 中使用。网址也会一并复制，以便需要时在那里粘贴。"
+    "linkTitle": "关联您的 Pi 账户",
+    "linkAbout": "在 Pi Browser 中确认一次，即可在这里用您的账户使用 OmniDrop。",
+    "linkSteps": "在 Pi Browser 中打开 OmniDrop 并输入此代码。代码 5 分钟内有效，只能使用一次。",
+    "linkExpired": "代码无效或已过期。请获取新代码。",
+    "linkEnter": "输入 OmniDrop 应用显示的代码",
+    "linkConfirm": "要将 {username} 关联到这部手机上的应用吗：{device}？仅当您本人在那里打开了 OmniDrop 时才确认。",
+    "linkDone": "完成。请返回 OmniDrop 应用。",
+    "pay": "Test-Pi 需在 Pi Browser 中支付。此购物车不会转移，也没有扣款。"
   },
   "customer": {
     "navLabel": "顾客导航",

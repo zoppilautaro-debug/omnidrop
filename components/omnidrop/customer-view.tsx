@@ -41,7 +41,7 @@ import { WaitingNotice } from "@/components/omnidrop/waiting-notice";
 import { storeTagline } from "@/lib/omnidrop/saved-notes";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
-import { AndroidAppDownload } from "@/components/omnidrop/native-entry";
+import { AndroidAppCard } from "@/components/omnidrop/native-entry";
 import { CustomerPreferences } from "@/components/omnidrop/customer-preferences";
 import { LanguageSelector } from "@/components/omnidrop/language-selector";
 import { NavigationPrompts } from "@/components/omnidrop/navigation-prompts";
@@ -1876,7 +1876,7 @@ export function CustomerView() {
             <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
           </button>
         </div>
-        <AndroidAppDownload />
+        <AndroidAppCard />
         {storageError && (
           <p role="status" className="rounded-xl bg-pi-gold-100 p-3 text-sm text-pi-gold-700">
             {t("customer.profile.storageError")}

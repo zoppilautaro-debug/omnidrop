@@ -71,9 +71,15 @@ const messages: TranslationMap = {
   "nativeApp": {
     "continue": "Endelea katika Pi Browser",
     "gps": "GPS na zamu",
-    "operators": "Jina lako la mtumiaji na ufunguo hukaguliwa pamoja na akaunti yako ya Pi, kwa hiyo ufikiaji huu hufunguka katika Pi Browser.",
     "optional": "Programu ya hiari: unaweza kuendelea kutumia OmniDrop hapa. Android itakuomba uruhusu usakinishaji.",
-    "why": "Kuingia kwa Pi na malipo ya Test-Pi hufanya kazi katika Pi Browser. Anwani pia inanakiliwa, ikiwa utahitaji kuibandika huko."
+    "linkTitle": "Unganisha akaunti yako ya Pi",
+    "linkAbout": "Thibitisha mara moja katika Pi Browser na utumie OmniDrop hapa kwa akaunti yako.",
+    "linkSteps": "Fungua OmniDrop katika Pi Browser na uweke msimbo huu. Hudumu dakika 5 na hutumika mara moja.",
+    "linkExpired": "Msimbo si sahihi au muda wake umeisha. Omba mpya.",
+    "linkEnter": "Weka msimbo unaoonyeshwa kwenye programu ya OmniDrop",
+    "linkConfirm": "Unganisha {username} na programu kwenye simu hii: {device}? Thibitisha tu ikiwa wewe mwenyewe ulifungua OmniDrop hapo.",
+    "linkDone": "Tayari. Rudi kwenye programu ya OmniDrop.",
+    "pay": "Test-Pi hulipwa katika Pi Browser. Kikapu hiki hakihamishwi na hakuna kilichotozwa."
   },
   "customer": {
     "navLabel": "Urambazaji wa mteja",

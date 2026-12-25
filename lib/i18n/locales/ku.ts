@@ -71,9 +71,15 @@ const messages: TranslationMap = {
   "nativeApp": {
     "continue": "Di Pi Browser de bidomîne",
     "gps": "GPS û şift",
-    "operators": "Navê bikarhêner û mifteya te bi hesabê te yê Pi re tên kontrolkirin, ji ber vê ev têketin di Pi Browser de vedibe.",
     "optional": "Sepana vebijarkî: tu dikarî li vir bikaranîna OmniDrop bidomînî. Android dê ji te destûra sazkirinê bixwaze.",
-    "why": "Têketina bi Pi û dayînên Test-Pi di Pi Browser de dixebitin. Navnîşan jî tê kopîkirin, heke hewce be ku tu li wir pê ve bikî."
+    "linkTitle": "Hesabê xwe yê Pi girê bide",
+    "linkAbout": "Carekê di Pi Browser de bipejirîne û OmniDrop li vir bi hesabê xwe bi kar bîne.",
+    "linkSteps": "OmniDrop di Pi Browser de veke û vê kodê binivîse. 5 deqeyan derbasdar e û tenê carekê dixebite.",
+    "linkExpired": "Kod ne derbasdar e an dema wê qediyaye. Yeke nû bixwaze.",
+    "linkEnter": "Koda ku sepana OmniDrop nîşan dide binivîse",
+    "linkConfirm": "{username} bi sepana vê telefonê ve were girêdan: {device}? Tenê heke te bi xwe OmniDrop li wir vekiribe bipejirîne.",
+    "linkDone": "Qediya. Vegere sepana OmniDrop.",
+    "pay": "Test-Pi di Pi Browser de tê dayîn. Ev sepet nayê veguhastin û tiştek nehatiye standin."
   },
   "customer": {
     "navLabel": "navîgasyon Mişterî",

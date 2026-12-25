@@ -262,6 +262,24 @@ async function confirmServerSession(): Promise<void> {
   );
 }
 
+/** authMessage while OmniDrop for Android looks for the session it was given (Etapa 2A). */
+export const SESSION_CHECK = "Checking session...";
+
+/** Etapa 2A: the user of the httpOnly cookie; null when this app is not linked. Throws without an answer. */
+async function readLinkedUser(): Promise<PiUser | null> {
+  const response = await fetch("/api/session", {
+    credentials: "same-origin",
+    cache: "no-store",
+    signal: AbortSignal.timeout(STEP_TIMEOUT_MS),
+  });
+  if (response.status === 401 || response.status === 403) return null;
+  const user = asRecord(asRecord(await response.json().catch(() => null))?.user);
+  if (!response.ok || typeof user?.uid !== "string" || typeof user.username !== "string") {
+    throw new Error(`/api/session: ${response.status}`);
+  }
+  return { uid: user.uid, username: user.username };
+}
+
 interface PiAuthContextType {
   isAuthenticated: boolean;
   authMessage: string;
@@ -450,9 +468,24 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setHasError(false);
     setRestoredPurchases(null);
-    // OmniDrop for Android has no Pi SDK: nothing to load or wait for. Its first
-    // screen offers the demo and Pi Browser.
-    if (isNativeApp()) return;
+    // OmniDrop for Android has no Pi SDK: nothing to load. It enters with the session
+    // given by /api/device-link; without one, its first screen offers the code and the demo.
+    if (isNativeApp()) {
+      setAuthMessage(SESSION_CHECK);
+      try {
+        const linked = await readLinkedUser();
+        if (previewStarted.current) return;
+        setAuthMessage("");
+        if (!linked) return;
+        setUser(linked);
+        setProducts([]);
+        setRestoredPurchases([]);
+        setIsAuthenticated(true);
+      } catch {
+        if (!previewStarted.current) setHasError(true);
+      }
+      return;
+    }
     try {
       // Bloque 6A-fix2: own login everywhere, so the Pi App Studio backend
       // (lib/pi.ts, SDKLite) is never called.

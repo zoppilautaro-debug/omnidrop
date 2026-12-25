@@ -71,9 +71,15 @@ const messages: TranslationMap = {
   "nativeApp": {
     "continue": "Nadaljuj v Pi Browser",
     "gps": "GPS in izmena",
-    "operators": "Vaše uporabniško ime in ključ se preverita skupaj z računom Pi, zato se ta dostop odpre v Pi Browser.",
     "optional": "Neobvezna aplikacija: OmniDrop lahko še naprej uporabljate tukaj. Android vas bo prosil za dovoljenje za namestitev.",
-    "why": "Prijava s Pi in plačila Test-Pi delujejo v Pi Browser. Naslov se tudi kopira, če ga morate tam prilepiti."
+    "linkTitle": "Povežite svoj račun Pi",
+    "linkAbout": "Enkrat potrdite v Pi Browser in uporabljajte OmniDrop tukaj s svojim računom.",
+    "linkSteps": "Odprite OmniDrop v Pi Browser in vnesite to kodo. Velja 5 minut in samo enkrat.",
+    "linkExpired": "Koda ni veljavna ali je potekla. Zahtevajte novo.",
+    "linkEnter": "Vnesite kodo, prikazano v aplikaciji OmniDrop",
+    "linkConfirm": "Želite povezati {username} z aplikacijo v tem telefonu: {device}? Potrdite samo, če ste tam OmniDrop odprli sami.",
+    "linkDone": "Končano. Vrnite se v aplikacijo OmniDrop.",
+    "pay": "Test-Pi se plača v Pi Browser. Ta košarica se ne prenese in nič ni bilo zaračunano."
   },
   "customer": {
     "navLabel": "Navigacija za stranke",

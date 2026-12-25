@@ -71,9 +71,15 @@ const messages: TranslationMap = {
   "nativeApp": {
     "continue": "المتابعة في Pi Browser",
     "gps": "GPS والوردية",
-    "operators": "يتم التحقق من اسم المستخدم والمفتاح مع حسابك في Pi، لذلك يُفتح هذا الدخول في Pi Browser.",
     "optional": "تطبيق اختياري: يمكنك مواصلة استخدام OmniDrop هنا. سيطلب منك Android السماح بالتثبيت.",
-    "why": "تسجيل الدخول عبر Pi ومدفوعات Test-Pi يعملان في Pi Browser. يُنسخ العنوان أيضًا إن احتجت إلى لصقه هناك."
+    "linkTitle": "ربط حسابك في Pi",
+    "linkAbout": "أكّد مرة واحدة في Pi Browser واستخدم OmniDrop هنا بحسابك.",
+    "linkSteps": "افتح OmniDrop في Pi Browser وأدخل هذا الرمز. يصلح لمدة 5 دقائق ولمرة واحدة.",
+    "linkExpired": "الرمز غير صالح أو انتهت صلاحيته. اطلب رمزًا جديدًا.",
+    "linkEnter": "أدخل الرمز الظاهر في تطبيق OmniDrop",
+    "linkConfirm": "هل تريد ربط {username} بالتطبيق على هذا الهاتف: {device}؟ أكّد فقط إذا فتحت OmniDrop هناك بنفسك.",
+    "linkDone": "تم. عُد إلى تطبيق OmniDrop.",
+    "pay": "يتم الدفع بـ Test-Pi في Pi Browser. لا تُنقل هذه السلة ولم يُخصم أي مبلغ."
   },
   "customer": {
     "navLabel": "الملاحة العملاء",

@@ -60,6 +60,7 @@ import {
 } from "@/lib/omnidrop/financials";
 import { isMainnetBlocked, isTestnetEnv, usesOwnPiLogin } from "@/lib/system-config";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
+import { isNativeApp } from "@/lib/omnidrop/native-app";
 import { isWaitingErrand, pushOutcome } from "@/lib/omnidrop/sync-rules";
 import { startPiPayment, type PiPaymentStage } from "@/lib/omnidrop/pi-payment-client";
 
@@ -3214,7 +3215,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         return { ok: true };
       },
       checkoutWithPi: async (piRateLocked, options) => {
-        if (mainnetExploring) return { ok: false, reason: "payments_disabled" };
+        // OmniDrop for Android has no Pi SDK: nothing is reserved for a payment that cannot start.
+        if (mainnetExploring || isNativeApp()) return { ok: false, reason: "payments_disabled" };
         const built = buildCheckout(piRateLocked, options, true);
         if (!built.ok) return { ok: false, reason: "checkout_invalid", message: built.message };
         const { orders, spent, freeDeliveryCouponsUsed, merchantDiscountsUsed } = built;

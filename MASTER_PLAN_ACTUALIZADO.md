@@ -12,7 +12,7 @@ OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi
 
 - Núcleo local 2A–2D, interfaz móvil, alta de comercios y riders, persistencia, roles, backend compartido, cotizaciones y pruebas automatizadas.
 - Remediaciones R1–R11 incorporadas. F6.1, F6.2 y F6.3 implementadas. El Notification Center y Web Push de F6.3b siguen pendientes.
-- OmniDrop para Android v1.3.0, versionCode 9, firma Release y sin modo depuración. Se conecta a la URL oficial del piloto Testnet, `https://omnidrop-git-testnet-taro-36e3.vercel.app`. Quien tenga v1.2.4 debe actualizar y volver a vincular el teléfono. Faltan las pruebas físicas con los 3 dispositivos, con pantalla bloqueada y conectividad intermitente.
+- OmniDrop para Android v1.3.1, versionCode 10, firma Release y sin modo depuración. Se conecta a la URL oficial del piloto Testnet, `https://omnidrop-git-testnet-taro-36e3.vercel.app`. Quien tenga v1.2.4 debe actualizar y volver a vincular el teléfono. Faltan las pruebas físicas con los 3 dispositivos, con pantalla bloqueada y conectividad intermitente.
 - Cierres A–D y Cierre-E de internacionalización. 46 idiomas adicionales más los cinco originales. RTL para árabe, hebreo, persa y urdu. Validación lingüística pendiente.
 - Selector alineado a la izquierda y carrito con scroll único. El pie conserva total y acciones.
 - HOR-1 `9d26fb8` implementa horarios semanales, apertura confirmada por franja, cierre automático, pausas, alerta visual y puntualidad privada. Los comercios sin horario habilitado siguen disponibles salvo cierre, pausa o suspensión.
@@ -40,7 +40,7 @@ OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi
 
 **Próximas decisiones.** Completar las pruebas físicas con los 3 dispositivos, verificar la privacidad del tracking, preparar un segundo origen verificable y un build independiente sin sustituir Testnet. Registrar otra app Pi Mainnet, separar Supabase y secretos, revisar el login propio frente a App Studio, confirmar KYC, App Wallet e Incoming Multisig. Resolver la autorización de salidas, liquidaciones, comisiones y devoluciones antes del primer cobro. Revisar requisitos de publicación, puntos `$OMNI`, conversiones informativas, enlaces externos, idiomas y páginas legales.
 
-**Evidencia.** En este corte: TypeScript 0 errores, 8/8 reglas críticas, 23/23 suites con 504 comprobaciones (34 en R03 Payments, 20 en mandados, puntos del mapa y app Android, 16 en horarios estándar y permisos del pedido), i18n 14/14 pruebas con 51 idiomas, 2.130 claves y 0 errores, cabecera compacta 14/14 y build de producción exitoso con 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. La batería debe repetirse sobre el commit que se pretenda desplegar.
+**Evidencia.** En este corte: TypeScript 0 errores, 8/8 reglas críticas, 24/24 suites con 528 comprobaciones (34 en R03 Payments, 20 en mandados, puntos del mapa y app Android, 16 en horarios estándar y permisos del pedido, 24 en la vinculación de la app Android), i18n 14/14 pruebas con 51 idiomas, 2.136 claves y 0 errores, cabecera compacta 14/14 y build de producción exitoso con 10/10 páginas generadas. Las pruebas corrieron con Pi y Supabase simulados. La batería debe repetirse sobre el commit que se pretenda desplegar.
 
 **Forma de trabajo.** Verificar el alcance autorizado en la conversación, proteger los cambios de otros agentes y trabajar por bloques. Este archivo no autoriza cambios, publicación ni uso de fondos. No exponer credenciales o frases de recuperación. Preservar SDK Pi, `complete`, `supabase/schema.sql`, `rider-companion/` y `demo-video/` salvo que un trabajo autorizado los incluya. No hacer commit o push sin autorización.
 
@@ -101,6 +101,7 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 | Entorno y SDK | `lib/system-config.ts`, `lib/pi.ts`, `contexts/pi-auth-context.tsx` |
 | Sesión y roles | `app/api/session/route.ts`, `app/api/orders/shared.ts`, `components/omnidrop/preview-access-screen.tsx` |
 | Bienvenida y accesos | `components/auth-loading-screen.tsx`, `components/omnidrop/testnet-access.tsx`, `components/omnidrop/preview-access-screen.tsx`, `components/omnidrop/evaluator-guide.tsx` |
+| Sesión de la app Android | `app/api/device-link/`, `lib/omnidrop/device-link.ts` y `components/omnidrop/native-entry.tsx` |
 | Altas de operadores | `app/api/operator-access/`, `app/api/admin/operator-requests/` y la sección Actores de `control-tower-view.tsx` |
 | Navegación y Atrás | `contexts/omnidrop-navigation-context.tsx`, `lib/omnidrop/navigation-stack.ts` |
 | Núcleo cliente | `lib/omnidrop/store.tsx`, `components/omnidrop/omnidrop-app.tsx` |
@@ -173,9 +174,10 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 | OmniDrop GPS v1.2.4 | `e3e4fcc` | versionCode 7. Pi Browser queda a la vista al iniciar o terminar el turno y el mapa muestra solo el trabajo activo. |
 | Rider | `3b94d09`, `3dfce68` | Entregas terminadas en Pagos y ganancias. Pausa inmediata o hasta el fin del turno. Botones dentro del área segura del teléfono. |
 | OmniDrop GPS v1.2.5 | Posterior a `410bdfd` | versionCode 8. Se conecta a la URL oficial del piloto Testnet. Exige volver a vincular el teléfono. |
-| App Android unificada v1.3.0 | Posterior a `7fba6e5` | versionCode 9. Abre la web completa en una pantalla aislada, con Atrás sincronizado y la pantalla de GPS y turno aparte. Mismo paquete y firma. Sin probar en teléfonos. **Versión vigente.** |
+| App Android unificada v1.3.0 | Posterior a `7fba6e5` | versionCode 9. Abre la web completa en una pantalla aislada, con Atrás sincronizado y la pantalla de GPS y turno aparte. Mismo paquete y firma. Sin probar en teléfonos. |
+| Vinculación de cuenta en Android v1.3.1 | Posterior a `9d857eb` | versionCode 10. Código de 5 minutos y un solo uso, con verificador en el teléfono y confirmación en Pi Browser. La app recibe una sesión propia para los cuatro roles en Testnet. Test-Pi se sigue pagando en Pi Browser. Sin probar en teléfonos. **Versión vigente.** |
 
-**APK vigente.** OmniDrop para Android v1.3.0, versionCode 9. La versión, la firma Release y la dirección del piloto están verificadas en el archivo. El detalle figura en la sección 3 de la auditoría.
+**APK vigente.** OmniDrop para Android v1.3.1, versionCode 10. La versión, la firma Release y la dirección del piloto están verificadas en el archivo. El detalle figura en la sección 3 de la auditoría.
 
 **Ensayo físico pendiente con los 3 dispositivos.** Comprobar instalación y reinstalación, revocación, permisos, GPS con bloqueo de pantalla, alarma en bolsillo, pérdida de internet, Xiaomi/HyperOS y final de turno. Diferenciar captura operativa de ubicación y visibilidad para el cliente. Que un rider esté de turno no habilita a cualquier cliente a consultarlo.
 
@@ -208,7 +210,7 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 
 ### 6.1. Cierre-E, selector y carrito
 
-En este corte hay 2.130 claves por catálogo y 108.630 entradas. La carga bajo demanda evita incluir todos los diccionarios en el inicio. Se guarda la preferencia del usuario. Los nombres nativos del selector quedan alineados uniformemente y el documento ajusta su dirección. Una prueba rechaza textos fijos en los componentes. Siguen solo en español e inglés el contrato de adhesión y las páginas legales. Falta la revisión de hablantes nativos y corregir las traducciones viejas fuera de `/admin` que usan la palabra equivocada (unas 370 solo con «pedido»).
+En este corte hay 2.136 claves por catálogo y 108.936 entradas. La carga bajo demanda evita incluir todos los diccionarios en el inicio. Se guarda la preferencia del usuario. Los nombres nativos del selector quedan alineados uniformemente y el documento ajusta su dirección. Una prueba rechaza textos fijos en los componentes. Siguen solo en español e inglés el contrato de adhesión y las páginas legales. Falta la revisión de hablantes nativos y corregir las traducciones viejas fuera de `/admin` que usan la palabra equivocada (unas 370 solo con «pedido»).
 
 La interfaz de carrito mantiene dirección, contacto, productos, banner, desglose, modalidad y nota promocional en un solo scroll. El total y las acciones quedan disponibles en el pie. Se preservan decremento, eliminación y limpieza cuando un comercio deja de aceptar pedidos.
 
@@ -247,7 +249,7 @@ Falta grabar los 3 teléfonos y generar la voz definitiva: la actual es provisor
 |---:|---|---|
 | 1 | HOR-E · Cancelación segura | Hecho en `8cf2a72`: fallos inyectados en simulación sin pérdida de borradores. El ensayo con Pi Testnet queda en MN-7. |
 | 2 | ADM · Altas, desglose y accesos | Hecho en `d1553b2` y `4f284be`: aprobación y revocación en `/admin`, 20 riders, reparto e historial de pedidos, y separación de Demo Local y Piloto Testnet. Falta aprobar y revocar una cuenta real en Testnet. |
-| 3 | QA · 3 dispositivos | Instalar OmniDrop para Android v1.3.0, vincular el teléfono y probar con Cliente, Comercio y Rider: roles, aislamiento de locales, turno, GPS con pantalla bloqueada, alarma y tracking. |
+| 3 | QA · 3 dispositivos | Instalar OmniDrop para Android v1.3.1, vincular la cuenta Pi y el GPS y probar con Cliente, Comercio y Rider: roles, aislamiento de locales, turno, GPS con pantalla bloqueada, alarma y tracking. |
 | 4 | DOC · Continuidad | Mantener este archivo, auditoría y checklist alineados con cada checkpoint y resultados acreditados. |
 | 5 | MN-1 · Infraestructura | Conservar Testnet y preparar origen Mainnet con build y secretos independientes. Verificar cupo y uso comercial del hosting. |
 | 6 | MN-2 · Developer Portal | Crear registro Mainnet separado, verificar propiedad de URL y revisar identidad, marca, privacidad y términos. |

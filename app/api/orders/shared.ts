@@ -375,6 +375,11 @@ export function isStaff(actor: Actor): boolean {
 
 export const SESSION_COOKIE = "omnidrop_session";
 export const SESSION_TTL_SECONDS = 12 * 60 * 60;
+/**
+ * Etapa 2A: OmniDrop for Android is confirmed once in Pi Browser and stays signed
+ * in. The role, suspension and "sign out on every device" are read on each call.
+ */
+export const APP_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 /**
  * HMAC key for session cookies. OMNIDROP_SESSION_SECRET when set; otherwise
@@ -430,6 +435,8 @@ export interface SessionClaims {
   exp: number;
   /** R10: when it was signed, ms since epoch (older sessions have none). */
   iat?: number;
+  /** Etapa 2A: a session of OmniDrop for Android, given by /api/device-link. */
+  app?: true;
 }
 
 export function signSession(claims: SessionClaims): string | null {
@@ -444,6 +451,7 @@ export function verifySession(value: string | null): SessionClaims | null {
     username: claims.username,
     exp: claims.exp as number,
     ...(typeof claims.iat === "number" ? { iat: claims.iat } : {}),
+    ...(claims.app === true ? { app: true as const } : {}),
   };
 }
 
@@ -649,8 +657,13 @@ export async function readPiUser(
 /** R10: when this server copy last found the R10 SQL missing (checked again after 5 min). */
 let sessionColumnMissingAt = 0;
 
-/** R10: the session was signed before "Cerrar sesión en todos los dispositivos". */
+/**
+ * R10: the session was signed before "Cerrar sesión en todos los dispositivos".
+ * Etapa 2A: in the Android app the staff confirms again in Pi Browser every 12 h,
+ * also when the account got its role after linking.
+ */
 export function sessionRevoked(claims: SessionClaims, user: PiUserRow): boolean {
+  if (claims.app && STAFF_ROLES.includes(user.role) && Date.now() - (claims.iat ?? 0) > SESSION_TTL_SECONDS * 1000) return true;
   const after = user.session_valid_after ? Date.parse(user.session_valid_after) : NaN;
   return Number.isFinite(after) && (claims.iat ?? 0) <= after;
 }

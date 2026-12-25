@@ -5,6 +5,7 @@ import { Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { LanguageList } from "@/components/omnidrop/language-selector";
+import { LINK_PARAM } from "@/components/omnidrop/native-entry";
 import { LANGUAGE_OPTIONS, useTranslation, type Language } from "@/lib/i18n";
 import { isFirstVisit } from "@/lib/i18n/resolve";
 
@@ -18,7 +19,8 @@ import { isFirstVisit } from "@/lib/i18n/resolve";
 export function LanguageWelcome() {
   const { locale, setLanguage, status, t } = useTranslation();
   const [asking, setAsking] = useState(false);
-  useEffect(() => setAsking(isFirstVisit()), []);
+  // Not over the code question of the Android app: it asks on the next visit.
+  useEffect(() => setAsking(isFirstVisit() && !new URLSearchParams(window.location.search).has(LINK_PARAM)), []);
 
   if (!asking || status === "loading") return null;
   const choose = (id: Language) => {

@@ -227,8 +227,8 @@ ok("Android app (screen and GPS service) and checklist point to the Testnet pilo
 const gradle = read(`${app}build.gradle`);
 const target = /code: (\d+),\s+name: "([\d.]+)"/.exec(read("lib/i18n/rider-apk.ts"));
 assert.deepEqual([/versionCode (\d+)/.exec(gradle)[1], /versionName "([\d.]+)"/.exec(gradle)[1]], [target[1], target[2]]);
-assert.deepEqual([target[1], target[2]], ["9", "1.3.0"]);
-ok("the web offers the same version the Android project builds (v1.3.0, versionCode 9)");
+assert.deepEqual([target[1], target[2]], ["10", "1.3.1"]);
+ok("the web offers the same version the Android project builds (v1.3.1, versionCode 10)");
 const apk = readFileSync(new URL("rider-companion/dist/omnidrop-pi-rider.apk", ROOT));
 assert.equal(/sha256: "([0-9a-f]{64})"/.exec(read("lib/i18n/rider-apk.ts"))[1], createHash("sha256").update(apk).digest("hex"));
 ok("the SHA-256 shown before downloading is the one of the APK in rider-companion/dist");

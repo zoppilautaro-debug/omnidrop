@@ -7,8 +7,8 @@ Vercel la ignora (`.vercelignore`) y el `tsconfig.json` de la raíz la excluye.
 
 ## Versión vigente
 
-**OmniDrop v1.3.0** · `versionCode 9` · Release, `debuggable=false` ·
-etiqueta `v1.3.0-rider`. Firma Release válida (`CN=OmniDrop GPS`). El archivo es
+**OmniDrop v1.3.1** · `versionCode 10` · Release, `debuggable=false` ·
+etiqueta `v1.3.1-rider`. Firma Release válida (`CN=OmniDrop GPS`). El archivo es
 `dist/omnidrop-pi-rider.apk`.
 
 Se conecta al piloto Testnet, `https://omnidrop-git-testnet-taro-36e3.vercel.app`.
@@ -18,13 +18,13 @@ piloto cambia de URL, actualizar las dos, `CHECKLIST_MAINNET.md` y publicar otro
 **Al pasar de v1.2.4 a una versión posterior hay que volver a vincular el celular.** La versión
 anterior apuntaba a `omnidrop-iota.vercel.app`, reservada para Mainnet.
 
-- SHA-256 del APK: `f913ca768f785bfec1716fd56891fb64ad2be97f01075b85ca8072fc6bbfa610`
+- SHA-256 del APK: `8b2be48147a43e5516885c7d01a6e8b96202e3d648be6cd389e91ba9b3f11fd3`
 - SHA-256 del certificado: `caffe790d9d894d41c4993cae86c760c0e4c44489db7a0ff312c04071497ecd8`
 
 Faltan las pruebas físicas con los 3 dispositivos. La app funciona con el Piloto
 Testnet: Mainnet sigue bloqueado en la web por R6 (`mainnet_blocked`).
 
-## La web dentro de la app (v1.3.0)
+## La web dentro de la app (desde v1.3.0)
 
 - El ícono abre `OmniDropWebActivity`: un WebView propio que solo muestra el origen
   HTTPS del piloto (`PilotOrigin`). No tiene plugins de Capacitor ni puente de
@@ -36,9 +36,13 @@ Testnet: Mainnet sigue bloqueado en la web por R6 (`mainnet_blocked`).
 - **Atrás** cierra de a una pantalla de la web. En la raíz, la app pasa a segundo
   plano. Nunca detiene un turno.
 - Sin conexión ofrece reintentar o abrir GPS y turno.
-- **Límite de esta etapa:** la app no inicia sesión con Pi. Adentro funciona la demo;
-  el ingreso real, los pagos con Test-Pi y las claves de Comercio y Rider siguen en
-  Pi Browser. La vinculación directa queda para la etapa siguiente.
+- **Cuenta Pi (desde v1.3.1):** la app muestra un código de 6 caracteres, válido 5 minutos
+  y una sola vez. La persona lo escribe en Pi Browser y confirma. La app recibe una
+  sesión propia en una cookie `HttpOnly`, que el JavaScript de la página no puede leer
+  (`app/api/device-link`). Dura 30 días; 12 horas para admin, moderador y soporte. Se cierra con
+  "Cerrar sesión en todos los dispositivos". Solo funciona en Testnet.
+- **Límites:** Test-Pi se paga en Pi Browser y el carrito no se transfiere. La credencial
+  del GPS es otra: se genera en el Perfil del Rider y se pega en la pantalla de GPS.
 - El ícono de las versiones anteriores puede desaparecer de la pantalla de inicio
   al actualizar: la app sigue en la lista de aplicaciones.
 
@@ -91,7 +95,7 @@ Hasta ejecutarlo, la app responde `schema_update_required`.
 
 ## Versión y arranque
 
-- La versión se ve en el encabezado de la app ("OmniDrop GPS v1.3.0").
+- La versión se ve en el encabezado de la app ("OmniDrop GPS v1.3.1").
   Subir `versionCode` y `versionName` en `android/app/build.gradle` en cada APK nuevo,
   y `target` en `lib/i18n/rider-apk.ts` (versión y SHA-256 del archivo), que decide
   cuándo el perfil ofrece actualizar.
@@ -142,11 +146,11 @@ Para que funcione:
 
 1. El repositorio debe ser **público**; si es privado, los riders no pueden descargarlo.
 2. GitHub > Releases > "Draft a new release", crear una etiqueta nueva por versión
-   (la vigente es `v1.3.0-rider`); así `latest` apunta siempre a la última.
+   (la vigente es `v1.3.1-rider`); así `latest` apunta siempre a la última.
 3. Adjuntar `dist/omnidrop-pi-rider.apk` con ese nombre **exacto**.
 4. Publicarla (no como pre-release: `latest` ignora borradores y pre-releases).
 
-Con GitHub CLI: `gh release create v1.3.0-rider dist/omnidrop-pi-rider.apk --title "OmniDrop Android v1.3.0"`.
+Con GitHub CLI: `gh release create v1.3.1-rider dist/omnidrop-pi-rider.apk --title "OmniDrop Android v1.3.1"`.
 
 ## En el celular
 

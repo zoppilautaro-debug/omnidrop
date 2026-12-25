@@ -721,6 +721,8 @@ export function RiderView() {
   }, [downloading]);
 
   const apkButton = (guided = false) => {
+    // Inside the app there is nothing to install: only a newer version is offered.
+    if (isNativeApp() && apkAction === "download") return <NativeGpsLink />;
     const disabled = downloading || (!guided && apkAction === "current");
     return (
       <button
@@ -1768,6 +1770,7 @@ export function RiderView() {
                     <p className="text-xs">
                       {t("ui.riderView.pasteItInTheOmniDropRiderApp")}
                     </p>
+                    {isNativeApp() && <NativeGpsLink />}
                     {/* F6.1: inside the onboarding the credential stays until the app signals. */}
                     {!inModal && (
                     <button
@@ -1789,7 +1792,7 @@ export function RiderView() {
     eligible: needsCompanion,
     status: companion,
     dismissed: onboardingLater,
-    installConfirmed,
+    installConfirmed: installConfirmed || isNativeApp(),
     hasCredential: deviceLink !== null,
   });
   const onboardingOpen =
@@ -3936,7 +3939,7 @@ export function RiderView() {
               >
                 {t("ui.riderView.generateMyCredential")}
               </button>
-              <button
+              {!isNativeApp() && <button
                 type="button"
                 onClick={() => {
                   setInstallConfirmed(false);
@@ -3945,7 +3948,7 @@ export function RiderView() {
                 className="min-h-11 text-xs font-semibold text-pi-violet-900 underline"
               >
                 {t("ui.riderView.backToStep1")}
-              </button>
+              </button>}
             </div>
           )}
           {onboardingStep === "waiting" && (

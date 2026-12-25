@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { PiAuthProvider, usePiAuth } from "@/contexts/pi-auth-context";
 import { handleDeviceBack } from "@/contexts/omnidrop-navigation-context";
+import { LinkFromApp } from "@/components/omnidrop/native-entry";
 import { isNativeApp } from "@/lib/omnidrop/native-app";
 import { AuthLoadingScreen } from "./auth-loading-screen";
 import { I18nProvider } from "@/lib/i18n";
@@ -20,7 +21,7 @@ function AppContent({ children }: { children: ReactNode }) {
     if (isNativeApp()) Object.assign(window, { omnidropBack: handleDeviceBack });
   }, []);
   if (!isAuthenticated && !previewMode) return <AuthLoadingScreen />;
-  return <>{children}</>;
+  return <>{children}<LinkFromApp /></>;
 }
 
 /**

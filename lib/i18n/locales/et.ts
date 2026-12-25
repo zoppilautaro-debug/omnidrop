@@ -71,9 +71,15 @@ const messages: TranslationMap = {
   "nativeApp": {
     "continue": "Jätka Pi Browseris",
     "gps": "GPS ja vahetus",
-    "operators": "Teie kasutajanime ja võtit kontrollitakse koos Pi kontoga, seetõttu avaneb see ligipääs Pi Browseris.",
     "optional": "Valikuline rakendus: võite OmniDropi edasi kasutada siin. Android palub teil installimist lubada.",
-    "why": "Pi sisselogimine ja Test-Pi maksed töötavad Pi Browseris. Aadress kopeeritakse samuti, kui peate selle sinna kleepima."
+    "linkTitle": "Ühendage oma Pi konto",
+    "linkAbout": "Kinnitage üks kord Pi Browseris ja kasutage OmniDropi siin oma kontoga.",
+    "linkSteps": "Avage OmniDrop Pi Browseris ja sisestage see kood. See kehtib 5 minutit ja ainult ühe korra.",
+    "linkExpired": "Kood ei kehti või on aegunud. Küsige uus.",
+    "linkEnter": "Sisestage OmniDropi rakenduses kuvatav kood",
+    "linkConfirm": "Kas ühendada {username} selle telefoni rakendusega: {device}? Kinnitage ainult siis, kui avasite OmniDropi seal ise.",
+    "linkDone": "Valmis. Minge tagasi OmniDropi rakendusse.",
+    "pay": "Test-Pi makstakse Pi Browseris. Seda ostukorvi üle ei kanta ja midagi ei võetud maha."
   },
   "customer": {
     "navLabel": "Kliendi navigeerimine",

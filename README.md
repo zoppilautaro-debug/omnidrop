@@ -61,7 +61,7 @@ scripts/                Automated checks and server simulations
 
 Everything can be evaluated in Pi Browser without installing anything. Pi Browser cannot keep sending the location with the screen off: the Android app does it during an active shift, and sounds an alarm when there is a new order.
 
-Since v1.3.0 the app also opens the whole OmniDrop web in an isolated WebView, with the free demo of the four roles. Signing in with Pi, Test-Pi payments and the real Merchant and Rider access continue in Pi Browser.
+Since v1.3.0 the app also opens the whole OmniDrop web in an isolated WebView, with the free demo of the four roles. Since v1.3.1 the person can connect their Pi account once: the app shows a code (5 minutes, one use), they confirm it in Pi Browser, and the app gets a session of its own for Customer, Merchant, Rider and Admin on Testnet. Test-Pi is still paid in Pi Browser.
 
 - [Download the latest APK](https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-pi-rider.apk)
 - The rider links the phone from the Rider profile with a temporary credential.
@@ -69,7 +69,7 @@ Since v1.3.0 the app also opens the whole OmniDrop web in an isolated WebView, w
 
 ## Security
 
-- **Identity:** the Pi access token is verified with the Pi Platform API. The server then issues its own signed session.
+- **Identity:** the Pi access token is verified with the Pi Platform API. The server then issues its own signed session. The Android app gets one only after an explicit confirmation in Pi Browser: it lasts 30 days (12 hours for platform staff) and is closed by signing out on every device.
 - **Roles:** the server reads the role and its status from the database on every request. Hiding a button is never the only control.
 - **Prices:** amounts, distances and delivery fees are calculated on the server. Values sent by the device are ignored.
 - **Orders:** each role can change only its own part of an order. During a delivery, customers, stores and riders cannot change the address, the phone or another person's events.

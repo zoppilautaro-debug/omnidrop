@@ -11,7 +11,6 @@ import { useTranslation } from "@/lib/i18n";
 import { RoleOnboardingForm } from "@/components/omnidrop/role-onboarding-form";
 import { isMainnetBlocked, isTestnetEnv } from "@/lib/system-config";
 import { forgetOperator, recallOperator, rememberOperator, stillApproved } from "@/lib/omnidrop/operator-session";
-import { isNativeApp, piBrowserLink } from "@/lib/omnidrop/native-app";
 import { readServerRole } from "@/lib/omnidrop/server-role";
 import { EvaluatorGuide } from "./evaluator-guide";
 import { NavigationPrompts } from "./navigation-prompts";
@@ -286,11 +285,6 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
         </form>
         </>
         )}
-        {previewMode && isNativeApp() ? (
-          // OmniDrop for Android: the real access needs the Pi account, in Pi Browser.
-          <OtherEntry title={t("ui.authLoadingScreen.testnetPilot")} text={t(canRegister ? "nativeApp.operators" : "nativeApp.why")}
-            href={piBrowserLink(`/${module}`)} action={t("nativeApp.continue")} />
-        ) : (<>
         {previewMode && isMainnetBlocked() && (
           <OtherEntry title={t("mainnet.badge")} text={t("mainnet.login")}
             href="/" action={t("ui.previewAccessScreen.logIn")} />
@@ -299,7 +293,6 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
           <OtherEntry title={t("ui.authLoadingScreen.testnetPilot")} text={t("ui.authLoadingScreen.withApproval")}
             href="/" action={t("ui.previewAccessScreen.logIn")} />
         )}
-        </>)}
       </div>
     </section>
   );

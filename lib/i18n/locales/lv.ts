@@ -71,9 +71,15 @@ const messages: TranslationMap = {
   "nativeApp": {
     "continue": "Turpināt Pi Browser",
     "gps": "GPS un maiņa",
-    "operators": "Jūsu lietotājvārds un atslēga tiek pārbaudīti kopā ar Pi kontu, tāpēc šī piekļuve tiek atvērta Pi Browser.",
     "optional": "Izvēles lietotne: varat turpināt lietot OmniDrop šeit. Android lūgs atļaut instalēšanu.",
-    "why": "Pieteikšanās ar Pi un Test-Pi maksājumi darbojas Pi Browser. Arī adrese tiek nokopēta, ja tā tur jāielīmē."
+    "linkTitle": "Savienojiet savu Pi kontu",
+    "linkAbout": "Vienreiz apstipriniet Pi Browser un lietojiet OmniDrop šeit ar savu kontu.",
+    "linkSteps": "Atveriet OmniDrop pārlūkā Pi Browser un ievadiet šo kodu. Tas der 5 minūtes un tikai vienu reizi.",
+    "linkExpired": "Kods nav derīgs vai ir beidzies. Pieprasiet jaunu.",
+    "linkEnter": "Ievadiet lietotnē OmniDrop redzamo kodu",
+    "linkConfirm": "Vai savienot {username} ar lietotni šajā tālrunī: {device}? Apstipriniet tikai tad, ja paši tur atvērāt OmniDrop.",
+    "linkDone": "Gatavs. Atgriezieties lietotnē OmniDrop.",
+    "pay": "Test-Pi maksā pārlūkā Pi Browser. Šis grozs netiek pārnests, un nekas nav iekasēts."
   },
   "customer": {
     "navLabel": "Klientu navigācija",

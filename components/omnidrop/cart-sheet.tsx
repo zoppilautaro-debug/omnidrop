@@ -19,6 +19,7 @@ import {
   type Coordinates,
 } from "@/lib/omnidrop/data";
 import { useOmnidrop, type PiCheckoutResult } from "@/lib/omnidrop/store";
+import { isNativeApp } from "@/lib/omnidrop/native-app";
 import { MainnetNotice } from "@/components/omnidrop/mainnet-notice";
 import { OmniBackButton } from "@/components/omnidrop/omni-back-button";
 import { Price } from "@/components/omnidrop/price";
@@ -99,7 +100,10 @@ export function CartSheet({
   const [error, setError] = useState<string | null>(null);
   /** Waiting for the server quote (Bloque 4C). */
   const [submitting, setSubmitting] = useState(false);
-  /** Taps on "Pay" in Mainnet, where R6 allows no order. */
+  /** OmniDrop for Android has no Pi SDK: Test-Pi is paid in Pi Browser. */
+  const payElsewhere = realPiPayments && isNativeApp();
+  const noPayment = mainnetExploring || payElsewhere;
+  /** Taps on "Pay" where it cannot be paid: Mainnet (R6 allows no order) and the Android app. */
   const [mainnetAttempts, setMainnetAttempts] = useState(0);
   const alertRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -259,7 +263,7 @@ export function CartSheet({
   }
 
   async function handleCheckout() {
-    if (mainnetExploring) return setMainnetAttempts((count) => count + 1);
+    if (noPayment) return setMainnetAttempts((count) => count + 1);
     if (submitting || payingRef.current) return;
     // R9: locked from the first tap (before the quote), so a double tap starts one payment.
     payingRef.current = true;
@@ -656,8 +660,8 @@ export function CartSheet({
                 {t("orders.referenceValue")}: {formatPi(total * displayRate)}
               </p>
 
-              {mainnetExploring ? (
-                <MainnetNotice attempts={mainnetAttempts} />
+              {noPayment ? (
+                <MainnetNotice attempts={mainnetAttempts} native={payElsewhere} />
               ) : realPiPayments ? (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Wallet className="size-4 shrink-0" aria-hidden="true" />
@@ -718,7 +722,7 @@ export function CartSheet({
               ) : (
                 <Button
                   onClick={() => void handleCheckout()}
-                  disabled={!mainnetExploring && (!configReady || !rateLock || !deliveryPoint || blockedLines.length > 0 || submitting)}
+                  disabled={!noPayment && (!configReady || !rateLock || !deliveryPoint || blockedLines.length > 0 || submitting)}
                   aria-busy={submitting}
                   // Bloque 6C-fix: white text on solid dark forest green, explicit colors
                   // (no theme tokens), also while processing or disabled.

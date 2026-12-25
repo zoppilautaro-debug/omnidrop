@@ -71,9 +71,15 @@ const messages: TranslationMap = {
   "nativeApp": {
     "continue": "Folytatás a Pi Browserben",
     "gps": "GPS és műszak",
-    "operators": "A felhasználónevét és kulcsát a Pi-fiókjával együtt ellenőrizzük, ezért ez a belépés a Pi Browserben nyílik meg.",
     "optional": "Választható alkalmazás: az OmniDropot itt is tovább használhatja. Az Android engedélyt kér a telepítéshez.",
-    "why": "A Pi-bejelentkezés és a Test-Pi-fizetés a Pi Browserben működik. A címet is a vágólapra másoljuk, ha ott be kell illesztenie."
+    "linkTitle": "Pi-fiók összekapcsolása",
+    "linkAbout": "Erősítse meg egyszer a Pi Browserben, és használja itt az OmniDropot a fiókjával.",
+    "linkSteps": "Nyissa meg az OmniDrop oldalát a Pi Browserben, és írja be ezt a kódot. 5 percig érvényes, és egyszer használható.",
+    "linkExpired": "A kód érvénytelen vagy lejárt. Kérjen újat.",
+    "linkEnter": "Írja be az OmniDrop alkalmazásban látható kódot",
+    "linkConfirm": "Összekapcsolja {username} fiókját a telefon alkalmazásával: {device}? Csak akkor erősítse meg, ha ott Ön nyitotta meg az OmniDropot.",
+    "linkDone": "Kész. Térjen vissza az OmniDrop alkalmazásba.",
+    "pay": "A Test-Pi-fizetés a Pi Browserben történik. Ez a kosár nem kerül át, és semmit sem vontunk le."
   },
   "customer": {
     "navLabel": "Ügyfél-navigáció",
