@@ -91,6 +91,7 @@ import {
   usePlatformConfig,
   type PlatformConfig,
 } from "@/contexts/platform-config-context";
+import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { orderText } from "@/lib/omnidrop/saved-notes";
 import { useTranslation } from "@/lib/i18n";
@@ -567,6 +568,7 @@ export function RiderView() {
     createSupportTicket,
     logRiderContactAttempt,
   } = useOmnidrop();
+  const { getStoreDetails } = useMerchantOperations();
   const { previewMode, user } = usePiAuth();
   const { config, isActorActive } = usePlatformConfig();
   // Bloque 6D: alert sound preference and demo rain notice.
@@ -638,6 +640,8 @@ export function RiderView() {
     t("ui.riderView.thisOrderWasAlreadyPickedUpFrom");
 
   const [selectedRouteOrderId, setSelectedRouteOrderId] = useState<string | null>(null);
+  /** The available order shown on the map, when there is more than one. */
+  const [previewOrderId, setPreviewOrderId] = useState<string | null>(null);
   // NAV-2: the open sheet and its page come from the navigation stack (browser
   // history), so Android Back closes them one at a time. Going back never
   // ends, pauses or cancels anything: it only changes what is on screen.
@@ -823,6 +827,14 @@ export function RiderView() {
     companion.gpsAt >= (gpsStart.rider === selectedRiderId ? gpsStart.at : 0) &&
     clockNow + serverClockOffsetMs - companion.gpsAt <= 120_000;
   const connectingGps = shiftSync === "saving" || clockNow < gpsStart.until;
+  const gpsMissing = reportsShift && shiftRunning && !gpsReady && shiftSync === "saved" && !connectingGps;
+  // In the Android app the GPS is asked for again by itself, with nothing on the screen.
+  useEffect(() => {
+    if (!gpsMissing || !isNativeApp()) return;
+    openCompanionApp("start");
+    const timer = window.setInterval(() => openCompanionApp("start"), 30_000);
+    return () => window.clearInterval(timer);
+  }, [gpsMissing]);
   const statusInterval = shiftRunning && !gpsReady ? (connectingGps ? 2500 : 8000) : 30_000;
   const previousShift = useRef({ rider: selectedRiderId, running: shiftRunning, online: isOnline });
   const shiftWrites = useRef(Promise.resolve());
@@ -1021,6 +1033,17 @@ export function RiderView() {
   const isPaused = isOnline && pausedUntil !== null && clockNow < pausedUntil;
   const riderMetricsError = metricsStorageError !== null;
   const isDelivering = isOnline && !isPaused && !pausePending;
+  // With no delivery of its own, the map shows where the available order starts and ends.
+  // A store is public: its own pin is exact. The customer's point stays approximate (R7).
+  const previewOrder =
+    !selectedRouteOrder && isDelivering
+      ? available.find((order) => order.id === previewOrderId) ?? available[0] ?? null
+      : null;
+  const previewStore = previewOrder && !previewOrder.isCourier ? getStoreDetails(previewOrder.storeId) : undefined;
+  const mapOrder =
+    previewOrder && previewStore
+      ? { ...previewOrder, pickupCoordinates: previewStore.pickupPoint ?? previewStore.coordinates }
+      : previewOrder ?? selectedRouteOrder;
   const pauseRemainingSeconds = isPaused
     ? Math.max(0, Math.ceil(((pausedUntil ?? clockNow) - clockNow) / 1000))
     : 0;
@@ -2605,6 +2628,12 @@ export function RiderView() {
                 <p className="text-sm font-bold">
                   {t("ui.riderView.omnidropRiderAndroidApp")}
                 </p>
+                {gpsMissing && !isNativeApp() && (
+                  <a href="omnidrop-rider://shift/start"
+                    className="flex min-h-11 items-center justify-center rounded-lg border border-pi-violet-700 px-3 text-sm font-semibold text-pi-violet-700">
+                    {t("rider.phone.activate")}
+                  </a>
+                )}
                 {companion?.schemaUpdateRequired && (
                   <p role="alert" className="text-xs font-semibold text-red-700">
                     {t("ui.riderView.omnidropDatabaseUpdateMissingTellTheAdministrator")}
@@ -2879,7 +2908,8 @@ export function RiderView() {
     <div className="-mx-4 -mt-5 flex flex-1 flex-col">
       <section className="relative isolate min-h-[420px] flex-1 overflow-hidden bg-secondary/30">
         <RiderMap
-          order={selectedRouteOrder}
+          order={mapOrder}
+          approximate={mapOrder?.address === "rider.hidden.address"}
           // No floating banner or manual GPS button: GPS follows the shift.
           showOverlay={false}
           simulatedRiderLocation={
@@ -2900,12 +2930,6 @@ export function RiderView() {
           <p role="status" className="pointer-events-none absolute inset-x-0 top-16 z-[1200] mx-auto w-fit rounded-full bg-card/95 px-3 py-1 text-xs font-semibold shadow-sm">
             {t("rider.phone.connecting")}
           </p>
-        )}
-        {reportsShift && shiftRunning && !gpsReady && shiftSync === "saved" && !connectingGps && (
-          <a href="omnidrop-rider://shift/start"
-            className="absolute left-3 top-28 z-[1200] flex min-h-11 max-w-[75%] items-center rounded-xl bg-pi-violet-900 px-3 text-xs font-semibold text-white shadow-lg">
-            {t("rider.phone.activate")}
-          </a>
         )}
 
         <header className="absolute inset-x-3 top-3 z-[1250] flex items-center justify-between gap-3">
@@ -3311,6 +3335,20 @@ export function RiderView() {
                 >
                   {t("rider.readySection")} ({available.length})
                 </h2>
+                {previewOrder && available.length > 1 && (
+                  <select
+                    aria-label={t("rider.selectRoute")}
+                    value={previewOrder.id}
+                    onChange={(event) => setPreviewOrderId(event.target.value)}
+                    className="min-h-11 w-full rounded-md border border-input bg-background px-2 text-sm"
+                  >
+                    {available.map((order) => (
+                      <option key={order.id} value={order.id}>
+                        {order.id} · {order.isCourier ? t("ui.riderView.expressErrand") : getStore(order.storeId)?.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 {activeRiders.length === 0 && (
                   <p role="status" className="rounded-xl bg-secondary px-3 py-2 text-xs">
                     {t("rider.pausedRiders")}

@@ -373,7 +373,9 @@ const navOf = (state) => state[nav.NAV_STATE_KEY];
     assert.equal(forbidden.test(readFileSync(file, "utf8")), false, file);
   }
   const rider = readFileSync("components/omnidrop/rider-view.tsx", "utf8");
-  assert.equal(rider.match(/openCompanionApp\(/g)?.length, 2);
+  // The definition, the shift's start/stop and the silent "start" repeated inside the Android app.
+  assert.equal(rider.match(/openCompanionApp\(/g)?.length, 4);
+  assert.equal(rider.match(/openCompanionApp\("start"\)/g)?.length, 2);
   assert.match(rider, /const closeSheets = \(open: boolean\) => \{\s*if \(!open\) nav\.closeAll\(\);\s*\};/);
   ok("navigation code calls no shift, delivery, phone-link or network action; the GPS stop link keeps its single call site");
 }

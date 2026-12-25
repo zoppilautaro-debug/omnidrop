@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import React, { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   AlarmClock,
@@ -44,6 +45,7 @@ import {
 } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DeliveryEstimateNotice } from "@/components/omnidrop/order-card";
 import { SupportTicketList } from "@/components/omnidrop/support-ticket-list";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
@@ -84,6 +86,7 @@ import {
   decodeItems,
   getOnTimeDeadline,
   getPrepEstimate,
+  type Coordinates,
   type Order,
   type Product,
   type Store as StoreModel,
@@ -107,6 +110,11 @@ const MERCHANT_TABS: {
   { id: "store", labelKey: "merchant.tabs.store", Icon: Store },
 ];
 
+const LocationPicker = dynamic(
+  () => import("@/components/omnidrop/location-picker").then((module) => module.LocationPicker),
+  { ssr: false },
+);
+
 /** NAV-4: pages over a section. "orders/detail" is the only one of the counter. */
 type MerchantPage = "orders/detail" | "menu/new" | "store/hours" | "store/team" | "store/account" | "help";
 const MERCHANT_PAGES: readonly MerchantPage[] = [
@@ -118,8 +126,8 @@ const MERCHANT_PAGES: readonly MerchantPage[] = [
   "help",
 ];
 
-/** Over a page, which stays the same: a confirmation and the language list. */
-const MERCHANT_OVERLAYS: readonly string[] = ["menu/remove", "store/account/language"];
+/** Over a page, which stays the same: a confirmation, the language list and the map. */
+const MERCHANT_OVERLAYS: readonly string[] = ["menu/remove", "store/account/language", "store/map"];
 
 /** Title of a section or page, with the back button when there is a way back. */
 function SectionHeader({ title, description }: { title: ReactNode; description?: string }) {
@@ -1015,6 +1023,20 @@ export function MerchantView() {
       setStoreFormError(true);
       setStoreSaved(false);
     }
+  }
+
+  /** The pin is saved as soon as it is confirmed: it does not wait for the form's button. */
+  function savePickupPoint(pickupPoint: Coordinates) {
+    try {
+      updateStoreDetails(storeId, { pickupPoint });
+      setStoreSaved(true);
+      setStoreFormError(false);
+    } catch (error) {
+      console.error("Could not save the store's pickup point:", error);
+      setStoreFormError(true);
+      setStoreSaved(false);
+    }
+    nav.close("store/map");
   }
 
   /** Sends a categorized ticket (order, rider, payments, app) for this store. */
@@ -2716,6 +2738,22 @@ export function MerchantView() {
                 className="resize-y rounded-lg border border-border bg-background px-3 py-2"
               />
             </label>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!operationsReady}
+              onClick={() => nav.open("store/map")}
+              className={`h-auto min-h-11 w-full whitespace-normal font-semibold ${
+                activeStore?.pickupPoint
+                  ? "border-pi-violet-700/40 text-pi-violet-700"
+                  : "border-pi-gold-400 bg-pi-gold-100 text-pi-violet-900"
+              }`}
+            >
+              {activeStore?.pickupPoint
+                ? <Check className="size-4" aria-hidden="true" />
+                : <MapPin className="size-4" aria-hidden="true" />}
+              {t(activeStore?.pickupPoint ? "customer.point.confirmed" : "customer.point.mark")}
+            </Button>
             {storeFormError && <p role="alert" className="text-sm text-destructive">{t("merchant.invalidStoreDetails")}</p>}
             {storeSaved && !operationsStorageError && (
               <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -2751,6 +2789,24 @@ export function MerchantView() {
           </ul>
         </section>
       )}
+
+      <Sheet open={nav.top === "store/map"} onOpenChange={(open) => !open && nav.close("store/map")}>
+        <SheetContent
+          side="bottom"
+          closeLabel={t("picker.close")}
+          className="mx-auto h-[92dvh] max-w-md gap-3 rounded-t-3xl p-4 pb-[calc(1rem+var(--omni-bottom-safe))]"
+        >
+          <SheetHeader className="flex-row items-center gap-3 p-0 pr-8 text-left">
+            <OmniBackButton />
+            <SheetTitle className="min-w-0 text-pi-violet-700">{t("customer.point.mark")}</SheetTitle>
+          </SheetHeader>
+          <LocationPicker
+            address={storeForm.address.trim()}
+            initial={activeStore?.pickupPoint ?? activeStore?.coordinates ?? null}
+            onConfirm={savePickupPoint}
+          />
+        </SheetContent>
+      </Sheet>
 
       <NavigationPrompts exitText={t("nav.exitStore")} />
 

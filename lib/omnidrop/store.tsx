@@ -3109,7 +3109,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           pickedUp: false,
           mine: true,
           createdAt: now,
-          pickupCoordinates: store?.coordinates,
+          pickupCoordinates: store?.pickupPoint ?? store?.coordinates,
           deliveryCoordinates,
           distanceKm,
           platformCommissionPercent: commissionPercent,

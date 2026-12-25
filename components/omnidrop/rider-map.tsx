@@ -7,7 +7,6 @@ import {
   CircleMarker,
   MapContainer,
   Marker,
-  Polyline,
   Popup,
   TileLayer,
   Tooltip,
@@ -47,12 +46,18 @@ const customerIcon = L.divIcon({
   iconAnchor: [19, 19],
 });
 
-const riderIcon = L.divIcon({
-  className: "rider-map-div-icon",
-  html: '<span aria-hidden="true">🚴</span>',
-  iconSize: [38, 38],
-  iconAnchor: [19, 19],
-});
+/** The rider: a red dot with a pulsing halo; gray and still when the position is old. */
+const riderDot = (className: string) =>
+  L.divIcon({ className, html: '<span aria-hidden="true"></span>', iconSize: [22, 22], iconAnchor: [11, 11] });
+const riderIcon = riderDot("rider-dot");
+const riderStaleIcon = riderDot("rider-dot rider-dot-stale");
+
+/** An order not taken yet comes with its points rounded to 2 decimals: up to about 700 m away. */
+const APPROXIMATE_RADIUS_M = 700;
+/** The rider's screen: buttons over the map, and a panel of up to 58% of its height. */
+const TOP_COVER_PX = 72;
+const LEFT_COVER_PX = 84;
+const PANEL_COVER = 0.58;
 
 /**
  * Bloque 1: moves the camera only when the points really change (compared by
@@ -65,10 +70,12 @@ function FocusRoute({
   points,
   follow,
   recenterTick,
+  covered,
   onUserMove,
 }: {
   points: LatLngTuple[];
   follow: boolean;
+  covered: boolean;
   recenterTick: number;
   onUserMove: () => void;
 }) {
@@ -115,7 +122,12 @@ function FocusRoute({
   useEffect(() => {
     if (!follow) return;
     if (points.length > 1) {
-      map.fitBounds(points, { padding: [36, 36], maxZoom: 15 });
+      // Both pins in the part of the map that nothing covers.
+      map.fitBounds(points, {
+        paddingTopLeft: covered ? [LEFT_COVER_PX, TOP_COVER_PX] : [36, 36],
+        paddingBottomRight: [36, covered ? map.getSize().y * PANEL_COVER + 20 : 36],
+        maxZoom: 15,
+      });
     } else if (points.length === 1) {
       if (framed.current === null) map.setView(points[0], 15);
       else map.panTo(points[0]);
@@ -133,6 +145,7 @@ function FocusRoute({
 
 export function RiderMap({
   order,
+  approximate = false,
   onLocationChange,
   showOverlay = true,
   simulatedRiderLocation,
@@ -142,6 +155,8 @@ export function RiderMap({
   scrollWheelZoom = true,
 }: {
   order: Order | null;
+  /** The customer's point is only a zone until the order is taken. */
+  approximate?: boolean;
   onLocationChange?: (coordinates: Coordinates, isLive: boolean) => void;
   showOverlay?: boolean;
   /**
@@ -282,6 +297,7 @@ export function RiderMap({
           points={focusPoints}
           follow={follow}
           recenterTick={recenterTick}
+          covered={!showOverlay}
           onUserMove={stopFollowing}
         />
         {/* Operating perimeter of the active city and its four zones. */}
@@ -305,7 +321,8 @@ export function RiderMap({
           </CircleMarker>
         ))}
         {order && (
-          <Marker position={pickupPoint} icon={storeIcon} title={storeName}>
+          // Leaflet reads the title only once: another place, another pin.
+          <Marker key={storeName} position={pickupPoint} icon={storeIcon} title={storeName}>
             <Popup>
               <strong>{storeName}</strong>
               <br />
@@ -315,11 +332,16 @@ export function RiderMap({
         )}
         {order && (
           <>
-            <Polyline
-              positions={routePoints}
-              pathOptions={{ color: "#154036", dashArray: "8 8", weight: 4 }}
-            />
+            {approximate && (
+              <Circle
+                center={deliveryPoint}
+                radius={APPROXIMATE_RADIUS_M}
+                interactive={false}
+                pathOptions={{ color: "#154036", weight: 2, fillOpacity: 0.12 }}
+              />
+            )}
             <Marker
+              key={deliveryAddress}
               position={deliveryPoint}
               icon={customerIcon}
               title={deliveryAddress}
@@ -333,30 +355,12 @@ export function RiderMap({
           </>
         )}
         {riderPoint && (
-          <>
-            <CircleMarker
-              center={riderPoint}
-              radius={7}
-              pathOptions={{
-                color: "#ffffff",
-                fillColor: riderStale
-                  ? "#9ca3af"
-                  : gpsStatus === "active"
-                    ? "#D69E4E"
-                    : "#154036",
-                fillOpacity: 1,
-                weight: 3,
-              }}
-            />
-            <Marker
-              position={riderPoint}
-              icon={riderIcon}
-              opacity={riderStale ? 0.5 : 1}
-              title={
-                riderLabel ?? (t("ui.riderMap.yourLocation"))
-              }
-            />
-          </>
+          <Marker
+            position={riderPoint}
+            icon={riderStale ? riderStaleIcon : riderIcon}
+            zIndexOffset={1000}
+            title={riderLabel ?? t("ui.riderMap.yourLocation")}
+          />
         )}
       </MapContainer>
 

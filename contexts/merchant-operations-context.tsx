@@ -14,6 +14,8 @@ import {
   PRODUCTS,
   STORES,
   getStore,
+  readCoveredPoint,
+  type Coordinates,
   type Product,
   type Store,
 } from "@/lib/omnidrop/data";
@@ -42,7 +44,11 @@ export interface MerchantPromotion {
   targetProductName?: string;
 }
 
-type StoreDetails = Partial<Pick<Store, (typeof STORE_FIELDS)[number]>>;
+/**
+ * `pickupPoint`: the door marked on the map by the store, where the rider picks up.
+ * It never replaces `coordinates`: the server prices the delivery from those.
+ */
+type StoreDetails = Partial<Pick<Store, (typeof STORE_FIELDS)[number]>> & { pickupPoint?: Coordinates };
 
 /**
  * The merchant's own temporary pause (kitchen saturation). It is separate
@@ -252,7 +258,7 @@ interface MerchantOperationsContextValue {
   storageError: boolean;
   products: Product[];
   promotions: MerchantPromotion[];
-  getStoreDetails: (storeId: string) => Store | undefined;
+  getStoreDetails: (storeId: string) => (Store & { pickupPoint?: Coordinates }) | undefined;
   isProductInStock: (productId: string) => boolean;
   /** Adds a product; `image` is an optional photo (data URL or https link). */
   addProduct: (input: Omit<Product, "id">, image?: string) => Product;
@@ -471,6 +477,8 @@ function parseState(serialized: string): MerchantOperationsState {
           details[field] = value.trim();
         }
       }
+      const pickupPoint = readCoveredPoint(rawDetails.pickupPoint);
+      if (pickupPoint) details.pickupPoint = pickupPoint;
       storeDetails[storeId] = details;
     }
   }
@@ -862,6 +870,11 @@ export function MerchantOperationsProvider({
           }
           details[field] = trimmed;
         }
+      }
+      if (patch.pickupPoint) {
+        const pickupPoint = readCoveredPoint(patch.pickupPoint);
+        if (!pickupPoint) throw new Error("Store pickup point is outside the coverage.");
+        details.pickupPoint = pickupPoint;
       }
       setState((current) => ({
         ...current,
