@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Pi BrowserからPiアカウントでサインインし、お店、カート、おつかいをご覧ください。",
     "pending": "Mainnetでの支払いは有効化の手続き中です。Pi Core Teamによる当アプリのApp Walletの承認を待っています。請求は行われず、注文も作成されていません。その間、Testnetの試験版で実際のTest-Pi決済をお試しいただけます。",
     "tryPilot": "Testnetの試験版を開く",
-    "views": "このモジュールを見るには、サンプルデータ入りのデモを開いてください。デモでの操作で本物のPiが動くことはありません。"
+    "views": "このモジュールを見るには、サンプルデータ入りのデモを開いてください。デモでの操作で本物のPiが動くことはありません。",
+    "early": "事前登録です。Mainnetでの注文と支払いはまだ開始されていません。開始時にご連絡します。",
+    "consent": "OmniDropはPiユーザー名とこれらの情報を、申請の確認とご連絡のためだけに保管します。削除を依頼できます。",
+    "preapproved": "事前承認済みです。Mainnetでの販売や配達はまだできません。後日ご連絡します。",
+    "review": "Mainnetの申請です。承認しても事前承認の印が付くだけで、役割・販売・支払いは有効になりません。"
   },
   "nativeApp": {
     "continue": "Pi Browserで続ける",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "OmniDropアプリに表示されたコードを入力",
     "linkConfirm": "{username}をこのスマートフォンのアプリに連携しますか：{device}？ご自身でOmniDropを開いた場合のみ確認してください。",
     "linkDone": "完了しました。OmniDropアプリに戻ってください。",
-    "pay": "Test-Piの支払いはPi Browserで行います。このカートは引き継がれず、請求もされていません。"
+    "pay": "Test-Piの支払いはPi Browserで行います。このカートは引き継がれず、請求もされていません。",
+    "openIn": "承認後、管理画面は{app}アプリで開きます。"
   },
   "customer": {
     "navLabel": "カスタマーナビゲーション",

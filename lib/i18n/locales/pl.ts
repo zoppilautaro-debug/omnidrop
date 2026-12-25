@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Zaloguj się kontem Pi w Pi Browser i obejrzyj sklepy, koszyk i przesyłki.",
     "pending": "Płatności w Mainnet są w trakcie aktywacji: czekamy, aż Pi Core Team zatwierdzi naszą App Wallet. Niczego nie pobrano i nie utworzono zamówienia. W tym czasie możesz wypróbować prawdziwe płatności Test-Pi w pilotażu Testnet.",
     "tryPilot": "Otwórz pilotaż Testnet",
-    "views": "Aby obejrzeć ten moduł, otwórz demo z przykładowymi danymi. Nic, co tam zrobisz, nie przenosi prawdziwych Pi."
+    "views": "Aby obejrzeć ten moduł, otwórz demo z przykładowymi danymi. Nic, co tam zrobisz, nie przenosi prawdziwych Pi.",
+    "early": "Wczesna rejestracja. Zamówienia i płatności w Mainnet nie są jeszcze dostępne: skontaktujemy się, gdy będą.",
+    "consent": "OmniDrop przechowuje Twoją nazwę użytkownika Pi i te dane tylko w celu rozpatrzenia zgłoszenia i kontaktu. Możesz poprosić o ich usunięcie.",
+    "preapproved": "Wstępnie zatwierdzone. Nie możesz jeszcze sprzedawać ani dostarczać w Mainnet: skontaktujemy się.",
+    "review": "Zgłoszenia Mainnet. Zatwierdzenie oznacza je tylko jako wstępnie zatwierdzone: nie daje roli, sprzedaży ani płatności."
   },
   "nativeApp": {
     "continue": "Kontynuuj w Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Wpisz kod widoczny w aplikacji OmniDrop",
     "linkConfirm": "Połączyć {username} z aplikacją na tym telefonie: {device}? Potwierdź tylko, jeśli to Ty otwierasz tam OmniDrop.",
     "linkDone": "Gotowe. Wróć do aplikacji OmniDrop.",
-    "pay": "Test-Pi płaci się w Pi Browser. Ten koszyk nie jest przenoszony i nic nie pobrano."
+    "pay": "Test-Pi płaci się w Pi Browser. Ten koszyk nie jest przenoszony i nic nie pobrano.",
+    "openIn": "Po zatwierdzeniu Twój panel otworzy się w aplikacji {app}."
   },
   "customer": {
     "navLabel": "Nawigacja klienta",

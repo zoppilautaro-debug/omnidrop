@@ -1,10 +1,41 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n";
 import { piBrowserLink } from "@/lib/omnidrop/native-app";
 import { PILOT_URL } from "@/lib/system-config";
 import { cn } from "@/lib/utils";
+
+/**
+ * The way to the Testnet pilot. PiNet shows Mainnet inside a frame: "_top" leaves
+ * it, because Pi's login and payments need the pilot's own address. If the
+ * browser refuses, the address can be copied.
+ */
+export function PilotLink({ path = "" }: { path?: string }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  const url = PILOT_URL + path;
+  return (
+    <>
+      <a href={url} target="_top" className="mt-2 flex min-h-10 items-center justify-center rounded-lg bg-pi-violet-700 px-3 py-2 text-center font-semibold text-white">
+        {t("mainnet.tryPilot")}
+      </a>
+      <div className="mt-2 flex items-center gap-2 text-xs">
+        <span dir="ltr" className="min-w-0 flex-1 select-all break-all font-mono">{url}</span>
+        <button
+          type="button"
+          className="min-h-10 shrink-0 rounded-lg border border-current px-3 font-semibold"
+          onClick={() => {
+            // Refused by the browser: the address beside it can still be selected.
+            navigator.clipboard?.writeText(url).then(() => setCopied(true), () => undefined);
+          }}
+        >
+          {copied ? "✓" : t("ui.riderView.copy")}
+        </button>
+      </div>
+    </>
+  );
+}
 
 /**
  * Mainnet while R6 is active: why nothing can be ordered or paid yet, and where
@@ -27,9 +58,11 @@ export function MainnetNotice({ attempts, native = false }: { attempts: number; 
       )}
     >
       <p>{t(native ? "nativeApp.pay" : "mainnet.pending")}</p>
-      <a href={native ? piBrowserLink() : PILOT_URL} className="mt-2 flex min-h-10 items-center justify-center rounded-lg bg-pi-violet-700 px-3 py-2 text-center font-semibold text-white">
-        {t(native ? "nativeApp.continue" : "mainnet.tryPilot")}
-      </a>
+      {native ? (
+        <a href={piBrowserLink()} className="mt-2 flex min-h-10 items-center justify-center rounded-lg bg-pi-violet-700 px-3 py-2 text-center font-semibold text-white">
+          {t("nativeApp.continue")}
+        </a>
+      ) : <PilotLink />}
     </div>
   );
 }

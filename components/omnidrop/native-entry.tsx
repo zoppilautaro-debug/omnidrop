@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useTranslation } from "@/lib/i18n";
 import { COMPANION_APK_URL, target } from "@/lib/i18n/rider-apk";
 import { callDeviceLink, readPendingLink, savePendingLink, startLink, type PendingLink } from "@/lib/omnidrop/device-link";
-import { isNativeApp, NATIVE_GPS, piBrowserLink } from "@/lib/omnidrop/native-app";
+import { isNativeApp, nativeRole, NATIVE_GPS, piBrowserLink } from "@/lib/omnidrop/native-app";
 import { useServerRole } from "@/lib/omnidrop/server-role";
 import { isTestnetEnv } from "@/lib/system-config";
 import { SESSION_CHECK, usePiAuth } from "@/contexts/pi-auth-context";
@@ -18,9 +18,11 @@ const POLL_MS = 3_000;
 /** Pi Browser opens the question by itself with this. The code is never in a link: the person types it. */
 export const LINK_PARAM = "link";
 
-/** The phone's GPS screen, from the installed app. */
+/** The phone's GPS screen, from the installed app. The customer and Comercios apps have none. */
 export function NativeGpsLink() {
   const { t } = useTranslation();
+  const app = nativeRole();
+  if (app && app !== "rider") return null;
   return <a href={NATIVE_GPS} className={LINK}>{t("nativeApp.gps")}</a>;
 }
 
@@ -193,6 +195,46 @@ export function LinkFromApp() {
   );
 }
 
+const BANNER_KEY = "omnidrop_android_banner_closed";
+
+/** Home of the Testnet pilot, on Android: the optional app, until it is closed. It is always in My Profile. */
+export function AndroidAppBanner() {
+  const { t } = useTranslation();
+  const { previewMode } = usePiAuth();
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (previewMode || !isTestnetEnv() || isNativeApp() || !/Android/i.test(navigator.userAgent)) return;
+    try {
+      setShow(window.localStorage.getItem(BANNER_KEY) !== "1");
+    } catch {
+      setShow(true);
+    }
+  }, [previewMode]);
+  if (!show) return null;
+  return (
+    <aside className="relative rounded-2xl border border-pi-gold-400/60 bg-card p-4 pe-12 text-sm">
+      <p className="font-semibold">{`OmniDrop Android · ${t("ui.appHeader.testnetPilot")}`}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{t("nativeApp.optional")}</p>
+      <a href={COMPANION_APK_URL} target="_blank" rel="noopener noreferrer" className={`${LINK} mt-3`}>{t("rider.apk.download")}</a>
+      <button
+        type="button"
+        aria-label={t("picker.close")}
+        className="absolute end-1 top-1 flex size-11 items-center justify-center text-lg"
+        onClick={() => {
+          setShow(false);
+          try {
+            window.localStorage.setItem(BANNER_KEY, "1");
+          } catch {
+            // Storage blocked: it comes back next time.
+          }
+        }}
+      >
+        <span aria-hidden="true">✕</span>
+      </button>
+    </aside>
+  );
+}
+
 const STAFF = ["admin", "moderator", "support"];
 
 /**
@@ -204,7 +246,8 @@ export function AndroidAppCard() {
   const { t } = useTranslation();
   const { previewMode } = usePiAuth();
   const native = isNativeApp();
-  const server = useServerRole(native && !previewMode);
+  // /admin stays in Pi Browser, out of the three apps.
+  const server = useServerRole(native && !nativeRole() && !previewMode);
   if (native) {
     return server.status === "ready" && STAFF.includes(server.role) ? <a href="/admin" className={LINK}>{t("nav.admin")}</a> : null;
   }

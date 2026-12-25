@@ -68,6 +68,9 @@ export default function PrivacyPage() {
           <li>
             <strong>{t("legal.privacy.text21")}</strong>{" "}{t("legal.privacy.text22")}
           </li>
+          <li>
+            <strong>{`Mainnet · ${t("ui.previewAccessScreen.signUp")}:`}</strong>{" "}{t("mainnet.consent")}
+          </li>
         </ul>
       </LegalSection>
 

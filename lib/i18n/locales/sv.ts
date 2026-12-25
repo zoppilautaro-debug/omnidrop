@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Logga in med ditt Pi-konto i Pi Browser och utforska butikerna, varukorgen och ärendena.",
     "pending": "Betalningar på Mainnet håller på att aktiveras: vi väntar på att Pi Core Team ska godkänna vår App Wallet. Inget har debiterats och ingen beställning har skapats. Under tiden kan du prova riktiga Test-Pi-betalningar i Testnet-piloten.",
     "tryPilot": "Öppna Testnet-piloten",
-    "views": "Öppna demon med exempeldata för att se den här modulen. Inget du gör där flyttar riktiga Pi."
+    "views": "Öppna demon med exempeldata för att se den här modulen. Inget du gör där flyttar riktiga Pi.",
+    "early": "Tidig registrering. Beställningar och betalningar är ännu inte öppna i Mainnet: vi kontaktar dig när de är det.",
+    "consent": "OmniDrop sparar ditt Pi-användarnamn och dessa uppgifter bara för att granska din ansökan och kontakta dig. Du kan be oss radera dem.",
+    "preapproved": "Förhandsgodkänd. Du kan ännu inte sälja eller leverera i Mainnet: vi kontaktar dig.",
+    "review": "Mainnet-ansökningar. Godkännande markerar dem bara som förhandsgodkända: det ger ingen roll, försäljning eller betalning."
   },
   "nativeApp": {
     "continue": "Fortsätt i Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Ange koden som visas i OmniDrop-appen",
     "linkConfirm": "Koppla {username} till appen på den här telefonen: {device}? Bekräfta bara om du själv har öppnat OmniDrop där.",
     "linkDone": "Klart. Gå tillbaka till OmniDrop-appen.",
-    "pay": "Test-Pi betalas i Pi Browser. Den här varukorgen överförs inte och inget har debiterats."
+    "pay": "Test-Pi betalas i Pi Browser. Den här varukorgen överförs inte och inget har debiterats.",
+    "openIn": "När du har godkänts öppnas din panel i appen {app}."
   },
   "customer": {
     "navLabel": "Kundnavigering",

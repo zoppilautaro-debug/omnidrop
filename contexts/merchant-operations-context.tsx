@@ -874,10 +874,16 @@ export function MerchantOperationsProvider({
     [],
   );
 
+  const { previewMode } = usePiAuth();
+  // Mainnet: the sample promotions are not real offers.
+  const noSamples = isMainnetBlocked() && !previewMode;
   const getApprovedPromotions = useCallback(
     (): MerchantPromotion[] =>
-      state.promotions.filter((promotion) => promotion.approval === "approved"),
-    [state.promotions],
+      state.promotions.filter(
+        (promotion) =>
+          promotion.approval === "approved" && !(noSamples && DEMO_PROMOTIONS.some((demo) => demo.id === promotion.id)),
+      ),
+    [state.promotions, noSamples],
   );
 
   const getStorePause = useCallback(
@@ -889,7 +895,6 @@ export function MerchantOperationsProvider({
   );
 
   // The open demo and Mainnet, which takes no orders, have no hours: they can be explored at any time.
-  const { previewMode } = usePiAuth();
   const hours = useMemo(
     () => (previewMode || isMainnetBlocked() ? state : { ...state, storeSchedules: withStandardHours(state.storeSchedules) }),
     [previewMode, state],

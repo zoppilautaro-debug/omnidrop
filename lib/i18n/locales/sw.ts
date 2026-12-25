@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Ingia kwa akaunti yako ya Pi kutoka Pi Browser na utazame maduka, kikapu na kazi.",
     "pending": "Malipo ya Mainnet yanawashwa: tunasubiri Pi Core Team iidhinishe App Wallet yetu. Hakuna kilichotozwa na hakuna agizo lililoundwa. Kwa sasa, unaweza kujaribu malipo halisi ya Test-Pi katika majaribio ya Testnet.",
     "tryPilot": "Fungua majaribio ya Testnet",
-    "views": "Ili kuona sehemu hii, fungua onyesho lenye data ya mfano. Hakuna unachofanya humo kinachohamisha Pi halisi."
+    "views": "Ili kuona sehemu hii, fungua onyesho lenye data ya mfano. Hakuna unachofanya humo kinachohamisha Pi halisi.",
+    "early": "Usajili wa mapema. Oda na malipo bado hayajafunguliwa kwenye Mainnet: tutawasiliana nawe yatakapofunguliwa.",
+    "consent": "OmniDrop huhifadhi jina lako la mtumiaji la Pi na maelezo haya ili tu kukagua ombi lako na kuwasiliana nawe. Unaweza kuomba tuyafute.",
+    "preapproved": "Imeidhinishwa awali. Bado huwezi kuuza au kusafirisha kwenye Mainnet: tutawasiliana nawe.",
+    "review": "Maombi ya Mainnet. Kuidhinisha huonyesha tu idhini ya awali: hakutoi jukumu, mauzo wala malipo."
   },
   "nativeApp": {
     "continue": "Endelea katika Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Weka msimbo unaoonyeshwa kwenye programu ya OmniDrop",
     "linkConfirm": "Unganisha {username} na programu kwenye simu hii: {device}? Thibitisha tu ikiwa wewe mwenyewe ulifungua OmniDrop hapo.",
     "linkDone": "Tayari. Rudi kwenye programu ya OmniDrop.",
-    "pay": "Test-Pi hulipwa katika Pi Browser. Kikapu hiki hakihamishwi na hakuna kilichotozwa."
+    "pay": "Test-Pi hulipwa katika Pi Browser. Kikapu hiki hakihamishwi na hakuna kilichotozwa.",
+    "openIn": "Ukiidhinishwa, paneli yako itafunguka kwenye programu ya {app}."
   },
   "customer": {
     "navLabel": "Urambazaji wa mteja",

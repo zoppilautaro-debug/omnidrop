@@ -11,27 +11,32 @@ import { RiderView } from "@/components/omnidrop/rider-view";
 import { ControlTowerView } from "@/components/omnidrop/control-tower-view";
 import { PreviewAccessGate } from "@/components/omnidrop/preview-access-screen";
 import { OmniNavigationProvider } from "@/contexts/omnidrop-navigation-context";
+import { useNativeRole } from "@/lib/omnidrop/native-app";
 
 function Shell({ initialRole }: { initialRole?: "merchant" | "rider" }) {
   const { role, ready, setRole } = useOmnidrop();
   const { t } = useTranslation();
   // /merchant and /rider open on that role; the role bar still switches freely.
+  // The Comercios and Rider apps never leave their module, whatever the address;
+  // the customer app only opens the other two to sign up (preview-access-screen).
+  const appRole = useNativeRole();
+  const fixed = appRole === "merchant" || appRole === "rider" ? appRole : initialRole;
   useEffect(() => {
-    if (initialRole) setRole(initialRole);
-  }, [initialRole, setRole]);
+    if (fixed) setRole(fixed);
+  }, [fixed, setRole]);
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       {/* Demo strip (roles + "Demo ▾") on top, then the real app header. */}
       <div className="sticky top-0 z-40">
-        <AppHeader roleTabs />
+        <AppHeader roleTabs fixedRole={appRole !== null} />
       </div>
       <main
         className={`mx-auto w-full max-w-md flex-1 px-4 pt-5 ${
           role === "customer" ? "pb-[calc(8rem+var(--omni-bottom-safe))]" : role === "merchant" ? "pb-[calc(6rem+var(--omni-bottom-safe))]" : role === "rider" ? "flex flex-col pb-[var(--omni-bottom-safe)]" : "pb-6"
         }`}
       >
-        {!ready ? (
+        {!ready || (appRole !== null && appRole !== "customer" && role !== appRole) ? (
           <p role="status" className="py-16 text-center text-muted-foreground">
             {t("common.loading")}
           </p>

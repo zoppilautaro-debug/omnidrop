@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Đăng nhập bằng tài khoản Pi trong Pi Browser và khám phá các cửa hàng, giỏ hàng và việc vặt.",
     "pending": "Thanh toán trên Mainnet đang được kích hoạt: chúng tôi đang chờ Pi Core Team phê duyệt App Wallet của mình. Không có khoản nào bị trừ và không có đơn nào được tạo. Trong lúc đó, bạn có thể thử thanh toán Test-Pi thật trong bản thử nghiệm Testnet.",
     "tryPilot": "Mở bản thử nghiệm Testnet",
-    "views": "Để xem mục này, hãy mở bản demo với dữ liệu mẫu. Không thao tác nào ở đó di chuyển Pi thật."
+    "views": "Để xem mục này, hãy mở bản demo với dữ liệu mẫu. Không thao tác nào ở đó di chuyển Pi thật.",
+    "early": "Đăng ký sớm. Mainnet chưa mở đặt hàng và thanh toán: chúng tôi sẽ liên hệ khi mở.",
+    "consent": "OmniDrop chỉ lưu tên người dùng Pi và các thông tin này để xét đơn và liên hệ với bạn. Bạn có thể yêu cầu xóa.",
+    "preapproved": "Đã duyệt sơ bộ. Bạn chưa thể bán hoặc giao hàng trên Mainnet: chúng tôi sẽ liên hệ.",
+    "review": "Đơn đăng ký Mainnet. Phê duyệt chỉ đánh dấu là duyệt sơ bộ: không cấp vai trò, bán hàng hay thanh toán."
   },
   "nativeApp": {
     "continue": "Tiếp tục trong Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Nhập mã hiển thị trong ứng dụng OmniDrop",
     "linkConfirm": "Liên kết {username} với ứng dụng trên điện thoại này: {device}? Chỉ xác nhận nếu chính bạn đã mở OmniDrop ở đó.",
     "linkDone": "Xong. Hãy quay lại ứng dụng OmniDrop.",
-    "pay": "Test-Pi được thanh toán trong Pi Browser. Giỏ hàng này không được chuyển sang và chưa có khoản nào bị trừ."
+    "pay": "Test-Pi được thanh toán trong Pi Browser. Giỏ hàng này không được chuyển sang và chưa có khoản nào bị trừ.",
+    "openIn": "Sau khi được duyệt, bảng điều khiển của bạn mở trong ứng dụng {app}."
   },
   "customer": {
     "navLabel": "Điều hướng khách hàng",

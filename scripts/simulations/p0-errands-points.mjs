@@ -226,9 +226,10 @@ assert.ok(read("CHECKLIST_MAINNET.md").includes(PILOT));
 ok("Android app (screen and GPS service) and checklist point to the Testnet pilot");
 const gradle = read(`${app}build.gradle`);
 const target = /code: (\d+),\s+name: "([\d.]+)"/.exec(read("lib/i18n/rider-apk.ts"));
-assert.deepEqual([/versionCode (\d+)/.exec(gradle)[1], /versionName "([\d.]+)"/.exec(gradle)[1]], [target[1], target[2]]);
+// v1.4.0 is only a pre-release: the web goes on offering v1.3.1 until it is approved on real phones.
+assert.deepEqual([/versionCode (\d+)/.exec(gradle)[1], /versionName "([\d.]+)"/.exec(gradle)[1]], ["11", "1.4.0"]);
 assert.deepEqual([target[1], target[2]], ["10", "1.3.1"]);
-ok("the web offers the same version the Android project builds (v1.3.1, versionCode 10)");
+ok("the web offers the approved version (v1.3.1); the Android project builds the next one (v1.4.0)");
 const apk = readFileSync(new URL("rider-companion/dist/omnidrop-pi-rider.apk", ROOT));
 assert.equal(/sha256: "([0-9a-f]{64})"/.exec(read("lib/i18n/rider-apk.ts"))[1], createHash("sha256").update(apk).digest("hex"));
 ok("the SHA-256 shown before downloading is the one of the APK in rider-companion/dist");
@@ -241,7 +242,13 @@ assert.match(read(`${app}src/main/java/com/omnidrop/pi/rider/PilotOrigin.java`),
 ok("Android web screen: no native bridge, no GPS credential, no files, only the pilot's HTTPS address");
 const manifest = read(`${app}src/main/AndroidManifest.xml`);
 assert.match(manifest, /OmniDropWebActivity"[\s\S]*?category\.LAUNCHER[\s\S]*?<\/activity>/);
-for (const link of ['android:host="start"', 'android:host="shift" android:path="/start"', 'android:host="shift" android:path="/stop"']) assert.ok(manifest.includes(link), link);
+const riderManifest = read(`${app}src/rider/AndroidManifest.xml`);
+for (const link of ['android:host="start"', 'android:host="shift" android:path="/start"', 'android:host="shift" android:path="/stop"']) assert.ok(riderManifest.includes(link), link);
+// Only Rider: with two apps on the same link Android would ask which one, and a shift might not start.
+assert.doesNotMatch(manifest + read(`${app}src/customer/AndroidManifest.xml`), /omnidrop-rider|RiderTrackingService|BootReceiver|BACKGROUND_LOCATION|BATTERY|FOREGROUND_SERVICE|taskAffinity="com/);
+for (const id of ["customer", "merchant"]) assert.ok(gradle.includes(`applicationId "com.omnidrop.pi.${id}"`), id);
+assert.match(gradle, /defaultConfig \{\s+applicationId "com\.omnidrop\.pi\.rider"/);
+ok("three Android apps: only Rider keeps the known package, the GPS service and the shift links");
 const native = await import("../../lib/omnidrop/native-app.ts");
 assert.equal(native.isNativeApp(), false);
 for (const link of [native.NATIVE_GPS, native.NATIVE_BACKGROUND]) assert.ok(web.includes(`"${link}"`), link);

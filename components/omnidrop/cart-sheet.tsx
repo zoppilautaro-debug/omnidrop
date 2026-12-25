@@ -402,7 +402,7 @@ export function CartSheet({
             <SheetDescription>
               {storeIds.length > 1
                 ? t("cart.separateOrders").replace("{count}", String(storeIds.length))
-                : t("cart.review")}
+                : mainnetExploring ? "" : t("cart.review")}
             </SheetDescription>
             {holdPrompt === "block" && (
               <p role="alert" className="mt-1 text-sm font-semibold text-pi-violet-700">{t("nav.payingHold")}</p>

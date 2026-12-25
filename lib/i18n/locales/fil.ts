@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Mag-sign in gamit ang Pi account mo sa Pi Browser at tingnan ang mga tindahan, cart at mga utos.",
     "pending": "Ina-activate pa ang mga bayad sa Mainnet: hinihintay naming aprubahan ng Pi Core Team ang aming App Wallet. Walang siningil at walang nagawang order. Habang naghihintay, puwede mong subukan ang totoong bayad na Test-Pi sa Testnet pilot.",
     "tryPilot": "Buksan ang Testnet pilot",
-    "views": "Para makita ang module na ito, buksan ang demo na may halimbawang data. Walang gagalaw na totoong Pi sa anumang gawin mo roon."
+    "views": "Para makita ang module na ito, buksan ang demo na may halimbawang data. Walang gagalaw na totoong Pi sa anumang gawin mo roon.",
+    "early": "Maagang pagpaparehistro. Hindi pa bukas ang mga order at bayad sa Mainnet: kokontakin ka namin kapag bukas na.",
+    "consent": "Itinatago ng OmniDrop ang iyong Pi username at mga detalyeng ito para lang suriin ang aplikasyon mo at kontakin ka. Maaari mong ipabura ang mga ito.",
+    "preapproved": "Paunang naaprubahan. Hindi ka pa maaaring magbenta o maghatid sa Mainnet: kokontakin ka namin.",
+    "review": "Mga aplikasyon sa Mainnet. Ang pag-apruba ay paunang marka lang: walang ibinibigay na role, benta o bayad."
   },
   "nativeApp": {
     "continue": "Magpatuloy sa Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Ilagay ang code na ipinapakita ng OmniDrop app",
     "linkConfirm": "Ikonekta si {username} sa app sa teleponong ito: {device}? Kumpirmahin lang kung ikaw mismo ang nagbukas ng OmniDrop doon.",
     "linkDone": "Tapos na. Bumalik sa OmniDrop app.",
-    "pay": "Sa Pi Browser binabayaran ang Test-Pi. Hindi inililipat ang cart na ito at walang siningil."
+    "pay": "Sa Pi Browser binabayaran ang Test-Pi. Hindi inililipat ang cart na ito at walang siningil.",
+    "openIn": "Kapag naaprubahan, magbubukas ang panel mo sa {app} app."
   },
   "customer": {
     "navLabel": "Pag-navigate ng customer",

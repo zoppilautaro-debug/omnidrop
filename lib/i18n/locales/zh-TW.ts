@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "請在 Pi Browser 以您的 Pi 帳戶登入，瀏覽商店、購物車與差事。",
     "pending": "Mainnet 付款正在啟用中：我們正在等待 Pi Core Team 核准我們的 App Wallet。沒有扣款，也沒有建立訂單。在此期間，您可以在 Testnet 試行版體驗真實的 Test-Pi 付款。",
     "tryPilot": "開啟 Testnet 試行版",
-    "views": "若要瀏覽此模組，請開啟含範例資料的示範。您在其中的任何操作都不會移動真實的 Pi。"
+    "views": "若要瀏覽此模組，請開啟含範例資料的示範。您在其中的任何操作都不會移動真實的 Pi。",
+    "early": "提前登記。Mainnet 尚未開放訂單和付款：開放時我們會與您聯絡。",
+    "consent": "OmniDrop 僅為審核申請及與您聯絡而保存您的 Pi 使用者名稱和這些資料。您可以要求我們刪除。",
+    "preapproved": "已初步核准。您尚不能在 Mainnet 銷售或配送：我們會與您聯絡。",
+    "review": "Mainnet 申請。核准僅標記為初步核准：不會授予角色、銷售或付款權限。"
   },
   "nativeApp": {
     "continue": "在 Pi Browser 中繼續",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "輸入 OmniDrop 應用程式顯示的代碼",
     "linkConfirm": "要將 {username} 連結到這支手機的應用程式嗎：{device}？只有在您親自開啟該處的 OmniDrop 時才確認。",
     "linkDone": "完成。請返回 OmniDrop 應用程式。",
-    "pay": "Test-Pi 需在 Pi Browser 付款。這個購物車不會轉移，也未收取任何費用。"
+    "pay": "Test-Pi 需在 Pi Browser 付款。這個購物車不會轉移，也未收取任何費用。",
+    "openIn": "核准後，您的面板會在 {app} 應用程式中開啟。"
   },
   "customer": {
     "navLabel": "客戶導航",

@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Sign in with your Pi account in Pi Browser and explore the stores, the cart and the errands.",
     "pending": "Mainnet payments are being activated: we are waiting for the Pi Core Team to approve our App Wallet. Nothing was charged and no order was created. Meanwhile, you can try real Test-Pi payments in the Testnet pilot.",
     "tryPilot": "Open the Testnet pilot",
-    "views": "To look around this module, open the demo with sample data. Nothing you do there moves real Pi."
+    "views": "To look around this module, open the demo with sample data. Nothing you do there moves real Pi.",
+    "early": "Early registration. Orders and payments are not open in Mainnet yet: we will contact you when they are.",
+    "consent": "OmniDrop keeps your Pi username and these details only to review your application and contact you. You can ask us to delete them.",
+    "preapproved": "Pre-approved. You cannot sell or deliver in Mainnet yet: we will contact you.",
+    "review": "Mainnet applications. Approving one only marks it as pre-approved: it gives no role, sales or payments."
   },
   "nativeApp": {
     "continue": "Continue in Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Enter the code shown in the OmniDrop app",
     "linkConfirm": "Connect {username} to the app on this phone: {device}? Confirm only if you opened OmniDrop there yourself.",
     "linkDone": "Done. Go back to the OmniDrop app.",
-    "pay": "Test-Pi is paid in Pi Browser. This cart is not transferred and nothing was charged."
+    "pay": "Test-Pi is paid in Pi Browser. This cart is not transferred and nothing was charged.",
+    "openIn": "Once approved, your panel opens in the {app} app."
   },
   "customer": {
     "navLabel": "Customer navigation",

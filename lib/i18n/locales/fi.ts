@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Kirjaudu Pi Browserissa Pi-tililläsi ja tutustu kauppoihin, ostoskoriin ja asiointeihin.",
     "pending": "Mainnet-maksuja otetaan käyttöön: odotamme, että Pi Core Team hyväksyy App Walletimme. Mitään ei veloitettu eikä tilausta luotu. Sillä välin voit kokeilla oikeita Test-Pi-maksuja Testnet-pilotissa.",
     "tryPilot": "Avaa Testnet-pilotti",
-    "views": "Tutustu tähän osioon avaamalla demo, jossa on esimerkkitietoja. Mikään siellä tekemäsi ei siirrä oikeaa Pi:tä."
+    "views": "Tutustu tähän osioon avaamalla demo, jossa on esimerkkitietoja. Mikään siellä tekemäsi ei siirrä oikeaa Pi:tä.",
+    "early": "Ennakkorekisteröinti. Tilaukset ja maksut eivät ole vielä auki Mainnetissä: otamme yhteyttä, kun ne avautuvat.",
+    "consent": "OmniDrop säilyttää Pi-käyttäjänimesi ja nämä tiedot vain hakemuksen käsittelyä ja yhteydenottoa varten. Voit pyytää niiden poistamista.",
+    "preapproved": "Esihyväksytty. Et voi vielä myydä tai toimittaa Mainnetissä: otamme yhteyttä.",
+    "review": "Mainnet-hakemukset. Hyväksyntä merkitsee ne vain esihyväksytyiksi: se ei anna roolia, myyntiä eikä maksuja."
   },
   "nativeApp": {
     "continue": "Jatka Pi Browserissa",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Anna OmniDrop-sovelluksen näyttämä koodi",
     "linkConfirm": "Yhdistetäänkö {username} tämän puhelimen sovellukseen: {device}? Vahvista vain, jos avasit OmniDropin siellä itse.",
     "linkDone": "Valmis. Palaa OmniDrop-sovellukseen.",
-    "pay": "Test-Pi maksetaan Pi Browserissa. Tätä ostoskoria ei siirretä eikä mitään veloitettu."
+    "pay": "Test-Pi maksetaan Pi Browserissa. Tätä ostoskoria ei siirretä eikä mitään veloitettu.",
+    "openIn": "Hyväksynnän jälkeen paneelisi avautuu sovelluksessa {app}."
   },
   "customer": {
     "navLabel": "Asiakasnavigointi",

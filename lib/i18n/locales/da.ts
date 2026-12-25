@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Log ind med din Pi-konto i Pi Browser, og udforsk butikkerne, kurven og ærinderne.",
     "pending": "Betalinger på Mainnet er ved at blive aktiveret: vi venter på, at Pi Core Team godkender vores App Wallet. Intet er trukket, og ingen ordre er oprettet. Imens kan du prøve rigtige Test-Pi-betalinger i Testnet-pilotprojektet.",
     "tryPilot": "Åbn Testnet-pilotprojektet",
-    "views": "Åbn demoen med eksempeldata for at se dette modul. Intet, du gør der, flytter rigtige Pi."
+    "views": "Åbn demoen med eksempeldata for at se dette modul. Intet, du gør der, flytter rigtige Pi.",
+    "early": "Tidlig tilmelding. Ordrer og betalinger er endnu ikke åbne i Mainnet: vi kontakter dig, når de er.",
+    "consent": "OmniDrop gemmer dit Pi-brugernavn og disse oplysninger kun for at behandle din ansøgning og kontakte dig. Du kan bede os om at slette dem.",
+    "preapproved": "Forhåndsgodkendt. Du kan endnu ikke sælge eller levere i Mainnet: vi kontakter dig.",
+    "review": "Mainnet-ansøgninger. Godkendelse markerer dem kun som forhåndsgodkendt: det giver ingen rolle, salg eller betalinger."
   },
   "nativeApp": {
     "continue": "Fortsæt i Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Indtast koden, der vises i OmniDrop-appen",
     "linkConfirm": "Vil du knytte {username} til appen på denne telefon: {device}? Bekræft kun, hvis du selv har åbnet OmniDrop der.",
     "linkDone": "Færdig. Gå tilbage til OmniDrop-appen.",
-    "pay": "Test-Pi betales i Pi Browser. Denne kurv overføres ikke, og intet er opkrævet."
+    "pay": "Test-Pi betales i Pi Browser. Denne kurv overføres ikke, og intet er opkrævet.",
+    "openIn": "Når du er godkendt, åbner dit panel i appen {app}."
   },
   "customer": {
     "navLabel": "Kunde navigation",

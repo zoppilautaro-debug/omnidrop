@@ -9,6 +9,7 @@ import android.net.http.SslError;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.RenderProcessGoneDetail;
@@ -43,6 +44,9 @@ import androidx.core.view.WindowInsetsCompat;
  * HTTPS origin of the pilot (PilotOrigin); the rest is refused or handed to
  * another app after a tap.
  *
+ * v1.4.0: three apps (customer, merchant, rider) share this screen, each one with
+ * its ROLE in the user agent. Only rider has the GPS screen, service and links.
+ *
  * Leaving this screen never touches RiderTrackingService: a shift goes on.
  */
 public class OmniDropWebActivity extends AppCompatActivity {
@@ -50,6 +54,9 @@ public class OmniDropWebActivity extends AppCompatActivity {
     /** The page closes its own top screen (contexts/omnidrop-navigation-context.tsx) and says if it did. */
     private static final String BACK_SCRIPT =
             "(function(){try{return !!(window.omnidropBack&&window.omnidropBack())}catch(e){return false}})()";
+
+    private static final boolean RIDER = "rider".equals(BuildConfig.ROLE);
+    private static final boolean MERCHANT = "merchant".equals(BuildConfig.ROLE);
 
     private WebView web;
     private View loading;
@@ -87,7 +94,11 @@ public class OmniDropWebActivity extends AppCompatActivity {
             return WindowInsetsCompat.CONSUMED;
         });
         findViewById(R.id.retry).setOnClickListener(view -> load());
-        findViewById(R.id.open_gps).setOnClickListener(view -> openGps());
+        View gps = findViewById(R.id.open_gps);
+        if (RIDER) gps.setOnClickListener(view -> openGps());
+        else gps.setVisibility(View.GONE);
+        // A store's counter: the screen stays on while the app is open, so new orders are seen and heard.
+        if (MERCHANT) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -95,7 +106,9 @@ public class OmniDropWebActivity extends AppCompatActivity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " OmniDropAndroid/" + BuildConfig.VERSION_NAME);
+        settings.setUserAgentString(settings.getUserAgentString() + " OmniDropAndroid/" + BuildConfig.VERSION_NAME
+                + " OmniDropRole/" + BuildConfig.ROLE);
+        if (MERCHANT) settings.setMediaPlaybackRequiresUserGesture(false);
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
 
@@ -113,7 +126,7 @@ public class OmniDropWebActivity extends AppCompatActivity {
         super.onResume();
         web.onResume();
         // Like MainActivity: opening the app recovers a shift the server still has active.
-        RiderTrackingService.reconcile(this, null);
+        if (RIDER) RiderTrackingService.reconcile(this, null);
     }
 
     @Override
@@ -169,6 +182,7 @@ public class OmniDropWebActivity extends AppCompatActivity {
         switch (scheme) {
             case "omnidrop-rider":
                 if (url.equals("omnidrop-rider://background")) moveTaskToBack(true);
+                else if (!RIDER) break;
                 else if (url.equals("omnidrop-rider://start") && tapped) openGps();
                 // Same as ShiftDispatchActivity: the link authorizes nothing, the server is asked.
                 else if (url.equals("omnidrop-rider://shift/start") || url.equals("omnidrop-rider://shift/stop"))

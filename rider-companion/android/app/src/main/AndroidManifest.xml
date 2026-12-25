@@ -16,7 +16,7 @@
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:label="@string/web_name"
             android:launchMode="singleTask"
-            android:taskAffinity="com.omnidrop.pi.app"
+            android:taskAffinity="${applicationId}.web"
             android:theme="@style/AppTheme.Web"
             android:windowSoftInputMode="adjustResize"
             android:exported="true">
@@ -25,59 +25,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <activity
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
-            android:name=".MainActivity"
-            android:label="@string/title_activity_main"
-            android:theme="@style/AppTheme.NoActionBarLaunch"
-            android:launchMode="singleTask"
-            android:exported="true">
-
-            <!-- Bloque 7C: omnidrop-rider://start opens the app from Pi Browser. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="omnidrop-rider" android:host="start" />
-            </intent-filter>
-
-        </activity>
-
-        <activity android:name=".ShiftDispatchActivity"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar"
-            android:taskAffinity="" android:excludeFromRecents="true"
-            android:exported="true" android:noHistory="true">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="omnidrop-rider" android:host="shift" android:path="/start" />
-                <data android:scheme="omnidrop-rider" android:host="shift" android:path="/stop" />
-            </intent-filter>
-        </activity>
-
-        <!-- Bloque 7D: native heartbeat + GPS, independent of the WebView. -->
-        <service
-            android:name=".RiderTrackingService"
-            android:exported="false"
-            android:stopWithTask="false"
-            android:foregroundServiceType="location" />
-
-        <!-- APK v1.2: "Silenciar" button and swipe away of the new-order alarm. -->
-        <receiver
-            android:name=".OrderAlertController$SilenceReceiver"
-            android:exported="false" />
-
-        <!-- R2: restart the service after a reboot or an app update (when allowed). -->
-        <receiver
-            android:name=".BootReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -98,17 +45,4 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Bloque 7D: setup assistant (background location, battery optimization off). -->
-    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <!-- R2: restart after reboot. -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- APK v1.2: processor awake only while on shift; vibration of the new-order alarm. -->
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

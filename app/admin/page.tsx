@@ -10,6 +10,7 @@ import { useSubAccounts, type AdminPreviewMode } from "@/contexts/subaccount-con
 import { PreviewAccessGate } from "@/components/omnidrop/preview-access-screen";
 import { useTranslation } from "@/lib/i18n";
 import { isMainnetBlocked, isTestnetEnv } from "@/lib/system-config";
+import { MainnetApplications } from "@/components/omnidrop/mainnet-signup";
 import { useServerRole } from "@/lib/omnidrop/server-role";
 import { DatabaseHealthCard } from "@/components/omnidrop/database-health-card";
 
@@ -66,13 +67,17 @@ export default function AdminPage() {
   const { adminPreviewMode, setAdminPreviewMode } = useSubAccounts();
   // Real Pi session on the Testnet deploy → the server decides.
   const serverCheck = !previewMode && isTestnetEnv() && user !== null;
-  const server = useServerRole(serverCheck);
+  // Mainnet: only the Propietario, and only the early sign-ups.
+  const mainnetCheck = !previewMode && isMainnetBlocked() && user !== null;
+  const server = useServerRole(serverCheck || mainnetCheck);
   const allowedViews = server.status === "ready" ? adminViewsFor(server.role) : null;
 
   // Start in the highest view the role allows, never in one above it.
   useEffect(() => {
     if (allowedViews && !allowedViews.includes(adminPreviewMode)) setAdminPreviewMode(allowedViews[0]);
   }, [allowedViews, adminPreviewMode, setAdminPreviewMode]);
+
+  if (mainnetCheck && server.status === "ready" && server.role === "admin") return <MainnetApplications />;
 
   // Mainnet has no operators yet: the gate offers the demo.
   if (previewMode || isMainnetBlocked()) {

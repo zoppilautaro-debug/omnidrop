@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Přihlaste se v Pi Browser svým účtem Pi a prohlédněte si obchody, košík a pochůzky.",
     "pending": "Platby na Mainnet se aktivují: čekáme, až Pi Core Team schválí naši App Wallet. Nic nebylo strženo a žádná objednávka nevznikla. Zatím můžete vyzkoušet skutečné platby Test-Pi v pilotu Testnet.",
     "tryPilot": "Otevřít pilot Testnet",
-    "views": "Chcete-li si modul prohlédnout, otevřete demo s ukázkovými daty. Nic, co tam uděláte, nepřesouvá skutečné Pi."
+    "views": "Chcete-li si modul prohlédnout, otevřete demo s ukázkovými daty. Nic, co tam uděláte, nepřesouvá skutečné Pi.",
+    "early": "Předběžná registrace. Objednávky a platby v Mainnetu zatím nejsou otevřené: ozveme se vám, až budou.",
+    "consent": "OmniDrop uchovává vaše uživatelské jméno Pi a tyto údaje jen k posouzení žádosti a ke kontaktu. Můžete požádat o jejich smazání.",
+    "preapproved": "Předběžně schváleno. V Mainnetu zatím nemůžete prodávat ani doručovat: ozveme se vám.",
+    "review": "Žádosti pro Mainnet. Schválení je jen označí jako předběžně schválené: nedává roli, prodej ani platby."
   },
   "nativeApp": {
     "continue": "Pokračovat v Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Zadejte kód zobrazený v aplikaci OmniDrop",
     "linkConfirm": "Propojit {username} s aplikací v tomto telefonu: {device}? Potvrďte, jen pokud jste tam OmniDrop otevřeli vy.",
     "linkDone": "Hotovo. Vraťte se do aplikace OmniDrop.",
-    "pay": "Test-Pi se platí v Pi Browser. Tento košík se nepřenáší a nic nebylo účtováno."
+    "pay": "Test-Pi se platí v Pi Browser. Tento košík se nepřenáší a nic nebylo účtováno.",
+    "openIn": "Po schválení se váš panel otevře v aplikaci {app}."
   },
   "customer": {
     "navLabel": "Zákaznická navigace",

@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Connectez-vous avec votre compte Pi depuis Pi Browser et explorez les commerces, le panier et les courses.",
     "pending": "Les paiements sur Mainnet sont en cours d'activation : nous attendons que la Pi Core Team approuve notre App Wallet. Rien n'a été débité et aucune commande n'a été créée. En attendant, vous pouvez essayer de vrais paiements en Test-Pi dans le pilote Testnet.",
     "tryPilot": "Ouvrir le pilote Testnet",
-    "views": "Pour parcourir ce module, ouvrez la démo avec des données d'exemple. Rien de ce que vous y faites ne déplace de vrais Pi."
+    "views": "Pour parcourir ce module, ouvrez la démo avec des données d'exemple. Rien de ce que vous y faites ne déplace de vrais Pi.",
+    "early": "Inscription anticipée. Les commandes et les paiements ne sont pas encore ouverts sur Mainnet : nous vous contacterons.",
+    "consent": "OmniDrop conserve votre nom d'utilisateur Pi et ces données uniquement pour examiner votre demande et vous contacter. Vous pouvez demander leur suppression.",
+    "preapproved": "Préapprouvée. Vous ne pouvez pas encore vendre ni livrer sur Mainnet : nous vous contacterons.",
+    "review": "Demandes Mainnet. En approuver une la marque seulement comme préapprouvée : cela ne donne ni rôle, ni ventes, ni paiements."
   },
   "nativeApp": {
     "continue": "Continuer dans Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Saisissez le code affiché par l'app OmniDrop",
     "linkConfirm": "Associer {username} à l'app de ce téléphone : {device} ? Confirmez uniquement si vous y avez vous-même ouvert OmniDrop.",
     "linkDone": "C'est fait. Revenez à l'app OmniDrop.",
-    "pay": "Test-Pi se paie dans Pi Browser. Ce panier n'est pas transféré et rien n'a été débité."
+    "pay": "Test-Pi se paie dans Pi Browser. Ce panier n'est pas transféré et rien n'a été débité.",
+    "openIn": "Une fois approuvé, votre espace s'ouvre dans l'app {app}."
   },
   "customer": {
     "navLabel": "Navigation client",

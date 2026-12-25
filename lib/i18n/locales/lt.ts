@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Prisijunkite savo Pi paskyra per Pi Browser ir apžiūrėkite parduotuves, krepšelį ir pavedimus.",
     "pending": "Mainnet mokėjimai aktyvinami: laukiame, kol Pi Core Team patvirtins mūsų App Wallet. Pinigai nebuvo nuskaityti ir užsakymas nesukurtas. Kol kas galite išbandyti tikrus Test-Pi mokėjimus Testnet bandomojoje versijoje.",
     "tryPilot": "Atidaryti Testnet bandomąją versiją",
-    "views": "Norėdami apžiūrėti šį modulį, atidarykite demonstraciją su pavyzdiniais duomenimis. Niekas, ką ten darote, nejudina tikrų Pi."
+    "views": "Norėdami apžiūrėti šį modulį, atidarykite demonstraciją su pavyzdiniais duomenimis. Niekas, ką ten darote, nejudina tikrų Pi.",
+    "early": "Išankstinė registracija. Mainnet užsakymai ir mokėjimai dar neatidaryti: susisieksime, kai bus.",
+    "consent": "OmniDrop saugo jūsų Pi naudotojo vardą ir šiuos duomenis tik paraiškai peržiūrėti ir susisiekti. Galite paprašyti juos ištrinti.",
+    "preapproved": "Iš anksto patvirtinta. Mainnet dar negalite parduoti ar pristatyti: susisieksime.",
+    "review": "Mainnet paraiškos. Patvirtinimas tik pažymi jas kaip iš anksto patvirtintas: nesuteikia vaidmens, pardavimų ar mokėjimų."
   },
   "nativeApp": {
     "continue": "Tęsti Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Įveskite OmniDrop programėlėje rodomą kodą",
     "linkConfirm": "Susieti {username} su šio telefono programėle: {device}? Patvirtinkite tik jei patys ten atidarėte OmniDrop.",
     "linkDone": "Atlikta. Grįžkite į OmniDrop programėlę.",
-    "pay": "Test-Pi mokama Pi Browser naršyklėje. Šis krepšelis neperkeliamas ir nieko nenuskaityta."
+    "pay": "Test-Pi mokama Pi Browser naršyklėje. Šis krepšelis neperkeliamas ir nieko nenuskaityta.",
+    "openIn": "Patvirtinus jūsų skydelis atsidarys programėlėje {app}."
   },
   "customer": {
     "navLabel": "Kliento navigacija",

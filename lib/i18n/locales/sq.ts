@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Hyni me llogarinë tuaj Pi nga Pi Browser dhe eksploroni dyqanet, shportën dhe detyrat.",
     "pending": "Pagesat në Mainnet po aktivizohen: presim që Pi Core Team të miratojë App Wallet tonë. Nuk u tarifua asgjë dhe nuk u krijua asnjë porosi. Ndërkohë, mund të provoni pagesa reale me Test-Pi në pilotin Testnet.",
     "tryPilot": "Hapni pilotin Testnet",
-    "views": "Për të parë këtë modul, hapni demonstrimin me të dhëna shembull. Asgjë që bëni atje nuk lëviz Pi të vërtetë."
+    "views": "Për të parë këtë modul, hapni demonstrimin me të dhëna shembull. Asgjë që bëni atje nuk lëviz Pi të vërtetë.",
+    "early": "Regjistrim i hershëm. Porositë dhe pagesat nuk janë hapur ende në Mainnet: do t'ju kontaktojmë kur të hapen.",
+    "consent": "OmniDrop ruan emrin tuaj të përdoruesit Pi dhe këto të dhëna vetëm për të shqyrtuar kërkesën dhe për t'ju kontaktuar. Mund të kërkoni t'i fshijmë.",
+    "preapproved": "E paramiratuar. Ende nuk mund të shisni ose të dorëzoni në Mainnet: do t'ju kontaktojmë.",
+    "review": "Kërkesa për Mainnet. Miratimi vetëm i shënon si të paramiratuara: nuk jep rol, shitje ose pagesa."
   },
   "nativeApp": {
     "continue": "Vazhdo në Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Shkruani kodin që shfaq aplikacioni OmniDrop",
     "linkConfirm": "Të lidhet {username} me aplikacionin në këtë telefon: {device}? Konfirmoni vetëm nëse e hapët vetë OmniDrop atje.",
     "linkDone": "U krye. Kthehuni te aplikacioni OmniDrop.",
-    "pay": "Test-Pi paguhet në Pi Browser. Kjo shportë nuk transferohet dhe nuk u tarifua asgjë."
+    "pay": "Test-Pi paguhet në Pi Browser. Kjo shportë nuk transferohet dhe nuk u tarifua asgjë.",
+    "openIn": "Pas miratimit, paneli juaj hapet në aplikacionin {app}."
   },
   "customer": {
     "navLabel": "Navigimi i klientit",

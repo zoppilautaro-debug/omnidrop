@@ -1,5 +1,6 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
+import { ANDROID_APPS, appRoleOf } from "@/lib/omnidrop/android-apps";
 import { isTestnetEnv } from "@/lib/system-config";
 import {
   APP_SESSION_TTL_SECONDS,
@@ -60,10 +61,12 @@ interface LinkRow {
   approvedAt?: number;
 }
 
-/** "Android 14; Pixel 7", only to help the person recognise the phone. */
+/** "Android 14; Pixel 7 · OmniDrop Rider", only to help the person recognise the phone and the app. */
 function deviceName(request: Request): string {
-  const found = /Android [^;)]*(?:; [^;)]*)?/.exec(request.headers.get("user-agent") ?? "")?.[0] ?? "Android";
-  return found.replace(/ (Build\/|wv).*$/, "").replace(/[^\w .;-]/g, "").slice(0, 60);
+  const agent = request.headers.get("user-agent") ?? "";
+  const found = /Android [^;)]*(?:; [^;)]*)?/.exec(agent)?.[0] ?? "Android";
+  const app = appRoleOf(agent);
+  return found.replace(/ (Build\/|wv).*$/, "").replace(/[^\w .;-]/g, "").slice(0, 60) + (app ? ` · ${ANDROID_APPS[app].name}` : "");
 }
 
 async function readLink(client: AdminClient, code: string): Promise<{ link: LinkRow | null; failed: boolean }> {

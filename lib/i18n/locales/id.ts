@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Masuk dengan akun Pi Anda dari Pi Browser dan jelajahi toko, keranjang, dan tugas.",
     "pending": "Pembayaran Mainnet sedang diaktifkan: kami menunggu Pi Core Team menyetujui App Wallet kami. Tidak ada yang ditagih dan tidak ada pesanan yang dibuat. Sementara itu, Anda dapat mencoba pembayaran Test-Pi sungguhan di uji coba Testnet.",
     "tryPilot": "Buka uji coba Testnet",
-    "views": "Untuk melihat modul ini, buka demo dengan data contoh. Apa pun yang Anda lakukan di sana tidak memindahkan Pi sungguhan."
+    "views": "Untuk melihat modul ini, buka demo dengan data contoh. Apa pun yang Anda lakukan di sana tidak memindahkan Pi sungguhan.",
+    "early": "Pendaftaran awal. Pesanan dan pembayaran belum dibuka di Mainnet: kami akan menghubungi Anda saat dibuka.",
+    "consent": "OmniDrop menyimpan nama pengguna Pi dan data ini hanya untuk meninjau pengajuan dan menghubungi Anda. Anda dapat meminta kami menghapusnya.",
+    "preapproved": "Disetujui awal. Anda belum dapat berjualan atau mengantar di Mainnet: kami akan menghubungi Anda.",
+    "review": "Pengajuan Mainnet. Persetujuan hanya menandainya sebagai disetujui awal: tidak memberi peran, penjualan, atau pembayaran."
   },
   "nativeApp": {
     "continue": "Lanjutkan di Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Masukkan kode yang tampil di aplikasi OmniDrop",
     "linkConfirm": "Hubungkan {username} ke aplikasi di ponsel ini: {device}? Konfirmasi hanya jika Anda sendiri yang membuka OmniDrop di sana.",
     "linkDone": "Selesai. Kembali ke aplikasi OmniDrop.",
-    "pay": "Test-Pi dibayar di Pi Browser. Keranjang ini tidak dipindahkan dan tidak ada yang ditagih."
+    "pay": "Test-Pi dibayar di Pi Browser. Keranjang ini tidak dipindahkan dan tidak ada yang ditagih.",
+    "openIn": "Setelah disetujui, panel Anda terbuka di aplikasi {app}."
   },
   "customer": {
     "navLabel": "Navigasi pelanggan",

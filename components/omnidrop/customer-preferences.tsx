@@ -10,8 +10,10 @@ import {
   useCurrency,
   type CurrencyCode,
 } from "@/lib/currency-context";
+import { usePiAuth } from "@/contexts/pi-auth-context";
 import { useTranslation } from "@/lib/i18n";
 import { attributes } from "@/lib/i18n/languages";
+import { isMainnetBlocked } from "@/lib/system-config";
 import { cn } from "@/lib/utils";
 
 /** Currency name in the user's language ("peso argentino"); the ISO code if unknown. */
@@ -70,6 +72,8 @@ export function parseRate(text: string, lang: string): number | null {
  */
 export function CustomerPreferences() {
   const { locale, t } = useTranslation();
+  const { previewMode } = usePiAuth();
+  const mainnetExploring = isMainnetBlocked() && !previewMode;
   const { currency, rate, setCurrency, setRate } = useCurrency();
   const lang = attributes(locale).lang;
   const [listOpen, setListOpen] = useState(false);
@@ -164,7 +168,8 @@ export function CustomerPreferences() {
             ))}
           </fieldset>
         </div>
-        <p className="text-xs text-muted-foreground">{t("customer.profile.currencyNote")}</p>
+        {/* It speaks of Test-Pi: not in Mainnet. */}
+        {!mainnetExploring && <p className="text-xs text-muted-foreground">{t("customer.profile.currencyNote")}</p>}
       </div>
 
       <div className="flex flex-col gap-1">

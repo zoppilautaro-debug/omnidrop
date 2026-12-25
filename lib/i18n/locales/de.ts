@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Melden Sie sich im Pi Browser mit Ihrem Pi-Konto an und erkunden Sie die Geschäfte, den Warenkorb und die Besorgungen.",
     "pending": "Zahlungen im Mainnet werden gerade aktiviert: Wir warten darauf, dass das Pi Core Team unsere App Wallet genehmigt. Es wurde nichts abgebucht und keine Bestellung angelegt. Bis dahin können Sie im Testnet-Pilotprojekt echte Test-Pi-Zahlungen ausprobieren.",
     "tryPilot": "Testnet-Pilotprojekt öffnen",
-    "views": "Um dieses Modul anzusehen, öffnen Sie die Demo mit Beispieldaten. Nichts, was Sie dort tun, bewegt echte Pi."
+    "views": "Um dieses Modul anzusehen, öffnen Sie die Demo mit Beispieldaten. Nichts, was Sie dort tun, bewegt echte Pi.",
+    "early": "Vorabregistrierung. Bestellungen und Zahlungen sind im Mainnet noch nicht möglich: Wir melden uns, sobald es so weit ist.",
+    "consent": "OmniDrop speichert Ihren Pi-Benutzernamen und diese Angaben nur, um Ihren Antrag zu prüfen und Sie zu kontaktieren. Sie können die Löschung verlangen.",
+    "preapproved": "Vorab genehmigt. Sie können im Mainnet noch nicht verkaufen oder liefern: Wir melden uns.",
+    "review": "Mainnet-Anträge. Eine Genehmigung gilt nur vorab: Sie gibt keine Rolle, Verkäufe oder Zahlungen."
   },
   "nativeApp": {
     "continue": "In Pi Browser fortfahren",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Geben Sie den Code aus der OmniDrop-App ein",
     "linkConfirm": "{username} mit der App auf diesem Telefon verbinden: {device}? Bestätigen Sie nur, wenn Sie OmniDrop dort selbst geöffnet haben.",
     "linkDone": "Fertig. Kehren Sie zur OmniDrop-App zurück.",
-    "pay": "Test-Pi wird in Pi Browser bezahlt. Dieser Warenkorb wird nicht übertragen und es wurde nichts abgebucht."
+    "pay": "Test-Pi wird in Pi Browser bezahlt. Dieser Warenkorb wird nicht übertragen und es wurde nichts abgebucht.",
+    "openIn": "Nach der Genehmigung öffnet sich Ihr Bereich in der App {app}."
   },
   "customer": {
     "navLabel": "Kundennavigation",

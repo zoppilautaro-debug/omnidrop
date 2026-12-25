@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Conectați-vă cu contul Pi din Pi Browser și explorați magazinele, coșul și comisioanele.",
     "pending": "Plățile pe Mainnet sunt în curs de activare: așteptăm ca Pi Core Team să aprobe App Wallet-ul nostru. Nu s-a debitat nimic și nu s-a creat nicio comandă. Între timp, puteți încerca plăți reale cu Test-Pi în pilotul Testnet.",
     "tryPilot": "Deschideți pilotul Testnet",
-    "views": "Pentru a vedea acest modul, deschideți demonstrația cu date de exemplu. Nimic din ce faceți acolo nu mută Pi real."
+    "views": "Pentru a vedea acest modul, deschideți demonstrația cu date de exemplu. Nimic din ce faceți acolo nu mută Pi real.",
+    "early": "Înregistrare anticipată. Comenzile și plățile nu sunt încă deschise în Mainnet: vă vom contacta când vor fi.",
+    "consent": "OmniDrop păstrează numele dvs. de utilizator Pi și aceste date doar pentru a analiza cererea și a vă contacta. Puteți cere ștergerea lor.",
+    "preapproved": "Preaprobată. Încă nu puteți vinde sau livra în Mainnet: vă vom contacta.",
+    "review": "Cereri Mainnet. Aprobarea le marchează doar ca preaprobate: nu oferă rol, vânzări sau plăți."
   },
   "nativeApp": {
     "continue": "Continuați în Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Introduceți codul afișat în aplicația OmniDrop",
     "linkConfirm": "Conectați {username} la aplicația de pe acest telefon: {device}? Confirmați numai dacă dvs. ați deschis OmniDrop acolo.",
     "linkDone": "Gata. Reveniți la aplicația OmniDrop.",
-    "pay": "Test-Pi se plătește în Pi Browser. Acest coș nu se transferă și nu s-a debitat nimic."
+    "pay": "Test-Pi se plătește în Pi Browser. Acest coș nu se transferă și nu s-a debitat nimic.",
+    "openIn": "După aprobare, panoul dvs. se deschide în aplicația {app}."
   },
   "customer": {
     "navLabel": "Navigarea clientului",

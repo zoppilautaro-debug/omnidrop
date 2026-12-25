@@ -141,6 +141,22 @@ ok("the code works once");
   ok("in production the cookie is also Secure, for 30 days");
 }
 
+// ===== Three apps =====
+{
+  const { ANDROID_APPS, appRoleOf } = await import(`${ROOT}lib/omnidrop/android-apps.ts`);
+  assert.equal(appRoleOf(PHONE), null);
+  assert.equal(appRoleOf(`${PHONE} OmniDropRole/admin`), null);
+  for (const role of ["customer", "merchant", "rider"]) {
+    const agent = `${PHONE.replace("1.3.1", "1.4.0")} OmniDropRole/${role}`;
+    assert.equal(appRoleOf(agent), role);
+    const verifier = randomBytes(32).toString("base64url");
+    const challenge = createHash("sha256").update(verifier).digest("base64url");
+    const { body } = await call({ action: "start", challenge }, { from: newIp(), headers: { "user-agent": agent } });
+    assert.equal(row(body.code).value.device, `Android 14; Pixel 7 · ${ANDROID_APPS[role].name}`);
+  }
+  ok("each app names itself when it asks for a link; v1.3.1 and Pi Browser have no fixed module");
+}
+
 // ===== Two redemptions crossed: one winner =====
 {
   const p = await phone();

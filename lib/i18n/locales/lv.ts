@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Piesakieties ar savu Pi kontu Pi Browser un apskatiet veikalus, grozu un uzdevumus.",
     "pending": "Mainnet maksājumi tiek aktivizēti: gaidām, kad Pi Core Team apstiprinās mūsu App Wallet. Nekas nav iekasēts, un pasūtījums nav izveidots. Tikmēr varat izmēģināt īstus Test-Pi maksājumus Testnet izmēģinājumā.",
     "tryPilot": "Atvērt Testnet izmēģinājumu",
-    "views": "Lai apskatītu šo moduli, atveriet demonstrāciju ar parauga datiem. Nekas, ko tur darāt, nepārvieto īstus Pi."
+    "views": "Lai apskatītu šo moduli, atveriet demonstrāciju ar parauga datiem. Nekas, ko tur darāt, nepārvieto īstus Pi.",
+    "early": "Agrīna reģistrācija. Pasūtījumi un maksājumi Mainnet vēl nav atvērti: sazināsimies, kad būs.",
+    "consent": "OmniDrop glabā jūsu Pi lietotājvārdu un šos datus tikai pieteikuma izskatīšanai un saziņai. Varat lūgt tos dzēst.",
+    "preapproved": "Iepriekš apstiprināts. Mainnet vēl nevarat pārdot vai piegādāt: sazināsimies ar jums.",
+    "review": "Mainnet pieteikumi. Apstiprināšana tikai atzīmē tos kā iepriekš apstiprinātus: tā nedod lomu, pārdošanu vai maksājumus."
   },
   "nativeApp": {
     "continue": "Turpināt Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Ievadiet lietotnē OmniDrop redzamo kodu",
     "linkConfirm": "Vai savienot {username} ar lietotni šajā tālrunī: {device}? Apstipriniet tikai tad, ja paši tur atvērāt OmniDrop.",
     "linkDone": "Gatavs. Atgriezieties lietotnē OmniDrop.",
-    "pay": "Test-Pi maksā pārlūkā Pi Browser. Šis grozs netiek pārnests, un nekas nav iekasēts."
+    "pay": "Test-Pi maksā pārlūkā Pi Browser. Šis grozs netiek pārnests, un nekas nav iekasēts.",
+    "openIn": "Pēc apstiprināšanas jūsu panelis atveras lietotnē {app}."
   },
   "customer": {
     "navLabel": "Klientu navigācija",

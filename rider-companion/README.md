@@ -11,6 +11,21 @@ Vercel la ignora (`.vercelignore`) y el `tsconfig.json` de la raíz la excluye.
 etiqueta `v1.3.1-rider`. Firma Release válida (`CN=OmniDrop GPS`). El archivo es
 `dist/omnidrop-pi-rider.apk`.
 
+**En prueba: v1.4.0** (`versionCode 11`, pre-release `v1.4.0`). El mismo código compila tres
+apps con `productFlavors`, firmadas con el mismo certificado:
+
+| App | Paquete | Abre en | Archivo |
+|---|---|---|---|
+| OmniDrop | `com.omnidrop.pi.customer` | Cliente | `omnidrop-cliente.apk` |
+| OmniDrop Comercios | `com.omnidrop.pi.merchant` | Comercio, con la pantalla siempre encendida | `omnidrop-comercios.apk` |
+| OmniDrop Rider | `com.omnidrop.pi.rider` (el de siempre) | Rider | `omnidrop-pi-rider.apk` |
+
+Cada una agrega `OmniDropRole/<rol>` a su identificación y la web fija el módulo
+(`lib/omnidrop/android-apps.ts`). Eso ordena la pantalla: los permisos los decide el
+servidor. Solo Rider tiene el GPS, sus permisos y los enlaces `omnidrop-rider://`
+(`android/app/src/rider/AndroidManifest.xml`). Cada app se vincula por separado.
+Actualizar Rider sobre v1.3.1 conserva la vinculación; volver atrás exige desinstalar.
+
 Se conecta al piloto Testnet, `https://omnidrop-git-testnet-taro-36e3.vercel.app`.
 La dirección está fija en `www/app.js` y en `RiderTrackingService.java`: si el
 piloto cambia de URL, actualizar las dos, `CHECKLIST_MAINNET.md` y publicar otro APK.
@@ -127,7 +142,8 @@ cd android
 JAVA_HOME="C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot" ANDROID_HOME="C:\android\SDK" ./gradlew assembleRelease --no-daemon
 cd ..
 mkdir -p dist
-cp android/app/build/outputs/apk/release/app-release.apk dist/omnidrop-pi-rider.apk
+# Salen tres: android/app/build/outputs/apk/{customer,merchant,rider}/release/app-<rol>-release.apk
+# El de Rider se publica como omnidrop-pi-rider.apk.
 ```
 
 La firma usa el alias `omnidrop-gps` y el almacén `omnidrop-gps-release.jks`
@@ -149,6 +165,8 @@ Para que funcione:
    (la vigente es `v1.3.1-rider`); así `latest` apunta siempre a la última.
 3. Adjuntar `dist/omnidrop-pi-rider.apk` con ese nombre **exacto**.
 4. Publicarla (no como pre-release: `latest` ignora borradores y pre-releases).
+
+Los tres APK de una versión van en **la misma** release: `latest` es una sola.
 
 Con GitHub CLI: `gh release create v1.3.1-rider dist/omnidrop-pi-rider.apk --title "OmniDrop Android v1.3.1"`.
 

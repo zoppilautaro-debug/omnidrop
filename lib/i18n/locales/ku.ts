@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Bi hesabê xwe yê Pi ji Pi Browser têkeve û li dikan, selik û karan bigere.",
     "pending": "Dayînên li Mainnet tên çalakkirin: em li bendê ne ku Pi Core Team App Wallet a me pejirîne. Tiştek nehat birîn û ti ferman nehat afirandin. Di vê navberê de tu dikarî dayînên rastîn ên Test-Pi di pîlota Testnet de biceribînî.",
     "tryPilot": "Pîlota Testnet veke",
-    "views": "Ji bo dîtina vê modulê, demoya bi daneyên nimûne veke. Tiştê ku tu li wir dikî Pi ya rastîn nalivîne."
+    "views": "Ji bo dîtina vê modulê, demoya bi daneyên nimûne veke. Tiştê ku tu li wir dikî Pi ya rastîn nalivîne.",
+    "early": "Qeydkirina pêşwext. Ferman û dravdan hîn li Mainnetê vebûyî nînin: gava vebin em ê bi we re têkilî daynin.",
+    "consent": "OmniDrop navê we yê bikarhêner ê Pi û van agahiyan tenê ji bo nirxandina serlêdana we û têkiliyê diparêze. Hûn dikarin bixwazin ku em wan jê bibin.",
+    "preapproved": "Pêş-pejirandî. Hûn hîn nikarin li Mainnetê bifiroşin an radest bikin: em ê bi we re têkilî daynin.",
+    "review": "Serlêdanên Mainnet. Pejirandin wan tenê wekî pêş-pejirandî nîşan dike: rol, firotin an dravdan nade."
   },
   "nativeApp": {
     "continue": "Di Pi Browser de bidomîne",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Koda ku sepana OmniDrop nîşan dide binivîse",
     "linkConfirm": "{username} bi sepana vê telefonê ve were girêdan: {device}? Tenê heke te bi xwe OmniDrop li wir vekiribe bipejirîne.",
     "linkDone": "Qediya. Vegere sepana OmniDrop.",
-    "pay": "Test-Pi di Pi Browser de tê dayîn. Ev sepet nayê veguhastin û tiştek nehatiye standin."
+    "pay": "Test-Pi di Pi Browser de tê dayîn. Ev sepet nayê veguhastin û tiştek nehatiye standin.",
+    "openIn": "Piştî pejirandinê, panela we di sepana {app} de vedibe."
   },
   "customer": {
     "navLabel": "navîgasyon Mişterî",

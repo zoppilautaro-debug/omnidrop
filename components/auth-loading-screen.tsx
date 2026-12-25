@@ -8,7 +8,8 @@ import { LanguageSelector } from "@/components/omnidrop/language-selector";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { useTranslation } from "@/lib/i18n";
 import { persistPreference } from "@/lib/i18n/resolve";
-import { useNativeApp } from "@/lib/omnidrop/native-app";
+import { useNativeApp, useNativeRole } from "@/lib/omnidrop/native-app";
+import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
 import { isMainnetBlocked } from "@/lib/system-config";
 
 const CARD = "space-y-3 rounded-xl border p-4 text-sm";
@@ -23,6 +24,7 @@ export function AuthLoadingScreen() {
   const [slow, setSlow] = useState(false);
   const blocked = isMainnetBlocked();
   const nativeApp = useNativeApp();
+  const appRole = useNativeRole();
 
   useEffect(() => {
     if (hasError) return;
@@ -62,10 +64,10 @@ export function AuthLoadingScreen() {
           <MapPin aria-hidden="true" className="size-4 shrink-0" /> Mar del Plata
           <div className="ms-auto"><LanguageSelector /></div>
         </div>
-        <h1 className="text-2xl font-bold tracking-tight">OmniDrop π</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{appRole ? ANDROID_APPS[appRole].name : "OmniDrop π"}</h1>
         <section aria-labelledby="entry-demo" className={`${CARD} border-primary/40`}>
           <h2 id="entry-demo" className="text-lg font-bold">Demo Local</h2>
-          <dl>{access(["customer", "merchant", "rider"], t("ui.authLoadingScreen.freeAccess"))}</dl>
+          <dl>{access(appRole ? [appRole] : ["customer", "merchant", "rider"], t("ui.authLoadingScreen.freeAccess"))}</dl>
           <p className="text-xs text-muted-foreground">
             {t("ui.authLoadingScreen.inTheDemoYouCanPlaceAn")}
           </p>
@@ -104,7 +106,7 @@ export function AuthLoadingScreen() {
           </p>
         </section>
         )}
-        <EvaluatorGuide />
+        {!appRole && <EvaluatorGuide />}
       </section>
     </main>
   );

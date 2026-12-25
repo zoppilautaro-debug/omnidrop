@@ -41,7 +41,7 @@ import { WaitingNotice } from "@/components/omnidrop/waiting-notice";
 import { storeTagline } from "@/lib/omnidrop/saved-notes";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
-import { AndroidAppCard } from "@/components/omnidrop/native-entry";
+import { AndroidAppBanner, AndroidAppCard } from "@/components/omnidrop/native-entry";
 import { CustomerPreferences } from "@/components/omnidrop/customer-preferences";
 import { LanguageSelector } from "@/components/omnidrop/language-selector";
 import { NavigationPrompts } from "@/components/omnidrop/navigation-prompts";
@@ -387,8 +387,9 @@ export function CustomerView() {
   const [superQuery, setSuperQuery] = useState("");
   const [superCategory, setSuperCategory] = useState<SuperCategory>("all");
   const [homeCategory, setHomeCategory] = useState<HomeCategory | null>(null);
-  // P1-6: the pilot starts without an address; only the demo has one ready.
-  const [deliveryAddress, setDeliveryAddress] = useState(realPiPayments ? "" : DEFAULT_ADDRESS);
+  // P1-6: the pilot and Mainnet start without an address; only the demo has one ready.
+  const realAccount = realPiPayments || mainnetExploring;
+  const [deliveryAddress, setDeliveryAddress] = useState(realAccount ? "" : DEFAULT_ADDRESS);
   const [places, setPlaces] = useState<Partial<Record<PlaceTarget, ConfirmedPlace>>>({ delivery: DEFAULT_PLACE });
   /** Which address the map is open for. */
   const [mapTarget, setMapTarget] = useState<PlaceTarget>("delivery");
@@ -487,7 +488,7 @@ export function CustomerView() {
   };
   const confirmedPoint = (target: PlaceTarget) => {
     // The demo address never counts as confirmed in the pilot.
-    if (realPiPayments && addresses[target].trim() === DEFAULT_ADDRESS) return null;
+    if (realAccount && addresses[target].trim() === DEFAULT_ADDRESS) return null;
     return pointFor(addresses[target], places[target] ?? null);
   };
   const deliveryPoint = confirmedPoint("delivery");
@@ -606,7 +607,7 @@ export function CustomerView() {
           savedAddress === "Your saved address"
             ? DEFAULT_ADDRESS
             : savedAddress;
-        setDeliveryAddress(realPiPayments && normalizedAddress === DEFAULT_ADDRESS ? "" : normalizedAddress);
+        setDeliveryAddress(realAccount && normalizedAddress === DEFAULT_ADDRESS ? "" : normalizedAddress);
       }
       const savedPlace = readSavedPlace();
       if (savedPlace) setPlaces((current) => ({ ...current, delivery: savedPlace }));
@@ -1532,7 +1533,8 @@ export function CustomerView() {
           activeStores.filter((store) => favorites.includes(store.id)),
         );
       case "wallet":
-        return (
+        // Mainnet: no simulated balance, points or coupons that look real.
+        return mainnetExploring ? <MainnetNotice attempts={0} /> : (
           <div className="flex flex-col gap-3">
             <div className="rounded-2xl border border-border bg-card p-4">
               <div className="flex items-center gap-3">
@@ -2046,7 +2048,8 @@ export function CustomerView() {
                 whole carousel (12 px visible above, below and on the curved
                 side). Only true offers: approved store promotions, a merienda
                 suggestion (no price claim) and the real $OMNI rule. */}
-            <section aria-labelledby="customer-cravings-title" className="-mx-4">
+            <AndroidAppBanner />
+            {!mainnetExploring && <section aria-labelledby="customer-cravings-title" className="-mx-4">
               <div className="ml-[4%] flex flex-col gap-2 rounded-l-[2rem] border-y border-l border-pi-gold-400/35 bg-pi-violet-900 py-3 pl-3 text-white shadow-md">
                 <div className="flex items-center justify-between gap-3 pl-1 pr-4">
                   <h2 id="customer-cravings-title" className="text-lg font-extrabold text-white">
@@ -2173,7 +2176,7 @@ export function CustomerView() {
                   ))}
                 </ul>
               </div>
-            </section>
+            </section>}
             </div>
 
             {/* Food categories with an even height: all five tiles share the

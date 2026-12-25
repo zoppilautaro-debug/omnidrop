@@ -1,11 +1,14 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LockKeyhole, Store, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
 import { useOmniNavigation } from "@/contexts/omnidrop-navigation-context";
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
+import { nativeRole } from "@/lib/omnidrop/native-app";
+import { useOmnidrop } from "@/lib/omnidrop/store";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { OmniBackButton } from "./omni-back-button";
 import type { OperatorAccess } from "./preview-access-screen";
@@ -36,6 +39,22 @@ export function TestnetAccess({ module, closed, onAccess }: {
   const Icon = merchant ? Store : Truck;
   const nav = useOmniNavigation();
   const register = nav.screens.includes("register");
+  // The customer app only signs up here: the panel opens in its own app.
+  // Closing the form (Back too) returns to the stores.
+  const signupOnly = nativeRole() === "customer";
+  const { setRole } = useOmnidrop();
+  const opened = useRef(false);
+  const openRegister = nav.open;
+  useEffect(() => {
+    if (!signupOnly) return;
+    // After the navigation of this screen has started.
+    const timer = window.setTimeout(() => openRegister("register"), 0);
+    return () => window.clearTimeout(timer);
+  }, [signupOnly, openRegister]);
+  useEffect(() => {
+    if (register) opened.current = true;
+    else if (signupOnly && opened.current) setRole("customer");
+  }, [register, signupOnly, setRole]);
   const [employee, setEmployee] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -92,7 +111,15 @@ export function TestnetAccess({ module, closed, onAccess }: {
         {closed && (
           <p role="alert" className="mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{t("operators.closed")}</p>
         )}
-        <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-pi-violet-100 p-1">
+        {signupOnly && (
+          <div className="mb-4 rounded-xl bg-pi-gold-100 p-3 text-sm text-pi-violet-900">
+            <p>{t("nativeApp.openIn", { app: ANDROID_APPS[module].name })}</p>
+            <a href={ANDROID_APPS[module].url} className="mt-2 flex min-h-11 items-center justify-center rounded-lg border border-current px-3 text-center font-semibold">
+              {t("rider.apk.download")} · {ANDROID_APPS[module].name}
+            </a>
+          </div>
+        )}
+        {!signupOnly && <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-pi-violet-100 p-1">
           {[false, true].map((tab) => (
             <button key={String(tab)} disabled={busy} aria-pressed={register === tab}
               className={`min-h-10 rounded-lg text-sm font-semibold ${register === tab ? "bg-pi-violet-700 text-white" : "text-pi-violet-700"}`}
@@ -100,8 +127,8 @@ export function TestnetAccess({ module, closed, onAccess }: {
               {t(tab ? "ui.previewAccessScreen.signUp" : "ui.previewAccessScreen.logIn")}
             </button>
           ))}
-        </div>
-        {register && sent ? (
+        </div>}
+        {signupOnly && !register ? null : register && sent ? (
           <p role="status">{t("pilotAccess.received")}</p>
         ) : (
           <form key={String(register)} onSubmit={submit} className="flex flex-col gap-4"
@@ -137,8 +164,8 @@ export function TestnetAccess({ module, closed, onAccess }: {
             </Button>
           </form>
         )}
-        <OtherEntry title="Demo Local" text={t("ui.authLoadingScreen.freeAccess")}
-          href="/?demo=1" action={t("ui.authLoadingScreen.openDemo")} />
+        {!signupOnly && <OtherEntry title="Demo Local" text={t("ui.authLoadingScreen.freeAccess")}
+          href="/?demo=1" action={t("ui.authLoadingScreen.openDemo")} />}
       </div>
     </section>
   );

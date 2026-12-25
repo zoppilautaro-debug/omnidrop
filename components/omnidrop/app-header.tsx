@@ -243,7 +243,11 @@ export function DemoPreferences({
  * Customer/Merchant/Rider/Admin switch in that strip (main app); /admin uses
  * the header without it and keeps only "Demo ▾".
  */
-export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
+export function AppHeader({ roleTabs = false, fixedRole = false }: {
+  roleTabs?: boolean;
+  /** One of the three Android apps: the same header, without the tabs that change the role. */
+  fixedRole?: boolean;
+}) {
   const { user, previewMode } = usePiAuth();
   const { balance, sync, cloudSync, retryCloudSync, role, setRole, orders, resetPreviewDemo } = useOmnidrop();
   const [pendingReset, setPendingReset] = useState<"empty" | "seed" | null>(null);
@@ -253,7 +257,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
   const { resetMerchantDemoState } = useMerchantOperations();
   // Without Pi preview mode there is no Admin tab and no demo menu.
   const visibleRoleTabs = previewMode ? ROLE_TABS : ROLE_TABS.filter((item) => item !== "admin");
-  const showDemoStrip = roleTabs || previewMode;
+  const showDemoStrip = (roleTabs && !fixedRole) || previewMode;
   const { locale, t } = useTranslation();
   const lang = attributes(locale).lang;
   // CAB-3: Customer, Merchant and Rider drop the preferences row; Admin keeps it.
@@ -447,7 +451,11 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
   }
 
   // Customer: Test-Pi balance in the bar; the account menu opens with a real Pi session.
-  const balanceText = (
+  // Mainnet has no Test-Pi: the account is named instead of the simulated balance.
+  const mainnetAccount = OMNIDROP_ENV === "pi_mainnet" && !previewMode;
+  const balanceText = mainnetAccount ? (
+    <bdi className="max-w-32 truncate font-semibold">@{user?.username}</bdi>
+  ) : (
     <span dir="ltr" className="whitespace-nowrap font-semibold tabular-nums text-white/90">
       {t("common.testPi")}
       {!hideFinancialData && <> {formatAmount(balance, lang)}</>}
@@ -462,7 +470,7 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
         <div className="border-b border-pi-gold-400/30 bg-[#0B241E] pt-[env(safe-area-inset-top)] text-white">
           <div className={cn("mx-auto max-w-md px-3", compact ? "py-0.5" : "py-1")}>
             <div className="flex flex-nowrap items-center gap-1.5">
-              {roleTabs ? (
+              {fixedRole ? <span className="flex-1" /> : roleTabs ? (
                 <nav aria-label={t("nav.evaluatorLabel")} className="min-w-0 flex-1">
                   <ul
                     className={cn(
@@ -612,12 +620,14 @@ export function AppHeader({ roleTabs = false }: { roleTabs?: boolean }) {
                     type="button"
                     aria-expanded={accountOpen}
                     aria-controls="omnidrop-account-menu"
-                    aria-label={`${t("header.account")} · ${t("common.testPi")}${hideFinancialData ? "" : ` ${formatAmount(balance, lang)}`}`}
+                    aria-label={mainnetAccount ? t("header.account") : `${t("header.account")} · ${t("common.testPi")}${hideFinancialData ? "" : ` ${formatAmount(balance, lang)}`}`}
                     onClick={toggleAccount}
                     className="flex min-h-11 min-w-0 items-center rounded-full focus-visible:outline-2 focus-visible:outline-pi-gold-400"
                   >
                     <span className={balancePill}>
-                      <Wallet className="size-3.5 text-pi-gold-400" aria-hidden="true" />
+                      {mainnetAccount
+                        ? <UserRound className="size-3.5 shrink-0 text-pi-gold-400" aria-hidden="true" />
+                        : <Wallet className="size-3.5 text-pi-gold-400" aria-hidden="true" />}
                       {balanceText}
                     </span>
                   </button>

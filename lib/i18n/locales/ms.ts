@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Log masuk dengan akaun Pi anda dari Pi Browser dan terokai kedai, troli dan urusan.",
     "pending": "Pembayaran Mainnet sedang diaktifkan: kami menunggu Pi Core Team meluluskan App Wallet kami. Tiada caj dikenakan dan tiada pesanan dibuat. Sementara itu, anda boleh mencuba pembayaran Test-Pi sebenar dalam perintis Testnet.",
     "tryPilot": "Buka perintis Testnet",
-    "views": "Untuk melihat modul ini, buka demo dengan data contoh. Apa sahaja yang anda lakukan di sana tidak memindahkan Pi sebenar."
+    "views": "Untuk melihat modul ini, buka demo dengan data contoh. Apa sahaja yang anda lakukan di sana tidak memindahkan Pi sebenar.",
+    "early": "Pendaftaran awal. Pesanan dan pembayaran belum dibuka di Mainnet: kami akan menghubungi anda apabila dibuka.",
+    "consent": "OmniDrop menyimpan nama pengguna Pi anda dan butiran ini hanya untuk menyemak permohonan dan menghubungi anda. Anda boleh meminta kami memadamkannya.",
+    "preapproved": "Pralulus. Anda belum boleh menjual atau menghantar di Mainnet: kami akan menghubungi anda.",
+    "review": "Permohonan Mainnet. Kelulusan hanya menandakannya sebagai pralulus: tiada peranan, jualan atau pembayaran diberikan."
   },
   "nativeApp": {
     "continue": "Teruskan di Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Masukkan kod yang dipaparkan dalam aplikasi OmniDrop",
     "linkConfirm": "Sambungkan {username} dengan aplikasi pada telefon ini: {device}? Sahkan hanya jika anda sendiri yang membuka OmniDrop di situ.",
     "linkDone": "Selesai. Kembali ke aplikasi OmniDrop.",
-    "pay": "Test-Pi dibayar di Pi Browser. Troli ini tidak dipindahkan dan tiada apa-apa dicaj."
+    "pay": "Test-Pi dibayar di Pi Browser. Troli ini tidak dipindahkan dan tiada apa-apa dicaj.",
+    "openIn": "Setelah diluluskan, panel anda dibuka dalam aplikasi {app}."
   },
   "customer": {
     "navLabel": "Navigasi pelanggan",

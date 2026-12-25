@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Prijavite se s svojim računom Pi v Pi Browser ter si oglejte trgovine, košarico in opravke.",
     "pending": "Plačila v Mainnetu se aktivirajo: čakamo, da Pi Core Team odobri naš App Wallet. Nič ni bilo zaračunano in nobeno naročilo ni nastalo. Medtem lahko v pilotu Testnet preizkusite prava plačila s Test-Pi.",
     "tryPilot": "Odpri pilot Testnet",
-    "views": "Za ogled tega modula odprite predstavitev z vzorčnimi podatki. Nič, kar tam storite, ne premakne pravih Pi."
+    "views": "Za ogled tega modula odprite predstavitev z vzorčnimi podatki. Nič, kar tam storite, ne premakne pravih Pi.",
+    "early": "Zgodnja registracija. Naročila in plačila v Mainnetu še niso odprta: obvestili vas bomo, ko bodo.",
+    "consent": "OmniDrop hrani vaše uporabniško ime Pi in te podatke samo za pregled vloge in stik z vami. Lahko zahtevate njihov izbris.",
+    "preapproved": "Predhodno odobreno. V Mainnetu še ne morete prodajati ali dostavljati: obvestili vas bomo.",
+    "review": "Vloge za Mainnet. Odobritev jih le označi kot predhodno odobrene: ne da vloge, prodaje ali plačil."
   },
   "nativeApp": {
     "continue": "Nadaljuj v Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Vnesite kodo, prikazano v aplikaciji OmniDrop",
     "linkConfirm": "Želite povezati {username} z aplikacijo v tem telefonu: {device}? Potrdite samo, če ste tam OmniDrop odprli sami.",
     "linkDone": "Končano. Vrnite se v aplikacijo OmniDrop.",
-    "pay": "Test-Pi se plača v Pi Browser. Ta košarica se ne prenese in nič ni bilo zaračunano."
+    "pay": "Test-Pi se plača v Pi Browser. Ta košarica se ne prenese in nič ni bilo zaračunano.",
+    "openIn": "Po odobritvi se vaša plošča odpre v aplikaciji {app}."
   },
   "customer": {
     "navLabel": "Navigacija za stranke",

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">OmniDrop Comercios</string>
+    <string name="web_name" translatable="false">OmniDrop Comercios</string>
+    <color name="ic_launcher_background">#3B1F5B</color>
+</resources>

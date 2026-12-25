@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Jelentkezzen be Pi-fiókjával a Pi Browserben, és nézze meg az üzleteket, a kosarat és a megbízásokat.",
     "pending": "A Mainnet-fizetések aktiválása folyamatban van: arra várunk, hogy a Pi Core Team jóváhagyja az App Walletünket. Nem történt terhelés, és nem jött létre rendelés. Addig is kipróbálhatja a valódi Test-Pi-fizetést a Testnet-próbaüzemben.",
     "tryPilot": "A Testnet-próbaüzem megnyitása",
-    "views": "A modul megtekintéséhez nyissa meg a mintaadatokat tartalmazó demót. Semmi, amit ott tesz, nem mozgat valódi Pit."
+    "views": "A modul megtekintéséhez nyissa meg a mintaadatokat tartalmazó demót. Semmi, amit ott tesz, nem mozgat valódi Pit.",
+    "early": "Előzetes regisztráció. A rendelések és fizetések még nem elérhetők a Mainneten: jelentkezünk, amint igen.",
+    "consent": "Az OmniDrop a Pi felhasználónevét és ezeket az adatokat csak a kérelem elbírálásához és kapcsolatfelvételhez őrzi. Kérheti a törlésüket.",
+    "preapproved": "Előzetesen jóváhagyva. A Mainneten még nem értékesíthet és nem szállíthat: jelentkezünk.",
+    "review": "Mainnet-kérelmek. A jóváhagyás csak előzetes: nem ad szerepkört, értékesítést vagy fizetést."
   },
   "nativeApp": {
     "continue": "Folytatás a Pi Browserben",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Írja be az OmniDrop alkalmazásban látható kódot",
     "linkConfirm": "Összekapcsolja {username} fiókját a telefon alkalmazásával: {device}? Csak akkor erősítse meg, ha ott Ön nyitotta meg az OmniDropot.",
     "linkDone": "Kész. Térjen vissza az OmniDrop alkalmazásba.",
-    "pay": "A Test-Pi-fizetés a Pi Browserben történik. Ez a kosár nem kerül át, és semmit sem vontunk le."
+    "pay": "A Test-Pi-fizetés a Pi Browserben történik. Ez a kosár nem kerül át, és semmit sem vontunk le.",
+    "openIn": "Jóváhagyás után a felülete a(z) {app} alkalmazásban nyílik meg."
   },
   "customer": {
     "navLabel": "Ügyfél-navigáció",

@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Logg inn med Pi-kontoen din i Pi Browser og utforsk butikkene, handlekurven og ærendene.",
     "pending": "Betalinger på Mainnet er i ferd med å bli aktivert: vi venter på at Pi Core Team skal godkjenne vår App Wallet. Ingenting er trukket, og ingen bestilling er opprettet. I mellomtiden kan du prøve ekte Test-Pi-betalinger i Testnet-piloten.",
     "tryPilot": "Åpne Testnet-piloten",
-    "views": "Åpne demoen med eksempeldata for å se denne modulen. Ingenting du gjør der, flytter ekte Pi."
+    "views": "Åpne demoen med eksempeldata for å se denne modulen. Ingenting du gjør der, flytter ekte Pi.",
+    "early": "Tidlig registrering. Bestillinger og betalinger er ennå ikke åpne i Mainnet: vi kontakter deg når de er det.",
+    "consent": "OmniDrop lagrer Pi-brukernavnet ditt og disse opplysningene bare for å vurdere søknaden og kontakte deg. Du kan be oss slette dem.",
+    "preapproved": "Forhåndsgodkjent. Du kan ennå ikke selge eller levere i Mainnet: vi kontakter deg.",
+    "review": "Mainnet-søknader. Godkjenning merker dem bare som forhåndsgodkjent: det gir ingen rolle, salg eller betalinger."
   },
   "nativeApp": {
     "continue": "Fortsett i Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Skriv inn koden som vises i OmniDrop-appen",
     "linkConfirm": "Koble {username} til appen på denne telefonen: {device}? Bekreft bare hvis du selv har åpnet OmniDrop der.",
     "linkDone": "Ferdig. Gå tilbake til OmniDrop-appen.",
-    "pay": "Test-Pi betales i Pi Browser. Denne handlekurven overføres ikke, og ingenting er belastet."
+    "pay": "Test-Pi betales i Pi Browser. Denne handlekurven overføres ikke, og ingenting er belastet.",
+    "openIn": "Når du er godkjent, åpnes panelet ditt i appen {app}."
   },
   "customer": {
     "navLabel": "Kundenavigasjon",

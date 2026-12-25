@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Meld in Pi Browser met jou Pi-rekening aan en verken die winkels, die mandjie en die opdragte.",
     "pending": "Mainnet-betalings word geaktiveer: ons wag dat die Pi Core Team ons App Wallet goedkeur. Niks is gehef nie en geen bestelling is geskep nie. Intussen kan jy regte Test-Pi-betalings in die Testnet-loods probeer.",
     "tryPilot": "Maak die Testnet-loods oop",
-    "views": "Om hierdie module te verken, maak die demo met voorbeelddata oop. Niks wat jy daar doen, skuif regte Pi nie."
+    "views": "Om hierdie module te verken, maak die demo met voorbeelddata oop. Niks wat jy daar doen, skuif regte Pi nie.",
+    "early": "Vroeë registrasie. Bestellings en betalings is nog nie oop in Mainnet nie: ons sal jou kontak wanneer dit is.",
+    "consent": "OmniDrop hou jou Pi-gebruikersnaam en hierdie besonderhede net om jou aansoek na te gaan en jou te kontak. Jy kan vra dat ons dit uitvee.",
+    "preapproved": "Vooraf goedgekeur. Jy kan nog nie in Mainnet verkoop of aflewer nie: ons sal jou kontak.",
+    "review": "Mainnet-aansoeke. Goedkeuring merk dit net as vooraf goedgekeur: dit gee geen rol, verkope of betalings nie."
   },
   "nativeApp": {
     "continue": "Gaan voort in Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Voer die kode in wat die OmniDrop-app wys",
     "linkConfirm": "Koppel {username} aan die app op hierdie foon: {device}? Bevestig net as jy self OmniDrop daar oopgemaak het.",
     "linkDone": "Klaar. Gaan terug na die OmniDrop-app.",
-    "pay": "Test-Pi word in Pi Browser betaal. Hierdie mandjie word nie oorgedra nie en niks is gehef nie."
+    "pay": "Test-Pi word in Pi Browser betaal. Hierdie mandjie word nie oorgedra nie en niks is gehef nie.",
+    "openIn": "Sodra jy goedgekeur is, maak jou paneel in die {app}-app oop."
   },
   "customer": {
     "navLabel": "Kliënt navigasie",

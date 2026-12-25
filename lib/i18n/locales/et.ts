@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Logige Pi Browseris oma Pi kontoga sisse ning tutvuge poodide, ostukorvi ja toimetustega.",
     "pending": "Mainneti makseid aktiveeritakse: ootame, et Pi Core Team kiidaks heaks meie App Walleti. Midagi ei võetud maha ja tellimust ei loodud. Seni saate Testneti piloodis proovida päris Test-Pi makseid.",
     "tryPilot": "Ava Testneti piloot",
-    "views": "Selle mooduliga tutvumiseks avage näidisandmetega demo. Miski, mida seal teete, ei liiguta päris Pi-d."
+    "views": "Selle mooduliga tutvumiseks avage näidisandmetega demo. Miski, mida seal teete, ei liiguta päris Pi-d.",
+    "early": "Varajane registreerimine. Tellimused ja maksed pole Mainnetis veel avatud: võtame teiega ühendust, kui need avanevad.",
+    "consent": "OmniDrop hoiab teie Pi kasutajanime ja neid andmeid ainult taotluse läbivaatamiseks ja teiega ühenduse võtmiseks. Võite paluda need kustutada.",
+    "preapproved": "Eelkinnitatud. Te ei saa Mainnetis veel müüa ega tarnida: võtame teiega ühendust.",
+    "review": "Mainneti taotlused. Kinnitamine märgib need ainult eelkinnitatuks: see ei anna rolli, müüki ega makseid."
   },
   "nativeApp": {
     "continue": "Jätka Pi Browseris",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Sisestage OmniDropi rakenduses kuvatav kood",
     "linkConfirm": "Kas ühendada {username} selle telefoni rakendusega: {device}? Kinnitage ainult siis, kui avasite OmniDropi seal ise.",
     "linkDone": "Valmis. Minge tagasi OmniDropi rakendusse.",
-    "pay": "Test-Pi makstakse Pi Browseris. Seda ostukorvi üle ei kanta ja midagi ei võetud maha."
+    "pay": "Test-Pi makstakse Pi Browseris. Seda ostukorvi üle ei kanta ja midagi ei võetud maha.",
+    "openIn": "Pärast kinnitamist avaneb teie paneel rakenduses {app}."
   },
   "customer": {
     "navLabel": "Kliendi navigeerimine",

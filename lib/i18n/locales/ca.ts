@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Inicieu sessió amb el vostre compte Pi des de Pi Browser i exploreu les botigues, el carret i els encàrrecs.",
     "pending": "Els pagaments a Mainnet s'estan activant: esperem que el Pi Core Team aprovi la nostra App Wallet. No s'ha cobrat res ni s'ha creat cap comanda. Mentrestant, podeu provar pagaments reals amb Test-Pi al pilot Testnet.",
     "tryPilot": "Obre el pilot Testnet",
-    "views": "Per recórrer aquest mòdul, obriu la demostració amb dades d'exemple. Res del que hi feu mou Pi real."
+    "views": "Per recórrer aquest mòdul, obriu la demostració amb dades d'exemple. Res del que hi feu mou Pi real.",
+    "early": "Registre anticipat. A Mainnet encara no hi ha comandes ni pagaments: us contactarem quan s'activin.",
+    "consent": "OmniDrop desa el vostre usuari de Pi i aquestes dades només per revisar la sol·licitud i contactar-vos. Podeu demanar que les esborrem.",
+    "preapproved": "Preaprovada. Encara no podeu vendre ni repartir a Mainnet: us contactarem.",
+    "review": "Sol·licituds de Mainnet. Aprovar-ne una només la marca com a preaprovada: no dona rol, vendes ni pagaments."
   },
   "nativeApp": {
     "continue": "Continua a Pi Browser",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "Escriviu el codi que mostra l'app OmniDrop",
     "linkConfirm": "Voleu vincular {username} amb l'app d'aquest telèfon: {device}? Confirmeu només si heu obert OmniDrop vosaltres mateixos.",
     "linkDone": "Fet. Torneu a l'app OmniDrop.",
-    "pay": "Test-Pi es paga a Pi Browser. Aquest cistell no es transfereix i no s'ha cobrat res."
+    "pay": "Test-Pi es paga a Pi Browser. Aquest cistell no es transfereix i no s'ha cobrat res.",
+    "openIn": "Quan us aprovin, el vostre tauler s'obre a l'app {app}."
   },
   "customer": {
     "navLabel": "Navegació del client",

@@ -66,7 +66,11 @@ const messages: TranslationMap = {
     "login": "Pi Browser'da Pi hesabınızla giriş yapın; mağazaları, sepeti ve işleri keşfedin.",
     "pending": "Mainnet ödemeleri etkinleştirilme aşamasında: Pi Core Team'in App Wallet'ımızı onaylamasını bekliyoruz. Hiçbir ücret alınmadı ve sipariş oluşturulmadı. Bu sırada Testnet pilotunda gerçek Test-Pi ödemelerini deneyebilirsiniz.",
     "tryPilot": "Testnet pilotunu aç",
-    "views": "Bu modülü görmek için örnek verili demoyu açın. Orada yaptığınız hiçbir şey gerçek Pi'yi hareket ettirmez."
+    "views": "Bu modülü görmek için örnek verili demoyu açın. Orada yaptığınız hiçbir şey gerçek Pi'yi hareket ettirmez.",
+    "early": "Erken kayıt. Mainnet'te sipariş ve ödemeler henüz açık değil: açıldığında sizinle iletişime geçeceğiz.",
+    "consent": "OmniDrop, Pi kullanıcı adınızı ve bu bilgileri yalnızca başvurunuzu incelemek ve sizinle iletişim kurmak için saklar. Silinmesini isteyebilirsiniz.",
+    "preapproved": "Ön onay verildi. Mainnet'te henüz satış veya teslimat yapamazsınız: sizinle iletişime geçeceğiz.",
+    "review": "Mainnet başvuruları. Onay yalnızca ön onay olarak işaretler: rol, satış veya ödeme yetkisi vermez."
   },
   "nativeApp": {
     "continue": "Pi Browser'da devam et",
@@ -79,7 +83,8 @@ const messages: TranslationMap = {
     "linkEnter": "OmniDrop uygulamasında görünen kodu girin",
     "linkConfirm": "{username} bu telefondaki uygulamaya bağlansın mı: {device}? Yalnızca OmniDrop'u orada siz açtıysanız onaylayın.",
     "linkDone": "Tamam. OmniDrop uygulamasına dönün.",
-    "pay": "Test-Pi, Pi Browser'da ödenir. Bu sepet aktarılmaz ve hiçbir ücret alınmadı."
+    "pay": "Test-Pi, Pi Browser'da ödenir. Bu sepet aktarılmaz ve hiçbir ücret alınmadı.",
+    "openIn": "Onaylandıktan sonra paneliniz {app} uygulamasında açılır."
   },
   "customer": {
     "navLabel": "Müşteri navigasyonu",
