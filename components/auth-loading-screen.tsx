@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { MapPin } from "lucide-react";
 import { EvaluatorGuide } from "@/components/omnidrop/evaluator-guide";
+import { NativeEntry } from "@/components/omnidrop/native-entry";
 import { LanguageSelector } from "@/components/omnidrop/language-selector";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { useTranslation } from "@/lib/i18n";
 import { persistPreference } from "@/lib/i18n/resolve";
+import { useNativeApp } from "@/lib/omnidrop/native-app";
 import { isMainnetBlocked } from "@/lib/system-config";
 
 const CARD = "space-y-3 rounded-xl border p-4 text-sm";
@@ -20,6 +22,7 @@ export function AuthLoadingScreen() {
   const { locale, t } = useTranslation();
   const [slow, setSlow] = useState(false);
   const blocked = isMainnetBlocked();
+  const nativeApp = useNativeApp();
 
   useEffect(() => {
     if (hasError) return;
@@ -71,6 +74,7 @@ export function AuthLoadingScreen() {
             {t("ui.authLoadingScreen.openDemo")}
           </button>
         </section>
+        {nativeApp ? <NativeEntry /> : (
         <section aria-labelledby="entry-pilot" className={CARD}>
           <h2 id="entry-pilot" className="text-lg font-bold">
             {blocked ? t("mainnet.badge") : t("ui.authLoadingScreen.testnetPilot")}
@@ -99,6 +103,7 @@ export function AuthLoadingScreen() {
             {t("ui.authLoadingScreen.weReTestingDeliveriesInMarDel")}
           </p>
         </section>
+        )}
         <EvaluatorGuide />
       </section>
     </main>

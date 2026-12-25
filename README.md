@@ -44,7 +44,7 @@ components/omnidrop/    Screens of each role and shared pieces
 contexts/               Pi session, platform settings, store and rider operations
 lib/omnidrop/           State, order rules, pricing, opening hours, sync
 lib/i18n/               Translations (51 languages)
-rider-companion/        OmniDrop GPS for Android
+rider-companion/        OmniDrop for Android
 supabase/schema.sql     Database schema
 scripts/                Automated checks and server simulations
 ```
@@ -57,9 +57,11 @@ scripts/                Automated checks and server simulations
 4. The store accepts and prepares the order. A rider on an active shift takes it.
 5. The pickup and the delivery are confirmed with codes that the server verifies.
 
-## OmniDrop GPS for Android
+## OmniDrop for Android (optional)
 
-Pi Browser cannot keep sending the location with the screen off. The companion app does it during an active shift, and sounds an alarm when there is a new order.
+Everything can be evaluated in Pi Browser without installing anything. Pi Browser cannot keep sending the location with the screen off: the Android app does it during an active shift, and sounds an alarm when there is a new order.
+
+Since v1.3.0 the app also opens the whole OmniDrop web in an isolated WebView, with the free demo of the four roles. Signing in with Pi, Test-Pi payments and the real Merchant and Rider access continue in Pi Browser.
 
 - [Download the latest APK](https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-pi-rider.apk)
 - The rider links the phone from the Rider profile with a temporary credential.

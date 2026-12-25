@@ -9,6 +9,23 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <!-- v1.3.0: the app opens on the OmniDrop web, isolated from the GPS screen below.
+             Its own task: opening the GPS screen never closes the page. -->
+        <activity
+            android:name=".OmniDropWebActivity"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:label="@string/web_name"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.omnidrop.pi.app"
+            android:theme="@style/AppTheme.Web"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
@@ -16,11 +33,6 @@
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
             android:exported="true">
-
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
 
             <!-- Bloque 7C: omnidrop-rider://start opens the app from Pi Browser. -->
             <intent-filter>
@@ -77,6 +89,11 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
     </application>
+
+    <!-- v1.3.0: "Continue in Pi Browser". -->
+    <queries>
+        <package android:name="pi.browser" />
+    </queries>
 
     <!-- Permissions -->
 

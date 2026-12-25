@@ -222,6 +222,7 @@ async function init() {
   $("save").onclick = saveToken;
   $("clear").onclick = clearToken;
   $("testAlarm").onclick = testAlarm;
+  document.querySelectorAll(".openWeb").forEach((b) => (b.onclick = () => { Native.openWeb().catch(() => {}); }));
   try {
     const r = await Prefs.get({ key: TOKEN_KEY });
     if (r && r.value) { token = r.value; claims = decode(token); }

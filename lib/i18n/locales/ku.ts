@@ -68,6 +68,13 @@ const messages: TranslationMap = {
     "tryPilot": "Pîlota Testnet veke",
     "views": "Ji bo dîtina vê modulê, demoya bi daneyên nimûne veke. Tiştê ku tu li wir dikî Pi ya rastîn nalivîne."
   },
+  "nativeApp": {
+    "continue": "Di Pi Browser de bidomîne",
+    "gps": "GPS û şift",
+    "operators": "Navê bikarhêner û mifteya te bi hesabê te yê Pi re tên kontrolkirin, ji ber vê ev têketin di Pi Browser de vedibe.",
+    "optional": "Sepana vebijarkî: tu dikarî li vir bikaranîna OmniDrop bidomînî. Android dê ji te destûra sazkirinê bixwaze.",
+    "why": "Têketina bi Pi û dayînên Test-Pi di Pi Browser de dixebitin. Navnîşan jî tê kopîkirin, heke hewce be ku tu li wir pê ve bikî."
+  },
   "customer": {
     "navLabel": "navîgasyon Mişterî",
     "tabs": {

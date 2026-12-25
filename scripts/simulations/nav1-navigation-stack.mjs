@@ -744,6 +744,49 @@ const navOf = (state) => state[nav.NAV_STATE_KEY];
   ok("access granted: the panel starts on its first screen, with no sign-up behind it");
 }
 
+// 22b. v1.3.0: Back of OmniDrop for Android asks the page first. One press, one step.
+{
+  const b = fakeBrowser();
+  assert.equal(b.stack.deviceBack(), false);
+  b.stack.start(false, "customer");
+  assert.equal(b.stack.deviceBack(), false);
+  b.tap(() => b.stack.open("profile"));
+  b.tap(() => b.stack.open("profile/wallet"));
+  assert.equal(b.stack.deviceBack(), true);
+  assert.equal(b.stack.deviceBack(), true); // Double press before the first one lands.
+  b.flush();
+  assert.deepEqual(b.screens(), ["profile"]);
+  assert.equal(b.stack.deviceBack(), true);
+  b.flush();
+  assert.deepEqual(b.screens(), []);
+  assert.equal(b.index, 0);
+  assert.equal(b.stack.deviceBack(), false);
+  ok("Android app: Back closes one screen per press and only at the root is left to Android");
+  b.stack.setExitGuard(true);
+  b.tap();
+  assert.equal(b.stack.deviceBack(), true);
+  b.flush();
+  assert.equal(b.stack.getSnapshot().exitPrompt, true);
+  assert.equal(b.stack.deviceBack(), true);
+  assert.equal(b.stack.getSnapshot().exitPrompt, false);
+  assert.equal(b.stack.deviceBack(), true);
+  b.flush();
+  assert.equal(b.stack.getSnapshot().exitPrompt, true);
+  ok("Android app: with a shift or order active Back asks; Back again stays, and the next one asks again");
+}
+{
+  const b = fakeBrowser();
+  b.stack.start(false, "customer");
+  b.tap(() => b.stack.open("cart"));
+  b.tap(() => b.stack.setHold("cart", "block"));
+  for (let press = 0; press < 6; press += 1) {
+    assert.equal(b.stack.deviceBack(), true);
+    b.flush();
+    assert.deepEqual(b.screens(), ["cart"]);
+  }
+  ok("Android app: Back never leaves the cart while it is paying");
+}
+
 // 23. The views use the stack; only the provider listens to popstate.
 {
   const customer = readFileSync("components/omnidrop/customer-view.tsx", "utf8");

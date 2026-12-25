@@ -19,6 +19,7 @@ import {
   type NavSnapshot,
   type NavigationStack,
 } from "@/lib/omnidrop/navigation-stack";
+import { isNativeApp, NATIVE_BACKGROUND } from "@/lib/omnidrop/native-app";
 
 /**
  * NAV-1: the navigation stack of the open module (Rider, Customer, Merchant),
@@ -95,6 +96,25 @@ function getTabStack(): NavigationStack | null {
   return tabStack;
 }
 
+/**
+ * Back of OmniDrop for Android: true when the page used it. The open screen
+ * goes first; then a dialog that keeps no screen (Admin), as with Escape.
+ */
+export function handleDeviceBack(): boolean {
+  if (getTabStack()?.deviceBack()) return true;
+  if (!document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')) return false;
+  const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+  (document.activeElement ?? document.body).dispatchEvent(escape);
+  return escape.defaultPrevented;
+}
+
+/** "Leave" in the exit question. The Android app goes to the background; the question is ready for next time. */
+function leaveApp(stack: NavigationStack) {
+  if (!isNativeApp()) return stack.leave();
+  stack.stay();
+  window.location.href = NATIVE_BACKGROUND;
+}
+
 function useSnapshot(stack: NavigationStack | null): NavSnapshot {
   return useSyncExternalStore(
     stack ? stack.subscribe : subscribeNone,
@@ -168,7 +188,7 @@ export function OmniNavigationProvider({
       back: stack ? stack.back : noop,
       setExitGuard: stack ? stack.setExitGuard : noop,
       stay: stack ? stack.stay : noop,
-      leave: stack ? stack.leave : noop,
+      leave: stack ? () => leaveApp(stack) : noop,
       setHold: stack ? stack.setHold : noop,
       keep: stack ? stack.keep : noop,
       discard: stack ? stack.discard : noop,

@@ -1,27 +1,46 @@
-# OmniDrop GPS (app Android compañera)
+# OmniDrop para Android
 
-App Capacitor (`com.omnidrop.pi.rider`) que envía el GPS del rider con la
-pantalla bloqueada y avisa con sonido cuando hay pedidos nuevos. Solo la necesitan los riders reales. Está aislada de la web:
+App (`com.omnidrop.pi.rider`) que abre la web completa de OmniDrop y, para los
+riders reales, envía el GPS con la pantalla bloqueada y avisa con sonido cuando hay
+pedidos nuevos. Es opcional: todo se puede evaluar en Pi Browser. Está aislada de la web:
 Vercel la ignora (`.vercelignore`) y el `tsconfig.json` de la raíz la excluye.
 
 ## Versión vigente
 
-**OmniDrop GPS v1.2.5** · `versionCode 8` · Release, `debuggable=false` ·
-etiqueta `v1.2.5-rider`. Firma Release válida (`CN=OmniDrop GPS`). El archivo es
+**OmniDrop v1.3.0** · `versionCode 9` · Release, `debuggable=false` ·
+etiqueta `v1.3.0-rider`. Firma Release válida (`CN=OmniDrop GPS`). El archivo es
 `dist/omnidrop-pi-rider.apk`.
 
 Se conecta al piloto Testnet, `https://omnidrop-git-testnet-taro-36e3.vercel.app`.
 La dirección está fija en `www/app.js` y en `RiderTrackingService.java`: si el
 piloto cambia de URL, actualizar las dos, `CHECKLIST_MAINNET.md` y publicar otro APK.
 
-**Al pasar de v1.2.4 a v1.2.5 hay que volver a vincular el celular.** La versión
+**Al pasar de v1.2.4 a una versión posterior hay que volver a vincular el celular.** La versión
 anterior apuntaba a `omnidrop-iota.vercel.app`, reservada para Mainnet.
 
-- SHA-256 del APK: `6e2446775418845ed390c314cee26caa17efe57a04b6851f0eeaed6d6b1837a9`
+- SHA-256 del APK: `f913ca768f785bfec1716fd56891fb64ad2be97f01075b85ca8072fc6bbfa610`
 - SHA-256 del certificado: `caffe790d9d894d41c4993cae86c760c0e4c44489db7a0ff312c04071497ecd8`
 
 Faltan las pruebas físicas con los 3 dispositivos. La app funciona con el Piloto
 Testnet: Mainnet sigue bloqueado en la web por R6 (`mainnet_blocked`).
+
+## La web dentro de la app (v1.3.0)
+
+- El ícono abre `OmniDropWebActivity`: un WebView propio que solo muestra el origen
+  HTTPS del piloto (`PilotOrigin`). No tiene plugins de Capacitor ni puente de
+  JavaScript, así que la web no puede leer la credencial del GPS.
+- La web reconoce la app por el agente de usuario (`OmniDropAndroid/`) y pide las
+  acciones nativas con enlaces (`lib/omnidrop/native-app.ts`): `omnidrop-rider://start`
+  abre GPS y turno, `omnidrop-rider://background` manda la app a segundo plano y
+  `pi://` abre el piloto en Pi Browser (la dirección también queda copiada).
+- **Atrás** cierra de a una pantalla de la web. En la raíz, la app pasa a segundo
+  plano. Nunca detiene un turno.
+- Sin conexión ofrece reintentar o abrir GPS y turno.
+- **Límite de esta etapa:** la app no inicia sesión con Pi. Adentro funciona la demo;
+  el ingreso real, los pagos con Test-Pi y las claves de Comercio y Rider siguen en
+  Pi Browser. La vinculación directa queda para la etapa siguiente.
+- El ícono de las versiones anteriores puede desaparecer de la pantalla de inicio
+  al actualizar: la app sigue en la lista de aplicaciones.
 
 ## Credencial del celular (Bloque 7C)
 
@@ -72,9 +91,10 @@ Hasta ejecutarlo, la app responde `schema_update_required`.
 
 ## Versión y arranque
 
-- La versión se ve en el encabezado de la app ("OmniDrop GPS v1.2.5").
+- La versión se ve en el encabezado de la app ("OmniDrop GPS v1.3.0").
   Subir `versionCode` y `versionName` en `android/app/build.gradle` en cada APK nuevo,
-  y `target` en `lib/i18n/rider-apk.ts`, que decide cuándo el perfil ofrece actualizar.
+  y `target` en `lib/i18n/rider-apk.ts` (versión y SHA-256 del archivo), que decide
+  cuándo el perfil ofrece actualizar.
 - Después de reiniciar el celular o actualizar la app, el servicio arranca solo
   si se confirma un turno o reparto vigente y hay permisos de ubicación.
 - Xiaomi / Redmi / POCO: el asistente agrega un 5.º paso bloqueante,
@@ -122,11 +142,11 @@ Para que funcione:
 
 1. El repositorio debe ser **público**; si es privado, los riders no pueden descargarlo.
 2. GitHub > Releases > "Draft a new release", crear una etiqueta nueva por versión
-   (la vigente es `v1.2.5-rider`); así `latest` apunta siempre a la última.
+   (la vigente es `v1.3.0-rider`); así `latest` apunta siempre a la última.
 3. Adjuntar `dist/omnidrop-pi-rider.apk` con ese nombre **exacto**.
 4. Publicarla (no como pre-release: `latest` ignora borradores y pre-releases).
 
-Con GitHub CLI: `gh release create v1.2.5-rider dist/omnidrop-pi-rider.apk --title "OmniDrop GPS 1.2.5"`.
+Con GitHub CLI: `gh release create v1.3.0-rider dist/omnidrop-pi-rider.apk --title "OmniDrop Android v1.3.0"`.
 
 ## En el celular
 

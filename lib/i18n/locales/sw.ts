@@ -68,6 +68,13 @@ const messages: TranslationMap = {
     "tryPilot": "Fungua majaribio ya Testnet",
     "views": "Ili kuona sehemu hii, fungua onyesho lenye data ya mfano. Hakuna unachofanya humo kinachohamisha Pi halisi."
   },
+  "nativeApp": {
+    "continue": "Endelea katika Pi Browser",
+    "gps": "GPS na zamu",
+    "operators": "Jina lako la mtumiaji na ufunguo hukaguliwa pamoja na akaunti yako ya Pi, kwa hiyo ufikiaji huu hufunguka katika Pi Browser.",
+    "optional": "Programu ya hiari: unaweza kuendelea kutumia OmniDrop hapa. Android itakuomba uruhusu usakinishaji.",
+    "why": "Kuingia kwa Pi na malipo ya Test-Pi hufanya kazi katika Pi Browser. Anwani pia inanakiliwa, ikiwa utahitaji kuibandika huko."
+  },
   "customer": {
     "navLabel": "Urambazaji wa mteja",
     "tabs": {

@@ -68,6 +68,13 @@ const messages: TranslationMap = {
     "tryPilot": "Atvērt Testnet izmēģinājumu",
     "views": "Lai apskatītu šo moduli, atveriet demonstrāciju ar parauga datiem. Nekas, ko tur darāt, nepārvieto īstus Pi."
   },
+  "nativeApp": {
+    "continue": "Turpināt Pi Browser",
+    "gps": "GPS un maiņa",
+    "operators": "Jūsu lietotājvārds un atslēga tiek pārbaudīti kopā ar Pi kontu, tāpēc šī piekļuve tiek atvērta Pi Browser.",
+    "optional": "Izvēles lietotne: varat turpināt lietot OmniDrop šeit. Android lūgs atļaut instalēšanu.",
+    "why": "Pieteikšanās ar Pi un Test-Pi maksājumi darbojas Pi Browser. Arī adrese tiek nokopēta, ja tā tur jāielīmē."
+  },
   "customer": {
     "navLabel": "Klientu navigācija",
     "tabs": {

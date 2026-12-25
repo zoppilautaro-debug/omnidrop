@@ -1,10 +1,10 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">OmniDrop GPS</string>
-    <string name="title_activity_main">OmniDrop GPS</string>
-    <string name="package_name">com.omnidrop.pi.rider</string>
-    <string name="custom_url_scheme">com.omnidrop.pi.rider</string>
-    <string name="capacitor_background_geolocation_notification_channel_name">Turno activo (GPS)</string>
-    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_tracking</string>
-    <string name="capacitor_background_geolocation_notification_color">#143d2b</string>
+    <string name="app_name" translatable="false">OmniDrop</string>
+    <string name="title_activity_main" translatable="false">OmniDrop GPS</string>
+    <string name="package_name" translatable="false">com.omnidrop.pi.rider</string>
+    <string name="custom_url_scheme" translatable="false">com.omnidrop.pi.rider</string>
+    <string name="capacitor_background_geolocation_notification_channel_name" translatable="false">Turno activo (GPS)</string>
+    <string name="capacitor_background_geolocation_notification_icon" translatable="false">drawable/ic_tracking</string>
+    <string name="capacitor_background_geolocation_notification_color" translatable="false">#143d2b</string>
 </resources>

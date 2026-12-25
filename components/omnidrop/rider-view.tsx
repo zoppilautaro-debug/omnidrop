@@ -95,7 +95,9 @@ import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { orderText } from "@/lib/omnidrop/saved-notes";
 import { useTranslation } from "@/lib/i18n";
 import { formatLocale, weekdayInitials, weekdayName } from "@/lib/i18n/languages";
-import { riderApkAction, riderApkLabel } from "@/lib/i18n/rider-apk";
+import { NativeGpsLink } from "@/components/omnidrop/native-entry";
+import { isNativeApp } from "@/lib/omnidrop/native-app";
+import { COMPANION_APK_URL, riderApkAction, riderApkLabel } from "@/lib/i18n/rider-apk";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { isTestnetEnv } from "@/lib/system-config";
@@ -199,9 +201,6 @@ function writeSessionFlag(key: string, on: boolean) {
     // Storage blocked: the choice lasts until the page reloads.
   }
 }
-
-const COMPANION_APK_URL =
-  "https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-pi-rider.apk";
 
 const RiderMap = dynamic(
   () => import("@/components/omnidrop/rider-map").then((module) => module.RiderMap),
@@ -2597,6 +2596,7 @@ export function RiderView() {
                 ? t("ui.riderView.alertSoundOn")
                 : t("ui.riderView.alertSoundOff")}
             </button>
+            {isNativeApp() && <NativeGpsLink />}
             {!previewMode && isTestnetEnv() && (
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-bold">

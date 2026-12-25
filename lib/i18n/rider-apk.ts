@@ -1,4 +1,12 @@
-const target = { code: 8, name: "1.2.5" };
+/** The published APK. A test compares it with rider-companion (version and SHA-256 of the file). */
+export const target = {
+  code: 9,
+  name: "1.3.0",
+  sha256: "f913ca768f785bfec1716fd56891fb64ad2be97f01075b85ca8072fc6bbfa610",
+};
+
+export const COMPANION_APK_URL =
+  "https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-pi-rider.apk";
 
 export function riderApkAction(device?: {
   linked?: boolean;

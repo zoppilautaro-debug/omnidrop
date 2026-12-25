@@ -68,6 +68,13 @@ const messages: TranslationMap = {
     "tryPilot": "Ava Testneti piloot",
     "views": "Selle mooduliga tutvumiseks avage näidisandmetega demo. Miski, mida seal teete, ei liiguta päris Pi-d."
   },
+  "nativeApp": {
+    "continue": "Jätka Pi Browseris",
+    "gps": "GPS ja vahetus",
+    "operators": "Teie kasutajanime ja võtit kontrollitakse koos Pi kontoga, seetõttu avaneb see ligipääs Pi Browseris.",
+    "optional": "Valikuline rakendus: võite OmniDropi edasi kasutada siin. Android palub teil installimist lubada.",
+    "why": "Pi sisselogimine ja Test-Pi maksed töötavad Pi Browseris. Aadress kopeeritakse samuti, kui peate selle sinna kleepima."
+  },
   "customer": {
     "navLabel": "Kliendi navigeerimine",
     "tabs": {

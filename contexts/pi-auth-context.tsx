@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import { PI_NETWORK_CONFIG, usesOwnPiLogin } from "@/lib/system-config";
 import { pi, type PiUser } from "@/lib/pi";
+import { isNativeApp } from "@/lib/omnidrop/native-app";
 import { clearSessionToken, saveSessionToken, sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { completeIncompletePayment } from "@/lib/omnidrop/pi-payment-client";
 import type {
@@ -449,6 +450,9 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setHasError(false);
     setRestoredPurchases(null);
+    // OmniDrop for Android has no Pi SDK: nothing to load or wait for. Its first
+    // screen offers the demo and Pi Browser.
+    if (isNativeApp()) return;
     try {
       // Bloque 6A-fix2: own login everywhere, so the Pi App Studio backend
       // (lib/pi.ts, SDKLite) is never called.

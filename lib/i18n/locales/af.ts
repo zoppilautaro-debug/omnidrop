@@ -68,6 +68,13 @@ const messages: TranslationMap = {
     "tryPilot": "Maak die Testnet-loods oop",
     "views": "Om hierdie module te verken, maak die demo met voorbeelddata oop. Niks wat jy daar doen, skuif regte Pi nie."
   },
+  "nativeApp": {
+    "continue": "Gaan voort in Pi Browser",
+    "gps": "GPS en skof",
+    "operators": "Jou gebruikersnaam en sleutel word saam met jou Pi-rekening nagegaan, daarom maak hierdie toegang in Pi Browser oop.",
+    "optional": "Opsionele app: jy kan OmniDrop hier bly gebruik. Android sal jou vra om die installasie toe te laat.",
+    "why": "Pi-aanmelding en Test-Pi-betalings werk in Pi Browser. Die adres word ook gekopieer, ingeval jy dit daar moet plak."
+  },
   "customer": {
     "navLabel": "Kliënt navigasie",
     "tabs": {

@@ -68,6 +68,13 @@ const messages: TranslationMap = {
     "tryPilot": "開啟 Testnet 試行版",
     "views": "若要瀏覽此模組，請開啟含範例資料的示範。您在其中的任何操作都不會移動真實的 Pi。"
   },
+  "nativeApp": {
+    "continue": "在 Pi Browser 中繼續",
+    "gps": "GPS 與班次",
+    "operators": "您的使用者名稱與金鑰會與 Pi 帳戶一併驗證，因此這個入口會在 Pi Browser 開啟。",
+    "optional": "選用的應用程式：您可以繼續在這裡使用 OmniDrop。Android 會請您允許安裝。",
+    "why": "Pi 登入與 Test-Pi 付款可在 Pi Browser 使用。網址也會一併複製，以便需要時在那裡貼上。"
+  },
   "customer": {
     "navLabel": "客戶導航",
     "tabs": {

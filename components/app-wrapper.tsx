@@ -1,8 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { PiAuthProvider, usePiAuth } from "@/contexts/pi-auth-context";
+import { handleDeviceBack } from "@/contexts/omnidrop-navigation-context";
+import { isNativeApp } from "@/lib/omnidrop/native-app";
 import { AuthLoadingScreen } from "./auth-loading-screen";
 import { I18nProvider } from "@/lib/i18n";
 import { CurrencyProvider } from "@/lib/currency-context";
@@ -13,6 +15,10 @@ import { SubAccountProvider } from "@/contexts/subaccount-context";
 
 function AppContent({ children }: { children: ReactNode }) {
   const { isAuthenticated, previewMode } = usePiAuth();
+  // OmniDrop for Android asks here before using its own Back (OmniDropWebActivity).
+  useEffect(() => {
+    if (isNativeApp()) Object.assign(window, { omnidropBack: handleDeviceBack });
+  }, []);
   if (!isAuthenticated && !previewMode) return <AuthLoadingScreen />;
   return <>{children}</>;
 }

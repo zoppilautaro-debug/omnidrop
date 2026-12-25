@@ -68,6 +68,13 @@ const messages: TranslationMap = {
     "tryPilot": "A Testnet-próbaüzem megnyitása",
     "views": "A modul megtekintéséhez nyissa meg a mintaadatokat tartalmazó demót. Semmi, amit ott tesz, nem mozgat valódi Pit."
   },
+  "nativeApp": {
+    "continue": "Folytatás a Pi Browserben",
+    "gps": "GPS és műszak",
+    "operators": "A felhasználónevét és kulcsát a Pi-fiókjával együtt ellenőrizzük, ezért ez a belépés a Pi Browserben nyílik meg.",
+    "optional": "Választható alkalmazás: az OmniDropot itt is tovább használhatja. Az Android engedélyt kér a telepítéshez.",
+    "why": "A Pi-bejelentkezés és a Test-Pi-fizetés a Pi Browserben működik. A címet is a vágólapra másoljuk, ha ott be kell illesztenie."
+  },
   "customer": {
     "navLabel": "Ügyfél-navigáció",
     "tabs": {

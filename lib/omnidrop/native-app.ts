@@ -1,0 +1,29 @@
+import { useSyncExternalStore } from "react";
+import { PILOT_URL } from "@/lib/system-config";
+
+/**
+ * OmniDrop for Android (rider-companion, OmniDropWebActivity): the same web app
+ * in a WebView. There is no Pi SDK there and no JavaScript bridge: the page
+ * knows it by the user agent, and asks for native actions with these links.
+ * It only changes what is shown; it never grants access to anything.
+ */
+export function isNativeApp(): boolean {
+  return typeof navigator !== "undefined" && /\bOmniDropAndroid\//.test(navigator.userAgent);
+}
+
+const subscribeNone = () => () => undefined;
+
+/** For what the server also renders (the first screen): false until the page is live. */
+export function useNativeApp(): boolean {
+  return useSyncExternalStore(subscribeNone, isNativeApp, () => false);
+}
+
+/** The phone's own GPS screen: link, permissions and shift. */
+export const NATIVE_GPS = "omnidrop-rider://start";
+/** Sends the app to the background, as it is. */
+export const NATIVE_BACKGROUND = "omnidrop-rider://background";
+
+/** A page of the pilot, opened in Pi Browser. */
+export function piBrowserLink(path = "/"): string {
+  return PILOT_URL.replace("https:", "pi:") + path;
+}

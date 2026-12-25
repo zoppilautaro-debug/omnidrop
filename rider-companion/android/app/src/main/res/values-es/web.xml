@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_title">No se pudo cargar OmniDrop</string>
+    <string name="offline_text">Revisá la conexión y probá de nuevo. Un turno en curso sigue enviando tu ubicación cuando hay señal.</string>
+    <string name="offline_retry">Reintentar</string>
+    <string name="offline_gps">GPS y turno</string>
+    <string name="pi_address_copied">Dirección copiada: pegala en Pi Browser para abrir OmniDrop.</string>
+    <string name="pi_browser_missing">No se encontró Pi Browser en este celular. La dirección de OmniDrop quedó copiada.</string>
+</resources>

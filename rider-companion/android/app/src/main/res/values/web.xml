@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="omnidrop_green">#143d2b</color>
+    <string name="web_name" translatable="false">OmniDrop</string>
+    <string name="offline_title">OmniDrop could not be loaded</string>
+    <string name="offline_text">Check your connection and try again. A shift in progress keeps sending your location when there is signal.</string>
+    <string name="offline_retry">Try again</string>
+    <string name="offline_gps">GPS and shift</string>
+    <string name="pi_address_copied">Address copied: paste it in Pi Browser to open OmniDrop.</string>
+    <string name="pi_browser_missing">Pi Browser was not found on this phone. The OmniDrop address was copied.</string>
+
+    <style name="AppTheme.Web" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">@color/omnidrop_green</item>
+    </style>
+</resources>

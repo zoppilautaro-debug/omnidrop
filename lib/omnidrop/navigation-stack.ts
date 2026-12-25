@@ -101,6 +101,7 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
   let leaving = false;
   let prompt = false;
   let started = false;
+  let deviceTimer: unknown = null;
   let unwindTimer: unknown = null;
   let owner: unknown;
   let holdPrompt: HoldMode | null = null;
@@ -238,6 +239,8 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
   /** popstate (or the traversal timeout): the history entry we stand on now. */
   function land(state: unknown) {
     const byUser = !waiting;
+    timers.clear(deviceTimer);
+    deviceTimer = null;
     timers.clear(waitTimer);
     waitTimer = null;
     waiting = false;
@@ -378,6 +381,27 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
         if (page >= base() && mayLeave(page, move)) traverse(page - entries.length);
       };
       run(move);
+    },
+    /**
+     * Back button of OmniDrop for Android: the same step a browser's Back takes.
+     * False when nothing is open here. A press while the last one is on its way
+     * is taken and ignored: one press, one step.
+     */
+    deviceBack(): boolean {
+      if (!started) return false;
+      if (waiting || deviceTimer !== null) return true;
+      if (prompt) {
+        // Back over the exit question means "stay". No entry is skipped here, so the guard can return now.
+        activated = true;
+        this.stay();
+        return true;
+      }
+      if (entries.length === 0) return false;
+      deviceTimer = timers.set(() => {
+        deviceTimer = null;
+      }, TRAVERSE_TIMEOUT_MS);
+      history.go(-1);
+      return true;
     },
     /** Closes `screen` (or its page) and every screen above it. */
     close(screen: string) {

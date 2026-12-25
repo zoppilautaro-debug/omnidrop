@@ -3,6 +3,7 @@
 // from the points confirmed on the map; the address search stays in the city;
 // the Android companion talks to the pilot, never to the Mainnet deploy.
 // In-memory Supabase and address search. Run from the project root.
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { register } from "node:module";
 import { pathToFileURL } from "node:url";
@@ -224,10 +225,28 @@ for (const source of [read("rider-companion/www/app.js"), service]) {
 assert.ok(read("CHECKLIST_MAINNET.md").includes(PILOT));
 ok("Android app (screen and GPS service) and checklist point to the Testnet pilot");
 const gradle = read(`${app}build.gradle`);
-const target = /code: (\d+), name: "([\d.]+)"/.exec(read("lib/i18n/rider-apk.ts"));
+const target = /code: (\d+),\s+name: "([\d.]+)"/.exec(read("lib/i18n/rider-apk.ts"));
 assert.deepEqual([/versionCode (\d+)/.exec(gradle)[1], /versionName "([\d.]+)"/.exec(gradle)[1]], [target[1], target[2]]);
-assert.deepEqual([target[1], target[2]], ["8", "1.2.5"]);
-ok("the web offers the same version the Android project builds (v1.2.5, versionCode 8)");
+assert.deepEqual([target[1], target[2]], ["9", "1.3.0"]);
+ok("the web offers the same version the Android project builds (v1.3.0, versionCode 9)");
+const apk = readFileSync(new URL("rider-companion/dist/omnidrop-pi-rider.apk", ROOT));
+assert.equal(/sha256: "([0-9a-f]{64})"/.exec(read("lib/i18n/rider-apk.ts"))[1], createHash("sha256").update(apk).digest("hex"));
+ok("the SHA-256 shown before downloading is the one of the APK in rider-companion/dist");
+
+// ===== v1.3.0: the web inside the Android app stays isolated =====
+const web = read(`${app}src/main/java/com/omnidrop/pi/rider/OmniDropWebActivity.java`);
+assert.doesNotMatch(web, /addJavascriptInterface|addWebMessageListener|postWebMessage|TOKEN_|setWebContentsDebuggingEnabled|handler\.proceed/);
+for (const rule of ["setAllowFileAccess(false)", "setAllowContentAccess(false)", "MIXED_CONTENT_NEVER_ALLOW", "handler.cancel()"]) assert.ok(web.includes(rule), rule);
+assert.match(read(`${app}src/main/java/com/omnidrop/pi/rider/PilotOrigin.java`), /HOME = RiderTrackingService\.API_BASE \+ "\/"/);
+ok("Android web screen: no native bridge, no GPS credential, no files, only the pilot's HTTPS address");
+const manifest = read(`${app}src/main/AndroidManifest.xml`);
+assert.match(manifest, /OmniDropWebActivity"[\s\S]*?category\.LAUNCHER[\s\S]*?<\/activity>/);
+for (const link of ['android:host="start"', 'android:host="shift" android:path="/start"', 'android:host="shift" android:path="/stop"']) assert.ok(manifest.includes(link), link);
+const native = await import("../../lib/omnidrop/native-app.ts");
+assert.equal(native.isNativeApp(), false);
+for (const link of [native.NATIVE_GPS, native.NATIVE_BACKGROUND]) assert.ok(web.includes(`"${link}"`), link);
+assert.equal(native.piBrowserLink("/rider"), `${PILOT.replace("https", "pi")}/rider`);
+ok("Android opens on the web, keeps its three links, and both sides use the same native actions");
 
 console.log(results.join("\n"));
 console.log(`\n${results.length} checks passed`);

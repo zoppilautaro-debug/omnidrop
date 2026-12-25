@@ -160,6 +160,13 @@ public class LocationSettingsPlugin extends Plugin {
         call.resolve(result);
     }
 
+    /** v1.3.0: back to the OmniDrop web, as it was left. */
+    @PluginMethod
+    public void openWeb(PluginCall call) {
+        if (launch(new Intent(getContext(), OmniDropWebActivity.class))) call.resolve();
+        else call.reject("web_unavailable");
+    }
+
     /** APK v1.2.1: "Probar alarma" (v1.2.2: 12 s, the 7 s ramp + 5 s at full volume). */
     @PluginMethod
     public void testAlarm(PluginCall call) {
