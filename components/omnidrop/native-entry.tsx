@@ -101,10 +101,29 @@ function LinkAccount() {
   );
 }
 
+const RETRY_MS = 10_000;
+
 /** First screen inside OmniDrop for Android, next to the demo. */
 export function NativeEntry() {
   const { t } = useTranslation();
   const { authMessage, hasError, reinitialize } = usePiAuth();
+  // Opened without signal: the session is still there, so it goes on by itself when the signal is back.
+  useEffect(() => {
+    if (!hasError) return;
+    const retry = () => {
+      if (document.visibilityState === "visible") void reinitialize();
+    };
+    const timer = window.setInterval(retry, RETRY_MS);
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
+    };
+    // reinitialize changes on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasError]);
   if (hasError) {
     return (
       <section className={CARD}>

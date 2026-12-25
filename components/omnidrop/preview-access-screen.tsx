@@ -10,7 +10,8 @@ import type { PreviewModule } from "@/contexts/subaccount-context";
 import { useTranslation } from "@/lib/i18n";
 import { RoleOnboardingForm } from "@/components/omnidrop/role-onboarding-form";
 import { isMainnetBlocked, isTestnetEnv } from "@/lib/system-config";
-import { forgetOperator, recallOperator, rememberOperator, stillApproved } from "@/lib/omnidrop/operator-session";
+import { isNativeApp, workStorage } from "@/lib/omnidrop/native-app";
+import { APP_ACCESS_MAX_AGE_MS, forgetOperator, recallOperator, rememberOperator, stillApproved } from "@/lib/omnidrop/operator-session";
 import { readServerRole } from "@/lib/omnidrop/server-role";
 import { EvaluatorGuide } from "./evaluator-guide";
 import { NavigationPrompts } from "./navigation-prompts";
@@ -338,15 +339,6 @@ export function useOperatorAccess(): OperatorAccess {
   return useContext(OperatorAccessContext);
 }
 
-/** NAV-1: this tab's approved access (no PIN, no token), so it is not asked again. */
-function tabStorage(): Storage | null {
-  try {
-    return typeof window === "undefined" ? null : window.sessionStorage;
-  } catch {
-    return null;
-  }
-}
-
 /** How often an open Merchant or Rider screen asks the server whether it still has its access. */
 const ACCESS_CHECK_MS = 30_000;
 
@@ -367,7 +359,7 @@ function AccessNavigation({ module, children }: { module: PreviewModule; childre
 function TestnetGate({ module, children }: { module: "merchant" | "rider"; children: ReactNode }) {
   const { user } = usePiAuth();
   const [access, setAccess] = useState<OperatorAccess | null>(() =>
-    recallOperator(tabStorage(), user?.uid, module),
+    recallOperator(workStorage(), user?.uid, module, Date.now(), isNativeApp() ? APP_ACCESS_MAX_AGE_MS : undefined),
   );
   const [closed, setClosed] = useState(false);
   // Revoked in /admin: the open screen closes too. While the server does not
@@ -378,7 +370,7 @@ function TestnetGate({ module, children }: { module: "merchant" | "rider"; child
     const check = async () => {
       const server = document.visibilityState === "visible" ? await readServerRole() : null;
       if (stopped || !server || stillApproved(access, server)) return;
-      forgetOperator(tabStorage(), module);
+      forgetOperator(workStorage(), module);
       setClosed(true);
       setAccess(null);
     };
@@ -398,7 +390,7 @@ function TestnetGate({ module, children }: { module: "merchant" | "rider"; child
           module={module}
           closed={closed}
           onAccess={(granted) => {
-            rememberOperator(tabStorage(), user?.uid, module, {
+            rememberOperator(workStorage(), user?.uid, module, {
               verified: true,
               role: granted.role,
               employee: granted.employee === true,

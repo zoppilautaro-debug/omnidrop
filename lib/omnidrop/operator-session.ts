@@ -6,6 +6,11 @@
  * tied to the Pi user and the module and lasts at most 12 h, like the Pi
  * session. It opens screens only: every API call is still authorized by the
  * Pi session on the server.
+ *
+ * In OmniDrop for Android it is kept on the phone, for as long as the app's own
+ * session: Android may drop the page at any moment to free memory, also during a
+ * shift, and what belongs to a tab is lost with it. The open screen still asks the
+ * server at once, and every 30 s, whether the access goes on.
  */
 
 export interface ApprovedOperator {
@@ -20,6 +25,8 @@ type SessionStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 const KEY_PREFIX = "omnidrop_operator_access:";
 export const OPERATOR_ACCESS_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+/** In OmniDrop for Android: the same as APP_SESSION_TTL_SECONDS on the server. */
+export const APP_ACCESS_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 const idOrNull = (value: unknown) =>
@@ -72,6 +79,7 @@ export function recallOperator(
   uid: string | undefined,
   module: "merchant" | "rider",
   now = Date.now(),
+  maxAgeMs = OPERATOR_ACCESS_MAX_AGE_MS,
 ): ApprovedOperator | null {
   if (!store || !uid) return null;
   try {
@@ -88,7 +96,7 @@ export function recallOperator(
       "savedAt" in saved &&
       typeof saved.savedAt === "number" &&
       now - saved.savedAt >= 0 &&
-      now - saved.savedAt < OPERATOR_ACCESS_MAX_AGE_MS &&
+      now - saved.savedAt < maxAgeMs &&
       "role" in saved &&
       (saved.role === null || typeof saved.role === "string") &&
       "employee" in saved &&

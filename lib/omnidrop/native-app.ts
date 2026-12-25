@@ -28,6 +28,19 @@ export function useNativeRole(): AppRole | null {
   return useSyncExternalStore(subscribeNone, nativeRole, () => null);
 }
 
+/**
+ * Where to keep what must survive while someone works: the phone in the app (Android
+ * may drop the page at any moment), this tab in a browser. Null when it is blocked.
+ */
+export function workStorage(): Storage | null {
+  try {
+    if (typeof window === "undefined") return null;
+    return isNativeApp() ? window.localStorage : window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
 /** The phone's own GPS screen: link, permissions and shift. */
 export const NATIVE_GPS = "omnidrop-rider://start";
 /** Sends the app to the background, as it is. */

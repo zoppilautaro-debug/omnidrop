@@ -10,7 +10,8 @@ import React, {
 } from "react";
 import { PI_NETWORK_CONFIG, usesOwnPiLogin } from "@/lib/system-config";
 import { pi, type PiUser } from "@/lib/pi";
-import { isNativeApp } from "@/lib/omnidrop/native-app";
+import { isNativeApp, workStorage } from "@/lib/omnidrop/native-app";
+import { forgetOperator } from "@/lib/omnidrop/operator-session";
 import { clearSessionToken, saveSessionToken, sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { completeIncompletePayment } from "@/lib/omnidrop/pi-payment-client";
 import type {
@@ -476,7 +477,11 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
         const linked = await readLinkedUser();
         if (previewStarted.current) return;
         setAuthMessage("");
-        if (!linked) return;
+        if (!linked) {
+          // Signed out (here or on every device) or expired: the panels ask for their key again too.
+          for (const module of ["merchant", "rider"] as const) forgetOperator(workStorage(), module);
+          return;
+        }
         setUser(linked);
         setProducts([]);
         setRestoredPurchases([]);

@@ -406,6 +406,13 @@ const navOf = (state) => state[nav.NAV_STATE_KEY];
     assert.equal(access.recallOperator(tab, uid, module, at), null);
   }
   ok("another Pi user, another module, no session or after 12 h: asked again");
+  // OmniDrop for Android keeps it as long as its session, never longer.
+  access.rememberOperator(tab, "uid-1", "rider", granted, now);
+  const day = 24 * 60 * 60_000;
+  assert.deepEqual(access.recallOperator(tab, "uid-1", "rider", now + 29 * day, access.APP_ACCESS_MAX_AGE_MS), granted);
+  assert.equal(access.recallOperator(tab, "uid-1", "rider", now + 30 * day, access.APP_ACCESS_MAX_AGE_MS), null);
+  assert.match(readFileSync("app/api/orders/shared.ts", "utf8"), /APP_SESSION_TTL_SECONDS = 30 \* 24 \* 60 \* 60;/);
+  ok("the Android app keeps it for the 30 days of its session");
   store.set("omnidrop_operator_access:rider", JSON.stringify({ ...saved, savedAt: now, lockedRiderId: "rider 1; drop" }));
   assert.equal(access.recallOperator(tab, "uid-1", "rider", now), null);
   assert.equal(store.has("omnidrop_operator_access:rider"), false);
