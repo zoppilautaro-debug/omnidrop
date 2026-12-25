@@ -89,7 +89,10 @@ const messages: TranslationMap = {
   },
   "handoff": {
     "ready": "Jums ir lietotnē sagatavots pirkums, kas gatavs apmaksai.",
-    "review": "Pārskatīt un maksāt",
+    "payWithPi": "Maksāt ar Pi",
+    "cancelBack": "Atcelt un atgriezties lietotnē",
+    "back": "Atpakaļ uz OmniDrop",
+    "cancelled": "Pirkums ir atcelts. Nekas nav iekasēts.",
     "saved": "Jūsu pirkums ir saglabāts. Lai to apmaksātu, atveriet Pi Browser ar to pašu kontu.",
     "inPi": "Jūsu pirkums ir atvērts Pi Browser. Pabeidziet maksājumu tur.",
     "paying": "Šī pirkuma maksājums jau notiek. Nemaksājiet vēlreiz.",

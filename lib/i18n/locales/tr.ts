@@ -89,7 +89,10 @@ const messages: TranslationMap = {
   },
   "handoff": {
     "ready": "Uygulamada hazırladığınız, ödemeye hazır bir alışverişiniz var.",
-    "review": "İncele ve öde",
+    "payWithPi": "Pi ile öde",
+    "cancelBack": "İptal et ve uygulamaya dön",
+    "back": "OmniDrop'a dön",
+    "cancelled": "Alışveriş iptal edildi. Hiçbir ücret alınmadı.",
     "saved": "Alışverişiniz kaydedildi. Ödemek için Pi Browser'ı aynı hesapla açın.",
     "inPi": "Alışverişiniz Pi Browser'da açık. Ödemeyi orada tamamlayın.",
     "paying": "Bu alışveriş için devam eden bir ödeme var. Tekrar ödeme yapmayın.",

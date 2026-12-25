@@ -231,6 +231,7 @@ if (process.argv[2]) {
   ]) is(await create(uid, bad), 422, "invalid_request");
   const { status, intent } = await create(uid, { totalPi: 0.01, price: 1, pickupPin: "1234", customer_uid: "ana-1", status: "done" });
   assert.equal(status, 201);
+  assert.equal((await get(uid)).intent.appVersion, "1.4.1");
   assert.deepEqual(Object.keys(rowOf(intent.id).payload).sort(), ["address", "customerPhone", "deliveryCoordinates", "items"]);
   assert.deepEqual([intent.state, intent.selection.items, rowOf(intent.id).customer_uid], ["open", cart, uid]);
   ok("a wrong selection is refused; prices, codes and any other field sent by the device are dropped");

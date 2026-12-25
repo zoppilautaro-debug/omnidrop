@@ -60,6 +60,7 @@ export function CartSheet({
   handoff,
   purchase,
   onPurchaseChanged,
+  onPurchaseEnded,
   selectedPromotion,
   onRemovePromotion,
   availablePromotions = [],
@@ -79,11 +80,13 @@ export function CartSheet({
   /** F6.3: the phone field, drawn by the customer view (shared with Mandados). */
   phoneField?: ReactNode;
   /** Etapa 2B, in the Android app: "Pay" sends the cart to Pi Browser. Without it, the app only explains where to pay. */
-  handoff?: { send: (selection: PurchaseSelection) => Promise<boolean>; notice: ReactNode };
-  /** Etapa 2B, in Pi Browser: a purchase put together in the app. It is read, paid or cancelled, not edited. */
+  handoff?: { send: (selection: PurchaseSelection) => Promise<boolean>; notice: ReactNode; ready: boolean };
+  /** Etapa 2B, in Pi Browser: a purchase put together in the app, alone on the screen. It is read, paid or cancelled, not edited. */
   purchase?: PendingPurchase;
   /** The app changed it after it was opened here: show what it is now. */
   onPurchaseChanged?: () => void;
+  /** Cancelled, or paid and still being verified: what to say. Paid with its orders is onPlaced. */
+  onPurchaseEnded?: (message: string) => void;
   selectedPromotion: MerchantPromotion | null;
   onRemovePromotion: () => void;
   /** Approved promotions of the stores in the cart (titles already localized). */
@@ -393,7 +396,9 @@ export function CartSheet({
         setSubmitting(false);
       }
       if (!paid.ok) {
-        setError(piPaymentMessage(paid));
+        const message = piPaymentMessage(paid);
+        if (paid.reason === "verification_pending" && onPurchaseEnded) onPurchaseEnded(message);
+        else setError(message);
         return false;
       }
       return true;
@@ -436,7 +441,7 @@ export function CartSheet({
     setSubmitting(true);
     const reason = await cancelPurchase(purchase.id);
     setSubmitting(false);
-    if (reason === null) onOpenChange(false);
+    if (reason === null) onPurchaseEnded?.(t("handoff.cancelled"));
     else setError(t(reason === "payment_in_progress" || reason === "already_paid" ? "handoff.paying" : "handoff.failed"));
   }
 
@@ -446,14 +451,19 @@ export function CartSheet({
       <SheetContent
         side="bottom"
         closeLabel={t("picker.close")}
-        className="mx-auto flex max-h-[90dvh] max-w-md flex-col gap-0 rounded-t-3xl p-0"
+        // The payment screen highlights no button ("Cancel" is the first one).
+        onOpenAutoFocus={purchase ? (event) => event.preventDefault() : undefined}
+        className={purchase
+          ? // Everything around it is covered too: no store behind.
+            "mx-auto flex h-dvh max-w-md flex-col gap-0 border-0 p-0 shadow-[0_0_0_100vmax_var(--background)] data-[state=open]:animate-none [&>button]:hidden"
+          : "mx-auto flex max-h-[90dvh] max-w-md flex-col gap-0 rounded-t-3xl p-0"}
       >
         <SheetHeader className="shrink-0 flex-row items-center gap-3 border-b border-border px-4 py-3 pr-12 text-left">
-          <OmniBackButton />
+          {!purchase && <OmniBackButton />}
           <div className="min-w-0">
-            <SheetTitle>{t("cart.title")}</SheetTitle>
+            <SheetTitle>{purchase ? "OmniDrop" : t("cart.title")}</SheetTitle>
             <SheetDescription>
-              {storeIds.length > 1
+              {purchase ? t("handoff.ready") : storeIds.length > 1
                 ? t("cart.separateOrders").replace("{count}", String(storeIds.length))
                 : mainnetExploring ? "" : t("cart.review")}
             </SheetDescription>
@@ -502,14 +512,13 @@ export function CartSheet({
             <div className="mb-3 flex flex-col gap-3">
               <label className="text-sm font-semibold">
                 {t("customer.profile.deliveryAddress")}
-                <input
+                {purchase ? <span className="mt-1 block font-normal [overflow-wrap:anywhere]">{deliveryAddress}</span> : <input
                   value={deliveryAddress}
                   onChange={(event) => onDeliveryAddressChange(event.target.value)}
-                  readOnly={purchase !== undefined}
                   maxLength={160}
                   placeholder={t("customer.profile.addressPlaceholder")}
                   className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm font-normal"
-                />
+                />}
               </label>
               {pointField}
               {phoneField}
@@ -761,7 +770,7 @@ export function CartSheet({
                 </dd>
               </div>
             </dl>
-            <div className="flex gap-2">
+            <div className={purchase ? "flex flex-col-reverse gap-2" : "flex gap-2"}>
               <Button
                 variant="outline"
                 disabled={purchase !== undefined && submitting}
@@ -771,9 +780,9 @@ export function CartSheet({
                   onRemovePromotion();
                 }}
                 // Bloque 6C-fix: explicit high-contrast colors (no theme tokens).
-                className="flex-1 border border-stone-300 bg-white font-semibold text-stone-900 hover:bg-stone-100 hover:text-stone-900 dark:border-stone-300 dark:bg-white dark:text-stone-900 dark:hover:bg-stone-100"
+                className="h-auto min-h-10 flex-1 whitespace-normal border border-stone-300 bg-white font-semibold text-stone-900 hover:bg-stone-100 hover:text-stone-900 dark:border-stone-300 dark:bg-white dark:text-stone-900 dark:hover:bg-stone-100"
               >
-                {t(purchase ? "ui.appHeader.cancel" : "customer.clear")}
+                {t(purchase ? "handoff.cancelBack" : "customer.clear")}
               </Button>
               {shortfall ? (
                 <Button onClick={topUp} className="flex-[2] border border-pi-gold-400 bg-pi-violet-700 text-white hover:bg-pi-violet-600">
@@ -782,16 +791,16 @@ export function CartSheet({
               ) : (
                 <Button
                   onClick={() => void handleCheckout()}
-                  disabled={!noPayment && (!configReady || !rateLock || !deliveryPoint || blockedLines.length > 0 || incomplete || submitting)}
+                  disabled={!noPayment && (!configReady || !rateLock || !deliveryPoint || blockedLines.length > 0 || incomplete || submitting || handoff?.ready === false)}
                   aria-busy={submitting}
                   // Bloque 6C-fix: white text on solid dark forest green, explicit colors
                   // (no theme tokens), also while processing or disabled.
-                  className="h-auto min-h-10 flex-[2] flex-wrap whitespace-normal bg-[#143d2b] font-semibold text-white shadow-md hover:bg-[#1b5139] disabled:bg-[#1b5139] disabled:text-white/90 disabled:opacity-100 dark:bg-[#143d2b] dark:text-white dark:hover:bg-[#1b5139]"
+                  className={`h-auto ${purchase ? "min-h-14 py-3 text-lg" : "min-h-10"} flex-[2] flex-wrap whitespace-normal bg-[#143d2b] font-semibold text-white shadow-md hover:bg-[#1b5139] disabled:bg-[#1b5139] disabled:text-white/90 disabled:opacity-100 dark:bg-[#143d2b] dark:text-white dark:hover:bg-[#1b5139]`}
                 >
                   {submitting && realPiPayments && !handoff ? (
                     t("ui.cartSheet.processingPiPayment")
                   ) : (
-                    t("cart.pay")
+                    t(purchase ? "handoff.payWithPi" : "cart.pay")
                   )}
                 </Button>
               )}

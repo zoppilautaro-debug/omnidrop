@@ -1,23 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
-import type { CheckoutHandoff, PendingPurchase } from "@/lib/omnidrop/checkout-handoff";
-import { piBrowserLink } from "@/lib/omnidrop/native-app";
+import type { CheckoutHandoff } from "@/lib/omnidrop/checkout-handoff";
+import { HANDOFF_PARAM, NATIVE_RETURN, piBrowserLink } from "@/lib/omnidrop/native-app";
 
-/**
- * Etapa 2B: the purchase that goes from the app to Pi Browser. The app says where to
- * finish it and how it ended; Pi Browser offers to review it.
- */
+/** Etapa 2B, in the app: where to finish the purchase sent to Pi Browser, and how it ended. */
 export function CheckoutHandoffNotice({
   handoff,
-  onReview,
   onOrders,
   className = "",
 }: {
   handoff: CheckoutHandoff;
-  onReview: (purchase: PendingPurchase) => void;
   onOrders: () => void;
   className?: string;
 }) {
@@ -25,19 +20,14 @@ export function CheckoutHandoffNotice({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const { intent, native } = handoff;
-  if (!intent) return null;
-  const { id, state, version, selection } = intent;
-  const ended = state === "paid" || state === "verifying";
-  // Pi Browser has its own messages about the payment it has just made.
-  if (!native && (ended || !selection)) return null;
+  if (!intent || !native) return null;
+  const { state } = intent;
 
   const message = state === "paid"
     ? t("handoff.paid")
     : state === "verifying"
       ? t("ui.cartSheet.paymentReceivedWeReVerifyingYourOrder", { value1: intent.paymentId ?? "" })
-      : state === "paying"
-        ? t("handoff.paying")
-        : t(native ? (state === "open" ? "handoff.saved" : "handoff.inPi") : "handoff.ready");
+      : t(state === "paying" ? "handoff.paying" : state === "open" ? "handoff.saved" : "handoff.inPi");
   const cancel = async () => {
     setBusy(true);
     setFailed(!(await handoff.cancel()));
@@ -49,21 +39,80 @@ export function CheckoutHandoffNotice({
       <p className="font-semibold">{message}</p>
       {failed && <p role="alert" className="mt-1">{t("handoff.failed")}</p>}
       <div className="mt-2 flex gap-2">
-        {(!native || state === "open") && (
+        {state === "open" && (
           <Button type="button" variant="outline" disabled={busy} onClick={() => void cancel()} className="h-auto min-h-11 flex-1 whitespace-normal border-pi-violet-700 bg-white text-pi-violet-900">
             {t("ui.appHeader.cancel")}
           </Button>
         )}
-        {ended ? (
+        {state === "paid" || state === "verifying" ? (
           <Button type="button" onClick={onOrders} className={action}>{t("customer.tabs.orders")}</Button>
-        ) : native ? (
-          <a href={piBrowserLink()} className={action}>{t("nativeApp.continue")}</a>
-        ) : selection && (
-          <Button type="button" disabled={busy} onClick={() => onReview({ id, version, selection })} className={action}>
-            {t("handoff.review")}
-          </Button>
+        ) : (
+          <a href={piBrowserLink(`/?${HANDOFF_PARAM}=1`)} className={action}>{t("nativeApp.continue")}</a>
         )}
       </div>
     </section>
+  );
+}
+
+/** Time to read how it ended before going back to the app. */
+const RETURN_MS = 1_500;
+
+/** From a hidden iframe: if nothing opens the link, this page stays (as with the Rider shift). */
+function returnToApp() {
+  try {
+    const frame = document.createElement("iframe");
+    frame.style.display = "none";
+    frame.src = NATIVE_RETURN;
+    document.body.appendChild(frame);
+    window.setTimeout(() => frame.remove(), 2_000);
+  } catch {
+    // Blocked: the button stays.
+  }
+}
+
+/**
+ * Etapa 2B, in Pi Browser: the payment screen before it knows the purchase (no message)
+ * and once it ended. It covers the store. Pi Browser may refuse to leave without a tap:
+ * the button is always there. Coming back to Pi Browser later shows the store again.
+ */
+export function CheckoutEnd({ message, canReturn, onLeft }: { message: string | null; canReturn: boolean; onLeft: () => void }) {
+  const { t } = useTranslation();
+  const left = useRef(onLeft);
+  left.current = onLeft;
+  useEffect(() => {
+    if (message === null) return;
+    let tried = false;
+    let hidden = false;
+    let timer = 0;
+    const look = () => {
+      window.clearTimeout(timer);
+      if (document.visibilityState !== "visible") hidden = tried;
+      else if (hidden) left.current();
+      // Not while the Pi wallet still covers the page.
+      else if (!tried) timer = window.setTimeout(() => {
+        tried = true;
+        if (canReturn) returnToApp();
+      }, RETURN_MS);
+    };
+    look();
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", look);
+    };
+  }, [message, canReturn]);
+
+  return (
+    <div data-checkout-end className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-background px-6 pb-[var(--omni-bottom-safe)] text-center">
+      <p className="text-2xl font-extrabold text-pi-violet-700">OmniDrop</p>
+      <p role="status" className="max-w-sm text-lg font-semibold [overflow-wrap:anywhere]">{message ?? t("common.loading")}</p>
+      {message !== null && (canReturn ? (
+        <a href={NATIVE_RETURN} className="flex min-h-14 w-full max-w-sm items-center justify-center rounded-xl bg-pi-violet-700 px-4 py-3 text-lg font-bold text-white hover:bg-pi-violet-600">
+          {t("handoff.back")}
+        </a>
+      ) : (
+        <p className="max-w-sm text-sm text-muted-foreground">{t("nativeApp.linkDone")}</p>
+      ))}
+    </div>
   );
 }

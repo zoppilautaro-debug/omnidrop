@@ -89,7 +89,10 @@ const messages: TranslationMap = {
   },
   "handoff": {
     "ready": "Máte nákup pripravený na zaplatenie, zostavený v aplikácii.",
-    "review": "Skontrolovať a zaplatiť",
+    "payWithPi": "Zaplatiť pomocou Pi",
+    "cancelBack": "Zrušiť a vrátiť sa do aplikácie",
+    "back": "Späť do OmniDrop",
+    "cancelled": "Nákup bol zrušený. Nič nebolo strhnuté.",
     "saved": "Váš nákup je uložený. Zaplatíte ho v Pi Browser s rovnakým účtom.",
     "inPi": "Váš nákup je otvorený v Pi Browser. Dokončite platbu tam.",
     "paying": "Platba za tento nákup práve prebieha. Neplaťte znova.",

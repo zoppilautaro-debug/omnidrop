@@ -6,13 +6,16 @@
 export type AppRole = "customer" | "merchant" | "rider";
 
 export const APPS_VERSION = "1.4.1";
+/** Customer alone moved on: Pi Browser brings it back after paying. */
+export const CUSTOMER_VERSION = "1.4.2";
 /** SHA-256 of omnidrop-cliente.apk of that version, shown beside its download. */
-export const CUSTOMER_APK_SHA256 = "ad871b89b29bbbb3ac2bf7478b656be110543479f177e84b3944bdeee08fc888";
-const RELEASE = `https://github.com/zoppilautaro-debug/omnidrop/releases/download/v${APPS_VERSION}`;
+export const CUSTOMER_APK_SHA256 = "738d140eeb8b0d11db536fcc73113cfc3fd230ed5c7c02726d56b5d8830f7404";
+const RELEASES = "https://github.com/zoppilautaro-debug/omnidrop/releases/download";
+const RELEASE = `${RELEASES}/v${APPS_VERSION}`;
 
 /** The names are the brand: the same in every language. The file names never change. */
 export const ANDROID_APPS: Record<AppRole, { name: string; url: string }> = {
-  customer: { name: "OmniDrop", url: `${RELEASE}/omnidrop-cliente.apk` },
+  customer: { name: "OmniDrop", url: `${RELEASES}/v${CUSTOMER_VERSION}/omnidrop-cliente.apk` },
   merchant: { name: "OmniStore", url: `${RELEASE}/omnidrop-comercios.apk` },
   // Keeps the file name of every version before: old links go on working.
   rider: { name: "OmniRider", url: `${RELEASE}/omnidrop-pi-rider.apk` },

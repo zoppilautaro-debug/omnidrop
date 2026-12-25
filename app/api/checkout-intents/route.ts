@@ -54,7 +54,7 @@ export const runtime = "nodejs";
 const TABLE = "omnidrop_checkout_intents";
 const SWITCH = "feature:checkout_handoff";
 const COLUMNS =
-  "id,customer_uid,status,payload,quote_id,quote_expires_at,previous_quote_ids,expires_at,updated_at";
+  "id,customer_uid,status,payload,quote_id,quote_expires_at,previous_quote_ids,app_version,expires_at,updated_at";
 const LIVE = ["open", "claimed"] as const;
 const OPEN_MS = 2 * 60 * 60_000;
 /** A purchase taken to pay outlives its quote (15 min) by far: a signed payment may take a while to end. */
@@ -81,6 +81,7 @@ interface IntentRow {
   quote_id: string | null;
   quote_expires_at: string | null;
   previous_quote_ids: string[] | null;
+  app_version: string | null;
   expires_at: string;
   updated_at: string;
 }
@@ -225,6 +226,7 @@ async function toClient(client: AdminClient, row: IntentRow): Promise<JsonRecord
     state,
     version: row.updated_at,
     ...(state === "open" || state === "claimed" || state === "paying" ? { selection: row.payload } : {}),
+    ...(row.app_version ? { appVersion: row.app_version } : {}),
     ...(paid ? { paymentId: paid.payment_id, orderIds: paid.order_ids ?? [] } : {}),
   };
 }

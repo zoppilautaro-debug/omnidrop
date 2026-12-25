@@ -89,7 +89,10 @@ const messages: TranslationMap = {
   },
   "handoff": {
     "ready": "Van egy fizetésre kész vásárlása, amelyet az alkalmazásban állított össze.",
-    "review": "Ellenőrzés és fizetés",
+    "payWithPi": "Fizetés Pi-vel",
+    "cancelBack": "Mégse, vissza az alkalmazásba",
+    "back": "Vissza az OmniDropba",
+    "cancelled": "A vásárlás törölve. Nem történt terhelés.",
     "saved": "A vásárlását elmentettük. A fizetéshez nyissa meg a Pi Browsert ugyanezzel a fiókkal.",
     "inPi": "A vásárlása meg van nyitva a Pi Browserben. Ott fejezze be a fizetést.",
     "paying": "Ehhez a vásárláshoz már folyamatban van egy fizetés. Ne fizessen újra.",

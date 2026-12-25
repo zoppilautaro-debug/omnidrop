@@ -89,7 +89,10 @@ const messages: TranslationMap = {
   },
   "handoff": {
     "ready": "Kirînek te ya ku di sepanê de hatiye amadekirin ji bo dayînê amade ye.",
-    "review": "Binêre û bide",
+    "payWithPi": "Bi Pi bide",
+    "cancelBack": "Betal bike û vegere sepanê",
+    "back": "Vegere OmniDrop",
+    "cancelled": "Kirîn hat betalkirin. Tiştek nehat birîn.",
     "saved": "Kirîna te hat tomarkirin. Ji bo dayînê Pi Browser bi heman hesabî veke.",
     "inPi": "Kirîna te di Pi Browser de vekirî ye. Dayînê li wir biqedîne.",
     "paying": "Dayînek ji bo vê kirînê didome. Dîsa nede.",

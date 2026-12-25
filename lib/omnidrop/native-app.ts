@@ -46,6 +46,21 @@ export const NATIVE_GPS = "omnidrop-rider://start";
 /** Sends the app to the background, as it is. */
 export const NATIVE_BACKGROUND = "omnidrop-rider://background";
 
+/** The version in the user agent ("1.4.2"), or null in a browser. */
+export function nativeVersion(): string | null {
+  return typeof navigator === "undefined" ? null : (/\bOmniDropAndroid\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? null);
+}
+
+/** From Pi Browser: brings OmniDrop (Customer, v1.4.2) to the front, as it was. It carries nothing. */
+export const NATIVE_RETURN = "omnidrop://return";
+export function canReturnToApp(version: string | undefined): boolean {
+  const [major = 0, minor = 0, patch = 0] = (version ?? "").split(".").map(Number);
+  return major * 1e6 + minor * 1e3 + patch >= 1_004_002;
+}
+
+/** In the address of Pi Browser: it comes from the app to pay ("/?handoff=1"). */
+export const HANDOFF_PARAM = "handoff";
+
 /** A page of the pilot, opened in Pi Browser. */
 export function piBrowserLink(path = "/"): string {
   return PILOT_URL.replace("https:", "pi:") + path;

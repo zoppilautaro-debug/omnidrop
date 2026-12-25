@@ -38,6 +38,9 @@ android {
         customer {
             dimension "role"
             applicationId "com.omnidrop.pi.customer"
+            // v1.4.2: omnidrop://return (src/customer/AndroidManifest.xml). The other two did not change.
+            versionCode 13
+            versionName "1.4.2"
             buildConfigField "String", "ROLE", '"customer"'
         }
         merchant {

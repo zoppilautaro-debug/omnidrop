@@ -89,7 +89,10 @@ const messages: TranslationMap = {
   },
   "handoff": {
     "ready": "Una ununuzi ulio tayari kulipiwa, ulioandaliwa kwenye programu.",
-    "review": "Kagua na ulipe",
+    "payWithPi": "Lipa kwa Pi",
+    "cancelBack": "Ghairi na urudi kwenye programu",
+    "back": "Rudi OmniDrop",
+    "cancelled": "Ununuzi umeghairiwa. Hakuna kilichotozwa.",
     "saved": "Ununuzi wako umehifadhiwa. Fungua Pi Browser kwa akaunti hii hii ili uulipie.",
     "inPi": "Ununuzi wako umefunguliwa katika Pi Browser. Kamilisha malipo huko.",
     "paying": "Kuna malipo yanayoendelea kwa ununuzi huu. Usilipe tena.",

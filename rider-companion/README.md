@@ -23,6 +23,9 @@ apps con `productFlavors`, firmadas con el mismo certificado:
 
 Los nombres son de marca: no se traducen, y paquetes y archivos no cambian.
 
+**Cliente v1.4.2** (`versionCode 13`): agrega solo el enlace `omnidrop://return`, con el que Pi
+Browser trae la app al frente después de pagar. No lleva datos. Las otras dos siguen en v1.4.1.
+
 Cada una agrega `OmniDropRole/<rol>` a su identificación y la web fija el módulo
 (`lib/omnidrop/android-apps.ts`). Eso ordena la pantalla: los permisos los decide el
 servidor. Solo Rider tiene el GPS, sus permisos y los enlaces `omnidrop-rider://`
@@ -59,7 +62,9 @@ Testnet: Mainnet sigue bloqueado en la web por R6 (`mainnet_blocked`).
   sesión propia en una cookie `HttpOnly`, que el JavaScript de la página no puede leer
   (`app/api/device-link`). Dura 30 días; 12 horas para admin, moderador y soporte. Se cierra con
   "Cerrar sesión en todos los dispositivos". Solo funciona en Testnet.
-- **Límites:** Test-Pi se paga en Pi Browser y el carrito no se transfiere. La credencial
+- **Pago (Etapa 2B):** Test-Pi se paga en Pi Browser. Con `feature:checkout_handoff` encendido, la
+  app manda el carrito y Pi Browser muestra solo la pantalla de pago (`/?handoff=1` o compra
+  pendiente); si está apagado, el carrito no se transfiere. La credencial
   del GPS es otra: se genera en el Perfil del Rider y se pega en la pantalla de GPS.
 - El ícono de las versiones anteriores puede desaparecer de la pantalla de inicio
   al actualizar: la app sigue en la lista de aplicaciones.

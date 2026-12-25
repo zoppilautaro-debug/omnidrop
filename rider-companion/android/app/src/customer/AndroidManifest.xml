@@ -4,4 +4,19 @@
     <!-- The delivery point on the map, only while the app is open and after asking. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <!-- v1.4.2: after paying, Pi Browser brings the app to the front, as it was. The link
+         carries no data and the activity never reads it: the app asks the server. -->
+    <application>
+        <activity
+            android:name=".OmniDropWebActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="omnidrop" android:host="return" />
+            </intent-filter>
+        </activity>
+    </application>
 </manifest>

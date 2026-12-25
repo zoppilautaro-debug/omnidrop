@@ -89,7 +89,10 @@ const messages: TranslationMap = {
   },
   "handoff": {
     "ready": "Sinulla on sovelluksessa koottu ostos valmiina maksettavaksi.",
-    "review": "Tarkista ja maksa",
+    "payWithPi": "Maksa Pi:llä",
+    "cancelBack": "Peruuta ja palaa sovellukseen",
+    "back": "Takaisin OmniDropiin",
+    "cancelled": "Ostos peruttu. Mitään ei veloitettu.",
     "saved": "Ostoksesi on tallennettu. Maksa se avaamalla Pi Browser samalla tilillä.",
     "inPi": "Ostoksesi on auki Pi Browserissa. Viimeistele maksu siellä.",
     "paying": "Tämän ostoksen maksu on kesken. Älä maksa uudelleen.",

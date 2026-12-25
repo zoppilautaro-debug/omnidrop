@@ -37,8 +37,9 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { CartSheet } from "@/components/omnidrop/cart-sheet";
 import { OrderCard } from "@/components/omnidrop/order-card";
 import { MainnetNotice } from "@/components/omnidrop/mainnet-notice";
-import { CheckoutHandoffNotice } from "@/components/omnidrop/checkout-handoff-notice";
+import { CheckoutEnd, CheckoutHandoffNotice } from "@/components/omnidrop/checkout-handoff-notice";
 import { useCheckoutHandoff, type PendingPurchase } from "@/lib/omnidrop/checkout-handoff";
+import { canReturnToApp, HANDOFF_PARAM, isNativeApp } from "@/lib/omnidrop/native-app";
 import { WaitingNotice } from "@/components/omnidrop/waiting-notice";
 import { storeTagline } from "@/lib/omnidrop/saved-notes";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
@@ -229,7 +230,7 @@ function storeInHomeCategory(store: Store, category: HomeCategory): boolean {
 }
 
 /** Sheets and dialogs over a page: they never change which page is behind. */
-const CUSTOMER_OVERLAYS: readonly string[] = ["cart", "errands", "handoff", "language", "map"];
+const CUSTOMER_OVERLAYS: readonly string[] = ["cart", "errands", "language", "map"];
 
 const CUSTOMER_TABS: {
   id: CustomerTab;
@@ -501,23 +502,41 @@ export function CustomerView() {
     onPaid: (items) => {
       // What was paid leaves the app's cart, once; what was added later stays.
       for (const { productId, qty } of items) setQty(productId, Math.max(0, (cart[productId] ?? 0) - qty));
+      // Nothing over the notice that says so.
+      nav.close("cart");
     },
   });
-  /** The purchase as it was opened: it stays the same on the screen while it is paid. */
-  const [reviewing, setReviewing] = useState<PendingPurchase | null>(null);
-  const handoffScreen = nav.top === "handoff";
+  // In Pi Browser that purchase is all there is: a payment screen instead of the store.
+  // PiNet may drop the mark of the address, so a pending purchase opens it too.
+  const [arriving, setArriving] = useState(
+    () => typeof window !== "undefined" && !isNativeApp() && new URLSearchParams(window.location.search).has(HANDOFF_PARAM),
+  );
+  /** The purchase stays on the screen while it is paid, whatever the server says meanwhile. */
+  const [reviewing, setReviewing] = useState<(PendingPurchase & { appVersion?: string }) | null>(null);
+  const [handoffEnd, setHandoffEnd] = useState<{ message: string; canReturn: boolean } | null>(null);
+  const cartOpen = nav.top === "cart";
   useEffect(() => {
-    // Back on this screen after a reload: it is opened again from the notice.
-    if (handoffScreen && !reviewing) nav.close("handoff");
-  }, [handoffScreen, reviewing]);
+    const { intent, native } = handoff;
+    // A cart of Pi Browser that is open (maybe being paid) is not interrupted.
+    if (native || !intent?.selection || handoffEnd || (cartOpen && !reviewing)) return;
+    setReviewing({ id: intent.id, version: intent.version, selection: intent.selection, appVersion: intent.appVersion });
+  }, [handoff.intent, handoffEnd, cartOpen]);
+  useEffect(() => {
+    if (!arriving || !handoff.checked) return;
+    setArriving(false);
+    const url = new URL(window.location.href);
+    url.searchParams.delete(HANDOFF_PARAM);
+    window.history.replaceState(window.history.state, "", url);
+  }, [arriving, handoff.checked]);
+  const endHandoff = (message: string) => {
+    handoff.dismiss();
+    setHandoffEnd({ message, canReturn: canReturnToApp(reviewing?.appVersion) });
+    setReviewing(null);
+  };
   const handoffNotice = (className?: string) => (
     <CheckoutHandoffNotice
       className={className}
       handoff={handoff}
-      onReview={(purchase) => {
-        setReviewing(purchase);
-        nav.open("handoff");
-      }}
       onOrders={() => {
         handoff.dismiss();
         nav.reset("orders");
@@ -2404,7 +2423,9 @@ export function CustomerView() {
         pointField={renderPointField("delivery")}
         customerPhone={customerPhone}
         phoneField={phoneField}
-        handoff={handoff.canSend ? { send: handoff.send, notice: handoffNotice("mb-2") } : undefined}
+        handoff={handoff.native && (handoff.canSend || !handoff.checked)
+          ? { send: handoff.send, notice: handoffNotice("mb-2"), ready: handoff.checked }
+          : undefined}
         selectedPromotion={selectedPromotion}
         availablePromotions={cartPromotions}
         onSelectPromotion={choosePromotion}
@@ -2425,29 +2446,22 @@ export function CustomerView() {
       {reviewing && (
         <CartSheet
           key={reviewing.id}
-          open={handoffScreen}
-          onOpenChange={(open) => {
-            if (open) return;
-            nav.close("handoff");
-            void handoff.refresh();
-          }}
+          open
+          onOpenChange={() => undefined}
           deliveryAddress={reviewing.selection.address}
           onDeliveryAddressChange={() => undefined}
           deliveryPoint={reviewing.selection.deliveryCoordinates}
           customerPhone={reviewing.selection.customerPhone ?? ""}
           purchase={reviewing}
-          onPurchaseChanged={() => {
-            void handoff.refresh().then((now) => {
-              if (now?.selection) setReviewing({ id: now.id, version: now.version, selection: now.selection });
-            });
-          }}
+          onPurchaseChanged={() => void handoff.refresh()}
+          onPurchaseEnded={endHandoff}
           selectedPromotion={approvedPromotions.find(({ id }) => id === reviewing.selection.promotionId) ?? null}
           onRemovePromotion={() => undefined}
-          onPlaced={() => {
-            setJustPlaced("store");
-            nav.reset("orders");
-          }}
+          onPlaced={() => endHandoff(t("handoff.paid"))}
         />
+      )}
+      {(handoffEnd || (arriving && realPiPayments && !reviewing)) && (
+        <CheckoutEnd message={handoffEnd?.message ?? null} canReturn={handoffEnd?.canReturn ?? false} onLeft={() => setHandoffEnd(null)} />
       )}
 
       <Sheet

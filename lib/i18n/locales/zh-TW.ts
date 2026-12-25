@@ -89,7 +89,10 @@ const messages: TranslationMap = {
   },
   "handoff": {
     "ready": "您有一筆在應用程式中準備好的購物，可以付款了。",
-    "review": "查看並付款",
+    "payWithPi": "用 Pi 付款",
+    "cancelBack": "取消並返回應用程式",
+    "back": "返回 OmniDrop",
+    "cancelled": "購物已取消。沒有扣款。",
     "saved": "您的購物已儲存。請用同一個帳戶開啟 Pi Browser 付款。",
     "inPi": "您的購物已在 Pi Browser 中開啟。請在那裡完成付款。",
     "paying": "這筆購物正在付款中。請勿重複付款。",

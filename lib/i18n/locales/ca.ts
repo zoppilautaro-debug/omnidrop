@@ -89,7 +89,10 @@ const messages: TranslationMap = {
   },
   "handoff": {
     "ready": "Teniu una compra a punt per pagar, preparada a l'aplicació.",
-    "review": "Revisar i pagar",
+    "payWithPi": "Pagar amb Pi",
+    "cancelBack": "Cancel·lar i tornar a l'aplicació",
+    "back": "Tornar a OmniDrop",
+    "cancelled": "Compra cancel·lada. No s'ha cobrat res.",
     "saved": "La vostra compra està desada. Obriu Pi Browser amb aquest mateix compte per pagar-la.",
     "inPi": "La vostra compra està oberta a Pi Browser. Acabeu-hi el pagament.",
     "paying": "Hi ha un pagament en curs per a aquesta compra. No torneu a pagar.",

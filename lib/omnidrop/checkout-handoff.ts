@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { APPS_VERSION } from "@/lib/omnidrop/android-apps";
 import type { Coordinates } from "@/lib/omnidrop/data";
-import { isNativeApp } from "@/lib/omnidrop/native-app";
+import { isNativeApp, nativeVersion } from "@/lib/omnidrop/native-app";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import type { QuoteRequestResult } from "@/lib/omnidrop/store";
 
@@ -35,6 +34,8 @@ interface Intent {
   version: string;
   selection?: PurchaseSelection;
   paymentId?: string;
+  /** Of the app that sent it. */
+  appVersion?: string;
 }
 
 type Answer = { ok: boolean; reason: string; open?: boolean; intent?: Intent | null; version?: string; quote?: Record<string, unknown> };
@@ -117,6 +118,8 @@ export interface CheckoutHandoff {
   native: boolean;
   /** The app may send its cart (Android, and switched on for this account). */
   canSend: boolean;
+  /** The server already said whether it is switched on and what is pending. */
+  checked: boolean;
   intent: Intent | null;
   send: (selection: PurchaseSelection) => Promise<boolean>;
   cancel: () => Promise<boolean>;
@@ -135,6 +138,8 @@ export function useCheckoutHandoff({
 }): CheckoutHandoff {
   const native = account !== null && isNativeApp();
   const [open, setOpen] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const asking = useRef(false);
   const [intent, setIntent] = useState<Intent | null>(null);
   const paid = useRef(onPaid);
   paid.current = onPaid;
@@ -145,8 +150,13 @@ export function useCheckoutHandoff({
     if (account === null) return null;
     const mine = (turn.current += 1);
     const sent = isNativeApp() ? readSent(account) : null;
+    asking.current = true;
     const answer = await call(null, sent?.id);
-    if (mine !== turn.current || !answer.ok) return null;
+    if (mine !== turn.current) return null;
+    asking.current = false;
+    // Without network nothing is known yet: it is asked again.
+    if (answer.reason !== "network") setChecked(true);
+    if (!answer.ok) return null;
     setOpen(answer.open === true);
     const next = answer.intent ?? null;
     if (sent && (!next || next.state === "closed" || next.state === "paid" || next.state === "verifying")) {
@@ -162,6 +172,8 @@ export function useCheckoutHandoff({
 
   useEffect(() => {
     turn.current += 1;
+    asking.current = false;
+    setChecked(false);
     setOpen(false);
     setIntent(null);
     if (account === null) return;
@@ -173,11 +185,12 @@ export function useCheckoutHandoff({
     return () => document.removeEventListener("visibilitychange", look);
   }, [account, refresh]);
 
-  const waiting = native && (intent?.state === "open" || intent?.state === "claimed" || intent?.state === "paying");
+  const waiting = account !== null &&
+    (!checked || (native && (intent?.state === "open" || intent?.state === "claimed" || intent?.state === "paying")));
   useEffect(() => {
     if (!waiting) return;
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void refresh();
+      if (document.visibilityState === "visible" && !asking.current) void refresh();
     }, WAIT_MS);
     return () => window.clearInterval(timer);
   }, [waiting, refresh]);
@@ -185,12 +198,14 @@ export function useCheckoutHandoff({
   return {
     native,
     canSend: native && (open || intent !== null),
+    checked,
     intent,
     refresh,
     send: async (selection) => {
       if (account === null) return false;
       turn.current += 1;
-      const answer = await call({ action: "create", ...selection, appVersion: APPS_VERSION });
+      asking.current = false;
+      const answer = await call({ action: "create", ...selection, appVersion: nativeVersion() });
       if (!answer.ok || !answer.intent) {
         // Already open in Pi Browser, or paid: the notice says which.
         await refresh();
@@ -204,6 +219,7 @@ export function useCheckoutHandoff({
     cancel: async () => {
       if (!intent) return true;
       turn.current += 1;
+      asking.current = false;
       const reason = await cancelPurchase(intent.id);
       await refresh();
       return reason === null;

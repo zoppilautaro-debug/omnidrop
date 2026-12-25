@@ -89,7 +89,10 @@ const messages: TranslationMap = {
   },
   "handoff": {
     "ready": "Turite programėlėje paruoštą pirkinį, kurį galite apmokėti.",
-    "review": "Peržiūrėti ir mokėti",
+    "payWithPi": "Mokėti su Pi",
+    "cancelBack": "Atšaukti ir grįžti į programėlę",
+    "back": "Grįžti į OmniDrop",
+    "cancelled": "Pirkinys atšauktas. Pinigai nenuskaityti.",
     "saved": "Jūsų pirkinys išsaugotas. Kad apmokėtumėte, atverkite Pi Browser su ta pačia paskyra.",
     "inPi": "Jūsų pirkinys atvertas Pi Browser. Užbaikite mokėjimą ten.",
     "paying": "Šio pirkinio mokėjimas vykdomas. Nemokėkite dar kartą.",

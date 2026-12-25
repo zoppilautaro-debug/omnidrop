@@ -89,7 +89,10 @@ const messages: TranslationMap = {
   },
   "handoff": {
     "ready": "Imate nakup, pripravljen v aplikaciji, ki čaka na plačilo.",
-    "review": "Preglej in plačaj",
+    "payWithPi": "Plačaj s Pi",
+    "cancelBack": "Prekliči in se vrni v aplikacijo",
+    "back": "Nazaj v OmniDrop",
+    "cancelled": "Nakup je preklican. Nič ni bilo zaračunano.",
     "saved": "Vaš nakup je shranjen. Odprite Pi Browser z istim računom, da ga plačate.",
     "inPi": "Vaš nakup je odprt v Pi Browser. Tam dokončajte plačilo.",
     "paying": "Plačilo za ta nakup je v teku. Ne plačajte znova.",

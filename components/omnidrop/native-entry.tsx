@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useTranslation } from "@/lib/i18n";
-import { ANDROID_APPS, APPS_VERSION, CUSTOMER_APK_SHA256 } from "@/lib/omnidrop/android-apps";
+import { ANDROID_APPS, CUSTOMER_APK_SHA256, CUSTOMER_VERSION } from "@/lib/omnidrop/android-apps";
 import { callDeviceLink, readPendingLink, savePendingLink, startLink, type PendingLink } from "@/lib/omnidrop/device-link";
 import { isNativeApp, nativeRole, NATIVE_GPS, piBrowserLink } from "@/lib/omnidrop/native-app";
 import { useServerRole } from "@/lib/omnidrop/server-role";
@@ -274,7 +274,7 @@ export function AndroidAppCard() {
   if (!/Android/i.test(agent) || (previewMode && !/PiBrowser/i.test(agent))) return null;
   return (
     <details className="rounded-2xl border border-border bg-card p-4 text-sm">
-      <summary className="cursor-pointer font-medium">OmniDrop Android · v{APPS_VERSION}</summary>
+      <summary className="cursor-pointer font-medium">OmniDrop Android · v{CUSTOMER_VERSION}</summary>
       <div className="mt-3 space-y-3">
         <p className="text-muted-foreground">{t("nativeApp.optional")}</p>
         <a href={ANDROID_APPS.customer.url} target="_blank" rel="noopener noreferrer" className={LINK}>

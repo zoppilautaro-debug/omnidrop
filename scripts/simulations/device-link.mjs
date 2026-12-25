@@ -144,13 +144,19 @@ ok("the code works once");
 
 // ===== Three apps =====
 {
-  const { ANDROID_APPS, APPS_VERSION, appRoleOf } = await import(`${ROOT}lib/omnidrop/android-apps.ts`);
+  const { ANDROID_APPS, APPS_VERSION, CUSTOMER_VERSION, appRoleOf } = await import(`${ROOT}lib/omnidrop/android-apps.ts`);
   assert.equal(appRoleOf(PHONE), null);
   assert.equal(appRoleOf(`${PHONE} OmniDropRole/admin`), null);
   assert.deepEqual(Object.values(ANDROID_APPS).map((app) => app.name), ["OmniDrop", "OmniStore", "OmniRider"]);
   // Every download leads to the file of its own role; the customer screens never offer the Rider one.
   assert.deepEqual(Object.values(ANDROID_APPS).map((app) => app.url.split("/").slice(-2).join("/")),
-    ["omnidrop-cliente.apk", "omnidrop-comercios.apk", "omnidrop-pi-rider.apk"].map((file) => `v${APPS_VERSION}/${file}`));
+    [`v${CUSTOMER_VERSION}/omnidrop-cliente.apk`, `v${APPS_VERSION}/omnidrop-comercios.apk`, `v${APPS_VERSION}/omnidrop-pi-rider.apk`]);
+  // The way back from Pi Browser: the same link in the page and in the Customer app, and only there.
+  const { canReturnToApp, NATIVE_RETURN } = await import(`${ROOT}lib/omnidrop/native-app.ts`);
+  const [scheme, host] = NATIVE_RETURN.split("://");
+  const manifest = (role) => readFileSync(new URL(`rider-companion/android/app/src/${role}/AndroidManifest.xml`, ROOT), "utf8");
+  assert.ok(manifest("customer").includes(`android:scheme="${scheme}" android:host="${host}"`) && !manifest("rider").includes(`android:scheme="${scheme}"`));
+  assert.deepEqual([undefined, "", "x", "1.3.1", "1.4.1", "1.4.2", "1.5.0", "2.0"].map(canReturnToApp), [false, false, false, false, false, true, true, true]);
   assert.equal((await import(`${ROOT}lib/i18n/rider-apk.ts`)).COMPANION_APK_URL, ANDROID_APPS.rider.url);
   assert.doesNotMatch(readFileSync(new URL("components/omnidrop/native-entry.tsx", ROOT), "utf8"), /COMPANION_APK_URL|ANDROID_APPS\.rider/);
   for (const role of ["customer", "merchant", "rider"]) {
