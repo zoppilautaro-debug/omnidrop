@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "도시를 저장하지 못했습니다. 아무것도 초기화되지 않았습니다."
   },
   "previewAccess": {
+    "haveAccount": "이미 계정이 있습니다",
     "eyebrow": "데모 접속",
     "titles": {
       "merchant": "매장 접속",

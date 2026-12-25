@@ -226,10 +226,10 @@ assert.ok(read("CHECKLIST_MAINNET.md").includes(PILOT));
 ok("Android app (screen and GPS service) and checklist point to the Testnet pilot");
 const gradle = read(`${app}build.gradle`);
 const target = /code: (\d+),\s+name: "([\d.]+)"/.exec(read("lib/i18n/rider-apk.ts"));
-// v1.4.0 is only a pre-release: the web goes on offering v1.3.1 until it is approved on real phones.
-assert.deepEqual([/versionCode (\d+)/.exec(gradle)[1], /versionName "([\d.]+)"/.exec(gradle)[1]], ["11", "1.4.0"]);
+// v1.4.1 is only a pre-release: the web goes on offering v1.3.1 until it is approved on real phones.
+assert.deepEqual([/versionCode (\d+)/.exec(gradle)[1], /versionName "([\d.]+)"/.exec(gradle)[1]], ["12", "1.4.1"]);
 assert.deepEqual([target[1], target[2]], ["10", "1.3.1"]);
-ok("the web offers the approved version (v1.3.1); the Android project builds the next one (v1.4.0)");
+ok("the web offers the approved version (v1.3.1); the Android project builds the next one (v1.4.1)");
 const apk = readFileSync(new URL("rider-companion/dist/omnidrop-pi-rider.apk", ROOT));
 assert.equal(/sha256: "([0-9a-f]{64})"/.exec(read("lib/i18n/rider-apk.ts"))[1], createHash("sha256").update(apk).digest("hex"));
 ok("the SHA-256 shown before downloading is the one of the APK in rider-companion/dist");

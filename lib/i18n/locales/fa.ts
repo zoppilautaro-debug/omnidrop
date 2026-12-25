@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "ذخیرهٔ شهر ممکن نشد. هیچ چیزی بازنشانی نشد."
   },
   "previewAccess": {
+    "haveAccount": "از قبل حساب دارم",
     "eyebrow": "دسترسی نسخه ی نمایشی",
     "titles": {
       "merchant": "دسترسی تاجر",

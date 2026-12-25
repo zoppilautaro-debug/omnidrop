@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "De stad kon niet worden opgeslagen. Er is niets gereset."
   },
   "previewAccess": {
+    "haveAccount": "Ik heb al een account",
     "eyebrow": "Toegang tot demo's",
     "titles": {
       "merchant": "Toegang tot verkopers",

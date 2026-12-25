@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Grad nije moguće spremiti. Ništa nije vraćeno na početno."
   },
   "previewAccess": {
+    "haveAccount": "Već imam račun",
     "eyebrow": "Demo pristup",
     "titles": {
       "merchant": "Pristup trgovca",

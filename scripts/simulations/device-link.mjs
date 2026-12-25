@@ -2,6 +2,7 @@
 // signed test sessions and in-memory Supabase: no network, no real keys.
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 const otherEnv = process.argv[2];
 process.env.NEXT_PUBLIC_OMNIDROP_ENV = otherEnv ?? "pi_testnet";
 import { register } from "node:module";
@@ -146,7 +147,11 @@ ok("the code works once");
   const { ANDROID_APPS, appRoleOf } = await import(`${ROOT}lib/omnidrop/android-apps.ts`);
   assert.equal(appRoleOf(PHONE), null);
   assert.equal(appRoleOf(`${PHONE} OmniDropRole/admin`), null);
+  assert.deepEqual(Object.values(ANDROID_APPS).map((app) => app.name), ["OmniDrop", "OmniStore", "OmniRider"]);
   for (const role of ["customer", "merchant", "rider"]) {
+    // The name under the icon is the one the web says, and no language changes it.
+    const folder = new URL(`rider-companion/android/app/src/${role}/res/`, ROOT);
+    assert.match(readFileSync(new URL("values/app.xml", folder), "utf8"), new RegExp(`name="app_name" translatable="false">${ANDROID_APPS[role].name}<`));
     const agent = `${PHONE.replace("1.3.1", "1.4.0")} OmniDropRole/${role}`;
     assert.equal(appRoleOf(agent), role);
     const verifier = randomBytes(32).toString("base64url");

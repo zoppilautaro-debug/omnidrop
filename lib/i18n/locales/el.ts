@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Δεν ήταν δυνατή η αποθήκευση της πόλης. Δεν έγινε καμία επαναφορά."
   },
   "previewAccess": {
+    "haveAccount": "Έχω ήδη λογαριασμό",
     "eyebrow": "Πρόσβαση επίδειξης",
     "titles": {
       "merchant": "Πρόσβαση εμπόρου",

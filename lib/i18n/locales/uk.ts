@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Не вдалося зберегти місто. Нічого не скинуто."
   },
   "previewAccess": {
+    "haveAccount": "У мене вже є акаунт",
     "eyebrow": "Демо доступ",
     "titles": {
       "merchant": "Торговий доступ",

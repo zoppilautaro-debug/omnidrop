@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "A várost nem sikerült menteni. Semmi sem lett visszaállítva."
   },
   "previewAccess": {
+    "haveAccount": "Már van fiókom",
     "eyebrow": "Demo hozzáférés",
     "titles": {
       "merchant": "Kereskedői hozzáférés",

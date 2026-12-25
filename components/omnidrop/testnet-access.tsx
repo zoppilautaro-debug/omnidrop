@@ -10,6 +10,7 @@ import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
 import { nativeRole } from "@/lib/omnidrop/native-app";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
+import { AccessApp, AccessChoices, useAccessScreen } from "./access-choices";
 import { OmniBackButton } from "./omni-back-button";
 import type { OperatorAccess } from "./preview-access-screen";
 
@@ -38,7 +39,8 @@ export function TestnetAccess({ module, closed, onAccess }: {
   const merchant = module === "merchant";
   const Icon = merchant ? Store : Truck;
   const nav = useOmniNavigation();
-  const register = nav.screens.includes("register");
+  const screen = useAccessScreen();
+  const register = screen === "register";
   // The customer app only signs up here: the panel opens in its own app.
   // Closing the form (Back too) returns to the stores.
   const signupOnly = nativeRole() === "customer";
@@ -59,6 +61,7 @@ export function TestnetAccess({ module, closed, onAccess }: {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
+  useEffect(() => setError(""), [screen]);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -107,7 +110,7 @@ export function TestnetAccess({ module, closed, onAccess }: {
             <h1 className="text-xl font-bold">{t(`previewAccess.titles.${module}`)}</h1>
           </div>
         </div>
-        <p className="mb-5 text-sm text-muted-foreground">{t("pilotAccess.about")}</p>
+        {(register || screen === "login") && <p className="mb-5 text-sm text-muted-foreground">{t("pilotAccess.about")}</p>}
         {closed && (
           <p role="alert" className="mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{t("operators.closed")}</p>
         )}
@@ -119,16 +122,9 @@ export function TestnetAccess({ module, closed, onAccess }: {
             </a>
           </div>
         )}
-        {!signupOnly && <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-pi-violet-100 p-1">
-          {[false, true].map((tab) => (
-            <button key={String(tab)} disabled={busy} aria-pressed={register === tab}
-              className={`min-h-10 rounded-lg text-sm font-semibold ${register === tab ? "bg-pi-violet-700 text-white" : "text-pi-violet-700"}`}
-              onClick={() => { if (tab) nav.open("register"); else nav.close("register"); setError(""); }}>
-              {t(tab ? "ui.previewAccessScreen.signUp" : "ui.previewAccessScreen.logIn")}
-            </button>
-          ))}
-        </div>}
-        {signupOnly && !register ? null : register && sent ? (
+        {signupOnly && !register ? null : screen === null ? <AccessChoices module={module} />
+        : screen === "app" ? <AccessApp module={module} />
+        : register && sent ? (
           <p role="status">{t("pilotAccess.received")}</p>
         ) : (
           <form key={String(register)} onSubmit={submit} className="flex flex-col gap-4"
@@ -164,7 +160,7 @@ export function TestnetAccess({ module, closed, onAccess }: {
             </Button>
           </form>
         )}
-        {!signupOnly && <OtherEntry title="Demo Local" text={t("ui.authLoadingScreen.freeAccess")}
+        {screen === "login" && <OtherEntry title="Demo Local" text={t("ui.authLoadingScreen.freeAccess")}
           href="/?demo=1" action={t("ui.authLoadingScreen.openDemo")} />}
       </div>
     </section>

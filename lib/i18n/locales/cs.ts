@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Město se nepodařilo uložit. Nic nebylo resetováno."
   },
   "previewAccess": {
+    "haveAccount": "Už mám účet",
     "eyebrow": "Demo přístup",
     "titles": {
       "merchant": "Přístup obchodníka",

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Only OmniDrop Rider: the GPS screen, its links, the tracking service and their permissions. -->
+    <!-- Only OmniRider: the GPS screen, its links, the tracking service and their permissions. -->
     <application>
 
         <activity

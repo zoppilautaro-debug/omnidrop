@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Kaupunkia ei voitu tallentaa. Mitään ei nollattu."
   },
   "previewAccess": {
+    "haveAccount": "Minulla on jo tili",
     "eyebrow": "Demo pääsy",
     "titles": {
       "merchant": "Kauppiaan pääsy",

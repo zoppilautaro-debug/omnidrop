@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "The city could not be saved. Nothing was reset."
   },
   "previewAccess": {
+    "haveAccount": "I already have an account",
     "eyebrow": "Demo access",
     "titles": {
       "merchant": "Merchant Access",

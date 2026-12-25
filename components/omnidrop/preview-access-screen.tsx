@@ -15,6 +15,7 @@ import { readServerRole } from "@/lib/omnidrop/server-role";
 import { EvaluatorGuide } from "./evaluator-guide";
 import { NavigationPrompts } from "./navigation-prompts";
 import { OmniBackButton } from "./omni-back-button";
+import { AccessApp, AccessChoices, useAccessScreen } from "./access-choices";
 import { MainnetSignup } from "./mainnet-signup";
 import { PilotLink } from "./mainnet-notice";
 import { OtherEntry, TestnetAccess } from "./testnet-access";
@@ -50,6 +51,7 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
   // (sign-up request reviewed in /admin). Back returns to "Ingresar".
   const nav = useOmniNavigation();
   const accessTab = nav.screens.includes("register") ? "register" : "login";
+  const accessScreen = useAccessScreen();
   const [requestSent, setRequestSent] = useState(false);
   const canRegister = !mainnetExploring && (module === "merchant" || module === "rider");
 
@@ -77,6 +79,13 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
   const [pin, setPin] = useState(DEMO_PIN);
   const [error, setError] = useState(false);
   const Icon = moduleIcon(module);
+  const pilot = (
+    <div className="text-sm">
+      <p className="font-semibold">{t("ui.authLoadingScreen.testnetPilot")}</p>
+      <p className="mt-1 text-muted-foreground">{t("ui.authLoadingScreen.withApproval")}</p>
+      <PilotLink path={`/${module}`} />
+    </div>
+  );
 
   function chooseAccount(kind: "owner" | "employee") {
     setUsername(kind === "owner" ? ownerUsername : employeeUsername ?? ownerUsername);
@@ -150,11 +159,9 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
           </div>
         </div>
 
-        {mainnetExploring && module !== "admin" && <MainnetSignup module={module} />}
-
-        <p className="mb-5 text-sm text-muted-foreground">
-          {t(mainnetExploring ? "mainnet.views" : "previewAccess.description")}
-        </p>
+        {!mainnetExploring && (
+          <p className="mb-5 text-sm text-muted-foreground">{t("previewAccess.description")}</p>
+        )}
 
         {canRegister && (
           <div
@@ -182,15 +189,16 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
         )}
 
         {mainnetExploring ? (
-          <>
-            <OtherEntry title="Demo Local" text={t("ui.authLoadingScreen.freeAccess")}
-              href={`/${module}?demo=1`} action={t("ui.authLoadingScreen.openDemo")} />
-            <div className="mt-5 border-t border-border pt-4 text-sm">
-              <p className="font-semibold">{t("ui.authLoadingScreen.testnetPilot")}</p>
-              <p className="mt-1 text-muted-foreground">{t("ui.authLoadingScreen.withApproval")}</p>
-              <PilotLink path={`/${module}`} />
-            </div>
-          </>
+          module !== "admin" && accessScreen === null ? <AccessChoices module={module} />
+          : module !== "admin" && accessScreen === "app" ? <AccessApp module={module} />
+          : module !== "admin" && accessScreen === "register" ? <MainnetSignup module={module} closed={pilot} />
+          : (
+            <>
+              {pilot}
+              <OtherEntry title="Demo Local" text={t("ui.authLoadingScreen.freeAccess")}
+                href={`/${module}?demo=1`} action={t("ui.authLoadingScreen.openDemo")} />
+            </>
+          )
         ) : module !== "admin" && accessTab === "register" ? (
           requestSent ? (
             <p role="status" className="rounded-xl bg-pi-violet-100 p-3 text-sm text-pi-violet-900">

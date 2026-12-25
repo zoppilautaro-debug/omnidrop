@@ -11,14 +11,17 @@ Vercel la ignora (`.vercelignore`) y el `tsconfig.json` de la raíz la excluye.
 etiqueta `v1.3.1-rider`. Firma Release válida (`CN=OmniDrop GPS`). El archivo es
 `dist/omnidrop-pi-rider.apk`.
 
-**En prueba: v1.4.0** (`versionCode 11`, pre-release `v1.4.0`). El mismo código compila tres
+**En prueba: v1.4.1** (`versionCode 12`, pre-release `v1.4.1`; igual que la v1.4.0, con los
+nombres definitivos). El mismo código compila tres
 apps con `productFlavors`, firmadas con el mismo certificado:
 
 | App | Paquete | Abre en | Archivo |
 |---|---|---|---|
 | OmniDrop | `com.omnidrop.pi.customer` | Cliente | `omnidrop-cliente.apk` |
-| OmniDrop Comercios | `com.omnidrop.pi.merchant` | Comercio, con la pantalla siempre encendida | `omnidrop-comercios.apk` |
-| OmniDrop Rider | `com.omnidrop.pi.rider` (el de siempre) | Rider | `omnidrop-pi-rider.apk` |
+| OmniStore | `com.omnidrop.pi.merchant` | Comercio, con la pantalla siempre encendida | `omnidrop-comercios.apk` |
+| OmniRider | `com.omnidrop.pi.rider` (el de siempre) | Rider | `omnidrop-pi-rider.apk` |
+
+Los nombres son de marca: no se traducen, y paquetes y archivos no cambian.
 
 Cada una agrega `OmniDropRole/<rol>` a su identificación y la web fija el módulo
 (`lib/omnidrop/android-apps.ts`). Eso ordena la pantalla: los permisos los decide el

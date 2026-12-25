@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Staden kunde inte sparas. Inget återställdes."
   },
   "previewAccess": {
+    "haveAccount": "Jag har redan ett konto",
     "eyebrow": "Demoåtkomst",
     "titles": {
       "merchant": "Tillgång till säljare",

@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "শহর সংরক্ষণ করা যায়নি। কিছুই রিসেট হয়নি।"
   },
   "previewAccess": {
+    "haveAccount": "আমার আগে থেকেই অ্যাকাউন্ট আছে",
     "eyebrow": "ডেমো অ্যাক্সেস",
     "titles": {
       "merchant": "বণিক অ্যাক্সেস",

@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Qyteti nuk u ruajt dot. Asgjë nuk u rivendos."
   },
   "previewAccess": {
+    "haveAccount": "Kam tashmë një llogari",
     "eyebrow": "Akses në demonstrim",
     "titles": {
       "merchant": "Qasja e tregtarit",

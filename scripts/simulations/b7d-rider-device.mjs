@@ -442,7 +442,7 @@ for (const [locale, action, label] of [["es", "update", "Actualizar app"], ["en"
   const { default: texts } = await import(`../../lib/i18n/locales/${locale}.ts`);
   assert.equal(riderApkLabel((key) => translate(texts, texts, key), action, false), `${label} · OmniDrop GPS (v1.3.1)`);
 }
-for (const [code, version] of [[5, "1.2.2"], [6, "1.2.3"], [7, "1.2.4"], [8, "1.2.5"], [9, "1.3.0"], [10, "1.3.1"], [11, "1.4.0"]]) {
+for (const [code, version] of [[5, "1.2.2"], [6, "1.2.3"], [7, "1.2.4"], [8, "1.2.5"], [9, "1.3.0"], [10, "1.3.1"], [11, "1.4.0"], [12, "1.4.1"]]) {
   r = await call(poll.GET, "/api/rider-device/poll?versionCode=" + code + "&versionName=" + version, { headers: device(riderDevice2) });
   assert.equal(r.status, 200);
   r = await call(status.GET, "/api/rider-device/status", { headers: bearer("uid-rider") });

@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Byen kunne ikke gemmes. Intet blev nulstillet."
   },
   "previewAccess": {
+    "haveAccount": "Jeg har allerede en konto",
     "eyebrow": "Demo adgang",
     "titles": {
       "merchant": "Købmandsadgang",

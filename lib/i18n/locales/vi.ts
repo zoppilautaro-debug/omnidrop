@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Không thể lưu thành phố. Không có gì bị đặt lại."
   },
   "previewAccess": {
+    "haveAccount": "Tôi đã có tài khoản",
     "eyebrow": "Truy cập demo",
     "titles": {
       "merchant": "Quyền truy cập của người bán",

@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Jiji halikuweza kuhifadhiwa. Hakuna kilichowekwa upya."
   },
   "previewAccess": {
+    "haveAccount": "Tayari nina akaunti",
     "eyebrow": "Ufikiaji wa onyesho",
     "titles": {
       "merchant": "Ufikiaji wa Wafanyabiashara",

@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "നഗരം സംരക്ഷിക്കാനായില്ല. ഒന്നും റീസെറ്റ് ചെയ്തിട്ടില്ല."
   },
   "previewAccess": {
+    "haveAccount": "എനിക്ക് ഇതിനകം അക്കൗണ്ട് ഉണ്ട്",
     "eyebrow": "ഡെമോ ആക്സസ്",
     "titles": {
       "merchant": "വ്യാപാരി പ്രവേശനം",

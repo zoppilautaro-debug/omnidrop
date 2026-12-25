@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "تعذّر حفظ المدينة. لم تتم إعادة ضبط أي شيء."
   },
   "previewAccess": {
+    "haveAccount": "لدي حساب بالفعل",
     "eyebrow": "الوصول التجريبي",
     "titles": {
       "merchant": "وصول التاجر",

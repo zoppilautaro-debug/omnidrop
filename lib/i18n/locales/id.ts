@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Kota tidak dapat disimpan. Tidak ada yang direset."
   },
   "previewAccess": {
+    "haveAccount": "Saya sudah punya akun",
     "eyebrow": "Akses demo",
     "titles": {
       "merchant": "Akses Pedagang",

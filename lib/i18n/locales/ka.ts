@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "ქალაქის შენახვა ვერ მოხერხდა. არაფერი გადატვირთულა."
   },
   "previewAccess": {
+    "haveAccount": "უკვე მაქვს ანგარიში",
     "eyebrow": "დემო წვდომა",
     "titles": {
       "merchant": "სავაჭრო წვდომა",

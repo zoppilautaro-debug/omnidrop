@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "บันทึกเมืองไม่สำเร็จ ไม่มีการรีเซ็ตใดๆ"
   },
   "previewAccess": {
+    "haveAccount": "ฉันมีบัญชีอยู่แล้ว",
     "eyebrow": "การเข้าถึงการสาธิต",
     "titles": {
       "merchant": "การเข้าถึงร้านค้า",

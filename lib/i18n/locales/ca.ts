@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "No s'ha pogut desar la ciutat. No s'ha restablert res."
   },
   "previewAccess": {
+    "haveAccount": "Ja tinc un compte",
     "eyebrow": "Accés de demostració",
     "titles": {
       "merchant": "Accés del comerciant",

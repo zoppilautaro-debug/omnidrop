@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "都市を保存できませんでした。何もリセットされていません。"
   },
   "previewAccess": {
+    "haveAccount": "アカウントを持っています",
     "eyebrow": "デモへのアクセス",
     "titles": {
       "merchant": "マーチャントアクセス",

@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { useOmniNavigation } from "@/contexts/omnidrop-navigation-context";
 import { useTranslation } from "@/lib/i18n";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 
@@ -19,6 +20,7 @@ async function call(query = "", body?: Record<string, unknown>) {
     headers: { ...(body && { "content-type": "application/json" }), ...sessionAuthHeaders() },
     credentials: "same-origin",
     cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
     body: body && JSON.stringify(body),
   });
   return { status: response.status, data: await response.json() };
@@ -35,11 +37,12 @@ function StatusBadge({ status }: { status: Status }) {
 
 /**
  * Early sign-up of a store or rider in Mainnet (/api/applications). While its
- * switch is off, or the server does not answer, it shows nothing at all.
+ * switch is off, or the server does not answer, it shows `closed` instead.
  */
-export function MainnetSignup({ module }: { module: Module }) {
+export function MainnetSignup({ module, closed }: { module: Module; closed: ReactNode }) {
   const { t } = useTranslation();
-  const [state, setState] = useState<{ application: Application | null } | null>(null);
+  const { setHold } = useOmniNavigation();
+  const [state, setState] = useState<{ application: Application | null } | "closed" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,10 +50,11 @@ export function MainnetSignup({ module }: { module: Module }) {
     let stopped = false;
     call()
       .then(({ data }) => {
-        if (stopped || data.open !== true) return;
+        if (stopped) return;
+        if (data.open !== true) return setState("closed");
         setState({ application: data.applications.find((item: Application) => item.module === module) ?? null });
       })
-      .catch(() => undefined);
+      .catch(() => { if (!stopped) setState("closed"); });
     return () => { stopped = true; };
   }, [module]);
 
@@ -65,8 +69,10 @@ export function MainnetSignup({ module }: { module: Module }) {
         action: "submit", module, name: form.get("name"), detail: form.get("detail"),
         contact: form.get("contact"), consent: form.get("consent") === "on",
       });
-      if (data.ok) setState({ application: data.application });
-      else {
+      if (data.ok) {
+        setHold("register", null);
+        setState({ application: data.application });
+      } else {
         const problem = { 401: "signInAgain", 409: "exists", 422: "checkRequest", 429: "wait" }[status];
         setError(problem ? `pilotAccess.${problem}` : "common.notConfirmed");
       }
@@ -77,10 +83,11 @@ export function MainnetSignup({ module }: { module: Module }) {
     }
   }
 
-  if (!state) return null;
+  if (!state) return <p role="status" className="text-sm text-muted-foreground">{t("common.wait")}</p>;
+  if (state === "closed") return <>{closed}</>;
   const { application } = state;
   return (
-    <section aria-labelledby="mainnet-signup" className="mb-5 flex flex-col gap-3 rounded-xl border border-primary/40 p-4 text-sm">
+    <section aria-labelledby="mainnet-signup" className="flex flex-col gap-3 text-sm">
       <div className="flex items-center justify-between gap-2">
         <h2 id="mainnet-signup" className="text-lg font-bold">{t("ui.previewAccessScreen.signUp")}</h2>
         {application && <StatusBadge status={application.status} />}
@@ -90,7 +97,7 @@ export function MainnetSignup({ module }: { module: Module }) {
           <p role="status">{t(application.status === "approved" ? "mainnet.preapproved" : "mainnet.early")}</p>
         )
       ) : (
-        <form onSubmit={submit} className="flex flex-col gap-4">
+        <form onSubmit={submit} onInput={() => setHold("register", "ask")} className="flex flex-col gap-4">
           <p className="rounded-lg bg-pi-gold-100 p-3 text-pi-violet-900">{t("mainnet.early")}</p>
           <label className={label}>{t("signup.fullName")}
             <input name="name" className={input} required minLength={2} maxLength={100} autoComplete="name" />

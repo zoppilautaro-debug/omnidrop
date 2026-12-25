@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Град није могао да се сачува. Ништа није ресетовано."
   },
   "previewAccess": {
+    "haveAccount": "Већ имам налог",
     "eyebrow": "Демо приступ",
     "titles": {
       "merchant": "Приступ трговцима",

@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Linna ei õnnestunud salvestada. Midagi ei lähtestatud."
   },
   "previewAccess": {
+    "haveAccount": "Mul on juba konto",
     "eyebrow": "Demo juurdepääs",
     "titles": {
       "merchant": "Kaupmehe juurdepääs",

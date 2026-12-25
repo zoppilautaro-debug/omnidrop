@@ -61,7 +61,7 @@ interface LinkRow {
   approvedAt?: number;
 }
 
-/** "Android 14; Pixel 7 · OmniDrop Rider", only to help the person recognise the phone and the app. */
+/** "Android 14; Pixel 7 · OmniRider", only to help the person recognise the phone and the app. */
 function deviceName(request: Request): string {
   const agent = request.headers.get("user-agent") ?? "";
   const found = /Android [^;)]*(?:; [^;)]*)?/.exec(agent)?.[0] ?? "Android";

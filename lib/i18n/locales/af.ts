@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Die stad kon nie gestoor word nie. Niks is teruggestel nie."
   },
   "previewAccess": {
+    "haveAccount": "Ek het reeds 'n rekening",
     "eyebrow": "Demo toegang",
     "titles": {
       "merchant": "Handelaar toegang",

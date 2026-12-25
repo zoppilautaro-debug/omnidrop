@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Byen kunne ikke lagres. Ingenting ble tilbakestilt."
   },
   "previewAccess": {
+    "haveAccount": "Jeg har allerede en konto",
     "eyebrow": "Demo tilgang",
     "titles": {
       "merchant": "Forhandlertilgang",

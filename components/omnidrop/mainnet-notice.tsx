@@ -6,19 +6,14 @@ import { piBrowserLink } from "@/lib/omnidrop/native-app";
 import { PILOT_URL } from "@/lib/system-config";
 import { cn } from "@/lib/utils";
 
-/**
- * The way to the Testnet pilot. PiNet shows Mainnet inside a frame: "_top" leaves
- * it, because Pi's login and payments need the pilot's own address. If the
- * browser refuses, the address can be copied.
- */
-export function PilotLink({ path = "" }: { path?: string }) {
+/** A link out of OmniDrop. If the browser refuses to open it, the address can be copied. */
+export function LinkWithCopy({ url, label, target }: { url: string; label: string; target: "_top" | "_blank" }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
-  const url = PILOT_URL + path;
   return (
     <>
-      <a href={url} target="_top" className="mt-2 flex min-h-10 items-center justify-center rounded-lg bg-pi-violet-700 px-3 py-2 text-center font-semibold text-white">
-        {t("mainnet.tryPilot")}
+      <a href={url} target={target} rel={target === "_blank" ? "noopener noreferrer" : undefined} className="mt-2 flex min-h-11 items-center justify-center rounded-lg bg-pi-violet-700 px-3 py-2 text-center font-semibold text-white">
+        {label}
       </a>
       <div className="mt-2 flex items-center gap-2 text-xs">
         <span dir="ltr" className="min-w-0 flex-1 select-all break-all font-mono">{url}</span>
@@ -35,6 +30,15 @@ export function PilotLink({ path = "" }: { path?: string }) {
       </div>
     </>
   );
+}
+
+/**
+ * The way to the Testnet pilot. PiNet shows Mainnet inside a frame: "_top" leaves
+ * it, because Pi's login and payments need the pilot's own address.
+ */
+export function PilotLink({ path = "" }: { path?: string }) {
+  const { t } = useTranslation();
+  return <LinkWithCopy url={PILOT_URL + path} label={t("mainnet.tryPilot")} target="_top" />;
 }
 
 /**

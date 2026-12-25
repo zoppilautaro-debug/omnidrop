@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Mesta ni bilo mogoče shraniti. Nič ni bilo ponastavljeno."
   },
   "previewAccess": {
+    "haveAccount": "Že imam račun",
     "eyebrow": "Demo dostop",
     "titles": {
       "merchant": "Dostop trgovca",

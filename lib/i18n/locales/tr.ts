@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Şehir kaydedilemedi. Hiçbir şey sıfırlanmadı."
   },
   "previewAccess": {
+    "haveAccount": "Zaten hesabım var",
     "eyebrow": "Demo erişimi",
     "titles": {
       "merchant": "Satıcı Erişimi",

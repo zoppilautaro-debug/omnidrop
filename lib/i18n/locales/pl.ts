@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Nie udało się zapisać miasta. Nic nie zostało zresetowane."
   },
   "previewAccess": {
+    "haveAccount": "Mam już konto",
     "eyebrow": "Dostęp demonstracyjny",
     "titles": {
       "merchant": "Dostęp dla handlowców",

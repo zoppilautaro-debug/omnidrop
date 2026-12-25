@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Miesto išsaugoti nepavyko. Niekas nebuvo atstatyta."
   },
   "previewAccess": {
+    "haveAccount": "Jau turiu paskyrą",
     "eyebrow": "Demonstracinė prieiga",
     "titles": {
       "merchant": "Prekybininko prieiga",

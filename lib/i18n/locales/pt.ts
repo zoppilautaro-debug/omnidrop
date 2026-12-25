@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Não foi possível salvar a cidade. Nada foi redefinido."
   },
   "previewAccess": {
+    "haveAccount": "Já tenho conta",
     "eyebrow": "Acesso de demonstração",
     "titles": {
       "merchant": "Acesso do comerciante",

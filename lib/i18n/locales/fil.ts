@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Hindi ma-save ang lungsod. Walang na-reset."
   },
   "previewAccess": {
+    "haveAccount": "May account na ako",
     "eyebrow": "Pagpasok sa demo",
     "titles": {
       "merchant": "Access sa Merchant",

@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Pilsētu neizdevās saglabāt. Nekas netika atiestatīts."
   },
   "previewAccess": {
+    "haveAccount": "Man jau ir konts",
     "eyebrow": "Demonstrācijas piekļuve",
     "titles": {
       "merchant": "Tirgotāja piekļuve",

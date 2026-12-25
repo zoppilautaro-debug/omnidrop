@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "無法儲存城市。未重設任何內容。"
   },
   "previewAccess": {
+    "haveAccount": "我已有帳號",
     "eyebrow": "演示訪問",
     "titles": {
       "merchant": "商家准入",

@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Orașul nu a putut fi salvat. Nu s-a resetat nimic."
   },
   "previewAccess": {
+    "haveAccount": "Am deja cont",
     "eyebrow": "Acces demo",
     "titles": {
       "merchant": "Acces comerciant",

@@ -34,6 +34,7 @@ const messages: TranslationMap = {
     "cityNotSaved": "Bajar nehat tomarkirin. Tiştek ji nû ve nehat sazkirin."
   },
   "previewAccess": {
+    "haveAccount": "Jixwe hesabê min heye",
     "eyebrow": "Gihîştina Demo",
     "titles": {
       "merchant": "Gihîştina Bazirgan",
