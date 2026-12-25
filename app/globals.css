@@ -220,6 +220,10 @@
     --omni-bottom-safe: max(env(safe-area-inset-bottom, 0px), 52px);
   }
 }
+/* OmniDrop for Android (components/app-wrapper.tsx) already draws the page above that bar. */
+html[data-android-app] {
+  --omni-bottom-safe: 0px;
+}
 
 /* Keep centered dialogs inside the usable viewport, including with the keyboard open. */
 [data-slot="dialog-content"], [data-slot="alert-dialog-content"] {

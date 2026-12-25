@@ -144,10 +144,15 @@ ok("the code works once");
 
 // ===== Three apps =====
 {
-  const { ANDROID_APPS, appRoleOf } = await import(`${ROOT}lib/omnidrop/android-apps.ts`);
+  const { ANDROID_APPS, APPS_VERSION, appRoleOf } = await import(`${ROOT}lib/omnidrop/android-apps.ts`);
   assert.equal(appRoleOf(PHONE), null);
   assert.equal(appRoleOf(`${PHONE} OmniDropRole/admin`), null);
   assert.deepEqual(Object.values(ANDROID_APPS).map((app) => app.name), ["OmniDrop", "OmniStore", "OmniRider"]);
+  // Every download leads to the file of its own role; the customer screens never offer the Rider one.
+  assert.deepEqual(Object.values(ANDROID_APPS).map((app) => app.url.split("/").slice(-2).join("/")),
+    ["omnidrop-cliente.apk", "omnidrop-comercios.apk", "omnidrop-pi-rider.apk"].map((file) => `v${APPS_VERSION}/${file}`));
+  assert.equal((await import(`${ROOT}lib/i18n/rider-apk.ts`)).COMPANION_APK_URL, ANDROID_APPS.rider.url);
+  assert.doesNotMatch(readFileSync(new URL("components/omnidrop/native-entry.tsx", ROOT), "utf8"), /COMPANION_APK_URL|ANDROID_APPS\.rider/);
   for (const role of ["customer", "merchant", "rider"]) {
     // The name under the icon is the one the web says, and no language changes it.
     const folder = new URL(`rider-companion/android/app/src/${role}/res/`, ROOT);

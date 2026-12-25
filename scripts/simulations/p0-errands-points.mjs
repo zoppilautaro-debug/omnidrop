@@ -226,13 +226,13 @@ assert.ok(read("CHECKLIST_MAINNET.md").includes(PILOT));
 ok("Android app (screen and GPS service) and checklist point to the Testnet pilot");
 const gradle = read(`${app}build.gradle`);
 const target = /code: (\d+),\s+name: "([\d.]+)"/.exec(read("lib/i18n/rider-apk.ts"));
-// v1.4.1 is only a pre-release: the web goes on offering v1.3.1 until it is approved on real phones.
+// v1.4.1 is only a pre-release: a phone with v1.3.1 ("latest") is not asked to update yet.
 assert.deepEqual([/versionCode (\d+)/.exec(gradle)[1], /versionName "([\d.]+)"/.exec(gradle)[1]], ["12", "1.4.1"]);
 assert.deepEqual([target[1], target[2]], ["10", "1.3.1"]);
-ok("the web offers the approved version (v1.3.1); the Android project builds the next one (v1.4.1)");
+ok("the approved version is still v1.3.1; the Android project builds the next one (v1.4.1)");
 const apk = readFileSync(new URL("rider-companion/dist/omnidrop-pi-rider.apk", ROOT));
 assert.equal(/sha256: "([0-9a-f]{64})"/.exec(read("lib/i18n/rider-apk.ts"))[1], createHash("sha256").update(apk).digest("hex"));
-ok("the SHA-256 shown before downloading is the one of the APK in rider-companion/dist");
+ok("the SHA-256 of the approved version is the one of the APK in rider-companion/dist");
 
 // ===== v1.3.0: the web inside the Android app stays isolated =====
 const web = read(`${app}src/main/java/com/omnidrop/pi/rider/OmniDropWebActivity.java`);

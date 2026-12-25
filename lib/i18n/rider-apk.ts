@@ -1,12 +1,16 @@
-/** The published APK. A test compares it with rider-companion (version and SHA-256 of the file). */
+import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
+
+/**
+ * The approved Rider APK ("latest" in GitHub): from this version on, a linked phone is up to date.
+ * A test compares it with rider-companion/dist (version and SHA-256 of the file).
+ */
 export const target = {
   code: 10,
   name: "1.3.1",
   sha256: "8b2be48147a43e5516885c7d01a6e8b96202e3d648be6cd389e91ba9b3f11fd3",
 };
 
-export const COMPANION_APK_URL =
-  "https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-pi-rider.apk";
+export const COMPANION_APK_URL = ANDROID_APPS.rider.url;
 
 export function riderApkAction(device?: {
   linked?: boolean;
@@ -26,5 +30,5 @@ export function riderApkLabel(
 ) {
   return busy && action !== "current"
     ? t("rider.apk.busy")
-    : `${t(`rider.apk.${action}`)} · OmniDrop GPS (v${target.name})`;
+    : `${t(`rider.apk.${action}`)} · ${ANDROID_APPS.rider.name}`;
 }

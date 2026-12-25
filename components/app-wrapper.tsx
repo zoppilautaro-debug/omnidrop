@@ -18,7 +18,9 @@ function AppContent({ children }: { children: ReactNode }) {
   const { isAuthenticated, previewMode } = usePiAuth();
   // OmniDrop for Android asks here before using its own Back (OmniDropWebActivity).
   useEffect(() => {
-    if (isNativeApp()) Object.assign(window, { omnidropBack: handleDeviceBack });
+    if (!isNativeApp()) return;
+    Object.assign(window, { omnidropBack: handleDeviceBack });
+    document.documentElement.dataset.androidApp = "";
   }, []);
   if (!isAuthenticated && !previewMode) return <AuthLoadingScreen />;
   return <>{children}<LinkFromApp /></>;
