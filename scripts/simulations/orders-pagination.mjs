@@ -105,10 +105,10 @@ assert.deepEqual(Object.keys(res.body).sort(), ["ok", "orders"]);
 const recent = db.omnidrop_orders.filter((row) => row.status === "ready" || Date.parse(row.created_at) >= NOW - 24 * HOUR);
 assert.deepEqual(ids(res).sort(), recent.map((row) => row.id).sort());
 assert.ok(ids(res).includes(open) && ids(res).length < 60);
-assert.deepEqual(Object.keys(res.body.orders[0]).sort(), ["custody", "id", "payload", "updatedAt"]);
+assert.deepEqual(Object.keys(res.body.orders[0]).sort(), ["custody", "id", "own", "payload", "updatedAt"]);
 assert.deepEqual(ids(await get("founder", "?")), ids(res));
 assert.deepEqual(ids(await get("founder", "?anything=1")), ids(res));
-ok("no parameters: open orders and the last 24 h, with the same answer as before (no new field)");
+ok("no parameters: open orders and the last 24 h, each saying whether it is of this account");
 
 for (let index = 0; index < 160; index += 1) seed(0.5, { storeId: "pawsome", customer: "@other" });
 assert.equal(ids(await get("founder")).length, 150);
@@ -162,6 +162,15 @@ assert.ok(!mine.includes(open) && !mine.includes(foreign));
 assert.ok(ids(await get("r20")).includes(open) && !(await walk("r20", 30)).includes(open));
 assert.equal((await get(null, "?limit=5")).status, 401);
 ok("customer, store and rider page only through their own orders; staff through all; no session -> 401");
+
+// The Android app lists what the same Pi account paid in Pi Browser; the account itself never leaves.
+assert.ok((await get("buyer")).body.orders.every((order) => order.own === true));
+for (const uid of ["founder", "shop", "r1"]) assert.ok((await get(uid)).body.orders.every((order) => order.own === false), uid);
+const bought = seed(0.2, { customer: "@founder" });
+assert.deepEqual((await get("founder")).body.orders.filter((order) => order.own).map((order) => order.id), [bought]);
+assert.ok(!JSON.stringify((await get("founder")).body).includes("customer_uid"));
+db.omnidrop_orders.splice(db.omnidrop_orders.findIndex((row) => row.id === bought), 1);
+ok("own: the customer's orders on any device; staff receives all of them but only its purchases are its own");
 
 const page = await get("r1", "?limit=150");
 const text = JSON.stringify(page.body);

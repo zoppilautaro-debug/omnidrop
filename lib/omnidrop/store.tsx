@@ -103,6 +103,8 @@ interface CloudOrderRow {
   updatedAt: string;
   /** Bloque 2: whether custody codes exist on the server (never their values). */
   custody?: { pickupCodeId?: string | null; deliveryPin?: boolean };
+  /** In the list: ordered with this Pi account, on any of its devices. */
+  own?: boolean;
 }
 
 interface CloudCustodyFlags {
@@ -177,7 +179,8 @@ function stableStringify(value: unknown): string {
 type CustodySecrets = Pick<Order, "pickupPin" | "pickupQrToken" | "deliveryPin">;
 
 /**
- * "mine" means "created on this device", so it never travels. Custody
+ * "mine" means "of this device's customer" (created here or, says the server,
+ * ordered with its Pi account), so it never travels. Custody
  * secrets (pickup PIN, pickup QR, delivery PIN) never travel in the shared
  * order either: they go apart to the server, which keeps only their hashes.
  */
@@ -2216,7 +2219,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         if (!kept.pickupPin || !kept.pickupQrToken) {
           codesAsked.delete(`merchant:${row.id}:${parsed.status}`);
         }
-        return { ...parsed, ...kept, mine: local?.mine ?? false };
+        return { ...parsed, ...kept, mine: row.own === true || local?.mine === true };
       };
 
       /**
@@ -2240,6 +2243,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           if (localKey === remoteKey) {
             cloudAgreed.current.set(row.id, remoteKey);
             cloudVersions.current.set(row.id, row.updatedAt);
+            // Paid in Pi Browser and already here as someone else's: it is this customer's.
+            if (local && row.own === true && !local.mine) incoming.set(row.id, { ...local, mine: true });
             continue;
           }
           if (!forced.has(row.id) && agreed !== undefined) {

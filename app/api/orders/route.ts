@@ -484,7 +484,11 @@ export async function GET(request: Request) {
   );
   return reply(200, {
     ok: true,
-    orders: rows.map((row) => toClientRow(forReader(actor, row, page !== null), secrets.get(row.id) ?? null)),
+    orders: rows.map((row) => ({
+      ...toClientRow(forReader(actor, row, page !== null), secrets.get(row.id) ?? null),
+      // Ordered with this Pi account, on any device (Pi Browser or the Android app).
+      own: actor.kind === "pi" && Boolean(row.customer_uid) && row.customer_uid === actor.uid,
+    })),
     // "Z" and not "+00:00": a "+" in an address would arrive as a space.
     ...(page && { nextBefore: last && `${last.created_at.replace("+00:00", "Z")}_${last.id}` }),
   });
