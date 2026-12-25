@@ -7,12 +7,10 @@ Vercel la ignora (`.vercelignore`) y el `tsconfig.json` de la raíz la excluye.
 
 ## Versión vigente
 
-**OmniDrop v1.3.1** · `versionCode 10` · Release, `debuggable=false` ·
-etiqueta `v1.3.1-rider`. Firma Release válida (`CN=OmniDrop GPS`). El archivo es
-`dist/omnidrop-pi-rider.apk`.
-
-**En prueba: v1.4.1** (`versionCode 12`, pre-release `v1.4.1`; igual que la v1.4.0, con los
-nombres definitivos). El mismo código compila tres
+Release `v1.4.2` ("Latest" desde el 25/12/2026, en lugar de `v1.3.1-rider`): **OmniDrop v1.4.2**
+(`versionCode 13`), **OmniStore v1.4.1** y **OmniRider v1.4.1** (`versionCode 12`).
+`debuggable=false`, firma Release válida (`CN=OmniDrop GPS`). El de Rider está también en
+`dist/omnidrop-pi-rider.apk`. El mismo código compila las tres
 apps con `productFlavors`, firmadas con el mismo certificado:
 
 | App | Paquete | Abre en | Archivo |
@@ -39,7 +37,7 @@ piloto cambia de URL, actualizar las dos, `CHECKLIST_MAINNET.md` y publicar otro
 **Al pasar de v1.2.4 a una versión posterior hay que volver a vincular el celular.** La versión
 anterior apuntaba a `omnidrop-iota.vercel.app`, reservada para Mainnet.
 
-- SHA-256 del APK: `8b2be48147a43e5516885c7d01a6e8b96202e3d648be6cd389e91ba9b3f11fd3`
+- SHA-256 de cada APK: en `lib/omnidrop/android-apps.ts` y en la release.
 - SHA-256 del certificado: `caffe790d9d894d41c4993cae86c760c0e4c44489db7a0ff312c04071497ecd8`
 
 Faltan las pruebas físicas con los 3 dispositivos. La app funciona con el Piloto
@@ -118,7 +116,7 @@ Hasta ejecutarlo, la app responde `schema_update_required`.
 
 ## Versión y arranque
 
-- La versión se ve en el encabezado de la app ("OmniDrop GPS v1.3.1").
+- La versión se ve en el encabezado de la app ("OmniDrop GPS v1.4.1").
   Subir `versionCode` y `versionName` en `android/app/build.gradle` en cada APK nuevo,
   y `target` en `lib/i18n/rider-apk.ts` (versión y SHA-256 del archivo), que decide
   cuándo el perfil ofrece actualizar.
@@ -164,19 +162,20 @@ Las siguientes actualizaciones deben conservar el certificado Release.
 
 ## Publicar el APK (GitHub Releases)
 
-La web enlaza a
-`https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-pi-rider.apk`.
+La web enlaza a los tres archivos de la release indicada en `RELEASE_TAG`
+(`lib/omnidrop/android-apps.ts`); los README y las versiones viejas, a `releases/latest/download/`.
 Para que funcione:
 
 1. El repositorio debe ser **público**; si es privado, los riders no pueden descargarlo.
 2. GitHub > Releases > "Draft a new release", crear una etiqueta nueva por versión
-   (la vigente es `v1.3.1-rider`); así `latest` apunta siempre a la última.
-3. Adjuntar `dist/omnidrop-pi-rider.apk` con ese nombre **exacto**.
+   (la vigente es `v1.4.2`); así `latest` apunta siempre a la última.
+3. Adjuntar `omnidrop-cliente.apk`, `omnidrop-comercios.apk` y `omnidrop-pi-rider.apk` con esos
+   nombres **exactos**, también los que no cambiaron.
 4. Publicarla (no como pre-release: `latest` ignora borradores y pre-releases).
 
 Los tres APK de una versión van en **la misma** release: `latest` es una sola.
 
-Con GitHub CLI: `gh release create v1.3.1-rider dist/omnidrop-pi-rider.apk --title "OmniDrop Android v1.3.1"`.
+Con GitHub CLI: `gh release create <etiqueta> <los tres archivos> --latest --title "OmniDrop Android <versión>"`.
 
 ## En el celular
 

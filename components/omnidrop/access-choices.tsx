@@ -50,12 +50,13 @@ export function AccessChoices({ module }: { module: "merchant" | "rider" }) {
 /** The app of this module. It works with the Testnet pilot, also when it is offered in Mainnet. */
 export function AccessApp({ module }: { module: "merchant" | "rider" }) {
   const { t } = useTranslation();
-  const { name, url } = ANDROID_APPS[module];
+  const { name, version, url, sha256 } = ANDROID_APPS[module];
   return (
     <div className="text-sm">
-      <p className="font-semibold">{`${name} · Android · ${t("ui.authLoadingScreen.testnetPilot")}`}</p>
+      <p className="font-semibold">{`${name} · Android v${version} · ${t("ui.authLoadingScreen.testnetPilot")}`}</p>
       <p className="mt-1 text-muted-foreground">{t("nativeApp.optional")}</p>
       <LinkWithCopy url={url} label={t("rider.apk.download")} target="_blank" />
+      <p dir="ltr" className="mt-2 break-all text-start font-mono text-xs text-muted-foreground">SHA-256: {sha256}</p>
     </div>
   );
 }

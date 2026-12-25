@@ -63,7 +63,12 @@ Everything can be evaluated in Pi Browser without installing anything. Pi Browse
 
 Since v1.3.0 the app also opens the whole OmniDrop web in an isolated WebView, with the free demo of the four roles. Since v1.3.1 the person can connect their Pi account once: the app shows a code (5 minutes, one use), they confirm it in Pi Browser, and the app gets a session of its own for Customer, Merchant, Rider and Admin on Testnet. Test-Pi is still paid in Pi Browser.
 
-- [Download the latest APK](https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-pi-rider.apk)
+Three apps, one per role (the same web, fixed on its module):
+
+- [OmniDrop, for customers](https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-cliente.apk)
+- [OmniStore, for merchants](https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-comercios.apk)
+- [OmniRider, for riders](https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-pi-rider.apk)
+
 - The rider links the phone from the Rider profile with a temporary credential.
 - Build instructions: [rider-companion/README.md](rider-companion/README.md)
 
