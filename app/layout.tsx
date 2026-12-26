@@ -18,10 +18,15 @@ export const metadata: Metadata = {
 
 /**
  * Before first paint: if the splash was already shown in this session (same
- * key as components/omnidrop/splash-screen.tsx), hide it with no flash.
+ * key as components/omnidrop/splash-screen.tsx), hide it with no flash, unless
+ * it has to wait for the final screen (lib/omnidrop/brand-cover.ts).
  */
 const SPLASH_BOOT_SCRIPT =
   'try{if(sessionStorage.getItem("omnidrop_splash_seen"))document.documentElement.setAttribute("data-splash-seen","1")}catch(e){}';
+
+/** The Android apps, and the two addresses they open in Pi Browser: the logo waits (data-brand-hold). */
+const BRAND_HOLD_SCRIPT =
+  'try{if(/^\\/(merchant|rider)?\\/?$/.test(location.pathname)&&(/\\bOmniDropAndroid\\//.test(navigator.userAgent)||/[?&](handoff|link)=/.test(location.search)))document.documentElement.setAttribute("data-brand-hold","1")}catch(e){}';
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -46,11 +51,11 @@ html {
   --font-sans: ${GeistSans.variable};
   --font-mono: ${GeistMono.variable};
 }
-html[data-splash-seen] .omni-splash {
+html[data-splash-seen]:not([data-brand-hold]) .omni-splash {
   display: none;
 }
         `}</style>
-        <script dangerouslySetInnerHTML={{ __html: SPLASH_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: BRAND_HOLD_SCRIPT + SPLASH_BOOT_SCRIPT }} />
       </head>
       <body>
         <SplashScreen />

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { BrandMark } from "@/components/omnidrop/splash-screen";
 import { useTranslation } from "@/lib/i18n";
 import type { CheckoutHandoff } from "@/lib/omnidrop/checkout-handoff";
 import { HANDOFF_PARAM, NATIVE_RETURN, piBrowserLink } from "@/lib/omnidrop/native-app";
@@ -102,17 +103,25 @@ export function CheckoutEnd({ message, canReturn, onLeft }: { message: string | 
     };
   }, [message, canReturn]);
 
+  if (message === null) {
+    return (
+      <div data-checkout-end className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-pi-violet-900">
+        <BrandMark />
+        <p role="status" className="sr-only">{t("common.loading")}</p>
+      </div>
+    );
+  }
   return (
     <div data-checkout-end className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-background px-6 pb-[var(--omni-bottom-safe)] text-center">
       <p className="text-2xl font-extrabold text-pi-violet-700">OmniDrop</p>
-      <p role="status" className="max-w-sm text-lg font-semibold [overflow-wrap:anywhere]">{message ?? t("common.loading")}</p>
-      {message !== null && (canReturn ? (
+      <p role="status" className="max-w-sm text-lg font-semibold [overflow-wrap:anywhere]">{message}</p>
+      {canReturn ? (
         <a href={NATIVE_RETURN} className="flex min-h-14 w-full max-w-sm items-center justify-center rounded-xl bg-pi-violet-700 px-4 py-3 text-lg font-bold text-white hover:bg-pi-violet-600">
           {t("handoff.back")}
         </a>
       ) : (
         <p className="max-w-sm text-sm text-muted-foreground">{t("nativeApp.linkDone")}</p>
-      ))}
+      )}
     </div>
   );
 }

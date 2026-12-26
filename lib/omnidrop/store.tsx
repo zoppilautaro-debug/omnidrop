@@ -2267,6 +2267,40 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         act({ type: "hydrate", state: next });
       };
 
+      /** Open orders already asked for, so one that nobody finds is not asked in every round. */
+      const closedAsked = new Set<string>();
+
+      /**
+       * An order still open here and missing from the full list was closed, or taken
+       * by another rider: this device takes its last state from the history. Without
+       * one it is no longer for this device and goes away; a purchase of this customer
+       * is never removed.
+       */
+      async function settleClosed(listed: Set<string>) {
+        const settled = (order: Order) =>
+          (order.status === "new" || order.status === "preparing" || order.status === "ready") &&
+          cloudAgreed.current.get(order.id) === sharedOrderKey(order);
+        const missing = new Set(
+          latest.current.orders
+            .filter((order) => !listed.has(order.id) && !closedAsked.has(order.id) && settled(order))
+            .map((order) => order.id),
+        );
+        if (missing.size === 0) return;
+        const response = await request("GET", undefined, "/api/orders?limit=150");
+        const data = (await response.json().catch(() => null)) as { orders?: unknown } | null;
+        if (stopped || !response.ok || !data || !Array.isArray(data.orders)) return;
+        const rows: unknown[] = data.orders;
+        const found = rows.filter(isCloudOrderRow).filter((row) => missing.has(row.id));
+        applyRows(found, new Set());
+        for (const id of missing) closedAsked.add(id);
+        for (const row of found) missing.delete(row.id);
+        const orders = latest.current.orders.filter((order) => order.mine || !missing.has(order.id) || !settled(order));
+        if (orders.length === latest.current.orders.length) return;
+        const next: DomainState = { ...latest.current, orders };
+        latest.current = next;
+        act({ type: "hydrate", state: next });
+      }
+
       async function pushLocalChanges(rejected: CloudOrderRow[], forced: Set<string>, refused: Set<string>) {
         if (isMainnetBlocked()) return; // R6: exploring Mainnet sends no order at all.
         for (const order of latest.current.orders) {
@@ -2479,6 +2513,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           const response = await request("GET");
           const data = (await response.json().catch(() => null)) as {
             orders?: unknown;
+            complete?: boolean;
             reason?: string;
           } | null;
           if (response.status === 401 || data?.reason === "sync_disabled") {
@@ -2495,6 +2530,9 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             if (!served.some((row) => row.id === id)) cancelRefusedErrand(id);
           }
           setCloudSync("online");
+          if (data?.complete === true) {
+            await settleClosed(new Set(served.map((row) => row.id))).catch(() => undefined);
+          }
           await fetchMissingCodes().catch(() => undefined);
           await syncLedger().catch(() => undefined);
         } catch (error) {

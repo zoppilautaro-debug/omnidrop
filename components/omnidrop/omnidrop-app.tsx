@@ -11,6 +11,7 @@ import { RiderView } from "@/components/omnidrop/rider-view";
 import { ControlTowerView } from "@/components/omnidrop/control-tower-view";
 import { PreviewAccessGate } from "@/components/omnidrop/preview-access-screen";
 import { OmniNavigationProvider } from "@/contexts/omnidrop-navigation-context";
+import { useBrandReady } from "@/lib/omnidrop/brand-cover";
 import { useNativeRole } from "@/lib/omnidrop/native-app";
 
 function Shell({ initialRole }: { initialRole?: "merchant" | "rider" }) {
@@ -24,6 +25,9 @@ function Shell({ initialRole }: { initialRole?: "merchant" | "rider" }) {
   useEffect(() => {
     if (fixed) setRole(fixed);
   }, [fixed, setRole]);
+  const waiting = !ready || (appRole !== null && appRole !== "customer" && role !== appRole);
+  // Customer says it by itself: it may still be looking for the purchase to pay.
+  useBrandReady(!waiting && role !== "customer");
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
@@ -36,7 +40,7 @@ function Shell({ initialRole }: { initialRole?: "merchant" | "rider" }) {
           role === "customer" ? "pb-[calc(8rem+var(--omni-bottom-safe))]" : role === "merchant" ? "pb-[calc(6rem+var(--omni-bottom-safe))]" : role === "rider" ? "flex flex-col pb-[var(--omni-bottom-safe)]" : "pb-6"
         }`}
       >
-        {!ready || (appRole !== null && appRole !== "customer" && role !== appRole) ? (
+        {waiting ? (
           <p role="status" className="py-16 text-center text-muted-foreground">
             {t("common.loading")}
           </p>

@@ -216,29 +216,35 @@ export function LinkFromApp() {
 
 const BANNER_KEY = "omnidrop_android_banner_closed";
 
-/** Home of the Testnet pilot, on Android: the optional app, until it is closed. It is always in My Profile. */
+/** Home of the Testnet pilot and its demo, on Android: the optional app, until it is closed. It is always in My Profile. */
 export function AndroidAppBanner() {
   const { t } = useTranslation();
-  const { previewMode } = usePiAuth();
   const [show, setShow] = useState(false);
   useEffect(() => {
-    if (previewMode || !isTestnetEnv() || isNativeApp() || !/Android/i.test(navigator.userAgent)) return;
+    if (!isTestnetEnv() || isNativeApp() || !/Android/i.test(navigator.userAgent)) return;
     try {
       setShow(window.localStorage.getItem(BANNER_KEY) !== "1");
     } catch {
       setShow(true);
     }
-  }, [previewMode]);
+  }, []);
   if (!show) return null;
   return (
-    <aside className="relative rounded-2xl border border-pi-gold-400/60 bg-card p-4 pe-12 text-sm">
-      <p className="font-semibold">{`OmniDrop Android · ${t("ui.appHeader.testnetPilot")}`}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{t("nativeApp.optional")}</p>
-      <a href={ANDROID_APPS.customer.url} target="_blank" rel="noopener noreferrer" className={`${LINK} mt-3`}>{t("rider.apk.download")}</a>
+    <aside className="flex items-center gap-2.5 rounded-2xl border border-pi-violet-700/15 bg-pi-violet-100 py-1.5 ps-2.5 text-pi-violet-900">
+      {/* eslint-disable-next-line @next/next/no-img-element -- local static logo */}
+      <img src="/logo-omnidrop.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-xl" />
+      <p className="min-w-0 flex-1 text-sm font-bold leading-tight">
+        {`${ANDROID_APPS.customer.name} Android`}
+        <span className="block text-xs font-medium text-pi-violet-700/80">{t("ui.appHeader.testnetPilot")}</span>
+      </p>
+      <a href={ANDROID_APPS.customer.url} target="_blank" rel="noopener noreferrer"
+        className="flex min-h-11 max-w-[45%] shrink-0 items-center rounded-xl bg-pi-violet-700 px-3 text-center text-xs font-bold leading-tight text-white hover:bg-pi-violet-600">
+        {t("rider.apk.download")}
+      </a>
       <button
         type="button"
         aria-label={t("picker.close")}
-        className="absolute end-1 top-1 flex size-11 items-center justify-center text-lg"
+        className="flex h-11 w-9 shrink-0 items-center justify-center text-base text-pi-violet-700"
         onClick={() => {
           setShow(false);
           try {

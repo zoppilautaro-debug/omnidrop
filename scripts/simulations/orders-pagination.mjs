@@ -101,7 +101,7 @@ const all = db.omnidrop_orders.map((row) => row.id);
 
 // --- Without parameters: as always ----------------------------------------
 let res = await get("founder");
-assert.deepEqual(Object.keys(res.body).sort(), ["ok", "orders"]);
+assert.deepEqual(Object.keys(res.body).sort(), ["complete", "ok", "orders"]);
 const recent = db.omnidrop_orders.filter((row) => row.status === "ready" || Date.parse(row.created_at) >= NOW - 24 * HOUR);
 assert.deepEqual(ids(res).sort(), recent.map((row) => row.id).sort());
 assert.ok(ids(res).includes(open) && ids(res).length < 60);
@@ -111,7 +111,10 @@ assert.deepEqual(ids(await get("founder", "?anything=1")), ids(res));
 ok("no parameters: open orders and the last 24 h, each saying whether it is of this account");
 
 for (let index = 0; index < 160; index += 1) seed(0.5, { storeId: "pawsome", customer: "@other" });
-assert.equal(ids(await get("founder")).length, 150);
+assert.equal(res.body.complete, true);
+res = await get("founder");
+// Not the whole list: a missing order says nothing.
+assert.deepEqual([ids(res).length, res.body.complete], [150, false]);
 assert.equal((await walk("founder", 150)).length, 562);
 ok("no parameters: still at most 150; with pages the other 412 can be read too");
 

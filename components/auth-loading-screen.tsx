@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { MapPin } from "lucide-react";
 import { EvaluatorGuide } from "@/components/omnidrop/evaluator-guide";
 import { NativeEntry } from "@/components/omnidrop/native-entry";
@@ -8,9 +8,13 @@ import { LanguageSelector } from "@/components/omnidrop/language-selector";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { useTranslation } from "@/lib/i18n";
 import { persistPreference } from "@/lib/i18n/resolve";
-import { useNativeApp, useNativeRole } from "@/lib/omnidrop/native-app";
+import { useBrandHeld, useBrandReady } from "@/lib/omnidrop/brand-cover";
+import { HANDOFF_PARAM, useNativeApp, useNativeRole } from "@/lib/omnidrop/native-app";
 import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
 import { isMainnetBlocked } from "@/lib/system-config";
+
+const subscribeNone = () => () => undefined;
+const comesToPay = () => new URLSearchParams(window.location.search).has(HANDOFF_PARAM);
 
 const CARD = "space-y-3 rounded-xl border p-4 text-sm";
 
@@ -19,12 +23,17 @@ const CARD = "space-y-3 rounded-xl border p-4 text-sm";
  * Local, and the Testnet pilot, which signs in with Pi by itself and says how it goes.
  */
 export function AuthLoadingScreen() {
-  const { hasError, enterPreviewMode } = usePiAuth();
+  const { authMessage, hasError, enterPreviewMode } = usePiAuth();
   const { locale, t } = useTranslation();
   const [slow, setSlow] = useState(false);
   const blocked = isMainnetBlocked();
   const nativeApp = useNativeApp();
   const appRole = useNativeRole();
+  // Sent by the app to pay: the demo has no place here.
+  const paying = useSyncExternalStore(subscribeNone, comesToPay, () => false);
+  // The logo stays while it signs in. This screen is for who has no account linked, or no signal.
+  const held = useBrandHeld();
+  useBrandReady(hasError || (nativeApp && authMessage === ""));
 
   useEffect(() => {
     if (hasError) return;
@@ -57,6 +66,14 @@ export function AuthLoadingScreen() {
     </div>
   );
 
+  if (held) {
+    return (
+      <main className="min-h-dvh bg-pi-violet-900">
+        <p role="status" className="sr-only">{t("ui.authLoadingScreen.connectingToPi")}</p>
+      </main>
+    );
+  }
+
   return (
     <main className="grid min-h-dvh place-items-center bg-secondary/50 p-4">
       <section className="w-full max-w-md space-y-4 rounded-2xl border bg-card p-5 text-card-foreground shadow-sm">
@@ -65,7 +82,7 @@ export function AuthLoadingScreen() {
           <div className="ms-auto"><LanguageSelector /></div>
         </div>
         <h1 className="text-2xl font-bold tracking-tight">{appRole ? ANDROID_APPS[appRole].name : "OmniDrop π"}</h1>
-        <section aria-labelledby="entry-demo" className={`${CARD} border-primary/40`}>
+        {!paying && <section aria-labelledby="entry-demo" className={`${CARD} border-primary/40`}>
           <h2 id="entry-demo" className="text-lg font-bold">Demo Local</h2>
           <dl>{access(appRole ? [appRole] : ["customer", "merchant", "rider"], t("ui.authLoadingScreen.freeAccess"))}</dl>
           <p className="text-xs text-muted-foreground">
@@ -75,7 +92,7 @@ export function AuthLoadingScreen() {
             className="w-full rounded-lg bg-primary px-4 py-3 text-base font-semibold text-primary-foreground hover:bg-primary/90">
             {t("ui.authLoadingScreen.openDemo")}
           </button>
-        </section>
+        </section>}
         {nativeApp ? <NativeEntry /> : (
         <section aria-labelledby="entry-pilot" className={CARD}>
           <h2 id="entry-pilot" className="text-lg font-bold">
@@ -106,7 +123,7 @@ export function AuthLoadingScreen() {
           </p>
         </section>
         )}
-        {!appRole && <EvaluatorGuide />}
+        {!appRole && !paying && <EvaluatorGuide />}
       </section>
     </main>
   );

@@ -38,6 +38,7 @@ import { CartSheet } from "@/components/omnidrop/cart-sheet";
 import { OrderCard } from "@/components/omnidrop/order-card";
 import { MainnetNotice } from "@/components/omnidrop/mainnet-notice";
 import { CheckoutEnd, CheckoutHandoffNotice } from "@/components/omnidrop/checkout-handoff-notice";
+import { useBrandReady } from "@/lib/omnidrop/brand-cover";
 import { useCheckoutHandoff, type PendingPurchase } from "@/lib/omnidrop/checkout-handoff";
 import { canReturnToApp, HANDOFF_PARAM, isNativeApp } from "@/lib/omnidrop/native-app";
 import { WaitingNotice } from "@/components/omnidrop/waiting-notice";
@@ -528,6 +529,8 @@ export function CustomerView() {
     url.searchParams.delete(HANDOFF_PARAM);
     window.history.replaceState(window.history.state, "", url);
   }, [arriving, handoff.checked]);
+  const lookingForPurchase = arriving && realPiPayments && !reviewing;
+  useBrandReady(!lookingForPurchase);
   const endHandoff = (message: string) => {
     handoff.dismiss();
     setHandoffEnd({ message, canReturn: canReturnToApp(reviewing?.appVersion) });
@@ -2460,7 +2463,7 @@ export function CustomerView() {
           onPlaced={() => endHandoff(t("handoff.paid"))}
         />
       )}
-      {(handoffEnd || (arriving && realPiPayments && !reviewing)) && (
+      {(handoffEnd || lookingForPurchase) && (
         <CheckoutEnd message={handoffEnd?.message ?? null} canReturn={handoffEnd?.canReturn ?? false} onLeft={() => setHandoffEnd(null)} />
       )}
 

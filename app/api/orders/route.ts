@@ -490,7 +490,10 @@ export async function GET(request: Request) {
       own: actor.kind === "pi" && Boolean(row.customer_uid) && row.customer_uid === actor.uid,
     })),
     // "Z" and not "+00:00": a "+" in an address would arrive as a space.
-    ...(page && { nextBefore: last && `${last.created_at.replace("+00:00", "Z")}_${last.id}` }),
+    ...(page
+      ? { nextBefore: last && `${last.created_at.replace("+00:00", "Z")}_${last.id}` }
+      // Every open order of this caller is here: one that is missing was closed or taken.
+      : { complete: found.length < LIST_LIMIT }),
   });
 }
 
