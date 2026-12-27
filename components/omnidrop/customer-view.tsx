@@ -2644,7 +2644,7 @@ export function CustomerView() {
         aria-label={t("customer.navLabel")}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[var(--omni-bottom-safe)]"
       >
-        <ul className="mx-auto grid max-w-md grid-cols-5 gap-1 px-2 py-1.5">
+        <ul className="mx-auto grid max-w-md grid-cols-5 gap-1 px-2 py-1.5 max-[359px]:gap-0 max-[359px]:px-0.5">
           {CUSTOMER_TABS.map(({ id, labelKey, Icon }) => (
             <li key={id}>
               <button
