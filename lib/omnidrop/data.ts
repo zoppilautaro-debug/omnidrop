@@ -53,6 +53,7 @@ export interface Store {
   categories: StoreCategoryId[];
   address: string;
   coordinates: Coordinates;
+  /** Only after a real identity check. OmniDrop does none, so no store or rider carries the badge. */
   kycVerified?: boolean;
 }
 
@@ -173,7 +174,6 @@ const PILOT_STORES: Store[] = [
     categories: ["supermarket", "greengrocer", "drinks"],
     address: "Güemes, Mar del Plata, Argentina",
     coordinates: { latitude: -38.0152, longitude: -57.5418 },
-    kycVerified: true,
   },
   {
     id: "cornerrx",
@@ -185,7 +185,6 @@ const PILOT_STORES: Store[] = [
     categories: ["pharmacy"],
     address: "Centro, Mar del Plata, Argentina",
     coordinates: { latitude: -37.9998, longitude: -57.5455 },
-    kycVerified: true,
   },
   {
     id: "risebake",
@@ -197,7 +196,6 @@ const PILOT_STORES: Store[] = [
     categories: ["bakery", "coffee", "drinks"],
     address: "Playa Grande, Mar del Plata, Argentina",
     coordinates: { latitude: -38.0256, longitude: -57.5314 },
-    kycVerified: true,
   },
   {
     id: "pawsome",
@@ -209,7 +207,6 @@ const PILOT_STORES: Store[] = [
     categories: ["pet"],
     address: "Constitución, Mar del Plata, Argentina",
     coordinates: { latitude: -37.9622, longitude: -57.5485 },
-    kycVerified: true,
   },
   {
     id: "sparkgear",
@@ -221,7 +218,6 @@ const PILOT_STORES: Store[] = [
     categories: ["gadget"],
     address: "Puerto, Mar del Plata, Argentina",
     coordinates: { latitude: -38.047, longitude: -57.535 },
-    kycVerified: true,
   },
   {
     id: "polarscoop",
@@ -234,7 +230,6 @@ const PILOT_STORES: Store[] = [
     // Street test: corner of Estrada and Joaquín V. González (OSM node 1185473143).
     address: "Av. Estrada y Joaquín V. González (El Grosellar), Mar del Plata",
     coordinates: { latitude: -37.9499443, longitude: -57.5579401 },
-    kycVerified: true,
   },
 ];
 
@@ -432,8 +427,6 @@ export const DEMO_RIDER_PROFILES = 2;
 export const DEMO_RIDERS: DemoRider[] = Array.from({ length: RIDER_SLOTS }, (_, index) => ({
   id: `rider-demo-${String(index + 1).padStart(3, "0")}`,
   name: `Rider Demo ${String(index + 1).padStart(2, "0")}`,
-  // OmniDrop does not check the identity of a pilot account: no KYC badge for the added ones.
-  kycVerified: index < DEMO_RIDER_PROFILES,
 }));
 
 export const PRODUCTS: Product[] = [

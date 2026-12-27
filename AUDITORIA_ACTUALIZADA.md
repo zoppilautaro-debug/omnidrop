@@ -199,7 +199,7 @@ Controles de `app/api/admin/operator-requests/route.ts`:
 
 **Límites actuales**
 
-- El piloto admite 20 riders (`RIDER_SLOTS` en `lib/omnidrop/data.ts`). Los lugares agregados no muestran insignia de KYC.
+- El piloto admite 20 riders (`RIDER_SLOTS` en `lib/omnidrop/data.ts`). Ningún rider ni comercio muestra insignia de KYC: OmniDrop no verifica identidades.
 - El lugar de un rider queda reservado para quien lo usó, aunque se le revoque el acceso: sus pedidos y ganancias dependen de ese lugar.
 - Una cuenta Pi tiene un solo rol. Al aprobarla deja de comprar como Cliente y al revocarla vuelve a serlo.
 - Los pedidos que un rider ya retiró siguen a su nombre. `/admin` lo advierte antes de confirmar: conviene esperar la entrega.
