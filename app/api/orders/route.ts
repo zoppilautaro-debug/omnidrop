@@ -1,6 +1,11 @@
 import { availabilityFor } from "@/lib/omnidrop/store-availability";
 import { readStoreOperations, unavailableStoreResponse } from "@/lib/omnidrop/store-availability-server";
-import { ORDER_CHAT_MAX_MESSAGES, PREP_DELAY_EVENT_STATUS, RIDER_CONTACT_EVENT_STATUS } from "@/lib/omnidrop/data";
+import {
+  ORDER_CHAT_MAX_MESSAGES,
+  PREP_DELAY_EVENT_STATUS,
+  RIDER_AT_STORE_EVENT_STATUS,
+  RIDER_CONTACT_EVENT_STATUS,
+} from "@/lib/omnidrop/data";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { recordLedgerEntry, refundLedgerEntry } from "@/lib/omnidrop/ledger-server";
 import { isDemoLocalEnv, isMainnetBlocked } from "@/lib/system-config";
@@ -334,6 +339,8 @@ function ownChanges(actor: Actor, previous: JsonRecord, sent: JsonRecord): JsonR
     }
     if (releases) fields.push("delayed");
     if (previous.pickedUp === true) events.push(...Object.values(RIDER_CONTACT_EVENT_STATUS));
+    // Its arrival at the store, only while it holds the order and before the pickup.
+    else if (holds && !releases) events.push(RIDER_AT_STORE_EVENT_STATUS);
   } else {
     if (statusChange) {
       fields.push("status");

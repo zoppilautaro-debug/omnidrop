@@ -73,6 +73,7 @@ import {
   getRiderContactAttempts,
   getRiderZoneName,
   getStore,
+  isRiderAtStore,
   type DeliveryVehicle,
   type Order,
   type RiderContactChannel,
@@ -97,6 +98,7 @@ import { orderText } from "@/lib/omnidrop/saved-notes";
 import { useTranslation } from "@/lib/i18n";
 import { formatLocale, weekdayInitials, weekdayName } from "@/lib/i18n/languages";
 import { NativeGpsLink } from "@/components/omnidrop/native-entry";
+import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
 import { isNativeApp } from "@/lib/omnidrop/native-app";
 import { COMPANION_APK_URL, riderApkAction, riderApkLabel } from "@/lib/i18n/rider-apk";
 import { usePiAuth } from "@/contexts/pi-auth-context";
@@ -567,6 +569,7 @@ export function RiderView() {
     getOmniBalance,
     createSupportTicket,
     logRiderContactAttempt,
+    reportRiderAtStore,
   } = useOmnidrop();
   const { getStoreDetails } = useMerchantOperations();
   const { previewMode, user } = usePiAuth();
@@ -1210,6 +1213,15 @@ export function RiderView() {
     riderLocation,
     selectedRouteOrder,
   ]);
+
+  // The customer's tracking says it too: every order that waits at a store within reach, once each.
+  useEffect(() => {
+    if (!riderHasLiveGps || !riderLocation) return;
+    for (const order of myDeliveries) {
+      const pickup = order.pickupCoordinates ?? getStore(order.storeId)?.coordinates;
+      if (!order.pickedUp && pickup && getDistanceMeters(riderLocation, pickup) <= 150) reportRiderAtStore(order.id);
+    }
+  }, [myDeliveries, reportRiderAtStore, riderHasLiveGps, riderLocation]);
 
   function openSchedule(tab: ScheduleTab = "available") {
     setScheduleNotice(null);
@@ -2626,7 +2638,7 @@ export function RiderView() {
             {!previewMode && isTestnetEnv() && (
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-bold">
-                  {t("ui.riderView.omnidropRiderAndroidApp")}
+                  📱 {ANDROID_APPS.rider.name}
                 </p>
                 {gpsMissing && !isNativeApp() && (
                   <a href="omnidrop-rider://shift/start"
@@ -3201,6 +3213,23 @@ export function RiderView() {
                       {renderExternalRoute(order)}
                       {!order.pickedUp ? (
                         <div className="mt-3 flex flex-col gap-2 rounded-xl bg-secondary/60 p-3">
+                          {/* GPS says it by itself near the store; the button covers a weak signal. */}
+                          {isRiderAtStore(order) ? (
+                            <p role="status" className="flex items-center gap-1.5 text-xs font-semibold text-pi-violet-700">
+                              <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+                              {t("admin.orderEvents.rider_at_store")}
+                            </p>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => reportRiderAtStore(order.id)}
+                              className="h-auto min-h-11 w-full whitespace-normal"
+                            >
+                              <MapPin className="size-4" aria-hidden="true" />
+                              {t("rider.atPickup")}
+                            </Button>
+                          )}
                           <label className="flex flex-col gap-1 text-xs font-semibold">
                             {t("ui.riderView.pickupPIN4Digits")}
                             <input

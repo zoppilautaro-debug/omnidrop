@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import L, { type LatLngTuple } from "leaflet";
 import {
   Circle,
@@ -54,6 +54,8 @@ const riderStaleIcon = riderDot("rider-dot rider-dot-stale");
 
 /** An order not taken yet comes with its points rounded to 2 decimals: up to about 700 m away. */
 const APPROXIMATE_RADIUS_M = 700;
+/** Customer's tracking: the note on top of the map, over the pins. */
+const TRACKING_TOP_PX = 64;
 /** The rider's screen: buttons over the map, and a panel of up to 58% of its height. */
 const TOP_COVER_PX = 72;
 const LEFT_COVER_PX = 84;
@@ -71,11 +73,13 @@ function FocusRoute({
   follow,
   recenterTick,
   covered,
+  trackingCoverPx,
   onUserMove,
 }: {
   points: LatLngTuple[];
   follow: boolean;
   covered: boolean;
+  trackingCoverPx?: number;
   recenterTick: number;
   onUserMove: () => void;
 }) {
@@ -122,10 +126,11 @@ function FocusRoute({
   useEffect(() => {
     if (!follow) return;
     if (points.length > 1) {
-      // Both pins in the part of the map that nothing covers.
+      // Every point in the part of the map that nothing covers.
+      const tracking = trackingCoverPx !== undefined;
       map.fitBounds(points, {
-        paddingTopLeft: covered ? [LEFT_COVER_PX, TOP_COVER_PX] : [36, 36],
-        paddingBottomRight: [36, covered ? map.getSize().y * PANEL_COVER + 20 : 36],
+        paddingTopLeft: tracking ? [36, TRACKING_TOP_PX] : covered ? [LEFT_COVER_PX, TOP_COVER_PX] : [36, 36],
+        paddingBottomRight: [36, tracking ? trackingCoverPx + 28 : covered ? map.getSize().y * PANEL_COVER + 20 : 36],
         maxZoom: 15,
       });
     } else if (points.length === 1) {
@@ -152,7 +157,7 @@ export function RiderMap({
   riderStale = false,
   recenterClassName = "right-2 top-2",
   riderLabel,
-  scrollWheelZoom = true,
+  trackingCoverPx,
 }: {
   order: Order | null;
   /** The customer's point is only a zone until the order is taken. */
@@ -169,8 +174,13 @@ export function RiderMap({
   /** Bloque 1: where the "Centrar" button sits inside the map. */
   recenterClassName?: string;
   riderLabel?: string;
-  scrollWheelZoom?: boolean;
+  /**
+   * The customer's tracking: only the store, the door and the rider are drawn,
+   * and all three stay in view over a card that covers this much of the bottom.
+   */
+  trackingCoverPx?: number;
 }) {
+  const tracking = trackingCoverPx !== undefined;
   const { t } = useTranslation();
   const [gpsEnabled, setGpsEnabled] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<"idle" | "active" | "fallback">("idle");
@@ -223,7 +233,9 @@ export function RiderMap({
       deliveryPoint[1],
     ],
   );
-  const focusPoints = order ? routePoints : riderPoint ? [riderPoint] : [];
+  const focusPoints = order
+    ? tracking && riderPoint ? [...routePoints, riderPoint] : routePoints
+    : riderPoint ? [riderPoint] : [];
   const directions = order
     ? new URLSearchParams({
         api: "1",
@@ -282,11 +294,15 @@ export function RiderMap({
   }, [gpsEnabled, onLocationChange]);
 
   return (
-    <div dir="ltr" className="absolute inset-0 bg-secondary/30">
+    <div
+      dir="ltr"
+      className={`absolute inset-0 bg-secondary/30 ${tracking ? "rider-tracking-map" : ""}`}
+      style={tracking ? ({ "--map-cover": `${trackingCoverPx}px` } as CSSProperties) : undefined}
+    >
       <MapContainer
         center={DEFAULT_CENTER}
         zoom={DEFAULT_ZOOM}
-        scrollWheelZoom={scrollWheelZoom}
+        zoomControl={!tracking}
         className="rider-leaflet-map h-full w-full [&_.leaflet-control-zoom_a]:min-h-[44px] [&_.leaflet-control-zoom_a]:min-w-[44px] [&_.leaflet-control-zoom_a]:grid [&_.leaflet-control-zoom_a]:place-items-center"
       >
         <TileLayer
@@ -298,19 +314,22 @@ export function RiderMap({
           follow={follow}
           recenterTick={recenterTick}
           covered={!showOverlay}
+          trackingCoverPx={trackingCoverPx}
           onUserMove={stopFollowing}
         />
         {/* Operating perimeter of the active city and its four zones. */}
-        <Circle
-          center={DEFAULT_CENTER}
-          radius={ACTIVE_CITY.maxRadiusKm * 1000}
-          pathOptions={{ color: "#154036", weight: 2, dashArray: "6 8", fillOpacity: 0.03 }}
-        >
-          <Tooltip>
-            {t("ui.riderMap.value1CoverageValue2Km", { value1: ACTIVE_CITY.name, value2: ACTIVE_CITY.maxRadiusKm })}
-          </Tooltip>
-        </Circle>
-        {ACTIVE_CITY.zones.map((zone) => (
+        {!tracking && (
+          <Circle
+            center={DEFAULT_CENTER}
+            radius={ACTIVE_CITY.maxRadiusKm * 1000}
+            pathOptions={{ color: "#154036", weight: 2, dashArray: "6 8", fillOpacity: 0.03 }}
+          >
+            <Tooltip>
+              {t("ui.riderMap.value1CoverageValue2Km", { value1: ACTIVE_CITY.name, value2: ACTIVE_CITY.maxRadiusKm })}
+            </Tooltip>
+          </Circle>
+        )}
+        {!tracking && ACTIVE_CITY.zones.map((zone) => (
           <CircleMarker
             key={zone.name}
             center={[zone.center.latitude, zone.center.longitude]}
@@ -364,7 +383,7 @@ export function RiderMap({
         )}
       </MapContainer>
 
-      {showOverlay && !follow && (
+      {(showOverlay || tracking) && !follow && (
         <button
           type="button"
           onClick={() => {

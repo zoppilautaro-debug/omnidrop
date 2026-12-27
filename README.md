@@ -14,9 +14,9 @@ A customer buys from a nearby store or asks for an errand. The store prepares th
 
 | Module | For | Main features |
 |---|---|---|
-| **Customer** | Neighbors | Stores and products, cart, delivery point confirmed on the map, Pi payment, live order tracking, chat with the rider, errands between two addresses |
+| **Customer** | Neighbors | Stores and products, cart, delivery point confirmed on the map, Pi payment, order tracking in four stages with the rider on the map after pickup, chat with the rider, errands between two addresses |
 | **Merchant** | Local stores (owner and counter) | Order board, preparation times, pauses and opening hours, catalog and promotions, pickup code |
-| **Rider** + **OmniDrop GPS** | Couriers | Shifts, available orders, route map, earnings; the Android companion keeps GPS and the order alarm working with the screen off |
+| **Rider** | Couriers | Shifts, available orders, route map, earnings; the OmniRider app for Android keeps GPS and the order alarm working with the screen off |
 | **Admin** (`/admin`) | OmniDrop team (owner and support) | Operator approval and revocation, fees and platform settings, promotions, order and system monitoring |
 
 The interface is available in 51 languages, including right-to-left scripts. Prices are shown in local currency next to their amount in Pi, and the exchange rate is locked for each order.
@@ -26,7 +26,7 @@ The interface is available in 51 languages, including right-to-left scripts. Pri
 ```text
 Pi Browser ── Next.js app (Vercel) ── API routes ──┬── Supabase (PostgreSQL)
                                                    └── Pi Platform API (Testnet)
-OmniDrop GPS (Android) ── /api/rider-device/poll ──┘
+OmniRider (Android) ── /api/rider-device/poll ─────┘
 ```
 
 | Layer | Technology |
@@ -36,7 +36,7 @@ OmniDrop GPS (Android) ── /api/rider-device/poll ──┘
 | Server | Next.js API routes, the only code that reads or writes the database |
 | Data | Supabase, with row level security closed to public clients |
 | Payments | Pi SDK in the browser, approval and completion on the server |
-| Android companion | Native Android service in `rider-companion/` |
+| Android apps | Three apps from one codebase in `rider-companion/`: the web app in an isolated WebView and, for riders, a native GPS service |
 
 ```text
 app/                    Pages (/ and /admin) and API routes
@@ -44,7 +44,7 @@ components/omnidrop/    Screens of each role and shared pieces
 contexts/               Pi session, platform settings, store and rider operations
 lib/omnidrop/           State, order rules, pricing, opening hours, sync
 lib/i18n/               Translations (51 languages)
-rider-companion/        OmniDrop for Android
+rider-companion/        The three Android apps
 supabase/schema.sql     Database schema
 scripts/                Automated checks and server simulations
 ```
@@ -55,26 +55,30 @@ scripts/                Automated checks and server simulations
 2. The customer approves the payment in Pi Browser.
 3. Before approving it, the server checks the amount, the quote and that the store is open.
 4. The store accepts and prepares the order. A rider on an active shift takes it.
-5. The pickup and the delivery are confirmed with codes that the server verifies.
+5. The customer follows four stages: the store prepares the order, the rider picks it up, it is on the way, delivered. The live map opens only after the pickup.
+6. The pickup and the delivery are confirmed with codes that the server verifies.
 
 ## OmniDrop for Android (optional)
 
-Everything can be evaluated in Pi Browser without installing anything. Pi Browser cannot keep sending the location with the screen off: the Android app does it during an active shift, and sounds an alarm when there is a new order.
+Everything can be evaluated in Pi Browser without installing anything. The Android apps add what a browser cannot do. OmniRider keeps sending the location with the screen off during an active shift and sounds an alarm when there is a new order. OmniStore keeps the screen on at the counter.
 
-Since v1.3.0 the app also opens the whole OmniDrop web in an isolated WebView, with the free demo of the four roles. Since v1.3.1 the person can connect their Pi account once: the app shows a code (5 minutes, one use), they confirm it in Pi Browser, and the app gets a session of its own for Customer, Merchant, Rider and Admin on Testnet. Test-Pi is still paid in Pi Browser.
-
-Three apps, one per role (the same web, fixed on its module):
+There are three apps, one per role. Each one opens the same web app, fixed on its own module:
 
 - [OmniDrop, for customers](https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-cliente.apk)
 - [OmniStore, for merchants](https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-comercios.apk)
 - [OmniRider, for riders](https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-pi-rider.apk)
 
-- The rider links the phone from the Rider profile with a temporary credential.
+How they work with Pi Browser (v1.5.0):
+
+- **Pi account:** it is linked in two taps. The app opens Pi Browser, the person confirms there, and the app gets a session of its own. A one-time code, valid for 5 minutes, is the fallback.
+- **Payment:** the customer fills the cart in the app and pays for it in Pi Browser, on a screen that shows only that payment, and then goes back to the app.
+- **Rider GPS:** the rider links the phone from the Rider profile with a temporary credential, separate from the Pi session.
+- **Demo:** without a Pi account, each app also opens the free demo.
 - Build instructions: [rider-companion/README.md](rider-companion/README.md)
 
 ## Security
 
-- **Identity:** the Pi access token is verified with the Pi Platform API. The server then issues its own signed session. The Android app gets one only after an explicit confirmation in Pi Browser: it lasts 30 days (12 hours for platform staff) and is closed by signing out on every device.
+- **Identity:** the Pi access token is verified with the Pi Platform API. The server then issues its own signed session. An Android app gets one only after an explicit confirmation in Pi Browser: it lasts 30 days (12 hours for platform staff) and is closed by signing out on every device.
 - **Roles:** the server reads the role and its status from the database on every request. Hiding a button is never the only control.
 - **Prices:** amounts, distances and delivery fees are calculated on the server. Values sent by the device are ignored.
 - **Orders:** each role can change only its own part of an order. During a delivery, customers, stores and riders cannot change the address, the phone or another person's events.
@@ -117,8 +121,8 @@ The simulations run the real API routes against an in-memory database and a simu
 
 ## Current limits
 
-- Store purchases use real Test-Pi payments. Errands still use a simulated balance and do not charge the Pi wallet.
+- Store purchases are paid with real Test-Pi from the Pi wallet. Errands still use a simulated balance, shown in the app as "Demo balance", and do not charge the wallet.
 - The split between store, rider and platform is a calculation. OmniDrop does not offer escrow or automatic settlement, and refunds are processed by hand.
-- Distances are measured in a straight line, not along the streets.
+- Distances are measured in a straight line, not along the streets, so arrival times are estimates.
 - Customers and stores do not receive notifications while the app is closed.
-- The Android companion is distributed as an APK. There is no iPhone version.
+- The Android apps are distributed as APK files, outside Google Play. There is no iPhone version.

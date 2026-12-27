@@ -110,7 +110,7 @@ import {
   useSubAccounts,
 } from "@/contexts/subaccount-context";
 import { usePiAuth } from "@/contexts/pi-auth-context";
-import { actorName, savedNote } from "@/lib/omnidrop/saved-notes";
+import { actorName, cancelledNotice, savedNote } from "@/lib/omnidrop/saved-notes";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 
 /**
@@ -509,8 +509,9 @@ function canRefundBeforePickup(order: Order | undefined): order is Order {
 
 /**
  * "Cancelar y reembolsar" for the Owner and the Main Moderator only. Reuses
- * the store's cancelOrder (refunds the customer's Test-Pi and records the
- * "cancelled" event with the reason). Support sees why it cannot.
+ * the store's cancelOrder (refunds the simulated balance and records the
+ * "cancelled" event with the reason). A Pi payment is still to be returned by
+ * hand, and it says so. Support sees why it cannot.
  */
 function CancelRefundButton({
   order,
@@ -537,9 +538,11 @@ function CancelRefundButton({
   }
 
   function run() {
+    const { payment } = order;
+    const who = t(`operators.roles.${role}`);
     const result = cancelOrder(
       order.id,
-      t("tower.refund.reason", { role: t(`operators.roles.${role}`), reason }),
+      payment ? `${who}: ${reason}` : t("tower.refund.reason", { role: who, reason }),
       `admin_${role}`,
     );
     if (!result.ok) {
@@ -549,7 +552,11 @@ function CancelRefundButton({
     }
     setError(null);
     setConfirming(false);
-    onDone?.(t("tower.refund.done", { id: order.id }));
+    onDone?.(
+      payment
+        ? `${order.id} · ${t("status.cancelled")} · ${t("notes.refundByHand", { amount: `π ${formatPi(order.total)}`, payment: payment.paymentId })}`
+        : t("tower.refund.done", { id: order.id }),
+    );
   }
 
   return (
@@ -3718,7 +3725,7 @@ function SupportTicketAudit({
                             replySupportTicket(
                               ticket.id,
                               `operators.roles.${role}`,
-                              t("ui.customerView.value1CancelledTestPiWasRefunded", { value1: ticketOrder.id }),
+                              cancelledNotice(ticketOrder, t),
                             );
                             setError(null);
                             setNotice(message);

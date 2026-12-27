@@ -76,7 +76,8 @@ const messages: TranslationMap = {
   "nativeApp": {
     "continue": "Continuar en Pi Browser",
     "gps": "GPS y turno",
-    "optional": "App opcional: podés seguir usando OmniDrop acá. Android te va a pedir que autorices la instalación.",
+    "optional": "App opcional: podés seguir usando OmniDrop acá. Tu teléfono te va a pedir que autorices la instalación.",
+    "download": "Descargar {app}",
     "linkTitle": "Vincular tu cuenta Pi",
     "linkAbout": "Confirmá una sola vez en Pi Browser y usá OmniDrop acá con tu cuenta.",
     "linkSteps": "Abrí OmniDrop en Pi Browser y escribí este código. Dura 5 minutos y sirve una sola vez.",
@@ -328,6 +329,7 @@ const messages: TranslationMap = {
       "cancel": "Cancelar pedido",
       "cancelReason": "Cancelado por el cliente antes de la aceptación del comercio",
       "cancelFailed": "No se pudo cancelar el pedido.",
+      "refundByHand": "En el piloto, soporte gestiona la devolución de tu pago Pi de forma manual.",
       "shareReview": "Compartir reseña en Fireside Forum",
       "reviewShared": "Reseña lista para compartir en Fireside Forum.",
       "reviewShareFailed": "No se pudo abrir la opción para compartir."
@@ -475,6 +477,21 @@ const messages: TranslationMap = {
     "clear": "Limpiar",
     "lowBalance": "Tu saldo de Test-Pi es insuficiente para este pedido.",
     "orderPlacedLive": "Pedido realizado. Seguí cada paso acá.",
+    "tracking": {
+      "waitingStore": "Esperando que el local acepte tu pedido",
+      "preparing": "El local está preparando tu pedido",
+      "preparingNote": "Cuando esté listo, buscamos un rider para tu envío.",
+      "findingRider": "Estamos buscando un rider para tu envío",
+      "toStore": "Tu rider va a buscar tu pedido",
+      "atStore": "Tu rider está en el local esperando tu pedido",
+      "pickupNote": "Te avisamos acá apenas salga hacia tu dirección.",
+      "onTheWay": "¡Yendo! {name} está en camino",
+      "onTheWayNote": "Seguí el recorrido en el mapa para saber cuándo está cerca.",
+      "deliveredNote": "¡Gracias por usar OmniDrop!",
+      "onTime": "En hora",
+      "late": "Con demora",
+      "chatHint": "Usá el chat si necesitás avisarle algo."
+    },
     "wait": {
       "store": "El comercio todavía no aceptó tu pedido. Podés seguir esperando o cancelarlo. Si ya pagaste, el equipo devuelve el pago a mano.",
       "rider": "Ningún rider tomó este pedido todavía. Lo seguimos ofreciendo a los riders en turno."
@@ -655,6 +672,7 @@ const messages: TranslationMap = {
     "deliver": "Marcar como Entregado",
     "mapTitle": "Mapa de reparto",
     "mapNoOrder": "Reclama un pedido para ver la ruta hasta el comercio.",
+    "atPickup": "Ya llegué al punto de retiro",
     "mapPickupStage": "Retiro en comercio",
     "mapDeliveryStage": "Entrega al cliente",
     "pickupAddress": "Dirección de retiro",
@@ -820,7 +838,7 @@ const messages: TranslationMap = {
     "noIncidentOrder": "Sin pedido asociado",
     "errorStorage": "No se pudieron guardar los datos del turno.",
     "apk": {
-      "download": "Descargar app",
+      "download": "Descargar aplicación",
       "update": "Actualizar app",
       "current": "App actualizada",
       "busy": "Descargando…"
@@ -867,7 +885,7 @@ const messages: TranslationMap = {
       "idle": "Teléfono vinculado · GPS en reposo",
       "shiftNotSent": "Turno sin confirmar · Reintentar",
       "connecting": "Conectando el GPS…",
-      "activate": "Activar OmniRider en Android"
+      "activate": "Activar OmniRider"
     }
   },
   "cart": {
@@ -929,7 +947,6 @@ const messages: TranslationMap = {
     "riderPerformanceBonus": "Bono de rendimiento",
     "steps": {
       "onTheWay": "En camino",
-      "received": "Recibido",
       "preparing": "Preparando"
     },
     "chatFailed": "No se pudo enviar: el chat está abierto solo mientras el pedido está en camino.",
@@ -994,6 +1011,7 @@ const messages: TranslationMap = {
       "reassigned": "Pedido liberado / reasignado",
       "rider_contact_message": "Mensaje del Rider al cliente",
       "rider_contact_call": "Intento de llamada del Rider al cliente",
+      "rider_at_store": "Rider en el punto de retiro",
       "claimed": "Pedido tomado por Rider",
       "prep_delay": "Demora reportada en cocina"
     },
@@ -1441,22 +1459,20 @@ const messages: TranslationMap = {
       "supportCancelledThisOrder": "Soporte canceló este pedido",
       "yourTestPiBalanceWasRefunded": "· Tu saldo Test-Pi fue reembolsado.",
       "orderTracking": "Seguimiento del pedido",
-      "orderReadyWaitingForRiderPickup": "Pedido listo; esperando el retiro del Rider.",
-      "findingAnotherRider": "🔄 Buscamos otro rider",
-      "thePreviousRiderCouldNotPickUp": "El rider anterior no pudo retirar tu pedido. Sigue listo en el comercio y lo ofrecemos a otro rider.",
+      "orderReadyWaitingForRiderPickup": "Tu pedido ya está listo en el local.",
+      "findingAnotherRider": "Estamos buscando otro rider",
+      "thePreviousRiderCouldNotPickUp": "El rider anterior no pudo retirar tu pedido. Ya se lo estamos ofreciendo a otro.",
       "supportIsReviewingAProblemWithYour": "🛟 Soporte revisa un problema con tu pedido",
-      "weWillUpdateYouHereOnceIt": "Te avisamos acá cuando se resuelva. Si hace falta cancelar, se reembolsa tu saldo.",
+      "weWillUpdateYouHereOnceIt": "Te avisamos acá cuando se resuelva. Si hace falta cancelar, soporte gestiona la devolución.",
       "operationalIncidentInProgress": "⚠️ Incidencia operativa en curso",
       "yourRiderReportedAProblemWithThe": "Tu rider reportó un problema con la entrega. Soporte ya lo está revisando y te avisa por aquí.",
-      "yourRiderPickedUpTheOrder": "🚴 Tu repartidor retiró el pedido y va en camino",
       "deliveryCode": "Código de entrega",
       "tellItToTheRiderOnlyWhen": "Dictáselo al rider solo cuando recibas el pedido.",
       "riderLiveLocation": "Ubicación real del rider",
       "noTime": "sin hora",
       "simulatedTrackingDemo": "Seguimiento simulado (Demo)",
       "waitingForTheRiderSLocation": "Esperando la ubicación del rider",
-      "assignedRider": "Repartidor asignado",
-      "findingARider": "Buscando repartidor",
+      "assignedRider": "Rider asignado",
       "kycVerified": "Verificado KYC",
       "youEarnWhenTheOrderIsDelivered": "Al recibir el pedido sumás",
       "merchant": "Comercio",
@@ -1668,7 +1684,6 @@ const messages: TranslationMap = {
       "noCashOnTheStreetEverythingIs": "Sin efectivo en la calle: todo es 100% digital en Pi. Saldo calculado localmente (demo).",
       "alertSoundOn": "🔔 Sonido de alertas: Activo",
       "alertSoundOff": "🔕 Sonido de alertas: Silenciado",
-      "omnidropRiderAndroidApp": "📱 OmniRider (app Android)",
       "omnidropDatabaseUpdateMissingTellTheAdministrator": "Falta actualizar la base de OmniDrop. Avisale al administrador.",
       "appActive": "✅ App activa",
       "lastSignal": "Última señal",
@@ -1735,7 +1750,7 @@ const messages: TranslationMap = {
       "downloadStartedOpenOmnidropPiRiderApk": "⬇️ Descarga iniciada. Abrí «omnidrop-pi-rider.apk» desde Descargas para instalarla.",
       "didNotDownloadTryAgain": "¿No se descargó? Volver a intentar",
       "downloadOmniDropRiderAPK": "Descargar OmniRider (APK)",
-      "openTheFileAndInstallItIf": "Abrí el archivo e instalalo (si Android lo pide, permití instalar apps de esta fuente).",
+      "openTheFileAndInstallItIf": "Abrí el archivo e instalalo (si el teléfono lo pide, permití instalar apps de esta fuente).",
       "openOmniDropRiderAndAcceptThe4": "Abrí OmniRider y aceptá los 4 permisos: ubicación encendida, ubicación «Permitir todo el tiempo», batería sin restricciones y notificaciones.",
       "xiaomiHyperOSAlsoTurnOnAutostartFor": "Xiaomi / HyperOS: activá también «Inicio automático» para OmniRider.",
       "iDownloadedAndInstalledTheAppOn": "Ya descargué e instalé la app en este celular",

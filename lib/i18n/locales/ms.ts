@@ -76,7 +76,8 @@ const messages: TranslationMap = {
   "nativeApp": {
     "continue": "Teruskan di Pi Browser",
     "gps": "GPS dan syif",
-    "optional": "Aplikasi pilihan: anda boleh terus menggunakan OmniDrop di sini. Android akan meminta anda membenarkan pemasangan.",
+    "optional": "Aplikasi pilihan: anda boleh terus menggunakan OmniDrop di sini. Telefon anda akan meminta anda membenarkan pemasangan.",
+    "download": "Muat turun {app}",
     "linkTitle": "Sambungkan akaun Pi anda",
     "linkAbout": "Sahkan sekali di Pi Browser dan gunakan OmniDrop di sini dengan akaun anda.",
     "linkSteps": "Buka OmniDrop di Pi Browser dan masukkan kod ini. Sah selama 5 minit dan sekali guna sahaja.",
@@ -328,6 +329,7 @@ const messages: TranslationMap = {
       "cancel": "Batalkan pesanan",
       "cancelReason": "Dibatalkan oleh pelanggan sebelum penerimaan pedagang",
       "cancelFailed": "Tidak dapat membatalkan pesanan ini.",
+      "refundByHand": "Dalam projek rintis, sokongan memulangkan bayaran Pi anda secara manual.",
       "shareReview": "Kongsi ulasan di Fireside Forum",
       "reviewShared": "Ulasan sedia untuk dikongsi di Fireside Forum.",
       "reviewShareFailed": "Tidak dapat membuka opsyen saham."
@@ -475,6 +477,21 @@ const messages: TranslationMap = {
     "clear": "Jelas",
     "lowBalance": "Baki Test-Pi anda terlalu rendah untuk pesanan ini.",
     "orderPlacedLive": "Pesanan dibuat. Ikuti setiap langkah di sini.",
+    "tracking": {
+      "waitingStore": "Menunggu kedai menerima pesanan anda",
+      "preparing": "Kedai sedang menyediakan pesanan anda",
+      "preparingNote": "Apabila siap, kami akan mencari rider untuk menghantarnya.",
+      "findingRider": "Kami sedang mencari rider untuk penghantaran anda",
+      "toStore": "Rider anda sedang pergi mengambil pesanan anda",
+      "atStore": "Rider anda berada di kedai menunggu pesanan anda",
+      "pickupNote": "Kami akan maklumkan di sini sebaik sahaja ia bertolak ke alamat anda.",
+      "onTheWay": "Dalam perjalanan! {name} membawa pesanan anda",
+      "onTheWayNote": "Ikuti peta untuk melihat bila rider sudah dekat.",
+      "deliveredNote": "Terima kasih kerana menggunakan OmniDrop!",
+      "onTime": "Tepat masa",
+      "late": "Lewat",
+      "chatHint": "Gunakan sembang jika perlu memberitahu sesuatu."
+    },
     "wait": {
       "store": "Kedai belum menerima pesanan anda. Anda boleh terus menunggu atau membatalkannya. Jika anda sudah membayar, pasukan memulangkan bayaran secara manual.",
       "rider": "Belum ada rider yang mengambil pesanan ini. Kami terus menawarkannya kepada rider yang bertugas."
@@ -655,6 +672,7 @@ const messages: TranslationMap = {
     "deliver": "Tandai sebagai Dihantar",
     "mapTitle": "Peta penghantaran",
     "mapNoOrder": "Tuntut pesanan untuk melihat laluan ke kedai.",
+    "atPickup": "Saya sudah di tempat pengambilan",
     "mapPickupStage": "Ambil kedai",
     "mapDeliveryStage": "Penghantaran pelanggan",
     "pickupAddress": "Alamat pengambilan",
@@ -867,7 +885,7 @@ const messages: TranslationMap = {
       "idle": "Telefon dipautkan · GPS rehat",
       "shiftNotSent": "Syif belum disahkan · Cuba lagi",
       "connecting": "Menyambung GPS…",
-      "activate": "Aktifkan OmniRider pada Android"
+      "activate": "Aktifkan OmniRider"
     }
   },
   "cart": {
@@ -929,7 +947,6 @@ const messages: TranslationMap = {
     "riderPerformanceBonus": "Bonus prestasi",
     "steps": {
       "onTheWay": "Dalam perjalanan",
-      "received": "Diterima",
       "preparing": "Disediakan"
     },
     "chatFailed": "Tidak dapat dihantar: sembang hanya dibuka semasa pesanan dalam perjalanan.",
@@ -994,6 +1011,7 @@ const messages: TranslationMap = {
       "reassigned": "Dikeluarkan / ditugaskan semula",
       "rider_contact_message": "penghantaran mesej kurier kepada pelanggan",
       "rider_contact_call": "penghantaran cubaan panggilan kurier kepada pelanggan",
+      "rider_at_store": "Rider di tempat pengambilan",
       "claimed": "Pesanan dituntut oleh kurier penghantaran",
       "prep_delay": "Kelewatan dapur dilaporkan"
     },
@@ -1029,7 +1047,7 @@ const messages: TranslationMap = {
     "new": "baru",
     "preparing": "Sedang disediakan",
     "ready": "sedia",
-    "delivered": "Dihantar",
+    "delivered": "Telah dihantar",
     "cancelled": "Dibatalkan"
   },
   "product": {
@@ -1430,7 +1448,7 @@ const messages: TranslationMap = {
       "customer": "Pelanggan",
       "orderChat": "Sembang pesanan",
       "chatWithTheCustomer": "Berbual dengan pelanggan",
-      "chatWithYourRider": "Berbual dengan kurier penghantaran anda",
+      "chatWithYourRider": "Sembang dengan rider anda",
       "noMessagesYet": "Tiada mesej lagi.",
       "you": "awak",
       "writeAMessage": "Tulis mesej",
@@ -1441,22 +1459,20 @@ const messages: TranslationMap = {
       "supportCancelledThisOrder": "Sokongan telah membatalkan pesanan ini",
       "yourTestPiBalanceWasRefunded": "· Baki Test-Pi anda telah dikembalikan.",
       "orderTracking": "Penjejakan pesanan",
-      "orderReadyWaitingForRiderPickup": "Tempahan sedia; menunggu pengambilan kurier penghantaran.",
-      "findingAnotherRider": "🔄 Mencari kurier penghantaran lain",
-      "thePreviousRiderCouldNotPickUp": "Kurier penghantaran sebelumnya tidak dapat mengambil pesanan anda. Ia masih siap di kedai dan ditawarkan kepada kurier penghantaran yang lain.",
+      "orderReadyWaitingForRiderPickup": "Pesanan anda sudah siap di kedai.",
+      "findingAnotherRider": "Kami sedang mencari rider lain",
+      "thePreviousRiderCouldNotPickUp": "Rider sebelumnya tidak dapat mengambil pesanan anda. Kami sedang menawarkannya kepada rider lain.",
       "supportIsReviewingAProblemWithYour": "🛟 Sokongan sedang menyemak masalah dengan pesanan anda",
-      "weWillUpdateYouHereOnceIt": "Kami akan mengemas kini anda di sini sebaik sahaja ia diselesaikan. Jika ia perlu dibatalkan, baki anda akan dikembalikan.",
+      "weWillUpdateYouHereOnceIt": "Kami akan memaklumkan anda di sini sebaik sahaja ia diselesaikan. Jika ia perlu dibatalkan, sokongan menguruskan bayaran balik.",
       "operationalIncidentInProgress": "⚠️ Insiden operasi sedang dijalankan",
       "yourRiderReportedAProblemWithThe": "Kurir penghantaran anda melaporkan masalah dengan penghantaran. Sokongan sudah ada dan akan mengemas kini anda di sini.",
-      "yourRiderPickedUpTheOrder": "🚴 Kurier penghantaran anda telah mengambil pesanan dan sedang dalam perjalanan",
       "deliveryCode": "Kod penghantaran",
-      "tellItToTheRiderOnlyWhen": "Beritahu kepada kurier penghantaran hanya apabila anda menerima pesanan anda.",
-      "riderLiveLocation": "kurier penghantaran lokasi langsung",
+      "tellItToTheRiderOnlyWhen": "Beritahu rider hanya apabila anda menerima pesanan.",
+      "riderLiveLocation": "Lokasi sebenar rider",
       "noTime": "tiada masa",
       "simulatedTrackingDemo": "Penjejakan simulasi (Demo)",
-      "waitingForTheRiderSLocation": "Menunggu lokasi kurier penghantaran",
-      "assignedRider": "Ditugaskan kurier penghantaran",
-      "findingARider": "Mencari kurier penghantaran",
+      "waitingForTheRiderSLocation": "Menunggu lokasi rider",
+      "assignedRider": "Rider yang ditugaskan",
       "kycVerified": "KYC disahkan",
       "youEarnWhenTheOrderIsDelivered": "Anda mendapat apabila pesanan dihantar",
       "merchant": "saudagar",
@@ -1668,7 +1684,6 @@ const messages: TranslationMap = {
       "noCashOnTheStreetEverythingIs": "Tiada wang tunai di jalanan: semuanya 100% digital dalam Pi. Baki dikira secara tempatan (demo).",
       "alertSoundOn": "🔔 Bunyi makluman: Hidup",
       "alertSoundOff": "🔕 Bunyi makluman: Mati",
-      "omnidropRiderAndroidApp": "📱 OmniRider (Android apl)",
       "omnidropDatabaseUpdateMissingTellTheAdministrator": "OmniDrop kemas kini pangkalan data tiada. Beritahu pentadbir.",
       "appActive": "✅ Apl aktif",
       "lastSignal": "Isyarat terakhir",
@@ -1735,7 +1750,7 @@ const messages: TranslationMap = {
       "downloadStartedOpenOmnidropPiRiderApk": "⬇️ Muat turun bermula. Buka «omnidrop-pi-delivery courier.apk» daripada Muat Turun untuk memasangnya.",
       "didNotDownloadTryAgain": "Tidak memuat turun? Cuba lagi",
       "downloadOmniDropRiderAPK": "Muat turun OmniRider (APK)",
-      "openTheFileAndInstallItIf": "Buka fail dan pasangkannya (jika Android bertanya, benarkan pemasangan apl daripada sumber ini).",
+      "openTheFileAndInstallItIf": "Buka fail dan pasangkannya (jika telefon bertanya, benarkan pemasangan apl daripada sumber ini).",
       "openOmniDropRiderAndAcceptThe4": "Buka OmniRider dan terima 4 kebenaran: lokasi dihidupkan, lokasi \"Benarkan sepanjang masa\", bateri tanpa had dan pemberitahuan.",
       "xiaomiHyperOSAlsoTurnOnAutostartFor": "Xiaomi / HyperOS: juga hidupkan \"Autostart\" untuk OmniRider.",
       "iDownloadedAndInstalledTheAppOn": "Saya memuat turun dan memasang aplikasi pada telefon ini",

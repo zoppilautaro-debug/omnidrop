@@ -1,4 +1,4 @@
-import { getStore, type Store } from "@/lib/omnidrop/data";
+import { getStore, type Order, type Store } from "@/lib/omnidrop/data";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
@@ -29,6 +29,13 @@ export function savedNote(note: string, t: Translate): string {
         t(key, Object.fromEntries(names.map((name, index) => [name, found[index]])))),
     note.split(" · ").map((part) => t(part)).join(" · "),
   );
+}
+
+/** What the customer reads once it is cancelled: a Pi payment is returned by hand; only the simulated balance comes back by itself. */
+export function cancelledNotice(order: Pick<Order, "id" | "payment">, t: Translate): string {
+  return order.payment
+    ? `${order.id} · ${t("status.cancelled")} · ${t("customer.orders.refundByHand")}`
+    : t("ui.customerView.value1CancelledTestPiWasRefunded", { value1: order.id });
 }
 
 /** An order text a rider sees: the exact data, or what the server sends until it takes the order. */

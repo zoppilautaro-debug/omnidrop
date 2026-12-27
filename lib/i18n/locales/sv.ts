@@ -76,7 +76,8 @@ const messages: TranslationMap = {
   "nativeApp": {
     "continue": "Fortsätt i Pi Browser",
     "gps": "GPS och arbetspass",
-    "optional": "Valfri app: du kan fortsätta använda OmniDrop här. Android ber dig tillåta installationen.",
+    "optional": "Valfri app: du kan fortsätta använda OmniDrop här. Telefonen ber dig tillåta installationen.",
+    "download": "Ladda ner {app}",
     "linkTitle": "Koppla ditt Pi-konto",
     "linkAbout": "Bekräfta en gång i Pi Browser och använd OmniDrop här med ditt konto.",
     "linkSteps": "Öppna OmniDrop i Pi Browser och ange den här koden. Den gäller i 5 minuter och fungerar en gång.",
@@ -328,6 +329,7 @@ const messages: TranslationMap = {
       "cancel": "Avbryt beställning",
       "cancelReason": "Avbröts av kunden innan säljarens godkännande",
       "cancelFailed": "Det gick inte att avbryta den här beställningen.",
+      "refundByHand": "I pilotprojektet betalar supporten tillbaka din Pi-betalning manuellt.",
       "shareReview": "Dela recension på Fireside Forum",
       "reviewShared": "Recensionen redo att delas på Fireside Forum.",
       "reviewShareFailed": "Kunde inte öppna aktieoptionen."
@@ -475,6 +477,21 @@ const messages: TranslationMap = {
     "clear": "Rensa",
     "lowBalance": "Ditt Test-Pi-saldo är för lågt för den här beställningen.",
     "orderPlacedLive": "Beställningen är gjord. Följ varje steg här.",
+    "tracking": {
+      "waitingStore": "Väntar på att butiken ska godkänna din beställning",
+      "preparing": "Butiken förbereder din beställning",
+      "preparingNote": "När den är klar letar vi upp ett bud som levererar den.",
+      "findingRider": "Vi letar efter ett bud till din leverans",
+      "toStore": "Ditt bud är på väg för att hämta din beställning",
+      "atStore": "Ditt bud är i butiken och väntar på din beställning",
+      "pickupNote": "Vi meddelar dig här så snart budet åker mot din adress.",
+      "onTheWay": "På väg! {name} kommer med din beställning",
+      "onTheWayNote": "Följ på kartan när budet är nära.",
+      "deliveredNote": "Tack för att du använder OmniDrop!",
+      "onTime": "I tid",
+      "late": "Försenad",
+      "chatHint": "Använd chatten om du behöver meddela något."
+    },
     "wait": {
       "store": "Butiken har inte godkänt din beställning än. Du kan fortsätta vänta eller avbryta den. Om du redan har betalat återbetalar teamet manuellt.",
       "rider": "Inget bud har tagit den här beställningen än. Vi fortsätter att erbjuda den till buden i tjänst."
@@ -655,6 +672,7 @@ const messages: TranslationMap = {
     "deliver": "Markera som levererat",
     "mapTitle": "Leveranskarta",
     "mapNoOrder": "Gör anspråk på en beställning för att se rutten till butiken.",
+    "atPickup": "Jag är på upphämtningsplatsen",
     "mapPickupStage": "Hämtning i butik",
     "mapDeliveryStage": "Kundleverans",
     "pickupAddress": "Upphämtningsadress",
@@ -867,7 +885,7 @@ const messages: TranslationMap = {
       "idle": "Telefon kopplad · GPS i vila",
       "shiftNotSent": "Pass ej bekräftat · Försök igen",
       "connecting": "Ansluter GPS…",
-      "activate": "Aktivera OmniRider på Android"
+      "activate": "Aktivera OmniRider"
     }
   },
   "cart": {
@@ -929,7 +947,6 @@ const messages: TranslationMap = {
     "riderPerformanceBonus": "Prestationsbonus",
     "steps": {
       "onTheWay": "På väg",
-      "received": "Mottagen",
       "preparing": "Förbereds"
     },
     "chatFailed": "Meddelandet skickades inte: chatten är bara öppen medan beställningen är på väg.",
@@ -994,6 +1011,7 @@ const messages: TranslationMap = {
       "reassigned": "Släppt / omtilldelat",
       "rider_contact_message": "leveransbudmeddelande till kund",
       "rider_contact_call": "leverans kurir samtal försök till kund",
+      "rider_at_store": "Bud på upphämtningsplatsen",
       "claimed": "Beställning begärd av leveransbud",
       "prep_delay": "Köksförsening rapporterad"
     },
@@ -1029,7 +1047,7 @@ const messages: TranslationMap = {
     "new": "Nytt",
     "preparing": "Förbereder",
     "ready": "Klar",
-    "delivered": "Levereras",
+    "delivered": "Levererad",
     "cancelled": "Avbruten"
   },
   "product": {
@@ -1430,7 +1448,7 @@ const messages: TranslationMap = {
       "customer": "Kund",
       "orderChat": "Beställ chatt",
       "chatWithTheCustomer": "Chatta med kunden",
-      "chatWithYourRider": "Chatta med din leveransbud",
+      "chatWithYourRider": "Chatt med ditt bud",
       "noMessagesYet": "Inga meddelanden än.",
       "you": "Du",
       "writeAMessage": "Skriv ett meddelande",
@@ -1441,22 +1459,20 @@ const messages: TranslationMap = {
       "supportCancelledThisOrder": "Support avbröt den här beställningen",
       "yourTestPiBalanceWasRefunded": "· Ditt Test-Pi saldo har återbetalats.",
       "orderTracking": "Orderspårning",
-      "orderReadyWaitingForRiderPickup": "Beställning klar; väntar på upphämtning med bud.",
-      "findingAnotherRider": "🔄 Hitta en annan leveransbud",
-      "thePreviousRiderCouldNotPickUp": "Den tidigare leveransbudet kunde inte hämta din beställning. Det är fortfarande klart i butiken och erbjuds till en annan leveransbud.",
+      "orderReadyWaitingForRiderPickup": "Din beställning är klar i butiken.",
+      "findingAnotherRider": "Vi letar efter ett annat bud",
+      "thePreviousRiderCouldNotPickUp": "Det förra budet kunde inte hämta din beställning. Vi erbjuder den redan till ett annat.",
       "supportIsReviewingAProblemWithYour": "🛟 Support granskar ett problem med din beställning",
-      "weWillUpdateYouHereOnceIt": "Vi kommer att uppdatera dig här när det är löst. Om det måste avbrytas återbetalas ditt saldo.",
+      "weWillUpdateYouHereOnceIt": "Vi uppdaterar dig här när det är löst. Om det måste avbrytas sköter supporten återbetalningen.",
       "operationalIncidentInProgress": "⚠️ Operationell incident pågår",
       "yourRiderReportedAProblemWithThe": "Din leveransbud rapporterade ett problem med leveransen. Support finns redan på det och kommer att uppdatera dig här.",
-      "yourRiderPickedUpTheOrder": "🚴 Ditt leveransbud har hämtat beställningen och är på väg",
       "deliveryCode": "Leveranskod",
-      "tellItToTheRiderOnlyWhen": "Berätta det för leveransbudet först när du tar emot din beställning.",
-      "riderLiveLocation": "leverans kurir live plats",
+      "tellItToTheRiderOnlyWhen": "Säg den till budet först när du tar emot din beställning.",
+      "riderLiveLocation": "Budets faktiska position",
       "noTime": "ingen tid",
       "simulatedTrackingDemo": "Simulerad spårning (demo)",
-      "waitingForTheRiderSLocation": "Väntar på leveranskurirens plats",
-      "assignedRider": "Tilldelad leveransbud",
-      "findingARider": "Att hitta en leveransbud",
+      "waitingForTheRiderSLocation": "Väntar på budets position",
+      "assignedRider": "Tilldelat bud",
       "kycVerified": "KYC verifierad",
       "youEarnWhenTheOrderIsDelivered": "Du tjänar när beställningen levereras",
       "merchant": "Köpman",
@@ -1668,7 +1684,6 @@ const messages: TranslationMap = {
       "noCashOnTheStreetEverythingIs": "Inga pengar på gatan: allt är 100 % digitalt i Pi. Saldo beräknat lokalt (demo).",
       "alertSoundOn": "🔔 Varningsljud: På",
       "alertSoundOff": "🔕 Varningsljud: Av",
-      "omnidropRiderAndroidApp": "📱 OmniRider ( Android app)",
       "omnidropDatabaseUpdateMissingTellTheAdministrator": "OmniDrop databasuppdatering saknas. Berätta för administratören.",
       "appActive": "✅ App aktiv",
       "lastSignal": "Sista signalen",
@@ -1735,7 +1750,7 @@ const messages: TranslationMap = {
       "downloadStartedOpenOmnidropPiRiderApk": "⬇️ Nedladdningen har börjat. Öppna «omnidrop-pi-delivery courier.apk» från Nedladdningar för att installera det.",
       "didNotDownloadTryAgain": "Laddade inte ned? Försök igen",
       "downloadOmniDropRiderAPK": "Hent OmniRider (APK)",
-      "openTheFileAndInstallItIf": "Öppna filen och installera den (om Android frågar, tillåt installation av appar från denna källa).",
+      "openTheFileAndInstallItIf": "Öppna filen och installera den (om telefonen frågar, tillåt installation av appar från denna källa).",
       "openOmniDropRiderAndAcceptThe4": "Öppna OmniRider och acceptera de fyra behörigheterna: plats på, plats \"Tillåt hela tiden\", obegränsat batteri och aviseringar.",
       "xiaomiHyperOSAlsoTurnOnAutostartFor": "Xiaomi / HyperOS: aktivera också \"Autostart\" för OmniRider.",
       "iDownloadedAndInstalledTheAppOn": "Jag laddade ner och installerade appen på den här telefonen",

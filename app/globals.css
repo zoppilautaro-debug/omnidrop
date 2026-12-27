@@ -163,6 +163,38 @@
   .rider-dot > span::after { animation: none; opacity: 0; }
 }
 
+/* The customer's tracking: the map credit stays over the card, and the dot glides from one reading to the next. */
+.rider-tracking-map .leaflet-bottom {
+  bottom: var(--map-cover);
+}
+
+.rider-tracking-map .leaflet-map-pane:not(.leaflet-zoom-anim) .rider-dot {
+  transition: transform 1s linear;
+}
+
+/* The stage in progress: a light runs along its bar. */
+.order-stage-now::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 70%), transparent);
+  animation: order-stage-now 1.8s ease-in-out infinite;
+}
+
+@keyframes order-stage-now {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+[dir="rtl"] .order-stage-now::after {
+  animation-direction: reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order-stage-now::after { animation: none; opacity: 0; }
+  .rider-tracking-map .rider-dot { transition: none !important; }
+}
+
 .rider-leaflet-map .leaflet-top.leaflet-left {
   top: 3.5rem;
   left: 0.25rem;

@@ -16,7 +16,6 @@ import {
 const DELIVERY_ADDRESS_STORAGE_KEY = "omnidrop_delivery_address";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { useOmnidrop, type Role } from "@/lib/omnidrop/store";
-import { formatPi } from "@/lib/omnidrop/data";
 import { LanguageSelector } from "./language-selector";
 import { useTranslation } from "@/lib/i18n";
 import { attributes } from "@/lib/i18n/languages";
@@ -85,9 +84,12 @@ export function AccountPanel({
   username,
   signOut,
   onEscape,
+  note,
 }: {
   operator: boolean;
   username: string | null;
+  /** Customer of the pilot: what the simulated balance is and is not used for. */
+  note?: string;
   signOut: { busy: boolean; error: string | null; run: () => void } | null;
   onEscape: () => void;
 }) {
@@ -108,6 +110,7 @@ export function AccountPanel({
           {t("header.connected")} · <bdi className="font-semibold text-foreground">@{username}</bdi>
         </p>
       )}
+      {note && <p className="rounded-lg bg-pi-gold-100 px-2.5 py-2 text-pi-violet-900">{note}</p>}
       {operator && (
         <div className="flex flex-col gap-1">
           <p className="font-semibold">{t("header.language")}</p>
@@ -453,15 +456,20 @@ export function AppHeader({ roleTabs = false, fixedRole = false }: {
   // Customer: Test-Pi balance in the bar; the account menu opens with a real Pi session.
   // Mainnet has no Test-Pi: the account is named instead of the simulated balance.
   const mainnetAccount = OMNIDROP_ENV === "pi_mainnet" && !previewMode;
-  const balanceText = mainnetAccount ? (
-    <bdi className="max-w-32 truncate font-semibold">@{user?.username}</bdi>
-  ) : (
-    <span dir="ltr" className="whitespace-nowrap font-semibold tabular-nums text-white/90">
-      {t("common.testPi")}
-      {!hideFinancialData && <> {formatAmount(balance, lang)}</>}
+  // It says "demo balance" over the amount: a purchase paid with Pi does not touch it.
+  const demoBalance = (
+    <span className="flex min-w-0 flex-col items-start gap-0.5 leading-none">
+      <span className="max-w-32 truncate text-[10px] font-semibold text-pi-gold-400">{t("customer.profile.testBalance")}</span>
+      <span dir="ltr" className="whitespace-nowrap font-semibold tabular-nums text-white/90">
+        {t("common.testPi")}
+        {!hideFinancialData && <> {formatAmount(balance, lang)}</>}
+      </span>
     </span>
   );
-  const balancePill = "flex items-center gap-1.5 rounded-full border border-pi-gold-400/40 bg-white/10 px-2.5 py-1 text-xs";
+  const balanceText = mainnetAccount
+    ? <bdi className="max-w-32 truncate font-semibold">@{user?.username}</bdi>
+    : demoBalance;
+  const balancePill = "flex min-w-0 items-center gap-1.5 rounded-full border border-pi-gold-400/40 bg-white/10 px-2.5 py-1 text-xs";
 
   return (
     <div className="sticky top-0 z-30">
@@ -620,20 +628,21 @@ export function AppHeader({ roleTabs = false, fixedRole = false }: {
                     type="button"
                     aria-expanded={accountOpen}
                     aria-controls="omnidrop-account-menu"
-                    aria-label={mainnetAccount ? t("header.account") : `${t("header.account")} · ${t("common.testPi")}${hideFinancialData ? "" : ` ${formatAmount(balance, lang)}`}`}
+                    aria-label={mainnetAccount ? t("header.account") : `${t("header.account")} · ${t("customer.profile.testBalance")} · ${t("common.testPi")}${hideFinancialData ? "" : ` ${formatAmount(balance, lang)}`}`}
                     onClick={toggleAccount}
-                    className="flex min-h-11 min-w-0 items-center rounded-full focus-visible:outline-2 focus-visible:outline-pi-gold-400"
+                    className="flex min-h-11 min-w-0 max-w-full items-center rounded-full focus-visible:outline-2 focus-visible:outline-pi-gold-400"
                   >
                     <span className={balancePill}>
                       {mainnetAccount
                         ? <UserRound className="size-3.5 shrink-0 text-pi-gold-400" aria-hidden="true" />
-                        : <Wallet className="size-3.5 text-pi-gold-400" aria-hidden="true" />}
+                        : <Wallet className="size-3.5 shrink-0 text-pi-gold-400" aria-hidden="true" />}
                       {balanceText}
                     </span>
                   </button>
                   {accountOpen && (
                     <AccountPanel
                       operator={false}
+                      note={mainnetAccount ? undefined : t("customer.courier.pilotBalance")}
                       username={user?.username ?? null}
                       signOut={signOut}
                       onEscape={closeAccount}
@@ -643,7 +652,7 @@ export function AppHeader({ roleTabs = false, fixedRole = false }: {
               ) : (
                 <span className="flex min-h-11 min-w-0 items-center">
                   <span className={balancePill}>
-                    <Wallet className="size-3.5 text-pi-gold-400" aria-hidden="true" />
+                    <Wallet className="size-3.5 shrink-0 text-pi-gold-400" aria-hidden="true" />
                     {balanceText}
                   </span>
                 </span>
@@ -697,17 +706,14 @@ export function AppHeader({ roleTabs = false, fixedRole = false }: {
             aria-label={`${t("header.account")} · ${connected ? `@${user?.username}` : t("header.preview")}`}
           >
             <Wallet className="size-3.5 shrink-0 text-pi-gold-400" aria-hidden="true" />
-            {/* Real Pi user: "@user · Test-Pi 40.00". Demo: only "Test-Pi 40.00". */}
+            {/* Real Pi user: "@user · Test-Pi 40.00". Demo: only "Test-Pi 40.00". Always marked as a demo balance. */}
             {connected && (
               <>
                 <bdi className="max-w-24 truncate font-semibold">@{user?.username}</bdi>
                 <span aria-hidden="true">·</span>
               </>
             )}
-            <span dir="ltr" className="whitespace-nowrap font-semibold tabular-nums text-white/90">
-              {t("common.testPi")}
-              {!hideFinancialData && <> {formatPi(balance)}</>}
-            </span>
+            {demoBalance}
           </button>
           {accountOpen && canSignOut && (
             <div

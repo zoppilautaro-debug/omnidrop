@@ -76,7 +76,8 @@ const messages: TranslationMap = {
   "nativeApp": {
     "continue": "Continua a Pi Browser",
     "gps": "GPS i torn",
-    "optional": "App opcional: podeu continuar fent servir OmniDrop aquí. Android us demanarà que autoritzeu la instal·lació.",
+    "optional": "App opcional: podeu continuar fent servir OmniDrop aquí. El telèfon us demanarà que autoritzeu la instal·lació.",
+    "download": "Baixar {app}",
     "linkTitle": "Vincula el teu compte Pi",
     "linkAbout": "Confirmeu-ho un sol cop a Pi Browser i feu servir OmniDrop aquí amb el vostre compte.",
     "linkSteps": "Obriu OmniDrop a Pi Browser i escriviu aquest codi. Dura 5 minuts i serveix un sol cop.",
@@ -328,6 +329,7 @@ const messages: TranslationMap = {
       "cancel": "Cancel·la la comanda",
       "cancelReason": "Cancel·lat pel client abans de l'acceptació del comerciant",
       "cancelFailed": "No s'ha pogut cancel·lar aquesta comanda.",
+      "refundByHand": "En el projecte pilot, l'assistència gestiona a mà la devolució del vostre pagament Pi.",
       "shareReview": "Comparteix la ressenya al Fireside Forum",
       "reviewShared": "Ressenya a punt per compartir-la al Fireside Forum.",
       "reviewShareFailed": "No s'ha pogut obrir l'opció de compartir."
@@ -475,6 +477,21 @@ const messages: TranslationMap = {
     "clear": "Clar",
     "lowBalance": "El vostre saldo Test-Pi és massa baix per a aquesta comanda.",
     "orderPlacedLive": "Comanda feta. Seguiu cada pas aquí.",
+    "tracking": {
+      "waitingStore": "Esperant que la botiga accepti la vostra comanda",
+      "preparing": "La botiga està preparant la vostra comanda",
+      "preparingNote": "Quan estigui a punt, buscarem un repartidor per al vostre enviament.",
+      "findingRider": "Estem buscant un repartidor per al vostre enviament",
+      "toStore": "El repartidor va a buscar la vostra comanda",
+      "atStore": "El repartidor és a la botiga esperant la vostra comanda",
+      "pickupNote": "Us avisarem aquí quan surti cap a la vostra adreça.",
+      "onTheWay": "De camí! {name} us porta la comanda",
+      "onTheWayNote": "Seguiu el mapa per saber quan el repartidor és a prop.",
+      "deliveredNote": "Gràcies per fer servir OmniDrop!",
+      "onTime": "A l'hora",
+      "late": "Amb retard",
+      "chatHint": "Feu servir el xat si li heu de dir alguna cosa."
+    },
     "wait": {
       "store": "La botiga encara no ha acceptat la vostra comanda. Podeu continuar esperant o cancel·lar-la. Si ja heu pagat, l'equip retorna el pagament a mà.",
       "rider": "Cap repartidor ha agafat encara aquesta comanda. La continuem oferint als repartidors de torn."
@@ -655,6 +672,7 @@ const messages: TranslationMap = {
     "deliver": "Marca com a lliurat",
     "mapTitle": "Mapa de lliurament",
     "mapNoOrder": "Reclama una comanda per veure la ruta fins a la botiga.",
+    "atPickup": "Ja soc al punt de recollida",
     "mapPickupStage": "Recollida a botiga",
     "mapDeliveryStage": "Lliurament al client",
     "pickupAddress": "Adreça de recollida",
@@ -820,7 +838,7 @@ const messages: TranslationMap = {
     "noIncidentOrder": "Sense comanda associada",
     "errorStorage": "No s'han pogut desar les dades del vostre torn.",
     "apk": {
-      "download": "Baixar l'app",
+      "download": "Baixar l'aplicació",
       "update": "Actualitzar l'app",
       "current": "App actualitzada",
       "busy": "Baixant…"
@@ -867,7 +885,7 @@ const messages: TranslationMap = {
       "idle": "Telèfon vinculat · GPS en repòs",
       "shiftNotSent": "Torn sense confirmar · Reintentar",
       "connecting": "Connectant el GPS…",
-      "activate": "Activar OmniRider a Android"
+      "activate": "Activar OmniRider"
     }
   },
   "cart": {
@@ -929,7 +947,6 @@ const messages: TranslationMap = {
     "riderPerformanceBonus": "Bonificació de rendiment",
     "steps": {
       "onTheWay": "De camí",
-      "received": "Rebuda",
       "preparing": "Preparant"
     },
     "chatFailed": "No s'ha pogut enviar: el xat només és obert mentre la comanda està de camí.",
@@ -994,6 +1011,7 @@ const messages: TranslationMap = {
       "reassigned": "Alliberat/reasignat",
       "rider_contact_message": "missatge de missatgeria de lliurament al client",
       "rider_contact_call": "intent de trucada de missatgeria de lliurament al client",
+      "rider_at_store": "Repartidor al punt de recollida",
       "claimed": "Comanda reclamada per missatgeria de lliurament",
       "prep_delay": "S'ha informat d'un retard a la cuina"
     },
@@ -1430,7 +1448,7 @@ const messages: TranslationMap = {
       "customer": "Client",
       "orderChat": "Xat de comanda",
       "chatWithTheCustomer": "Xatejar amb el client",
-      "chatWithYourRider": "Xateja amb el teu missatger de lliurament",
+      "chatWithYourRider": "Xat amb el vostre repartidor",
       "noMessagesYet": "Encara no hi ha missatges.",
       "you": "tu",
       "writeAMessage": "Escriu un missatge",
@@ -1441,22 +1459,20 @@ const messages: TranslationMap = {
       "supportCancelledThisOrder": "L'assistència ha cancel·lat aquesta comanda",
       "yourTestPiBalanceWasRefunded": "· S'ha reemborsat el teu saldo Test-Pi.",
       "orderTracking": "Seguiment de comandes",
-      "orderReadyWaitingForRiderPickup": "Comanda llesta; esperant la recollida de missatgeria.",
-      "findingAnotherRider": "🔄 Trobar un altre missatger de lliurament",
-      "thePreviousRiderCouldNotPickUp": "El missatger de lliurament anterior no va poder recollir la vostra comanda. Encara està llest a la botiga i s'ofereix a un altre missatger de lliurament.",
+      "orderReadyWaitingForRiderPickup": "La vostra comanda ja és a punt a la botiga.",
+      "findingAnotherRider": "Estem buscant un altre repartidor",
+      "thePreviousRiderCouldNotPickUp": "El repartidor anterior no ha pogut recollir la vostra comanda. Ja l'estem oferint a un altre.",
       "supportIsReviewingAProblemWithYour": "🛟 El servei d'assistència està revisant un problema amb la teva comanda",
-      "weWillUpdateYouHereOnceIt": "Us actualitzarem aquí un cop estigui solucionat. Si s'ha de cancel·lar, es reemborsa el saldo.",
+      "weWillUpdateYouHereOnceIt": "Us avisarem aquí quan estigui solucionat. Si s'ha de cancel·lar, l'assistència gestiona la devolució.",
       "operationalIncidentInProgress": "⚠️ Incident operatiu en curs",
       "yourRiderReportedAProblemWithThe": "El vostre missatger de lliurament va informar d'un problema amb el lliurament. El suport ja està disponible i us actualitzarà aquí.",
-      "yourRiderPickedUpTheOrder": "🚴 El teu missatger de lliurament ha recollit la comanda i està de camí",
       "deliveryCode": "Codi de lliurament",
-      "tellItToTheRiderOnlyWhen": "Digueu-ho al missatger de lliurament només quan rebeu la vostra comanda.",
-      "riderLiveLocation": "servei de missatgeria de lliurament en directe",
+      "tellItToTheRiderOnlyWhen": "Digueu-lo al repartidor només quan rebeu la comanda.",
+      "riderLiveLocation": "Ubicació real del repartidor",
       "noTime": "sense temps",
       "simulatedTrackingDemo": "Seguiment simulat (demo)",
-      "waitingForTheRiderSLocation": "Esperant la ubicació del missatger de lliurament",
-      "assignedRider": "Missatge de lliurament assignat",
-      "findingARider": "Trobar un missatger de lliurament",
+      "waitingForTheRiderSLocation": "Esperant la ubicació del repartidor",
+      "assignedRider": "Repartidor assignat",
       "kycVerified": "KYC verificat",
       "youEarnWhenTheOrderIsDelivered": "Guanyes quan es lliura la comanda",
       "merchant": "Comerciant",
@@ -1668,7 +1684,6 @@ const messages: TranslationMap = {
       "noCashOnTheStreetEverythingIs": "Sense diners en efectiu al carrer: tot és 100% digital a Pi. Saldo calculat localment (demo).",
       "alertSoundOn": "🔔 So d'alerta: activat",
       "alertSoundOff": "🔕 So d'alerta: apagat",
-      "omnidropRiderAndroidApp": "📱 OmniRider (Android aplicació)",
       "omnidropDatabaseUpdateMissingTellTheAdministrator": "OmniDrop Falta l'actualització de la base de dades. Digues-ho a l'administrador.",
       "appActive": "✅ Aplicació activa",
       "lastSignal": "Últim senyal",
@@ -1735,7 +1750,7 @@ const messages: TranslationMap = {
       "downloadStartedOpenOmnidropPiRiderApk": "⬇️ La descàrrega ha començat. Obriu «omnidrop-pi-delivery courier.apk» des de Descàrregues per instal·lar-lo.",
       "didNotDownloadTryAgain": "No s'ha descarregat? Torna-ho a provar",
       "downloadOmniDropRiderAPK": "Descarrega OmniRider (APK)",
-      "openTheFileAndInstallItIf": "Obriu el fitxer i instal·leu-lo (si Android us ho demana, permeteu instal·lar aplicacions des d'aquesta font).",
+      "openTheFileAndInstallItIf": "Obriu el fitxer i instal·leu-lo (si el telèfon us ho demana, permeteu instal·lar aplicacions des d'aquesta font).",
       "openOmniDropRiderAndAcceptThe4": "Obriu OmniRider i accepteu els 4 permisos: ubicació activada, ubicació \"Permetre tot el temps\", bateria sense restriccions i notificacions.",
       "xiaomiHyperOSAlsoTurnOnAutostartFor": "Xiaomi / HyperOS: també activeu \"Autostart\" per a OmniRider.",
       "iDownloadedAndInstalledTheAppOn": "Vaig baixar i instal·lar l'aplicació en aquest telèfon",

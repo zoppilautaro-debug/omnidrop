@@ -20,11 +20,11 @@ export function riderApkAction(device?: {
 }
 
 export function riderApkLabel(
-  t: (key: string) => string,
+  t: (key: string, values?: Record<string, string | number>) => string,
   action: ReturnType<typeof riderApkAction>,
   busy: boolean,
 ) {
-  return busy && action !== "current"
-    ? t("rider.apk.busy")
-    : `${t(`rider.apk.${action}`)} · ${ANDROID_APPS.rider.name}`;
+  const app = ANDROID_APPS.rider.name;
+  if (busy && action !== "current") return t("rider.apk.busy");
+  return action === "download" ? t("nativeApp.download", { app }) : `${t(`rider.apk.${action}`)} · ${app}`;
 }

@@ -325,31 +325,33 @@ export function LinkFromApp({ children }: { children: ReactNode }) {
   );
 }
 
-const BANNER_KEY = "omnidrop_android_banner_closed";
+const BANNER_KEY = "omnidrop_app_banner_closed";
+
+function offersApp(): boolean {
+  if (typeof window === "undefined" || !isTestnetEnv() || isNativeApp() || !/Android/i.test(navigator.userAgent)) return false;
+  try {
+    return window.localStorage.getItem(BANNER_KEY) !== "1";
+  } catch {
+    return true;
+  }
+}
 
 /** Home of the Testnet pilot and its demo, on Android: the optional app, until it is closed. It is always in My Profile. */
 export function AndroidAppBanner() {
   const { t } = useTranslation();
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    if (!isTestnetEnv() || isNativeApp() || !/Android/i.test(navigator.userAgent)) return;
-    try {
-      setShow(window.localStorage.getItem(BANNER_KEY) !== "1");
-    } catch {
-      setShow(true);
-    }
-  }, []);
+  // Decided while Home is drawn, never after it: Home only exists on the phone, once signed in.
+  const [show, setShow] = useState(offersApp);
   if (!show) return null;
   return (
     <aside className="flex items-center gap-2.5 rounded-2xl border border-pi-violet-700/15 bg-pi-violet-100 py-1.5 ps-2.5 text-pi-violet-900">
       {/* eslint-disable-next-line @next/next/no-img-element -- local static logo */}
       <img src="/logo-omnidrop.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-xl" />
       <p className="min-w-0 flex-1 text-sm font-bold leading-tight">
-        {`${ANDROID_APPS.customer.name} Android`}
+        {ANDROID_APPS.customer.name}
         <span className="block text-xs font-medium text-pi-violet-700/80">{t("ui.appHeader.testnetPilot")}</span>
       </p>
       <a href={ANDROID_APPS.customer.url} target="_blank" rel="noopener noreferrer"
-        className="flex min-h-11 max-w-[45%] shrink-0 items-center rounded-xl bg-pi-violet-700 px-3 text-center text-xs font-bold leading-tight text-white hover:bg-pi-violet-600">
+        className="flex min-h-11 max-w-[42%] shrink-0 items-center rounded-xl bg-pi-violet-700 px-3 text-center text-xs font-bold leading-tight text-white hover:bg-pi-violet-600">
         {t("rider.apk.download")}
       </a>
       <button
@@ -391,7 +393,7 @@ export function AndroidAppCard() {
   if (!/Android/i.test(agent) || (previewMode && !/PiBrowser/i.test(agent))) return null;
   return (
     <details className="rounded-2xl border border-border bg-card p-4 text-sm">
-      <summary className="cursor-pointer font-medium">OmniDrop Android · v{ANDROID_APPS.customer.version}</summary>
+      <summary className="cursor-pointer font-medium">{t("nativeApp.download", { app: ANDROID_APPS.customer.name })} · v{ANDROID_APPS.customer.version}</summary>
       <div className="mt-3 space-y-3">
         <p className="text-muted-foreground">{t("nativeApp.optional")}</p>
         <a href={ANDROID_APPS.customer.url} target="_blank" rel="noopener noreferrer" className={LINK}>

@@ -1,23 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import dynamic from "next/dynamic";
 import {
-  BadgeCheck,
   ChevronDown,
   Clock,
-  KeyRound,
   MapPin,
   MessageSquare,
+  Package,
   ReceiptText,
   Send,
   User,
 } from "lucide-react";
 import {
   decodeItems,
-  DEMO_RIDERS,
   formatPi,
   getDeliveryEstimate,
   getEstimatedArrivalAt,
-  getDemoRiderPosition,
   getPrepEstimate,
   isOrderChatOpen,
   ORDER_CHAT_MAX_LENGTH,
@@ -25,14 +21,7 @@ import {
   type Order,
   type OrderChatSender,
 } from "@/lib/omnidrop/data";
-import { WEAK_MAX_MS, freshnessLabel, locationAgeMs } from "@/lib/omnidrop/location-freshness";
-import { getSupportTicketStatus, useOmnidrop } from "@/lib/omnidrop/store";
-
-// Leaflet needs the browser, so the map loads only on the client.
-const TrackingMap = dynamic(
-  () => import("@/components/omnidrop/rider-map").then((module) => module.RiderMap),
-  { ssr: false, loading: () => <div className="absolute inset-0 animate-pulse bg-secondary" /> },
-);
+import { useOmnidrop } from "@/lib/omnidrop/store";
 import { Price } from "@/components/omnidrop/price";
 import { StatusBadge } from "@/components/omnidrop/status-badge";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
@@ -54,10 +43,12 @@ function timeAgo(timestamp: number, t: (key: string) => string): string {
   return t("orders.hoursAgo").replace("{count}", String(hours));
 }
 
-/**
- * Store's preparation estimate and, if reported, the kitchen delay. Shared by
- * the customer tracking and the rider's "in preparation" list.
- */
+/** Name over an order: its store or, for an errand, what it is. */
+export function orderTitle(order: Order, storeName: string | undefined, t: (key: string) => string): string {
+  return order.isCourier ? t("ui.riderMap.expressErrand") : storeName ?? t("orders.storeFallback");
+}
+
+/** Store's preparation estimate and, if reported, the kitchen delay: the rider's "in preparation" list. */
 export function PrepEstimateNotice({
   order,
   compact = false,
@@ -97,8 +88,8 @@ export function PrepEstimateNotice({
 
 /**
  * Total delivery estimate (preparation + travel by vehicle + pickup margin),
- * the same calculation as the store list and the cart. Shared by the customer
- * tracking, the store's order card and the rider's lists.
+ * the same calculation as the store list and the cart. Shared by the store's
+ * order card and the rider's lists.
  */
 export function DeliveryEstimateNotice({
   order,
@@ -299,92 +290,42 @@ export function OrderCard({
   showCustomer = true,
   footer,
   accent,
-  showCustomerTracking = false,
+  showStatus = true,
   customerReceipt = false,
 }: {
   order: Order;
   showCustomer?: boolean;
   footer?: ReactNode;
   accent?: "pi";
-  showCustomerTracking?: boolean;
+  /** False under the tracking, which already says how the order goes. */
+  showStatus?: boolean;
   /** Customer view: the receipt hides the internal merchant/rider/platform split. */
   customerReceipt?: boolean;
 }) {
   const { config } = usePlatformConfig();
   const { products, getStoreDetails } = useMerchantOperations();
-  const { supportTickets } = useOmnidrop();
-  const { riderProfiles, sharedRiderLocations, serverClockOffsetMs, demoMode } = useRiderOperations();
   const { t } = useTranslation();
-  // Bloque 7A: real shared GPS of the assigned rider, if any (refreshed every 5 s).
-  const liveRiderId = order.claimedByRiderId ?? order.riderId;
-  const liveLocation = liveRiderId
-    ? sharedRiderLocations.find((location) => location.riderId === liveRiderId)
-    : undefined;
-  // Bloque 1: age on the server clock; refreshed with every 5 s read of the positions.
-  const liveAgeMs = liveLocation
-    ? locationAgeMs(liveLocation.updatedAt, Date.now() + serverClockOffsetMs)
-    : null;
   const store = getStoreDetails(order.storeId);
   const lines = decodeItems(order.items, products);
   const financials = calculateOrderFinancials(order, config, products);
-  const assignedRider = order.riderId
-    ? DEMO_RIDERS.find((rider) => rider.id === order.riderId)
-    : undefined;
-  const assignedVehicle = order.riderId
-    ? riderProfiles[order.riderId]?.vehicle ?? "bike"
-    : undefined;
-  const assignedRiderName = assignedRider?.name ??
-    (order.riderId
-      ? t("ui.orderCard.rider")
-      : undefined);
-  const expectedOmniReward = calculateOmniTokenRewards({
-    ...order,
-    status: "delivered",
-  }).customer;
-  const waitingForPickup = order.status === "ready" && !order.pickedUp;
-  const onTheWay = order.status === "ready" && order.pickedUp === true;
-  // Exceptions the customer must see: open tickets on this order, a release
-  // before pickup, an incident after pickup, or a refund decided by /admin.
-  const openOrderTickets = supportTickets.filter(
-    (ticket) => ticket.orderId === order.id && getSupportTicketStatus(ticket) !== "resolved",
-  );
-  const releasedBeforePickup =
-    order.status === "ready" &&
-    !order.claimed &&
-    (order.previousRiderAssignments?.length ?? 0) > 0;
-  const incidentAfterPickup = onTheWay && openOrderTickets.length > 0;
   const cancelEvent = [...(order.events ?? [])]
     .reverse()
     .find((event) => event.status === "cancelled");
   const cancelledByAdmin =
     order.status === "cancelled" && cancelEvent?.actor.startsWith("admin_") === true;
-  const currentStage =
-    order.status === "delivered"
-      ? 3
-      : order.pickedUp
-        ? 2
-        : order.status === "preparing" || order.status === "ready"
-          ? 1
-          : 0;
-  const stages = [
-    t("orders.steps.received"),
-    t("orders.steps.preparing"),
-    t("orders.steps.onTheWay"),
-    t("status.delivered"),
-  ];
 
   return (
     <article className="rounded-2xl border border-border bg-card p-4 shadow-sm">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="truncate text-base font-semibold text-balance">
-            {store?.name ?? t("orders.storeFallback")}
+            {orderTitle(order, store?.name, t)}
           </h3>
           <p className="text-sm text-muted-foreground">
             {t("orders.orderLabel").replace("{id}", order.id)}
           </p>
         </div>
-        <StatusBadge status={order.status} accent={accent} />
+        {showStatus && <StatusBadge status={order.status} accent={accent} />}
       </header>
 
       {cancelledByAdmin && (
@@ -396,201 +337,16 @@ export function OrderCard({
             {t("ui.orderCard.supportCancelledThisOrder")}
           </span>
           {savedNote(cancelEvent?.note ?? "", t)}
-          {order.mine && ` ${t("ui.orderCard.yourTestPiBalanceWasRefunded")}`}
+          {/* Paid with Pi: the note already says it is returned by hand. */}
+          {order.mine && !order.payment && ` ${t("ui.orderCard.yourTestPiBalanceWasRefunded")}`}
         </p>
       )}
 
-      {showCustomerTracking && order.status !== "cancelled" && (
-        <section
-          aria-label={t("ui.orderCard.orderTracking")}
-          className="mt-4 rounded-xl border border-border bg-secondary/30 p-3"
-        >
-          <div className="relative">
-            <div className="absolute left-[12.5%] right-[12.5%] top-3 h-1 rounded-full bg-border" />
-            <div
-              className="absolute left-[12.5%] top-3 h-1 rounded-full bg-pi-violet-700 transition-[width]"
-              style={{ width: `${currentStage * 25}%` }}
-            />
-            <ol className="relative grid grid-cols-4 gap-1">
-              {stages.map((stage, index) => {
-                const complete =
-                  order.status === "delivered" ||
-                  (waitingForPickup ? index <= 1 : index < currentStage);
-                const active = !waitingForPickup && index === currentStage;
-                return (
-                  <li
-                    key={stage}
-                    className="flex min-w-0 flex-col items-center gap-1 text-center"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`flex size-6 items-center justify-center rounded-full border text-[10px] font-bold ${
-                        complete
-                          ? "border-pi-violet-700 bg-pi-violet-700 text-white"
-                          : active
-                            ? "border-pi-violet-700 bg-background text-pi-violet-700"
-                            : "border-border bg-background text-muted-foreground"
-                      }`}
-                    >
-                      {index + 1}
-                    </span>
-                    <span
-                      className={`min-h-7 text-[10px] leading-tight ${
-                        complete || active
-                          ? "font-semibold text-foreground"
-                          : "text-muted-foreground"
-                      }`}
-                    >
-                      {stage}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-          {waitingForPickup && (
-            <p className="mt-1 text-center text-xs text-muted-foreground">
-              {t("ui.orderCard.orderReadyWaitingForRiderPickup")}
-            </p>
-          )}
-
-          {releasedBeforePickup && (
-            <p
-              role="status"
-              className="mt-3 rounded-xl border border-pi-gold-400 bg-pi-gold-100 px-3 py-2 text-xs text-pi-gold-700"
-            >
-              <span className="block font-semibold">
-                {t("ui.orderCard.findingAnotherRider")}
-              </span>
-              {t("ui.orderCard.thePreviousRiderCouldNotPickUp")}
-            </p>
-          )}
-
-          {openOrderTickets.length > 0 && !onTheWay && (
-            <p
-              role="status"
-              className="mt-3 rounded-xl border border-pi-violet-700/30 bg-pi-violet-700/5 px-3 py-2 text-xs text-pi-violet-700"
-            >
-              <span className="block font-semibold">
-                {t("ui.orderCard.supportIsReviewingAProblemWithYour")}
-              </span>
-              {t("ui.orderCard.weWillUpdateYouHereOnceIt")}
-            </p>
-          )}
-
-          {order.status !== "delivered" && (
-            <DeliveryEstimateNotice order={order} vehicle={assignedVehicle} />
-          )}
-
-          {order.status === "preparing" && <PrepEstimateNotice order={order} />}
-
-          {onTheWay && (
-            <div className="mt-3 flex flex-col gap-3">
-              {incidentAfterPickup ? (
-                <div
-                  role="status"
-                  className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-center text-destructive"
-                >
-                  <p className="text-sm font-bold">
-                    {t("ui.orderCard.operationalIncidentInProgress")}
-                  </p>
-                  <p className="mt-0.5 text-xs">
-                    {t("ui.orderCard.yourRiderReportedAProblemWithThe")}
-                  </p>
-                </div>
-              ) : (
-                <p role="status" className="text-center text-sm font-semibold text-pi-violet-700">
-                  {t("ui.orderCard.yourRiderPickedUpTheOrder")}
-                </p>
-              )}
-              {order.deliveryPin && (
-                <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-pi-violet-700 bg-background px-3 py-3 text-center">
-                  <span className="flex items-center gap-1 text-xs font-semibold text-pi-violet-700">
-                    <KeyRound className="size-3.5" aria-hidden="true" />
-                    {t("ui.orderCard.deliveryCode")}
-                  </span>
-                  <span className="font-mono text-3xl font-black tracking-[0.3em] tabular-nums">
-                    {order.deliveryPin}
-                  </span>
-                  <span className="text-[11px] text-muted-foreground">
-                    {t("ui.orderCard.tellItToTheRiderOnlyWhen")}
-                  </span>
-                </div>
-              )}
-              {order.mine && <OrderChatThread order={order} viewer="customer" />}
-              <div>
-                <div className="relative isolate h-44 overflow-hidden rounded-xl border border-border">
-                  <TrackingMap
-                    order={order}
-                    showOverlay={false}
-                    scrollWheelZoom={false}
-                    // Bloque 1: the demo position only in demo mode; a real order never shows an invented rider.
-                    simulatedRiderLocation={
-                      liveLocation ?? (demoMode ? getDemoRiderPosition(order) : null)
-                    }
-                    riderStale={liveLocation !== undefined && (liveAgeMs === null || liveAgeMs > WEAK_MAX_MS)}
-                    riderLabel={assignedRiderName ?? (t("ui.orderCard.rider"))}
-                  />
-                </div>
-                <p className="mt-1 text-center text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  {liveLocation
-                    ? `${t("ui.orderCard.riderLiveLocation")} · ${
-                        liveAgeMs === null
-                          ? t("ui.orderCard.noTime")
-                          : freshnessLabel(liveAgeMs, t)
-                      }`
-                    : demoMode
-                      ? t("ui.orderCard.simulatedTrackingDemo")
-                      : t("ui.orderCard.waitingForTheRiderSLocation")}
-                </p>
-              </div>
-            </div>
-          )}
-
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <User className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <div className="min-w-0">
-                <p className="text-[10px] text-muted-foreground">
-                  {t("ui.orderCard.assignedRider")}
-                </p>
-                {assignedRiderName ? (
-                  <p className="truncate text-sm font-semibold">
-                    {assignedRiderName}
-                    {assignedVehicle && (
-                      <span className="font-normal text-muted-foreground">
-                        {" · "}
-                        {t(`rider.vehicles.${assignedVehicle}`)}
-                      </span>
-                    )}
-                  </p>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    {t("ui.orderCard.findingARider")}
-                  </p>
-                )}
-              </div>
-            </div>
-            {assignedRider?.kycVerified && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-pi-gold-400/60 bg-pi-gold-100 px-2 py-1 text-[10px] font-semibold text-pi-violet-900">
-                <BadgeCheck className="size-3.5 text-pi-violet-700" aria-hidden="true" />
-                {t("ui.orderCard.kycVerified")}
-              </span>
-            )}
-          </div>
-
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-pi-gold-400/60 bg-pi-gold-100 px-3 py-2">
-            <span className="text-xs font-medium text-pi-violet-700">
-              {t("ui.orderCard.youEarnWhenTheOrderIsDelivered")}
-            </span>
-            <strong className="whitespace-nowrap text-sm font-black tabular-nums text-pi-violet-700">
-              +{expectedOmniReward} $OMNI
-            </strong>
-          </div>
-        </section>
+      {/* An errand has no products: what was asked for. */}
+      {order.description && (
+        <p className="mt-3 break-words border-t border-border pt-3 text-sm">{order.description}</p>
       )}
-
-      <ul className="mt-3 flex flex-col gap-1.5 border-t border-border pt-3 text-sm">
+      <ul className="mt-3 flex flex-col gap-1.5 border-t border-border pt-3 text-sm empty:hidden">
         {lines.map((line) => (
           <li key={line.productId} className="flex items-baseline justify-between gap-3">
             <span className="min-w-0 truncate">
@@ -617,6 +373,13 @@ export function OrderCard({
             <User className="size-4 shrink-0" aria-hidden="true" />
             <dt className="sr-only">{t("orders.customerLabel")}</dt>
             <dd className="truncate">{order.customer}</dd>
+          </div>
+        )}
+        {order.isCourier && order.pickupAddress && (
+          <div className="flex items-center gap-2">
+            <Package className="size-4 shrink-0" aria-hidden="true" />
+            <dt className="sr-only">{t("ui.riderMap.from")}</dt>
+            <dd className="truncate">{order.pickupAddress}</dd>
           </div>
         )}
         <div className="flex items-center gap-2">

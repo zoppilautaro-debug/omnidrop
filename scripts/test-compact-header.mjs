@@ -184,7 +184,8 @@ test("Customer: roles and one brand row, the Test-Pi balance, Account only with 
   const t = await speak("en");
   const testnet = header("customer");
   assert.ok(testnet.includes('aria-controls="omnidrop-account-menu"'));
-  assert.ok(testnet.includes(`aria-label="${t("header.account")} · ${t("common.testPi")} 40.00"`));
+  assert.ok(testnet.includes(`aria-label="${t("header.account")} · ${t("customer.profile.testBalance")} · ${t("common.testPi")} 40.00"`));
+  assert.ok(testnet.includes(`>${t("customer.profile.testBalance")}</span>`), "the balance is marked as a demo one");
   assert.ok(testnet.includes(`${t("common.testPi")} 40.00`));
   assert.ok(!testnet.includes("@ana"), "the username waits in the account menu");
   assert.ok(testnet.includes(t("ui.appHeader.testnetPilot")), "the localized pilot badge stays");
@@ -194,7 +195,7 @@ test("Customer: roles and one brand row, the Test-Pi balance, Account only with 
 
   const demo = header("customer", { previewMode: true, user: DEMO_USER });
   assert.ok(!demo.includes('aria-controls="omnidrop-account-menu"'), "Demo has no session to sign out");
-  assert.ok(demo.includes(`${t("common.testPi")} 40.00`));
+  assert.ok(demo.includes(`${t("common.testPi")} 40.00`) && demo.includes(`>${t("customer.profile.testBalance")}</span>`));
   assert.ok(demo.includes('aria-controls="omnidrop-demo-menu"') && demo.includes("Demo Local"));
   assert.equal(count(demo, "<li "), 4);
   for (const html of [testnet, demo]) {
@@ -259,7 +260,9 @@ test("Account menu: the Pi user, language for Merchant and Rider, sign-out state
   ]) {
     assert.ok(operator.includes(part), part);
   }
-  const customer = render(h(AccountPanel, { operator: false, username: "ana", signOut: null, onEscape: run }));
+  const note = t("customer.courier.pilotBalance");
+  const customer = render(h(AccountPanel, { operator: false, username: "ana", signOut: null, onEscape: run, note }));
+  assert.ok(customer.includes(note) && !operator.includes(note), "Customer: what the simulated balance is for");
   assert.ok(customer.includes("@ana") && !customer.includes("data-language="), "Customer: language in My Profile");
   assert.ok(!customer.includes(t("ui.appHeader.signOutOnAllDevices")));
   const partial = t("ui.appHeader.signedOutOnThisDeviceSignOut");

@@ -22,7 +22,7 @@ export function AccessChoices({ module }: { module: "merchant" | "rider" }) {
   const choices = [
     { screen: "login", Icon: LogIn, title: t("ui.previewAccessScreen.logIn"), detail: t("previewAccess.haveAccount") },
     { screen: "register", Icon: UserPlus, title: t("ui.previewAccessScreen.signUp"), detail: t(`nav.${module}`) },
-    { screen: "app", Icon: Download, title: t("rider.apk.download"), detail: `${ANDROID_APPS[module].name} · Android` },
+    { screen: "app", Icon: Download, title: t("rider.apk.download"), detail: ANDROID_APPS[module].name },
   ];
   return (
     <div className="flex flex-col gap-3">
@@ -53,7 +53,7 @@ export function AccessApp({ module }: { module: "merchant" | "rider" }) {
   const { name, version, url, sha256 } = ANDROID_APPS[module];
   return (
     <div className="text-sm">
-      <p className="font-semibold">{`${name} · Android v${version} · ${t("ui.authLoadingScreen.testnetPilot")}`}</p>
+      <p className="font-semibold">{`${name} · v${version} · ${t("ui.authLoadingScreen.testnetPilot")}`}</p>
       <p className="mt-1 text-muted-foreground">{t("nativeApp.optional")}</p>
       <LinkWithCopy url={url} label={t("rider.apk.download")} target="_blank" />
       <p dir="ltr" className="mt-2 break-all text-start font-mono text-xs text-muted-foreground">SHA-256: {sha256}</p>

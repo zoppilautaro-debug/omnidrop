@@ -76,7 +76,8 @@ const messages: TranslationMap = {
   "nativeApp": {
     "continue": "Pi Browser'da devam et",
     "gps": "GPS ve vardiya",
-    "optional": "İsteğe bağlı uygulama: OmniDrop'u burada kullanmaya devam edebilirsiniz. Android, yüklemeye izin vermenizi isteyecek.",
+    "optional": "İsteğe bağlı uygulama: OmniDrop'u burada kullanmaya devam edebilirsiniz. Telefonunuz yüklemeye izin vermenizi isteyecek.",
+    "download": "{app} uygulamasını indir",
     "linkTitle": "Pi hesabınızı bağlayın",
     "linkAbout": "Pi Browser'da bir kez onaylayın ve OmniDrop'u burada hesabınızla kullanın.",
     "linkSteps": "OmniDrop'u Pi Browser'da açın ve bu kodu girin. 5 dakika geçerlidir ve bir kez kullanılır.",
@@ -328,6 +329,7 @@ const messages: TranslationMap = {
       "cancel": "Siparişi iptal et",
       "cancelReason": "Satıcı tarafından kabul edilmeden önce müşteri tarafından iptal edildi",
       "cancelFailed": "Bu sipariş iptal edilemedi.",
+      "refundByHand": "Pilot projede destek ekibi Pi ödemenizi elle iade eder.",
       "shareReview": "İncelemeyi Fireside Forum'da paylaşın",
       "reviewShared": "İnceleme Fireside Forum'da paylaşıma hazır.",
       "reviewShareFailed": "Paylaşma seçeneği açılamadı."
@@ -475,6 +477,21 @@ const messages: TranslationMap = {
     "clear": "Temizle",
     "lowBalance": "Test-Pi bakiyeniz bu sipariş için çok düşük.",
     "orderPlacedLive": "Sipariş verildi. Her adımı buradan izleyin.",
+    "tracking": {
+      "waitingStore": "Mağazanın siparişinizi kabul etmesi bekleniyor",
+      "preparing": "Mağaza siparişinizi hazırlıyor",
+      "preparingNote": "Hazır olduğunda getirecek bir kurye bulacağız.",
+      "findingRider": "Teslimatınız için kurye arıyoruz",
+      "toStore": "Kuryeniz siparişinizi almaya gidiyor",
+      "atStore": "Kuryeniz mağazada siparişinizi bekliyor",
+      "pickupNote": "Adresinize doğru yola çıkınca burada haber vereceğiz.",
+      "onTheWay": "Yolda! {name} siparişinizi getiriyor",
+      "onTheWayNote": "Kuryenin ne zaman yaklaştığını haritadan izleyin.",
+      "deliveredNote": "OmniDrop'u kullandığınız için teşekkürler!",
+      "onTime": "Zamanında",
+      "late": "Gecikiyor",
+      "chatHint": "Bir şey söylemeniz gerekirse sohbeti kullanın."
+    },
     "wait": {
       "store": "Mağaza siparişinizi henüz kabul etmedi. Beklemeye devam edebilir veya iptal edebilirsiniz. Ödeme yaptıysanız ekip tutarı elle iade eder.",
       "rider": "Bu siparişi henüz hiçbir kurye almadı. Vardiyadaki kuryelere sunmaya devam ediyoruz."
@@ -655,6 +672,7 @@ const messages: TranslationMap = {
     "deliver": "Teslim Edildi Olarak İşaretle",
     "mapTitle": "Teslimat haritası",
     "mapNoOrder": "Mağazanın rotasını görmek için sipariş alın.",
+    "atPickup": "Teslim alma noktasındayım",
     "mapPickupStage": "Mağazadan teslim alma",
     "mapDeliveryStage": "Müşteri teslimatı",
     "pickupAddress": "Teslim alma adresi",
@@ -867,7 +885,7 @@ const messages: TranslationMap = {
       "idle": "Telefon bağlı · GPS beklemede",
       "shiftNotSent": "Vardiya onaylanmadı · Tekrar dene",
       "connecting": "GPS bağlanıyor…",
-      "activate": "Android'de OmniRider'i aç"
+      "activate": "OmniRider'i aç"
     }
   },
   "cart": {
@@ -929,7 +947,6 @@ const messages: TranslationMap = {
     "riderPerformanceBonus": "Performans bonusu",
     "steps": {
       "onTheWay": "Yolda",
-      "received": "Alındı",
       "preparing": "Hazırlanıyor"
     },
     "chatFailed": "Gönderilemedi: sohbet yalnızca sipariş yoldayken açıktır.",
@@ -994,6 +1011,7 @@ const messages: TranslationMap = {
       "reassigned": "Serbest bırakıldı / yeniden atandı",
       "rider_contact_message": "müşteriye teslimat kurye mesajı",
       "rider_contact_call": "müşteriye teslimat kurye çağrı girişimi",
+      "rider_at_store": "Kurye teslim alma noktasında",
       "claimed": "Teslimat kuryesi tarafından talep edilen sipariş",
       "prep_delay": "Mutfakta gecikme bildirildi"
     },
@@ -1029,7 +1047,7 @@ const messages: TranslationMap = {
     "new": "Yeni",
     "preparing": "Hazırlanıyor",
     "ready": "Hazır",
-    "delivered": "teslim edildi",
+    "delivered": "Teslim edildi",
     "cancelled": "İptal edildi"
   },
   "product": {
@@ -1430,7 +1448,7 @@ const messages: TranslationMap = {
       "customer": "Müşteri",
       "orderChat": "Sohbet sipariş edin",
       "chatWithTheCustomer": "Müşteriyle sohbet edin",
-      "chatWithYourRider": "Teslimat kuryenizle sohbet edin",
+      "chatWithYourRider": "Kuryenizle sohbet",
       "noMessagesYet": "Henüz mesaj yok.",
       "you": "sen",
       "writeAMessage": "Bir mesaj yaz",
@@ -1441,22 +1459,20 @@ const messages: TranslationMap = {
       "supportCancelledThisOrder": "Destek bu siparişi iptal etti",
       "yourTestPiBalanceWasRefunded": "· Test-Pi bakiyeniz iade edildi.",
       "orderTracking": "Sipariş takibi",
-      "orderReadyWaitingForRiderPickup": "Sipariş hazır; Teslimat kuryesinin teslim alınmasını bekliyorum.",
-      "findingAnotherRider": "🔄 Başka bir teslimat kuryesi bulma",
-      "thePreviousRiderCouldNotPickUp": "Önceki teslimat kuryesi siparişinizi teslim alamadı. Halen mağazada hazır olup başka bir teslimat kuryesine sunulmaktadır.",
+      "orderReadyWaitingForRiderPickup": "Siparişiniz mağazada hazır.",
+      "findingAnotherRider": "Başka bir kurye arıyoruz",
+      "thePreviousRiderCouldNotPickUp": "Önceki kurye siparişinizi alamadı. Siparişi başka bir kuryeye sunuyoruz.",
       "supportIsReviewingAProblemWithYour": "🛟 Destek, siparişinizle ilgili bir sorunu inceliyor",
-      "weWillUpdateYouHereOnceIt": "Sorun çözüldüğünde sizi buradan bilgilendireceğiz. İptal edilmesi gerekiyorsa bakiyeniz iade edilir.",
+      "weWillUpdateYouHereOnceIt": "Sorun çözüldüğünde sizi buradan bilgilendireceğiz. İptal edilmesi gerekirse iadeyi destek ekibi yapar.",
       "operationalIncidentInProgress": "⚠️ Operasyonel olay devam ediyor",
       "yourRiderReportedAProblemWithThe": "Teslimat kuryeniz teslimatla ilgili bir sorun bildirdi. Destek zaten mevcut ve sizi burada bilgilendirecek.",
-      "yourRiderPickedUpTheOrder": "🚴 Teslimat kuryeniz siparişi teslim aldı ve yolda",
       "deliveryCode": "Teslimat kodu",
-      "tellItToTheRiderOnlyWhen": "Bunu yalnızca siparişiniz size ulaştığında teslimat kuryesine bildirin.",
-      "riderLiveLocation": "teslimat kuryesinin canlı konumu",
+      "tellItToTheRiderOnlyWhen": "Bunu kuryeye yalnızca siparişinizi teslim aldığınızda söyleyin.",
+      "riderLiveLocation": "Kuryenin gerçek konumu",
       "noTime": "zaman yok",
       "simulatedTrackingDemo": "Simüle edilmiş izleme (Demo)",
-      "waitingForTheRiderSLocation": "Teslimat kuryesinin yeri bekleniyor",
-      "assignedRider": "Görevlendirilen teslimat kuryesi",
-      "findingARider": "Teslimat kuryesi bulma",
+      "waitingForTheRiderSLocation": "Kuryenin konumu bekleniyor",
+      "assignedRider": "Atanan kurye",
       "kycVerified": "KYC doğrulandı",
       "youEarnWhenTheOrderIsDelivered": "Sipariş teslim edildiğinde kazanırsınız",
       "merchant": "Tüccar",
@@ -1668,7 +1684,6 @@ const messages: TranslationMap = {
       "noCashOnTheStreetEverythingIs": "Sokakta nakit yok: Pi'de her şey %100 dijital. Bakiye yerel olarak hesaplanır (demo).",
       "alertSoundOn": "🔔 Uyarı sesi: Açık",
       "alertSoundOff": "🔕 Uyarı sesi: Kapalı",
-      "omnidropRiderAndroidApp": "📱 OmniRider (Android uygulama)",
       "omnidropDatabaseUpdateMissingTellTheAdministrator": "OmniDrop veritabanı güncellemesi eksik. Yöneticiye söyleyin.",
       "appActive": "✅ Uygulama aktif",
       "lastSignal": "Son sinyal",
@@ -1735,7 +1750,7 @@ const messages: TranslationMap = {
       "downloadStartedOpenOmnidropPiRiderApk": "⬇️ İndirme başladı. Yüklemek için İndirilenler bölümünden «omnidrop-pi-delivery courier.apk» dosyasını açın.",
       "didNotDownloadTryAgain": "İndirmediniz mi? Tekrar dene",
       "downloadOmniDropRiderAPK": "İndir OmniRider (APK)",
-      "openTheFileAndInstallItIf": "Dosyayı açın ve yükleyin (Android sorarsa, bu kaynaktan uygulamaların yüklenmesine izin verin).",
+      "openTheFileAndInstallItIf": "Dosyayı açın ve yükleyin (telefon sorarsa, bu kaynaktan uygulamaların yüklenmesine izin verin).",
       "openOmniDropRiderAndAcceptThe4": "OmniRider öğesini açın ve 4 izni kabul edin: konum açık, konum \"Her zaman izin ver\", sınırsız pil ve bildirimler.",
       "xiaomiHyperOSAlsoTurnOnAutostartFor": "Xiaomi / HyperOS: OmniRider için \"Otomatik Başlatma\" özelliğini de açın.",
       "iDownloadedAndInstalledTheAppOn": "Uygulamayı bu telefona indirip yükledim",

@@ -90,6 +90,23 @@ export function formatLocale(locale: Language): string {
   return locale === "es" ? "es-AR" : locale === "en" ? "en-US" : locale;
 }
 
+/**
+ * Two times of the clock, "22:10 – 22:25". Where the language splits the day in
+ * two halves they are named once: "10:10 – 10:25 PM". Spanish counts 24 hours here.
+ */
+export function clockRange(locale: Language, from: number, to: number): string {
+  const clock = new Intl.DateTimeFormat(formatLocale(locale), {
+    hour: "2-digit",
+    minute: "2-digit",
+    ...(locale === "es" ? { hourCycle: "h23" as const } : {}),
+  });
+  const sameDay = new Date(from).getDate() === new Date(to).getDate();
+  if (from === to) return clock.format(from);
+  return clock.resolvedOptions().hour12 && sameDay
+    ? clock.formatRange(from, to)
+    : `${clock.format(from)} – ${clock.format(to)}`;
+}
+
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
 /** Name of a day of the week (0 = Sunday), from the texts of the app. */

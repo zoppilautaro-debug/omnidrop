@@ -31,16 +31,19 @@ import {
   formatPi,
   distanceBetweenKm,
   getStore,
+  getTrackingStage,
   getProduct,
   DEFAULT_PREP_TIME_MINUTES,
   isOrderChatOpen,
   isPrepTimeOption,
+  isRiderAtStore,
   isValidCustomerPhone,
   MAX_PREP_DELAY_MINUTES,
   PREP_DELAY_EVENT_STATUS,
   PREP_DELAY_STEP_MINUTES,
   ORDER_CHAT_MAX_LENGTH,
   ORDER_CHAT_MAX_MESSAGES,
+  RIDER_AT_STORE_EVENT_STATUS,
   RIDER_CONTACT_EVENT_STATUS,
   uniqueOrderId,
   type Coordinates,
@@ -485,6 +488,7 @@ type Action =
   | { type: "prepDelay"; orderId: string; actor: string; at: number }
   | { type: "setStatus"; orderId: string; status: OrderStatus; actor: string; at: number }
   | { type: "claim"; orderId: string; riderId: string; at: number }
+  | { type: "riderAtStore"; orderId: string; at: number }
   | {
       type: "pickup";
       orderId: string;
@@ -950,6 +954,18 @@ function reducer(state: DomainState, action: Action): DomainState {
         omniBenefits,
       };
     }
+    case "riderAtStore":
+      return {
+        ...state,
+        orders: state.orders.map((o) =>
+          o.id === action.orderId && getTrackingStage(o) === 1 && !isRiderAtStore(o)
+            ? {
+                ...o,
+                events: appendOrderEvent(o, RIDER_AT_STORE_EVENT_STATUS, `rider_${o.riderId}`, action.at),
+              }
+            : o,
+        ),
+      };
     case "pickup": {
       const credentials = { pin: action.pin, qrToken: action.qrToken };
       return {
@@ -1941,6 +1957,8 @@ interface OmnidropContextValue {
    * refund when /admin rejects it).
    */
   adjustMerchantOmni: (storeId: string, delta: number, reason: string) => OmniActionResult;
+  /** The rider reached the pickup point: the customer is told, once per claim. */
+  reportRiderAtStore: (orderId: string) => void;
   /**
    * Records in the order's events, with its timestamp, that the assigned
    * rider messaged or called the customer. Only while the order is picked up
@@ -3777,6 +3795,14 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         // Keep the ref in step so a second call before re-render sees the new balance.
         latest.current = reducer(latest.current, action);
         return { ok: true };
+      },
+      reportRiderAtStore: (orderId) => {
+        const order = latest.current.orders.find((item) => item.id === orderId);
+        if (!order || getTrackingStage(order) !== 1 || isRiderAtStore(order)) return;
+        const action: Action = { type: "riderAtStore", orderId, at: Date.now() };
+        act(action);
+        // In step at once: a second reading before the next render adds nothing.
+        latest.current = reducer(latest.current, action);
       },
       logRiderContactAttempt: (orderId, channel, note) =>
         recordRiderContact(orderId, channel, note),

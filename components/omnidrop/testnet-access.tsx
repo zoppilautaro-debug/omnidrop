@@ -118,7 +118,7 @@ export function TestnetAccess({ module, closed, onAccess }: {
           <div className="mb-4 rounded-xl bg-pi-gold-100 p-3 text-sm text-pi-violet-900">
             <p>{t("nativeApp.openIn", { app: ANDROID_APPS[module].name })}</p>
             <a href={ANDROID_APPS[module].url} className="mt-2 flex min-h-11 items-center justify-center rounded-lg border border-current px-3 text-center font-semibold">
-              {t("rider.apk.download")} · {ANDROID_APPS[module].name}
+              {t("nativeApp.download", { app: ANDROID_APPS[module].name })}
             </a>
           </div>
         )}

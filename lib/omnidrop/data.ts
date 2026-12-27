@@ -725,6 +725,49 @@ export function getOnTimeDeadline(order: Order): number {
   return getPromiseStartAt(order) + (promisedMinutes + ON_TIME_MARGIN_MINUTES) * 60_000;
 }
 
+/** When the last event of this kind happened, or null. */
+function lastEventAt(order: Order, status: string): number | null {
+  const at = Date.parse(order.events?.filter((event) => event.status === status).at(-1)?.timestamp ?? "");
+  return Number.isFinite(at) ? at : null;
+}
+
+/**
+ * Arrival time the customer follows: the promised one or, once it cannot be
+ * met any more, the earliest with what is still missing. Never a past time.
+ */
+export function getLiveArrival(
+  order: Order,
+  vehicle: DeliveryVehicle | undefined,
+  now: number,
+): { at: number; late: boolean } {
+  const promised = getEstimatedArrivalAt(order, vehicle);
+  const { travelMinutes, pickupMinutes, totalMinutes } = getDeliveryEstimate(order, vehicle);
+  const missing =
+    order.status === "new" ? totalMinutes : order.claimed ? travelMinutes : travelMinutes + pickupMinutes;
+  const earliest = order.pickedUp
+    ? Math.max(now, (lastEventAt(order, "picked_up") ?? now) + travelMinutes * 60_000)
+    : now + missing * 60_000;
+  const at = Math.max(promised, earliest);
+  return { at, late: at > promised + ON_TIME_MARGIN_MINUTES * 60_000 };
+}
+
+/** Added once per claim by the rider's phone when it reaches the pickup point. */
+export const RIDER_AT_STORE_EVENT_STATUS = "rider_at_store";
+
+/** The rider who holds the order is already waiting for it at the store. */
+export function isRiderAtStore(order: Order): boolean {
+  if (order.status !== "ready" || !order.claimed || order.pickedUp) return false;
+  const steps = (order.events ?? []).map((event) => event.status);
+  return steps.lastIndexOf(RIDER_AT_STORE_EVENT_STATUS) > steps.lastIndexOf("claimed");
+}
+
+/** The customer's four stages: 0 the store (and finding a rider), 1 the pickup, 2 on the way, 3 delivered. */
+export function getTrackingStage(order: Order): 0 | 1 | 2 | 3 {
+  if (order.status === "delivered") return 3;
+  if (order.status !== "ready" || !order.claimed) return 0;
+  return order.pickedUp ? 2 : 1;
+}
+
 export type OrderChatSender = "rider" | "customer";
 
 export interface OrderChatMessage {
@@ -819,7 +862,11 @@ export function getRiderContactAttempts(order: Order): RiderContactAttempt[] {
   return attempts.sort((a, b) => a.at - b.at);
 }
 
-export function getDemoRiderPosition(order: Order): Coordinates {
+/** Demo: how long the simulated rider takes from the store to near the door. */
+const DEMO_WAY_MS = 90_000;
+
+/** Simulated position (demo only). With `now` it moves along since the pickup. */
+export function getDemoRiderPosition(order: Order, now?: number): Coordinates {
   const pickup =
     order.pickupCoordinates ??
     getStore(order.storeId)?.coordinates ??
@@ -828,7 +875,9 @@ export function getDemoRiderPosition(order: Order): Coordinates {
   const delivery =
     order.deliveryCoordinates ??
     getDemoDeliveryCoordinates(Number(order.id.replace("OD-", "")) || 0);
-  const progress = 0.93;
+  const pickedUpAt = now === undefined ? null : lastEventAt(order, "picked_up");
+  const way = now === undefined || pickedUpAt === null ? 1 : (now - pickedUpAt) / DEMO_WAY_MS;
+  const progress = 0.93 * Math.min(1, Math.max(0, way));
   return {
     latitude: pickup.latitude + (delivery.latitude - pickup.latitude) * progress,
     longitude:

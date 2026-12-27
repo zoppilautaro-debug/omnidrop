@@ -37,7 +37,7 @@ function Shell({ initialRole }: { initialRole?: "merchant" | "rider" }) {
       </div>
       <main
         className={`mx-auto w-full max-w-md flex-1 px-4 pt-5 ${
-          role === "customer" ? "pb-[calc(8rem+var(--omni-bottom-safe))]" : role === "merchant" ? "pb-[calc(6rem+var(--omni-bottom-safe))]" : role === "rider" ? "flex flex-col pb-[var(--omni-bottom-safe)]" : "pb-6"
+          role === "customer" ? "flex flex-col pb-[calc(8rem+var(--omni-bottom-safe))]" : role === "merchant" ? "pb-[calc(6rem+var(--omni-bottom-safe))]" : role === "rider" ? "flex flex-col pb-[var(--omni-bottom-safe)]" : "pb-6"
         }`}
       >
         {waiting ? (

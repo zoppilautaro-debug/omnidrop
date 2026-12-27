@@ -50,6 +50,13 @@ test("the browser's language maps to one of the 51", () => {
     [["in"], "id"], [["xx", "fr-CA"], "fr"], [["xx"], null], [[], null],
   ]) assert.equal(detectLanguage(tags), id, tags.join());
 });
+test("the app is offered by its name, never as an Android one, in all 51 languages", async () => {
+  for (const { id } of LANGUAGE_OPTIONS) {
+    const file = readFileSync(new URL(`../lib/i18n/locales/${id}.ts`, import.meta.url), "utf8");
+    assert.doesNotMatch(file, /Android/i, id);
+    assert.equal((await import(`../lib/i18n/locales/${id}.ts`)).default.nativeApp.download.split("{app}").length, 2, id);
+  }
+});
 test("welcome and Back texts (NAV-3, NAV-4) in all 51 languages", async () => {
   for (const { id } of LANGUAGE_OPTIONS) {
     const { nav, picker } = (await import(`../lib/i18n/locales/${id}.ts`)).default;
@@ -138,7 +145,7 @@ const SCREENS = [...sources("components", /\.tsx$/), ...sources("app", /\.tsx$/)
 
 test("no screen keeps text of its own: only brands, units, names and the legal contract", async () => {
   const ts = (await import("typescript")).default;
-  const ALLOWED = new Set(["OMNI", "Pi Browser", "OmniDrop Android · v", "SHA", "OmniDrop", "OmniDrop π", "OmniDrop Plus", "Demo", "Demo Local", "Test-Pi", "Pi DEX / AMM", "KYC", "ID", "UTC", "km",
+  const ALLOWED = new Set(["OMNI", "Pi Browser", "SHA", "OmniDrop", "OmniDrop π", "OmniDrop Plus", "Demo", "Demo Local", "Test-Pi", "Pi DEX / AMM", "KYC", "ID", "UTC", "km",
     "Mar del Plata", "Google Maps", "OpenStreetMap", "@username", "soporte@omnidrop.app", "https://", "https://pinet.com/ref/",
     // Splash (about a second, before any language loads) and legal pages: the line Pi asks for.
     "Independent application compatible with Pi Network"]);

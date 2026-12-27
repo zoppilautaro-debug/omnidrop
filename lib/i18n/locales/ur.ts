@@ -76,7 +76,8 @@ const messages: TranslationMap = {
   "nativeApp": {
     "continue": "Pi Browser میں جاری رکھیں",
     "gps": "GPS اور شفٹ",
-    "optional": "اختیاری ایپ: آپ یہیں OmniDrop استعمال کرتے رہ سکتے ہیں۔ Android آپ سے انسٹال کی اجازت مانگے گا۔",
+    "optional": "اختیاری ایپ: آپ یہیں OmniDrop استعمال کرتے رہ سکتے ہیں۔ آپ کا فون انسٹال کی اجازت مانگے گا۔",
+    "download": "{app} ڈاؤن لوڈ کریں",
     "linkTitle": "اپنا Pi اکاؤنٹ منسلک کریں",
     "linkAbout": "Pi Browser میں ایک بار تصدیق کریں اور یہاں اپنے اکاؤنٹ سے OmniDrop استعمال کریں۔",
     "linkSteps": "Pi Browser میں OmniDrop کھولیں اور یہ کوڈ درج کریں۔ یہ 5 منٹ چلتا ہے اور ایک ہی بار کام کرتا ہے۔",
@@ -328,6 +329,7 @@ const messages: TranslationMap = {
       "cancel": "آرڈر منسوخ کریں۔",
       "cancelReason": "مرچنٹ کی قبولیت سے پہلے گاہک کے ذریعے منسوخ کر دیا گیا۔",
       "cancelFailed": "اس آرڈر کو منسوخ نہیں کیا جا سکا۔",
+      "refundByHand": "آزمائشی منصوبے میں سپورٹ ٹیم آپ کی Pi ادائیگی ہاتھ سے واپس کرتی ہے۔",
       "shareReview": "فائر سائڈ فورم پر جائزہ شیئر کریں۔",
       "reviewShared": "Fireside فورم پر اشتراک کرنے کے لیے تیار جائزہ۔",
       "reviewShareFailed": "شیئر کا آپشن نہیں کھول سکا۔"
@@ -475,6 +477,21 @@ const messages: TranslationMap = {
     "clear": "صاف",
     "lowBalance": "اس آرڈر کے لیے آپ کا Test-Pi بیلنس بہت کم ہے۔",
     "orderPlacedLive": "آرڈر ہو گیا۔ ہر مرحلہ یہاں دیکھیں۔",
+    "tracking": {
+      "waitingStore": "دکان کے آپ کا آرڈر قبول کرنے کا انتظار ہے",
+      "preparing": "دکان آپ کا آرڈر تیار کر رہی ہے",
+      "preparingNote": "تیار ہونے پر ہم اسے لانے کے لیے رائیڈر تلاش کریں گے۔",
+      "findingRider": "ہم آپ کی ڈیلیوری کے لیے رائیڈر تلاش کر رہے ہیں",
+      "toStore": "آپ کا رائیڈر آرڈر لینے جا رہا ہے",
+      "atStore": "آپ کا رائیڈر دکان پر آپ کے آرڈر کا انتظار کر رہا ہے",
+      "pickupNote": "آپ کے پتے کی طرف روانہ ہوتے ہی ہم یہاں بتا دیں گے۔",
+      "onTheWay": "راستے میں! آپ کا آرڈر ⁦{name}⁩ کے پاس ہے",
+      "onTheWayNote": "رائیڈر کب قریب ہے، نقشے پر دیکھیں۔",
+      "deliveredNote": "OmniDrop استعمال کرنے کا شکریہ!",
+      "onTime": "وقت پر",
+      "late": "تاخیر ہو رہی ہے",
+      "chatHint": "کچھ بتانا ہو تو چیٹ استعمال کریں۔"
+    },
     "wait": {
       "store": "دکان نے ابھی تک آپ کا آرڈر قبول نہیں کیا۔ آپ انتظار کر سکتے ہیں یا اسے منسوخ کر سکتے ہیں۔ اگر آپ ادائیگی کر چکے ہیں تو ٹیم رقم ہاتھ سے واپس کرتی ہے۔",
       "rider": "ابھی تک کسی رائیڈر نے یہ آرڈر نہیں لیا۔ ہم اسے شفٹ پر موجود رائیڈرز کو دکھاتے رہیں گے۔"
@@ -655,6 +672,7 @@ const messages: TranslationMap = {
     "deliver": "ڈیلیور شدہ کے بطور نشان زد کریں۔",
     "mapTitle": "ترسیل کا نقشہ",
     "mapNoOrder": "اسٹور کا راستہ دیکھنے کے لیے آرڈر کا دعوی کریں۔",
+    "atPickup": "میں پک اپ پوائنٹ پر ہوں",
     "mapPickupStage": "اسٹور پک اپ",
     "mapDeliveryStage": "کسٹمر کی ترسیل",
     "pickupAddress": "اٹھانے کا پتہ",
@@ -867,7 +885,7 @@ const messages: TranslationMap = {
       "idle": "فون منسلک · GPS آرام کی حالت میں",
       "shiftNotSent": "شفٹ کی تصدیق نہیں ہوئی · دوبارہ کوشش",
       "connecting": "GPS کو جوڑا جا رہا ہے…",
-      "activate": "Android پر OmniRider آن کریں"
+      "activate": "OmniRider آن کریں"
     }
   },
   "cart": {
@@ -929,7 +947,6 @@ const messages: TranslationMap = {
     "riderPerformanceBonus": "کارکردگی کا بونس",
     "steps": {
       "onTheWay": "راستے میں",
-      "received": "موصول",
       "preparing": "تیاری جاری"
     },
     "chatFailed": "نہیں بھیجا جا سکا: چیٹ صرف تب کھلی ہوتی ہے جب آرڈر راستے میں ہو۔",
@@ -994,6 +1011,7 @@ const messages: TranslationMap = {
       "reassigned": "جاری کیا گیا / دوبارہ تفویض کیا گیا۔",
       "rider_contact_message": "گاہک کو ترسیل کورئیر پیغام",
       "rider_contact_call": "گاہک کو ڈلیوری کورئیر کال کرنے کی کوشش",
+      "rider_at_store": "رائیڈر پک اپ پوائنٹ پر",
       "claimed": "ڈیلیوری کورئیر کے ذریعہ آرڈر کا دعوی کیا گیا ہے۔",
       "prep_delay": "باورچی خانے میں تاخیر کی اطلاع دی گئی۔"
     },
@@ -1029,7 +1047,7 @@ const messages: TranslationMap = {
     "new": "نیا",
     "preparing": "تیار ہو رہا ہے",
     "ready": "تیار",
-    "delivered": "پہنچایا",
+    "delivered": "پہنچا دیا گیا",
     "cancelled": "منسوخ"
   },
   "product": {
@@ -1430,7 +1448,7 @@ const messages: TranslationMap = {
       "customer": "گاہک",
       "orderChat": "چیٹ آرڈر کریں۔",
       "chatWithTheCustomer": "کسٹمر کے ساتھ چیٹ کریں۔",
-      "chatWithYourRider": "اپنے ڈیلیوری کورئیر کے ساتھ چیٹ کریں۔",
+      "chatWithYourRider": "اپنے رائیڈر سے چیٹ",
       "noMessagesYet": "ابھی تک کوئی پیغامات نہیں ہیں۔",
       "you": "آپ",
       "writeAMessage": "ایک پیغام لکھیں۔",
@@ -1441,22 +1459,20 @@ const messages: TranslationMap = {
       "supportCancelledThisOrder": "سپورٹ نے اس آرڈر کو منسوخ کر دیا۔",
       "yourTestPiBalanceWasRefunded": "· آپ کا Test-Pi بیلنس واپس کر دیا گیا۔",
       "orderTracking": "آرڈر ٹریکنگ",
-      "orderReadyWaitingForRiderPickup": "آرڈر تیار؛ ڈلیوری کورئیر پک اپ کا انتظار کر رہے ہیں۔",
-      "findingAnotherRider": "🔄 ایک اور ڈیلیوری کورئیر تلاش کرنا",
-      "thePreviousRiderCouldNotPickUp": "پچھلا ڈیلیوری کورئیر آپ کا آرڈر نہیں لے سکا۔ یہ اب بھی اسٹور پر تیار ہے اور دوسرے ڈیلیوری کورئیر کو پیش کیا جاتا ہے۔",
+      "orderReadyWaitingForRiderPickup": "آپ کا آرڈر دکان پر تیار ہے۔",
+      "findingAnotherRider": "ہم دوسرا رائیڈر تلاش کر رہے ہیں",
+      "thePreviousRiderCouldNotPickUp": "پچھلا رائیڈر آپ کا آرڈر نہیں لے سکا۔ ہم اسے اب دوسرے رائیڈر کو دے رہے ہیں۔",
       "supportIsReviewingAProblemWithYour": "🛟 سپورٹ آپ کے آرڈر میں ایک مسئلہ کا جائزہ لے رہی ہے۔",
-      "weWillUpdateYouHereOnceIt": "حل ہونے کے بعد ہم آپ کو یہاں اپ ڈیٹ کریں گے۔ اگر اسے منسوخ کرنا پڑے تو آپ کا بیلنس واپس کر دیا جائے گا۔",
+      "weWillUpdateYouHereOnceIt": "حل ہونے کے بعد ہم آپ کو یہاں اطلاع دیں گے۔ اگر اسے منسوخ کرنا پڑے تو رقم کی واپسی سپورٹ ٹیم سنبھالتی ہے۔",
       "operationalIncidentInProgress": "⚠️ آپریشنل واقعہ جاری ہے۔",
       "yourRiderReportedAProblemWithThe": "آپ کے ڈیلیوری کورئیر نے ڈیلیوری میں دشواری کی اطلاع دی۔ سپورٹ پہلے سے ہی اس پر ہے اور آپ کو یہاں اپ ڈیٹ کرے گا۔",
-      "yourRiderPickedUpTheOrder": "🚴 آپ کے ڈیلیوری کورئیر نے آرڈر اٹھا لیا ہے اور راستے میں ہے۔",
       "deliveryCode": "ڈیلیوری کوڈ",
-      "tellItToTheRiderOnlyWhen": "آپ کو اپنا آرڈر موصول ہونے پر ہی ڈیلیوری کورئیر کو بتائیں۔",
-      "riderLiveLocation": "ڈیلیوری کورئیر لائیو لوکیشن",
+      "tellItToTheRiderOnlyWhen": "یہ رائیڈر کو صرف آرڈر ملنے پر بتائیں۔",
+      "riderLiveLocation": "رائیڈر کا اصل مقام",
       "noTime": "کوئی وقت نہیں",
       "simulatedTrackingDemo": "نقلی ٹریکنگ (ڈیمو)",
-      "waitingForTheRiderSLocation": "ڈلیوری کورئیر کے مقام کا انتظار کر رہے ہیں۔",
-      "assignedRider": "تفویض کردہ ترسیل کورئیر",
-      "findingARider": "ڈیلیوری کورئیر تلاش کرنا",
+      "waitingForTheRiderSLocation": "رائیڈر کے مقام کا انتظار ہے",
+      "assignedRider": "مقرر کردہ رائیڈر",
       "kycVerified": "KYC تصدیق شدہ",
       "youEarnWhenTheOrderIsDelivered": "آرڈر ڈیلیور ہونے پر آپ کماتے ہیں۔",
       "merchant": "مرچنٹ",
@@ -1668,7 +1684,6 @@ const messages: TranslationMap = {
       "noCashOnTheStreetEverythingIs": "سڑک پر کوئی نقد رقم نہیں: Pi میں ہر چیز 100% ڈیجیٹل ہے۔ بیلنس کا حساب مقامی طور پر کیا گیا (ڈیمو)۔",
       "alertSoundOn": "🔔 الرٹ کی آواز: آن",
       "alertSoundOff": "🔕 الرٹ کی آواز: بند",
-      "omnidropRiderAndroidApp": "📱 OmniRider (Android ایپ)",
       "omnidropDatabaseUpdateMissingTellTheAdministrator": "OmniDrop ڈیٹا بیس اپ ڈیٹ غائب ہے۔ ایڈمنسٹریٹر کو بتائیں۔",
       "appActive": "✅ ایپ فعال ہے۔",
       "lastSignal": "آخری سگنل",
@@ -1735,7 +1750,7 @@ const messages: TranslationMap = {
       "downloadStartedOpenOmnidropPiRiderApk": "⬇️ ڈاؤن لوڈ شروع ہو گیا۔ اسے انسٹال کرنے کے لیے ڈاؤن لوڈز سے «omnidrop-pi-delivery courier.apk» کھولیں۔",
       "didNotDownloadTryAgain": "ڈاؤن لوڈ نہیں کیا؟ دوبارہ کوشش کریں۔",
       "downloadOmniDropRiderAPK": "ڈاؤن لوڈ کریں OmniRider (APK)",
-      "openTheFileAndInstallItIf": "فائل کھولیں اور اسے انسٹال کریں (اگر Android پوچھے تو اس ذریعہ سے ایپس انسٹال کرنے کی اجازت دیں)۔",
+      "openTheFileAndInstallItIf": "فائل کھولیں اور اسے انسٹال کریں (اگر فون پوچھے تو اس ذریعہ سے ایپس انسٹال کرنے کی اجازت دیں)۔",
       "openOmniDropRiderAndAcceptThe4": "OmniRider کھولیں اور 4 اجازتیں قبول کریں: مقام آن، مقام \"ہر وقت اجازت دیں\"، غیر محدود بیٹری اور اطلاعات۔",
       "xiaomiHyperOSAlsoTurnOnAutostartFor": "Xiaomi / HyperOS: OmniRider کے لیے \"Autostart\" کو بھی آن کریں۔",
       "iDownloadedAndInstalledTheAppOn": "میں نے اس فون پر ایپ ڈاؤن لوڈ اور انسٹال کی۔",

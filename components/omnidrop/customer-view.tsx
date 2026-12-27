@@ -35,14 +35,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { CartSheet } from "@/components/omnidrop/cart-sheet";
-import { OrderCard } from "@/components/omnidrop/order-card";
+import { OrderCard, orderTitle } from "@/components/omnidrop/order-card";
+import { OrderProgress, OrderTracking } from "@/components/omnidrop/order-tracking";
 import { MainnetNotice } from "@/components/omnidrop/mainnet-notice";
 import { CheckoutEnd, CheckoutHandoffNotice } from "@/components/omnidrop/checkout-handoff-notice";
 import { useBrandReady } from "@/lib/omnidrop/brand-cover";
 import { useCheckoutHandoff, type PendingPurchase } from "@/lib/omnidrop/checkout-handoff";
 import { canReturnToApp, HANDOFF_PARAM, isNativeApp } from "@/lib/omnidrop/native-app";
-import { WaitingNotice } from "@/components/omnidrop/waiting-notice";
-import { storeTagline } from "@/lib/omnidrop/saved-notes";
+import { cancelledNotice, storeTagline } from "@/lib/omnidrop/saved-notes";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
 import { AndroidAppBanner, AndroidAppCard } from "@/components/omnidrop/native-entry";
@@ -94,6 +94,7 @@ import {
   decodeItems,
   formatPi,
   getProduct,
+  getTrackingStage,
   storeHasCategory,
   type Order,
   type Store,
@@ -424,6 +425,15 @@ export function CustomerView() {
   const [storageError, setStorageError] = useState(false);
 
   const myOrders = orders.filter((order) => order.mine);
+  const activeOrders = myOrders.filter((order) => order.status !== "delivered" && order.status !== "cancelled");
+  /** The order of the tracking screen; right after ordering, the only one there is. */
+  const [trackedId, setTrackedId] = useState<string | null>(null);
+  const tracked =
+    page === "orders/track" ? myOrders.find((order) => order.id === trackedId) ?? activeOrders[0] : undefined;
+  // From then on it is that one: the screen stays when it is delivered.
+  useEffect(() => {
+    if (tracked) setTrackedId(tracked.id);
+  }, [tracked?.id]);
   /** F6.3: "" no phone, null typed but invalid (the order is not sent). */
   const customerPhone = !phoneNumber.trim()
     ? ""
@@ -768,6 +778,21 @@ export function CustomerView() {
     if (nextTab === "orders") setJustPlaced(null);
   }
 
+  /** Just ordered: its tracking at once, or the list when there is more than one to follow. */
+  function showPlaced(kind: "store" | "errand", placed: number) {
+    setJustPlaced(kind);
+    setOrderActionMessage(null);
+    setTrackedId(null);
+    nav.reset("orders");
+    if (activeOrders.length + placed === 1) nav.open("orders/track");
+  }
+
+  function openTracking(order: Order) {
+    setOrderActionMessage(null);
+    setTrackedId(order.id);
+    nav.open("orders/track");
+  }
+
   function openProfilePage(page: ProfilePage) {
     nav.open(`profile/${page}`);
   }
@@ -795,9 +820,7 @@ export function CustomerView() {
 
   // Android Back on Home asks before leaving OmniDrop with an order on its way.
   const { setExitGuard } = nav;
-  const orderInProgress = myOrders.some(
-    (order) => order.status !== "delivered" && order.status !== "cancelled",
-  );
+  const orderInProgress = activeOrders.length > 0;
   useEffect(() => setExitGuard(orderInProgress), [orderInProgress, setExitGuard]);
 
   function toggleFavorite(storeId: string) {
@@ -824,9 +847,10 @@ export function CustomerView() {
     );
     setOrderActionMessage(
       result.ok
-        ? t("ui.customerView.value1CancelledTestPiWasRefunded", { value1: order.id })
+        ? cancelledNotice(order, t)
         : t("customer.orders.cancelFailed"),
     );
+    if (result.ok) nav.close("orders/track");
   }
 
   function submitCustomerHelp() {
@@ -909,8 +933,7 @@ export function CustomerView() {
       return;
     }
     setCourierError(null);
-    setJustPlaced("errand");
-    nav.reset("orders");
+    showPlaced("errand", 1);
   }
 
   async function copyReferralLink() {
@@ -1602,6 +1625,9 @@ export function CustomerView() {
                 </div>
               </div>
               <p className="mt-3 text-xs text-muted-foreground">{t("customer.profile.walletDemoNote")}</p>
+              {realPiPayments && (
+                <p className="mt-2 text-xs font-semibold text-pi-violet-700">{t("customer.courier.pilotBalance")}</p>
+              )}
               <Button
                 type="button"
                 onClick={topUp}
@@ -1752,11 +1778,6 @@ export function CustomerView() {
             </button>
           ))}
         </div>
-        {orderActionMessage && (
-          <p role="status" className="rounded-xl bg-pi-violet-100 px-4 py-3 text-sm text-pi-violet-700">
-            {orderActionMessage}
-          </p>
-        )}
         {socialMessage && (
           <p role="status" className="rounded-xl bg-pi-violet-100 px-4 py-3 text-sm text-pi-violet-700">
             {socialMessage}
@@ -1785,59 +1806,81 @@ export function CustomerView() {
               </Button>
             )}
           </Empty>
+        ) : orderFilter === "active" ? (
+          filteredOrders.map((order) => (
+            <article key={order.id} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+              <header>
+                <h3 className="truncate text-base font-semibold">
+                  {orderTitle(order, getStoreDetails(order.storeId)?.name, t)}
+                </h3>
+                <p className="text-sm text-muted-foreground">{t("orders.orderLabel").replace("{id}", order.id)}</p>
+              </header>
+              <OrderProgress order={order} />
+              <Button
+                type="button"
+                onClick={() => openTracking(order)}
+                className="h-auto min-h-11 w-full whitespace-normal bg-pi-violet-700 text-white hover:bg-pi-violet-600"
+              >
+                {t("ui.orderCard.orderTracking")}
+                <ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+              </Button>
+            </article>
+          ))
         ) : (
           filteredOrders.map((order) => (
-            <div key={order.id} className="flex flex-col gap-2">
-              <WaitingNotice order={order} />
-              <OrderCard
-                order={order}
-                showCustomer={false}
-                accent="pi"
-                showCustomerTracking={orderFilter === "active"}
-                customerReceipt
-                footer={
-                  <div className="flex flex-col gap-3">
-                    <OrderSettlement order={order} role="customer" />
-                    {order.status === "new" && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => cancelCustomerOrder(order)}
-                        className="w-full border-destructive text-destructive hover:bg-destructive/10"
-                      >
-                        {t("customer.orders.cancel")}
-                      </Button>
-                    )}
-                    {order.status !== "cancelled" && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={!isActorActive(order.storeId) || isStorePaused(order.storeId)}
-                        onClick={() => addOrderAgain(order)}
-                        className="w-full border-pi-violet-700 text-pi-violet-700 hover:bg-pi-violet-100"
-                      >
-                        <ShoppingBasket className="size-4" aria-hidden="true" />
-                        {t("customer.orders.repeat")}
-                      </Button>
-                    )}
-                    {order.status === "delivered" && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => shareReview(order)}
-                        className="w-full border-pi-violet-700 text-pi-violet-700 hover:bg-pi-violet-100"
-                      >
-                        <Star className="size-4" aria-hidden="true" />
-                        {t("customer.orders.shareReview")}
-                      </Button>
-                    )}
-                  </div>
-                }
-              />
-            </div>
+            <OrderCard
+              key={order.id}
+              order={order}
+              showCustomer={false}
+              accent="pi"
+              customerReceipt
+              footer={orderFooter(order)}
+            />
           ))
         )}
       </section>
+    );
+  }
+
+  /** What the customer can do with an order, under its details. */
+  function orderFooter(order: Order) {
+    return (
+      <div className="flex flex-col gap-3">
+        <OrderSettlement order={order} role="customer" />
+        {order.status === "new" && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => cancelCustomerOrder(order)}
+            className="w-full border-destructive text-destructive hover:bg-destructive/10"
+          >
+            {t("customer.orders.cancel")}
+          </Button>
+        )}
+        {order.status !== "cancelled" && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!isActorActive(order.storeId) || isStorePaused(order.storeId)}
+            onClick={() => addOrderAgain(order)}
+            className="w-full border-pi-violet-700 text-pi-violet-700 hover:bg-pi-violet-100"
+          >
+            <ShoppingBasket className="size-4" aria-hidden="true" />
+            {t("customer.orders.repeat")}
+          </Button>
+        )}
+        {order.status === "delivered" && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => shareReview(order)}
+            className="w-full border-pi-violet-700 text-pi-violet-700 hover:bg-pi-violet-100"
+          >
+            <Star className="size-4" aria-hidden="true" />
+            {t("customer.orders.shareReview")}
+          </Button>
+        )}
+      </div>
     );
   }
 
@@ -1970,7 +2013,7 @@ export function CustomerView() {
   const hasUpdates = notificationsEnabled && myOrders.length > 0;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-1 flex-col gap-5">
       {/* The home header climbs over the usual gap. */}
       {handoffNotice(tab === "home" && !activeStore ? "mb-5" : undefined)}
       {tab === "home" && !activeStore && (
@@ -2388,20 +2431,26 @@ export function CustomerView() {
 
       {tab === "orders" && !activeStore && (
         <>
-          {justPlaced && !refusedErrandId && (
+          {orderActionMessage && (
+            <p role="status" className="rounded-xl bg-pi-violet-100 px-4 py-3 text-sm text-pi-violet-700">
+              {orderActionMessage}
+            </p>
+          )}
+          {justPlaced && !refusedErrandId && (!tracked || getTrackingStage(tracked) === 0) && (
             <p role="status" className="rounded-xl bg-pi-violet-100 px-4 py-3 text-sm text-pi-violet-700">
               <Check className="mr-2 inline size-4" aria-hidden="true" />
               {/* Changing to Merchant is a step of the demo only. */}
               {t(justPlaced === "store" && !realPiPayments ? "customer.orderPlaced" : "customer.orderPlacedLive")}
             </p>
           )}
-          {renderOrders()}
+          {tracked ? <OrderTracking order={tracked} footer={orderFooter(tracked)} /> : renderOrders()}
         </>
       )}
 
       {tab === "profile" && !activeStore && renderProfile()}
 
-      {cartCount > 0 && (
+      {/* Not over the tracking: it would cover the rider and the delivery code. */}
+      {cartCount > 0 && !tracked && (
         <div className="fixed inset-x-0 bottom-[var(--omni-nav-offset)] z-30 px-4">
           <Button
             type="button"
@@ -2439,8 +2488,7 @@ export function CustomerView() {
           setPromotionDismissedFor(cartStoreKey);
         }}
         onPlaced={() => {
-          setJustPlaced("store");
-          nav.reset("orders");
+          showPlaced("store", cartStoreSubtotals.size);
           setSelectedPromotionId(null);
           setPromotionSource("manual");
           setPromotionDismissedFor(null);
