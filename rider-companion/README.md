@@ -7,8 +7,7 @@ Vercel la ignora (`.vercelignore`) y el `tsconfig.json` de la raíz la excluye.
 
 ## Versión vigente
 
-Release `v1.4.2` ("Latest" desde el 25/12/2026, en lugar de `v1.3.1-rider`): **OmniDrop v1.4.2**
-(`versionCode 13`), **OmniStore v1.4.1** y **OmniRider v1.4.1** (`versionCode 12`).
+Release `v1.5.0`: las tres apps en **v1.5.0** (`versionCode 14`); reemplaza a la v1.4.2.
 `debuggable=false`, firma Release válida (`CN=OmniDrop GPS`). El de Rider está también en
 `dist/omnidrop-pi-rider.apk`. El mismo código compila las tres
 apps con `productFlavors`, firmadas con el mismo certificado:
@@ -21,8 +20,13 @@ apps con `productFlavors`, firmadas con el mismo certificado:
 
 Los nombres son de marca: no se traducen, y paquetes y archivos no cambian.
 
-**Cliente v1.4.2** (`versionCode 13`): agrega solo el enlace `omnidrop://return`, con el que Pi
-Browser trae la app al frente después de pagar. No lleva datos. Las otras dos siguen en v1.4.1.
+**v1.5.0:** la cuenta se vincula en un toque (ver más abajo), ir a Pi Browser ya no cambia lo que la
+persona tenía copiado, y una página que vuelve congelada se abre de nuevo sola. Se actualiza encima
+de las anteriores sin perder la sesión.
+
+**Volver desde Pi Browser:** `omnidrop://return` (Cliente, desde v1.4.2) trae la app al frente después
+de pagar, sin datos. `linked` (v1.5.0, un enlace por app: `omnidrop://`, `omnidrop-store://` y
+`omnidrop-rider://`) trae la llave de la vinculación.
 
 Cada una agrega `OmniDropRole/<rol>` a su identificación y la web fija el módulo
 (`lib/omnidrop/android-apps.ts`). Eso ordena la pantalla: los permisos los decide el
@@ -51,15 +55,18 @@ Testnet: Mainnet sigue bloqueado en la web por R6 (`mainnet_blocked`).
 - La web reconoce la app por el agente de usuario (`OmniDropAndroid/`) y pide las
   acciones nativas con enlaces (`lib/omnidrop/native-app.ts`): `omnidrop-rider://start`
   abre GPS y turno, `omnidrop-rider://background` manda la app a segundo plano y
-  `pi://` abre el piloto en Pi Browser (la dirección también queda copiada).
+  `pi://` abre el piloto en Pi Browser (la dirección se copia solo si nada pudo abrirla).
 - **Atrás** cierra de a una pantalla de la web. En la raíz, la app pasa a segundo
   plano. Nunca detiene un turno.
 - Sin conexión ofrece reintentar o abrir GPS y turno.
-- **Cuenta Pi (desde v1.3.1):** la app muestra un código de 6 caracteres, válido 5 minutos
-  y una sola vez. La persona lo escribe en Pi Browser y confirma. La app recibe una
-  sesión propia en una cookie `HttpOnly`, que el JavaScript de la página no puede leer
-  (`app/api/device-link`). Dura 30 días; 12 horas para admin, moderador y soporte. Se cierra con
-  "Cerrar sesión en todos los dispositivos". Solo funciona en Testnet.
+- **Cuenta Pi en un toque (v1.5.0):** la app abre Pi Browser con su código ya puesto
+  (`/?link=CODIGO`, válido 5 minutos y una sola vez), la persona toca "Sí" y vuelve sola a la app.
+  Ese "Sí" entrega una llave de un solo uso, solo al teléfono donde se tocó: sin ella el código no
+  abre nada, aunque alguien le mande su propio enlace a otra persona.
+- **Escribir el código** sigue como plan B dentro de la app y es lo que usan las versiones 1.3.1 a 1.4.2.
+- En los dos casos la app recibe una sesión propia en una cookie `HttpOnly`, que el JavaScript de
+  la página no puede leer (`app/api/device-link`). Dura 30 días; 12 horas para admin, moderador y
+  soporte. Se cierra con "Cerrar sesión en todos los dispositivos". Solo funciona en Testnet.
 - **Pago (Etapa 2B):** Test-Pi se paga en Pi Browser. Con `feature:checkout_handoff` encendido, la
   app manda el carrito y Pi Browser muestra solo la pantalla de pago (`/?handoff=1` o compra
   pendiente); si está apagado, el carrito no se transfiere. La credencial
@@ -116,7 +123,7 @@ Hasta ejecutarlo, la app responde `schema_update_required`.
 
 ## Versión y arranque
 
-- La versión se ve en el encabezado de la app ("OmniDrop GPS v1.4.1").
+- La versión se ve en el encabezado de la pantalla de GPS ("OmniRider v1.5.0").
   Subir `versionCode` y `versionName` en `android/app/build.gradle` en cada APK nuevo,
   y `target` en `lib/i18n/rider-apk.ts` (versión y SHA-256 del archivo), que decide
   cuándo el perfil ofrece actualizar.
@@ -168,7 +175,7 @@ Para que funcione:
 
 1. El repositorio debe ser **público**; si es privado, los riders no pueden descargarlo.
 2. GitHub > Releases > "Draft a new release", crear una etiqueta nueva por versión
-   (la vigente es `v1.4.2`); así `latest` apunta siempre a la última.
+   (la vigente es `v1.5.0`); así `latest` apunta siempre a la última.
 3. Adjuntar `omnidrop-cliente.apk`, `omnidrop-comercios.apk` y `omnidrop-pi-rider.apk` con esos
    nombres **exactos**, también los que no cambiaron.
 4. Publicarla (no como pre-release: `latest` ignora borradores y pre-releases).

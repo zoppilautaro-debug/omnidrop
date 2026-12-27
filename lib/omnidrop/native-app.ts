@@ -51,11 +51,32 @@ export function nativeVersion(): string | null {
   return typeof navigator === "undefined" ? null : (/\bOmniDropAndroid\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? null);
 }
 
+function atLeast(version: string | null | undefined, wanted: number): boolean {
+  const [major = 0, minor = 0, patch = 0] = (version ?? "").split(".").map(Number);
+  return major * 1e6 + minor * 1e3 + patch >= wanted;
+}
+
 /** From Pi Browser: brings OmniDrop (Customer, v1.4.2) to the front, as it was. It carries nothing. */
 export const NATIVE_RETURN = "omnidrop://return";
-export function canReturnToApp(version: string | undefined): boolean {
-  const [major = 0, minor = 0, patch = 0] = (version ?? "").split(".").map(Number);
-  return major * 1e6 + minor * 1e3 + patch >= 1_004_002;
+export const canReturnToApp = (version: string | undefined) => atLeast(version, 1_004_002);
+
+/** v1.5.0: the app opens Pi Browser with its code, and takes back the key of the yes. */
+export const linksInOneTap = () => nativeRole() !== null && atLeast(nativeVersion(), 1_005_000);
+/** From Pi Browser to the app that asked, each one with its own scheme (as in its manifest). */
+const APP_SCHEME: Record<AppRole, string> = { customer: "omnidrop", merchant: "omnidrop-store", rider: "omnidrop-rider" };
+export const linkedAddress = (app: AppRole, key: string) => `${APP_SCHEME[app]}://linked?k=${key}`;
+
+/** Opens an app from a hidden iframe: if nothing opens the link, this page stays (as with the Rider shift). */
+export function openApp(address: string): void {
+  try {
+    const frame = document.createElement("iframe");
+    frame.style.display = "none";
+    frame.src = address;
+    document.body.appendChild(frame);
+    window.setTimeout(() => frame.remove(), 2_000);
+  } catch {
+    // Blocked: the button stays.
+  }
 }
 
 /** In the address of Pi Browser: it comes from the app to pay ("/?handoff=1"). */

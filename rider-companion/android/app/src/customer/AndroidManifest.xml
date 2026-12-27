@@ -5,8 +5,9 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
-    <!-- v1.4.2: after paying, Pi Browser brings the app to the front, as it was. The link
-         carries no data and the activity never reads it: the app asks the server. -->
+    <!-- v1.4.2: after paying, Pi Browser brings the app to the front, as it was. "return"
+         carries no data: the app asks the server. v1.5.0: "linked" brings the key of the yes
+         that links the account (PilotOrigin.linkKey). -->
     <application>
         <activity
             android:name=".OmniDropWebActivity"
@@ -16,6 +17,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="omnidrop" android:host="return" />
+                <data android:scheme="omnidrop" android:host="linked" />
             </intent-filter>
         </activity>
     </application>

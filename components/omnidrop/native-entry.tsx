@@ -1,12 +1,21 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useTranslation } from "@/lib/i18n";
 import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
-import { callDeviceLink, readPendingLink, savePendingLink, startLink, type PendingLink } from "@/lib/omnidrop/device-link";
-import { isNativeApp, nativeRole, NATIVE_GPS, piBrowserLink } from "@/lib/omnidrop/native-app";
+import { useBrandReady } from "@/lib/omnidrop/brand-cover";
+import {
+  callDeviceLink,
+  LINK_KEY_EVENT,
+  readPendingLink,
+  redeemLink,
+  savePendingLink,
+  startLink,
+  type LinkAnswer,
+  type PendingLink,
+} from "@/lib/omnidrop/device-link";
+import { isNativeApp, linkedAddress, linksInOneTap, nativeRole, NATIVE_GPS, openApp, piBrowserLink } from "@/lib/omnidrop/native-app";
 import { useServerRole } from "@/lib/omnidrop/server-role";
 import { isTestnetEnv } from "@/lib/system-config";
 import { SESSION_CHECK, usePiAuth } from "@/contexts/pi-auth-context";
@@ -14,9 +23,15 @@ import { SESSION_CHECK, usePiAuth } from "@/contexts/pi-auth-context";
 const CARD = "space-y-3 rounded-xl border p-4 text-sm";
 const LINK = "flex min-h-11 w-full items-center justify-center rounded-lg border px-4 py-2.5 text-center font-semibold hover:bg-secondary";
 const MAIN = "flex min-h-11 w-full items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-center font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60";
+const ASK = "text-2xl font-bold leading-tight [overflow-wrap:anywhere]";
 const POLL_MS = 3_000;
-/** Pi Browser opens the question by itself with this. The code is never in a link: the person types it. */
-export const LINK_PARAM = "link";
+/** Pi Browser opens the question by itself with this: "1" to type the code, or the code of an app from v1.5.0. */
+const LINK_PARAM = "link";
+const CODE_IN_LINK = /^[A-HJKMNP-Z2-9]{6}$/;
+
+const appName = (app: LinkAnswer["app"]) => ANDROID_APPS[app ?? "customer"].name;
+const linkError = (answer: LinkAnswer) =>
+  answer.http === 404 ? "nativeApp.linkExpired" : answer.http === 429 ? "pilotAccess.wait" : "common.notConfirmed";
 
 /** The phone's GPS screen, from the installed app. The customer and Comercios apps have none. */
 export function NativeGpsLink() {
@@ -26,7 +41,7 @@ export function NativeGpsLink() {
   return <a href={NATIVE_GPS} className={LINK}>{t("nativeApp.gps")}</a>;
 }
 
-/** The app shows a code and waits for the yes given in Pi Browser. */
+/** The app opens Pi Browser with its code (up to v1.4 it only shows it) and waits for the yes. */
 function LinkAccount() {
   const { t } = useTranslation();
   const { reinitialize } = usePiAuth();
@@ -34,8 +49,13 @@ function LinkAccount() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Back from Pi Browser after Android closed the page: the same code goes on.
-  useEffect(() => setLink(readPendingLink()), []);
+  // Back from Pi Browser: the same code goes on, now with the key of the yes.
+  useEffect(() => {
+    const read = () => setLink(readPendingLink());
+    read();
+    window.addEventListener(LINK_KEY_EVENT, read);
+    return () => window.removeEventListener(LINK_KEY_EVENT, read);
+  }, []);
 
   useEffect(() => {
     if (!link) return;
@@ -48,16 +68,17 @@ function LinkAccount() {
       setNotice(message);
     };
     const ask = async () => {
-      if (stopped || asking || document.visibilityState !== "visible") return;
+      // With the key it asks at once: the app is on its way to the front.
+      if (stopped || asking || (!link.key && document.visibilityState !== "visible")) return;
       if (Date.now() >= link.expiresAt) return finish("nativeApp.linkExpired");
       asking = true;
-      const answer = await callDeviceLink({ action: "redeem", code: link.code, verifier: link.verifier });
+      const answer = await redeemLink(link);
       asking = false;
-      if (stopped) return;
+      // Even if the key arrived meanwhile: the session is already here.
       if (answer.status === "linked") {
         finish(null);
         void reinitialize();
-      } else if (answer.http === 403 || answer.http === 404) finish("nativeApp.linkExpired");
+      } else if (!stopped && (answer.http === 403 || answer.http === 404)) finish("nativeApp.linkExpired");
     };
     void ask();
     const timer = window.setInterval(ask, POLL_MS);
@@ -78,16 +99,36 @@ function LinkAccount() {
     setBusy(false);
     setLink(next);
     if (!next) setNotice("common.notConfirmed");
+    // Still the same tap. If the server took too long Android asks for another one: the button is there.
+    else if (linksInOneTap()) window.location.href = question(next);
   }
+
+  const question = ({ code }: PendingLink) => piBrowserLink(`/?${LINK_PARAM}=${linksInOneTap() ? code : 1}`);
+  const typed = link && (
+    <>
+      <p>{t("nativeApp.linkSteps")}</p>
+      <p dir="ltr" className="rounded-lg bg-secondary py-3 text-center font-mono text-3xl font-bold tracking-[0.2em]">{link.code}</p>
+    </>
+  );
 
   return (
     <section aria-labelledby="entry-pi" className={CARD}>
       <h2 id="entry-pi" className="text-lg font-bold">{t("nativeApp.linkTitle")}</h2>
       {link ? (
         <>
-          <p>{t("nativeApp.linkSteps")}</p>
-          <p dir="ltr" className="rounded-lg bg-secondary py-3 text-center font-mono text-3xl font-bold tracking-[0.2em]">{link.code}</p>
-          <a href={piBrowserLink(`/?${LINK_PARAM}=1`)} className={MAIN}>{t("nativeApp.continue")}</a>
+          {linksInOneTap()
+            ? <p role="status">{t("nativeApp.linkWaiting", { button: t("handoff.back", { app: appName(nativeRole() ?? undefined) }) })}</p>
+            : typed}
+          <a href={question(link)} className={MAIN}>{t("nativeApp.continue")}</a>
+          {linksInOneTap() && (
+            <details>
+              <summary className="flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-4">{t("nativeApp.linkManual")}</summary>
+              <div className="space-y-3 pt-1">
+                {typed}
+                <a href={piBrowserLink(`/?${LINK_PARAM}=1`)} className={LINK}>{t("nativeApp.continue")}</a>
+              </div>
+            </details>
+          )}
         </>
       ) : (
         <>
@@ -142,7 +183,7 @@ function LinkForm() {
   const { t } = useTranslation();
   const [code, setCode] = useState("");
   const [device, setDevice] = useState<{ name: string; username: string } | null>(null);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<LinkAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -154,13 +195,13 @@ function LinkForm() {
     setBusy(false);
     if (!answer.ok) {
       setDevice(null);
-      return setError(answer.http === 404 ? "nativeApp.linkExpired" : answer.http === 429 ? "pilotAccess.wait" : "common.notConfirmed");
+      return setError(linkError(answer));
     }
-    if (device) return setDone(true);
+    if (device) return setDone(answer);
     setDevice({ name: answer.device ?? "Android", username: answer.username ?? "" });
   }
 
-  if (done) return <p role="status" className="font-semibold">{t("nativeApp.linkDone")}</p>;
+  if (done) return <p role="status" className="font-semibold">{t("nativeApp.linkDone", { app: appName(done.app) })}</p>;
   return (
     <form onSubmit={send} className="min-w-0 space-y-3">
       {device ? (
@@ -188,29 +229,99 @@ function LinkForm() {
   );
 }
 
-/** "/?link=1", opened by the app: the question at once, after signing in with Pi. */
-export function LinkFromApp() {
+/** The code came in the address: one question, and with the yes this phone goes back to the app by itself. */
+function LinkQuestion({ code, onClose }: { code: string; onClose: () => void }) {
   const { t } = useTranslation();
-  const { previewMode } = usePiAuth();
-  const [open, setOpen] = useState(false);
+  const [asked, setAsked] = useState<LinkAnswer | null>(null);
+  const [back, setBack] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  // The logo stays until there is something to read.
+  useBrandReady(asked !== null);
+
+  async function send(action: "preview" | "approve") {
+    setBusy(true);
+    const answer = await callDeviceLink({ action, code, via: "link" });
+    setBusy(false);
+    setAsked(answer);
+    if (!answer.app || !answer.key) return;
+    const address = linkedAddress(answer.app, answer.key);
+    setBack(address);
+    openApp(address);
+  }
+  useEffect(() => void send("preview"), []);
+
+  // Here again after the yes: with the app already linked nothing is left to do. If not, its button stays.
   useEffect(() => {
-    const asked = new URLSearchParams(window.location.search).has(LINK_PARAM);
-    setOpen(asked && !previewMode && isTestnetEnv() && !isNativeApp());
-  }, [previewMode]);
-  // The address keeps the question until it is closed (LanguageWelcome waits for it).
+    if (!back) return;
+    const look = async () => {
+      if (document.visibilityState === "visible" && (await callDeviceLink({ action: "preview", code })).http === 404) onClose();
+    };
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, [back]);
+
+  if (!asked) return <p role="status">{t("common.loading")}</p>;
+  const app = appName(asked.app);
+  if (back) {
+    return (
+      <>
+        <p role="status" className={ASK}>{t("nativeApp.linkDone", { app })}</p>
+        <a href={back} className={`${MAIN} min-h-14 text-lg`}>{t("handoff.back", { app })}</a>
+        <button type="button" onClick={onClose} className={LINK}>{t("picker.close")}</button>
+      </>
+    );
+  }
+  return (
+    <>
+      {asked.ok ? (
+        <>
+          <h1 className={ASK}>{t("nativeApp.linkAsk", { app, username: asked.username ?? "" })}</h1>
+          <p className="text-muted-foreground">{t("nativeApp.linkCheck", { app })}</p>
+          <p dir="ltr" className="text-xs text-muted-foreground">{asked.device}</p>
+        </>
+      ) : (
+        <p role="alert" className="font-semibold text-destructive">{t(linkError(asked))}</p>
+      )}
+      <button type="button" disabled={busy} onClick={() => void send(asked.ok ? "approve" : "preview")} className={`${MAIN} min-h-14 text-lg`}>
+        {t(asked.ok ? "ui.appHeader.yesConfirm" : "ui.authLoadingScreen.retryConnection")}
+      </button>
+      <button type="button" disabled={busy} onClick={onClose} className={LINK}>{t("ui.appHeader.cancel")}</button>
+    </>
+  );
+}
+
+/** Up to v1.4, or the plan B of the app: the code is typed. */
+function LinkTyped({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  useBrandReady(true);
+  return (
+    <>
+      <h1 className={ASK}>{t("nativeApp.linkTitle")}</h1>
+      <LinkForm />
+      <button type="button" onClick={onClose} className={LINK}>{t("picker.close")}</button>
+    </>
+  );
+}
+
+/** "/?link=...", opened by the app in Pi Browser: after signing in, only the question, before the store. */
+export function LinkFromApp({ children }: { children: ReactNode }) {
+  const { previewMode } = usePiAuth();
+  // Read once: this mounts when the person is already signed in.
+  const [code, setCode] = useState(() =>
+    isTestnetEnv() && !isNativeApp() ? new URLSearchParams(window.location.search).get(LINK_PARAM) : null);
+  if (code === null || previewMode) return <>{children}</>;
   const close = () => {
     const url = new URL(window.location.href);
     url.searchParams.delete(LINK_PARAM);
     window.history.replaceState(window.history.state, "", url);
-    setOpen(false);
+    setCode(null);
   };
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && close()}>
-      <DialogContent aria-describedby={undefined}>
-        <DialogTitle>{t("nativeApp.linkTitle")}</DialogTitle>
-        <LinkForm />
-      </DialogContent>
-    </Dialog>
+    <main data-link-question className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 bg-background px-6 pb-[var(--omni-bottom-safe)] text-center">
+      {/* eslint-disable-next-line @next/next/no-img-element -- local static logo */}
+      <img src="/logo-omnidrop.png" alt="" width={80} height={80} className="size-20 rounded-2xl" />
+      {CODE_IN_LINK.test(code) ? <LinkQuestion code={code} onClose={close} /> : <LinkTyped onClose={close} />}
+    </main>
   );
 }
 

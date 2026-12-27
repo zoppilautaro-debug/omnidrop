@@ -47,6 +47,9 @@ import androidx.core.view.WindowInsetsCompat;
  * v1.4.0: three apps (customer, merchant, rider) share this screen, each one with
  * its ROLE in the user agent. Only rider has the GPS screen, service and links.
  *
+ * v1.5.0: linking in one tap. The page opens Pi Browser with its code, and the yes
+ * comes back to this phone as <scheme>://linked?k=<key>; only the page can use it.
+ *
  * Leaving this screen never touches RiderTrackingService: a shift goes on.
  */
 public class OmniDropWebActivity extends AppCompatActivity {
@@ -54,6 +57,11 @@ public class OmniDropWebActivity extends AppCompatActivity {
     /** The page closes its own top screen (contexts/omnidrop-navigation-context.tsx) and says if it did. */
     private static final String BACK_SCRIPT =
             "(function(){try{return !!(window.omnidropBack&&window.omnidropBack())}catch(e){return false}})()";
+    /** The open page takes the key (components/app-wrapper.tsx) and says if it could. */
+    private static final String LINKED_SCRIPT =
+            "(function(k){try{return !!(window.omnidropLinked&&window.omnidropLinked(k))}catch(e){return false}})('%s')";
+    /** A page that comes back to the front and draws nothing in this time starts again. */
+    private static final long ALIVE_MS = 6_000;
 
     private static final boolean RIDER = "rider".equals(BuildConfig.ROLE);
     private static final boolean MERCHANT = "merchant".equals(BuildConfig.ROLE);
@@ -62,6 +70,7 @@ public class OmniDropWebActivity extends AppCompatActivity {
     private View loading;
     private View offline;
     private boolean failed;
+    private final Runnable restart = this::recreate;
     private ValueCallback<Uri[]> fileRequest;
     private GeolocationPermissions.Callback locationRequest;
     private String locationOrigin;
@@ -118,19 +127,35 @@ public class OmniDropWebActivity extends AppCompatActivity {
                 goBack();
             }
         });
-        load();
+        String key = PilotOrigin.linkKey(getIntent().getDataString());
+        load(key == null ? PilotOrigin.HOME : PilotOrigin.LINKED + key);
+    }
+
+    /** Back from Pi Browser with the app still open. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String key = PilotOrigin.linkKey(intent.getDataString());
+        if (key == null) return;
+        web.evaluateJavascript(String.format(LINKED_SCRIPT, key), taken -> {
+            if (!"true".equals(taken)) load(PilotOrigin.LINKED + key);
+        });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         web.onResume();
+        web.resumeTimers();
+        if (!failed && loading.getVisibility() != View.VISIBLE) checkAlive();
         // Like MainActivity: opening the app recovers a shift the server still has active.
         if (RIDER) RiderTrackingService.reconcile(this, null);
     }
 
     @Override
     protected void onPause() {
+        web.removeCallbacks(restart);
         web.onPause();
         // The session given in Pi Browser (HttpOnly cookie) survives if Android closes the app.
         CookieManager.getInstance().flush();
@@ -144,12 +169,29 @@ public class OmniDropWebActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
+    /** Android may bring a page back frozen: without a new frame in time, it opens again (the session is kept). */
+    private void checkAlive() {
+        web.removeCallbacks(restart);
+        web.postDelayed(restart, ALIVE_MS);
+        web.postVisualStateCallback(0, new WebView.VisualStateCallback() {
+            @Override
+            public void onComplete(long requestId) {
+                web.removeCallbacks(restart);
+            }
+        });
+    }
+
     private void load() {
+        String current = web.getUrl();
+        load(PilotOrigin.matches(current) ? current : PilotOrigin.HOME);
+    }
+
+    private void load(String page) {
+        web.removeCallbacks(restart);
         failed = false;
         offline.setVisibility(View.GONE);
         loading.setVisibility(View.VISIBLE);
-        String current = web.getUrl();
-        web.loadUrl(PilotOrigin.matches(current) ? current : PilotOrigin.HOME);
+        web.loadUrl(page);
     }
 
     private void showOffline() {
@@ -205,11 +247,11 @@ public class OmniDropWebActivity extends AppCompatActivity {
         }
     }
 
-    /** The address is also copied: not every Pi Browser opens the exact page of a pi:// link. */
+    /** Only when nothing opens the pi:// link the address is copied: what the person had copied is not touched. */
     private void openPiBrowser(Uri link) {
+        if (launch(new Intent(Intent.ACTION_VIEW, link))) return;
         ClipboardManager clipboard = getSystemService(ClipboardManager.class);
         clipboard.setPrimaryClip(ClipData.newPlainText("OmniDrop", link.buildUpon().scheme("https").build().toString()));
-        if (launch(new Intent(Intent.ACTION_VIEW, link))) return;
         Intent browser = getPackageManager().getLaunchIntentForPackage(PI_BROWSER);
         boolean opened = browser != null && launch(browser);
         Toast.makeText(this, opened ? R.string.pi_address_copied : R.string.pi_browser_missing, Toast.LENGTH_LONG).show();

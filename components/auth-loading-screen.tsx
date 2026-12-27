@@ -9,12 +9,13 @@ import { usePiAuth } from "@/contexts/pi-auth-context";
 import { useTranslation } from "@/lib/i18n";
 import { persistPreference } from "@/lib/i18n/resolve";
 import { useBrandHeld, useBrandReady } from "@/lib/omnidrop/brand-cover";
-import { HANDOFF_PARAM, useNativeApp, useNativeRole } from "@/lib/omnidrop/native-app";
+import { useNativeApp, useNativeRole } from "@/lib/omnidrop/native-app";
 import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
 import { isMainnetBlocked } from "@/lib/system-config";
 
 const subscribeNone = () => () => undefined;
-const comesToPay = () => new URLSearchParams(window.location.search).has(HANDOFF_PARAM);
+/** By the Android app, to pay or to link (as in app/layout.tsx): the demo has no place here. */
+const sentByApp = () => /[?&](handoff|link)=/.test(window.location.search);
 
 const CARD = "space-y-3 rounded-xl border p-4 text-sm";
 
@@ -29,8 +30,7 @@ export function AuthLoadingScreen() {
   const blocked = isMainnetBlocked();
   const nativeApp = useNativeApp();
   const appRole = useNativeRole();
-  // Sent by the app to pay: the demo has no place here.
-  const paying = useSyncExternalStore(subscribeNone, comesToPay, () => false);
+  const sent = useSyncExternalStore(subscribeNone, sentByApp, () => false);
   // The logo stays while it signs in. This screen is for who has no account linked, or no signal.
   const held = useBrandHeld();
   useBrandReady(hasError || (nativeApp && authMessage === ""));
@@ -69,10 +69,28 @@ export function AuthLoadingScreen() {
   if (held) {
     return (
       <main className="min-h-dvh bg-pi-violet-900">
-        <p role="status" className="sr-only">{t("ui.authLoadingScreen.connectingToPi")}</p>
+        {/* Over the logo, only when it takes a while. */}
+        <p role="status" style={{ animation: "omni-late 300ms 1.5s both" }}
+          className="fixed inset-x-0 bottom-[calc(var(--omni-bottom-safe)+4.5rem)] z-[5001] px-6 text-center font-semibold text-white">
+          {t("ui.authLoadingScreen.connectingToPi")}
+        </p>
       </main>
     );
   }
+
+  const demo = !sent && (
+    <section aria-labelledby="entry-demo" className={`${CARD} ${nativeApp ? "" : "border-primary/40"}`}>
+      <h2 id="entry-demo" className="text-lg font-bold">Demo Local</h2>
+      <dl>{access(appRole ? [appRole] : ["customer", "merchant", "rider"], t("ui.authLoadingScreen.freeAccess"))}</dl>
+      <p className="text-xs text-muted-foreground">
+        {t("ui.authLoadingScreen.inTheDemoYouCanPlaceAn")}
+      </p>
+      <button type="button" onClick={openDemo}
+        className={`w-full rounded-lg px-4 py-3 text-base font-semibold ${nativeApp ? "border hover:bg-secondary" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}>
+        {t("ui.authLoadingScreen.openDemo")}
+      </button>
+    </section>
+  );
 
   return (
     <main className="grid min-h-dvh place-items-center bg-secondary/50 p-4">
@@ -82,17 +100,8 @@ export function AuthLoadingScreen() {
           <div className="ms-auto"><LanguageSelector /></div>
         </div>
         <h1 className="text-2xl font-bold tracking-tight">{appRole ? ANDROID_APPS[appRole].name : "OmniDrop π"}</h1>
-        {!paying && <section aria-labelledby="entry-demo" className={`${CARD} border-primary/40`}>
-          <h2 id="entry-demo" className="text-lg font-bold">Demo Local</h2>
-          <dl>{access(appRole ? [appRole] : ["customer", "merchant", "rider"], t("ui.authLoadingScreen.freeAccess"))}</dl>
-          <p className="text-xs text-muted-foreground">
-            {t("ui.authLoadingScreen.inTheDemoYouCanPlaceAn")}
-          </p>
-          <button type="button" onClick={openDemo}
-            className="w-full rounded-lg bg-primary px-4 py-3 text-base font-semibold text-primary-foreground hover:bg-primary/90">
-            {t("ui.authLoadingScreen.openDemo")}
-          </button>
-        </section>}
+        {/* The app is for using it with an account: linking goes first. In a browser, the demo does. */}
+        {!nativeApp && demo}
         {nativeApp ? <NativeEntry /> : (
         <section aria-labelledby="entry-pilot" className={CARD}>
           <h2 id="entry-pilot" className="text-lg font-bold">
@@ -123,7 +132,8 @@ export function AuthLoadingScreen() {
           </p>
         </section>
         )}
-        {!appRole && !paying && <EvaluatorGuide />}
+        {nativeApp && demo}
+        {!appRole && !sent && <EvaluatorGuide />}
       </section>
     </main>
   );

@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/omnidrop/splash-screen";
 import { useTranslation } from "@/lib/i18n";
 import type { CheckoutHandoff } from "@/lib/omnidrop/checkout-handoff";
-import { HANDOFF_PARAM, NATIVE_RETURN, piBrowserLink } from "@/lib/omnidrop/native-app";
+import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
+import { HANDOFF_PARAM, NATIVE_RETURN, openApp, piBrowserLink } from "@/lib/omnidrop/native-app";
 
 /** Etapa 2B, in the app: where to finish the purchase sent to Pi Browser, and how it ended. */
 export function CheckoutHandoffNotice({
@@ -58,19 +59,6 @@ export function CheckoutHandoffNotice({
 /** Time to read how it ended before going back to the app. */
 const RETURN_MS = 1_500;
 
-/** From a hidden iframe: if nothing opens the link, this page stays (as with the Rider shift). */
-function returnToApp() {
-  try {
-    const frame = document.createElement("iframe");
-    frame.style.display = "none";
-    frame.src = NATIVE_RETURN;
-    document.body.appendChild(frame);
-    window.setTimeout(() => frame.remove(), 2_000);
-  } catch {
-    // Blocked: the button stays.
-  }
-}
-
 /**
  * Etapa 2B, in Pi Browser: the payment screen before it knows the purchase (no message)
  * and once it ended. It covers the store. Pi Browser may refuse to leave without a tap:
@@ -92,7 +80,7 @@ export function CheckoutEnd({ message, canReturn, onLeft }: { message: string | 
       // Not while the Pi wallet still covers the page.
       else if (!tried) timer = window.setTimeout(() => {
         tried = true;
-        if (canReturn) returnToApp();
+        if (canReturn) openApp(NATIVE_RETURN);
       }, RETURN_MS);
     };
     look();
@@ -117,10 +105,10 @@ export function CheckoutEnd({ message, canReturn, onLeft }: { message: string | 
       <p role="status" className="max-w-sm text-lg font-semibold [overflow-wrap:anywhere]">{message}</p>
       {canReturn ? (
         <a href={NATIVE_RETURN} className="flex min-h-14 w-full max-w-sm items-center justify-center rounded-xl bg-pi-violet-700 px-4 py-3 text-lg font-bold text-white hover:bg-pi-violet-600">
-          {t("handoff.back")}
+          {t("handoff.back", { app: ANDROID_APPS.customer.name })}
         </a>
       ) : (
-        <p className="max-w-sm text-sm text-muted-foreground">{t("nativeApp.linkDone")}</p>
+        <p className="max-w-sm text-sm text-muted-foreground">{t("nativeApp.linkDone", { app: ANDROID_APPS.customer.name })}</p>
       )}
     </div>
   );

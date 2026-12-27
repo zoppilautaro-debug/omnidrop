@@ -1,6 +1,6 @@
-import { createHash, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
-import { ANDROID_APPS, appRoleOf } from "@/lib/omnidrop/android-apps";
+import { ANDROID_APPS, appRoleOf, type AppRole } from "@/lib/omnidrop/android-apps";
 import { isTestnetEnv } from "@/lib/system-config";
 import {
   APP_SESSION_TTL_SECONDS,
@@ -26,10 +26,17 @@ import {
  *
  * POST { action: "start", challenge }  the app: a short code (5 min, one use).
  *      The challenge is the SHA-256 of a random verifier that stays on the phone.
- * POST { action: "preview" | "approve", code }  Pi Browser, with a verified Pi
- *      session: which phone asks, and the explicit yes.
- * POST { action: "redeem", code, verifier }  the app: "pending" until the yes,
- *      then an httpOnly cookie, once. The answer never carries the session.
+ * POST { action: "preview" | "approve", code, via? }  Pi Browser, with a verified
+ *      Pi session: which phone asks, and the explicit yes.
+ * POST { action: "redeem", code, verifier, key? }  the app: "pending" until the
+ *      yes, then an httpOnly cookie, once. The answer never carries the session.
+ *
+ * v1.5.0, one tap: the app opens Pi Browser with the code in the address (via
+ * "link"), so nobody has to read it, and a code sent by someone else would look
+ * the same. That yes gives a key, only to the page where it was tapped; it goes
+ * back to the app of that same phone, and without it the code stays pending.
+ * Typing the code (the app's plan B, and v1.4) needs no key: reading it off the
+ * phone is the proof.
  *
  * The code alone is worth nothing without the verifier. No Pi token, session or
  * GPS credential travels here, and the role is never part of it: every API reads
@@ -57,8 +64,22 @@ interface LinkRow {
   device: string;
   expiresAt: number;
   status: "pending" | "approved" | "used";
+  /** The Android app that asks; none up to v1.3.1. */
+  app?: AppRole;
   uid?: string;
   approvedAt?: number;
+  /** SHA-256 of the key of the yes, when it was given from the app's link. */
+  keyHash?: string;
+}
+
+const sha256 = (text: string) => createHash("sha256").update(text).digest();
+
+/** A secret of this phone against its stored SHA-256. */
+function matches(secret: unknown, stored: string): boolean {
+  if (typeof secret !== "string" || !HASH.test(secret)) return false;
+  const given = sha256(secret);
+  const expected = Buffer.from(stored, "base64url");
+  return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
 /** "Android 14; Pixel 7 · OmniRider", only to help the person recognise the phone and the app. */
@@ -93,7 +114,8 @@ async function start(request: Request, client: AdminClient, challenge: unknown) 
   if (typeof challenge !== "string" || !HASH.test(challenge)) return reply(422, { ok: false, reason: "invalid_request" });
   await client.from(TABLE).delete().like("key", `${PREFIX}%`).lt("updated_at", new Date(Date.now() - 2 * LINK_TTL_MS).toISOString());
   const expiresAt = Date.now() + LINK_TTL_MS;
-  const value: LinkRow = { challenge, device: deviceName(request), expiresAt, status: "pending" };
+  const app = appRoleOf(request.headers.get("user-agent") ?? "") ?? undefined;
+  const value: LinkRow = { challenge, device: deviceName(request), expiresAt, status: "pending", app };
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const code = Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
     const { error } = await client
@@ -106,7 +128,7 @@ async function start(request: Request, client: AdminClient, challenge: unknown) 
 }
 
 /** Pi Browser. An app session cannot approve another one, so a link always starts from Pi. */
-async function confirm(request: Request, client: AdminClient, code: string, approve: boolean) {
+async function confirm(request: Request, client: AdminClient, code: string, approve: boolean, byLink: boolean) {
   const auth = await resolveActor(request, client);
   if ("response" in auth) return auth.response;
   if (auth.actor.kind !== "pi" || verifyRequestSession(request)?.app) return reply(403, { ok: false, reason: "pi_browser_required" });
@@ -115,26 +137,30 @@ async function confirm(request: Request, client: AdminClient, code: string, appr
   if (!CODE.test(code)) return invalid();
   const { link, failed } = await readLink(client, code);
   if (failed) return unavailable();
-  if (link?.status !== "pending") return invalid();
+  // The same account may say yes again (the key did not reach the app, or the code is typed instead); no other can.
+  if (!link || !(link.status === "pending" || (link.status === "approved" && link.uid === uid))) return invalid();
+  // The key can only go back to an app with its own address.
+  if (byLink && !link.app) return invalid();
+  const key = approve && byLink ? randomBytes(32).toString("base64url") : undefined;
   if (approve) {
-    const moved = await advance(client, code, "pending", { ...link, status: "approved", uid, approvedAt: Date.now() });
+    const keyHash = key && sha256(key).toString("base64url");
+    const moved = await advance(client, code, link.status, { ...link, status: "approved", uid, approvedAt: Date.now(), keyHash });
     if (moved.failed) return unavailable();
     if (!moved.won) return invalid();
   }
-  return reply(200, { ok: true, device: link.device, username });
+  return reply(200, { ok: true, device: link.device, username, app: link.app, key });
 }
 
-async function redeem(request: Request, client: AdminClient, code: string, verifier: unknown) {
+async function redeem(request: Request, client: AdminClient, code: string, verifier: unknown, key: unknown) {
   // Each phone asks 20 times a minute, and many can share one mobile network or Wi-Fi address.
   if (overMemoryLimit(`link-redeem:${clientIp(request)}`, 300, 60_000)) return rateLimitedReply(20);
-  if (!CODE.test(code) || typeof verifier !== "string" || !HASH.test(verifier)) return invalid();
+  if (!CODE.test(code)) return invalid();
   const { link, failed } = await readLink(client, code);
   if (failed) return unavailable();
-  if (!link) return invalid();
-  const given = createHash("sha256").update(verifier).digest();
-  const expected = Buffer.from(link.challenge, "base64url");
-  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return invalid();
-  if (link.status === "pending") return reply(200, { ok: true, status: "pending" });
+  if (!link || !matches(verifier, link.challenge)) return invalid();
+  // Said yes from a link, but this is not (yet) the phone that has its key: it only waits.
+  const waiting = link.status === "pending" || (link.status === "approved" && link.keyHash && !matches(key, link.keyHash));
+  if (waiting) return reply(200, { ok: true, status: "pending" });
   if (link.status !== "approved" || !link.uid || !link.approvedAt) return invalid();
 
   const { user, failed: noUser } = await readPiUser(client, link.uid);
@@ -174,9 +200,9 @@ export async function POST(request: Request) {
       return start(request, client, body.challenge);
     case "preview":
     case "approve":
-      return confirm(request, client, code, body.action === "approve");
+      return confirm(request, client, code, body.action === "approve", body.via === "link");
     case "redeem":
-      return redeem(request, client, code, body.verifier);
+      return redeem(request, client, code, body.verifier, body.key);
     default:
       return reply(422, { ok: false, reason: "invalid_request" });
   }

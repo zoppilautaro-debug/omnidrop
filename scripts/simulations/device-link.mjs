@@ -1,5 +1,5 @@
-// Etapa 2A: linking OmniDrop for Android with a short code. The real route with
-// signed test sessions and in-memory Supabase: no network, no real keys.
+// Etapa 2A: linking OmniDrop for Android with a short code, typed or (v1.5.0) in the link of
+// the app. The real route with signed test sessions and in-memory Supabase: no network, no real keys.
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -58,12 +58,13 @@ function account(uid, role = "customer", more = {}) {
   db.omnidrop_users.push(row);
   return row;
 }
-/** A phone that asked for a code. */
-async function phone() {
+/** A phone that asked for a code; with a role, one of the three apps. */
+async function phone(role) {
   const from = newIp();
+  const headers = role && { "user-agent": `${PHONE.replace("1.3.1", "1.5.0")} OmniDropRole/${role}` };
   const verifier = randomBytes(32).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
-  const { status, body } = await call({ action: "start", challenge }, { from });
+  const { status, body } = await call({ action: "start", challenge }, { from, headers });
   assert.equal(status, 201);
   return { from, verifier, challenge, code: body.code, redeem: (over = {}) => call({ action: "redeem", code: body.code, verifier, ...over }, { from }) };
 }
@@ -82,6 +83,7 @@ async function later(ms, fn) {
 
 account("ana");
 account("beto");
+account("eva");
 
 if (otherEnv) {
   for (const action of ["start", "preview", "approve", "redeem"]) {
@@ -129,6 +131,69 @@ ok("the approved phone gets an HttpOnly cookie of that account, never in the ans
 assert.equal((await first.redeem()).status, 404);
 ok("the code works once");
 
+// ===== One tap: the code comes in the link of the app, and the yes gives a key =====
+const yes = (code, uid = "eva", via = "link") => call({ action: "approve", code, via }, pi(uid));
+{
+  const p = await phone("merchant");
+  const question = await call({ action: "preview", code: p.code, via: "link" }, pi("eva"));
+  assert.deepEqual(question.body, { ok: true, device: "Android 14; Pixel 7 · OmniStore", username: "eva", app: "merchant" });
+  const said = await yes(p.code);
+  assert.match(said.body.key, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(said.body.app, "merchant");
+  assert.ok(!JSON.stringify(db.omnidrop_shared_state).includes(said.body.key));
+  ok("one tap: the yes says which app asked and gives a key, stored only as a hash");
+
+  // Someone else's code sent as a link: their phone has the verifier, but the key went to the phone that said yes.
+  for (const key of [undefined, "", "x", 7, null, randomBytes(32).toString("base64url")]) {
+    const waiting = await p.redeem({ key });
+    assert.deepEqual([waiting.status, waiting.body, waiting.cookie], [200, { ok: true, status: "pending" }, null]);
+  }
+  const noVerifier = await p.redeem({ key: said.body.key, verifier: randomBytes(32).toString("base64url") });
+  assert.deepEqual([noVerifier.status, noVerifier.cookie], [404, null]);
+  ok("one tap: the phone that asked gets nothing without the key, and the key nothing without that phone");
+
+  assert.equal((await yes(p.code, "beto")).status, 404);
+  assert.equal((await call({ action: "preview", code: p.code }, pi("beto"))).status, 404);
+  assert.equal((await call({ action: "preview", code: p.code }, pi("eva"))).status, 200);
+  const again = await yes(p.code);
+  assert.notEqual(again.body.key, said.body.key);
+  assert.equal((await p.redeem({ key: said.body.key })).body.status, "pending");
+  const linked = await p.redeem({ key: again.body.key });
+  assert.deepEqual(linked.body, { ok: true, status: "linked" });
+  assert.equal((await me(cookieOf(linked))).body.user.uid, "eva");
+  ok("one tap: the same account may say yes again, only its last key works, and no other account can");
+
+  assert.equal((await p.redeem({ key: again.body.key })).status, 404);
+  assert.equal((await call({ action: "preview", code: p.code }, pi("eva"))).status, 404);
+  assert.equal((await yes(p.code)).status, 404);
+  ok("one tap: the key works once, and Pi Browser learns there is nothing left to do");
+}
+{
+  const p = await phone("rider");
+  await yes(p.code);
+  const typed = await yes(p.code, "eva", "typed");
+  assert.deepEqual([typed.status, typed.body.key], [200, undefined]);
+  assert.ok((await p.redeem()).cookie);
+  ok("plan B: typing the same code links without the key");
+
+  const old = await phone();
+  assert.equal((await yes(old.code)).status, 404);
+  assert.equal(row(old.code).value.status, "pending");
+  ok("a code of an app without a way back cannot be confirmed from a link, only typed");
+}
+{
+  const p = await phone("customer");
+  let n = 0;
+  controls.latency = () => (n += 1) % 3;
+  const answers = await Promise.all([yes(p.code, "eva"), yes(p.code, "beto")]);
+  const { body: { key } } = answers.find((a) => a.status === 200);
+  const taken = await Promise.all([p.redeem({ key }), p.redeem({ key }), p.redeem()]);
+  controls.latency = null;
+  assert.deepEqual(answers.map((a) => a.status).sort(), [200, 404]);
+  assert.equal(taken.filter((a) => a.cookie).length, 1);
+  ok("one tap: crossed answers keep one account and give one session");
+}
+
 // ===== Production cookie =====
 {
   const options = (() => {
@@ -152,11 +217,20 @@ ok("the code works once");
   assert.deepEqual(Object.values(ANDROID_APPS).map((app) => app.url.split("/").slice(-2).join("/")),
     ["omnidrop-cliente.apk", "omnidrop-comercios.apk", "omnidrop-pi-rider.apk"].map((file) => `${RELEASE_TAG}/${file}`));
   assert.equal(new Set(Object.values(ANDROID_APPS).map((app) => app.sha256).filter((hash) => /^[0-9a-f]{64}$/.test(hash))).size, 3);
-  // The way back from Pi Browser: the same link in the page and in the Customer app, and only there.
-  const { canReturnToApp, NATIVE_RETURN } = await import(`${ROOT}lib/omnidrop/native-app.ts`);
-  const [scheme, host] = NATIVE_RETURN.split("://");
+  // The ways back from Pi Browser: the same links in the page and in the apps, each one only in its own.
+  const { canReturnToApp, linkedAddress, NATIVE_RETURN } = await import(`${ROOT}lib/omnidrop/native-app.ts`);
   const manifest = (role) => readFileSync(new URL(`rider-companion/android/app/src/${role}/AndroidManifest.xml`, ROOT), "utf8");
-  assert.ok(manifest("customer").includes(`android:scheme="${scheme}" android:host="${host}"`) && !manifest("rider").includes(`android:scheme="${scheme}"`));
+  const opens = (role, address) => {
+    const [, scheme, host] = /^([a-z-]+):\/\/(\w+)/.exec(address);
+    return manifest(role).includes(`android:scheme="${scheme}" android:host="${host}"`);
+  };
+  const roles = Object.keys(ANDROID_APPS);
+  assert.deepEqual(roles.filter((role) => opens(role, NATIVE_RETURN)), ["customer"]);
+  const key = randomBytes(32).toString("base64url");
+  for (const role of roles) assert.deepEqual(roles.filter((other) => opens(other, linkedAddress(role, key))), [role]);
+  // The apps read the key with the pattern of PilotOrigin.java.
+  const pattern = /Pattern\.compile\("([^"]+)"\)/.exec(readFileSync(new URL("rider-companion/android/app/src/main/java/com/omnidrop/pi/rider/PilotOrigin.java", ROOT), "utf8"))[1].replaceAll("\\\\", "\\");
+  for (const role of roles) assert.equal(new RegExp(`^${pattern}$`).exec(linkedAddress(role, key))[1], key);
   assert.deepEqual([undefined, "", "x", "1.3.1", "1.4.1", "1.4.2", "1.5.0", "2.0"].map(canReturnToApp), [false, false, false, false, false, true, true, true]);
   assert.equal((await import(`${ROOT}lib/i18n/rider-apk.ts`)).COMPANION_APK_URL, ANDROID_APPS.rider.url);
   assert.doesNotMatch(readFileSync(new URL("components/omnidrop/native-entry.tsx", ROOT), "utf8"), /COMPANION_APK_URL|ANDROID_APPS\.rider/);

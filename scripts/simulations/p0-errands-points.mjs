@@ -226,10 +226,11 @@ assert.ok(read("CHECKLIST_MAINNET.md").includes(PILOT));
 ok("Android app (screen and GPS service) and checklist point to the Testnet pilot");
 const gradle = read(`${app}build.gradle`);
 const { target } = await import(new URL("lib/i18n/rider-apk.ts", ROOT).href);
-// v1.4.1 is in the "latest" release: a phone with v1.3.1 is asked to update.
-assert.deepEqual([/versionCode (\d+)/.exec(gradle)[1], /versionName "([\d.]+)"/.exec(gradle)[1]], ["12", "1.4.1"]);
-assert.deepEqual([target.code, target.name], [12, "1.4.1"]);
-ok("the approved version of OmniRider is v1.4.1, the one the Android project builds");
+// One version for the three apps; a phone with an earlier OmniRider is asked to update.
+assert.deepEqual([...gradle.matchAll(/versionCode (\d+)|versionName "([\d.]+)"/g)].map((found) => found[1] ?? found[2]), ["14", "1.5.0"]);
+const { ANDROID_APPS } = await import(new URL("lib/omnidrop/android-apps.ts", ROOT).href);
+assert.deepEqual([target.code, ...Object.values(ANDROID_APPS).map((entry) => entry.version)], [14, "1.5.0", "1.5.0", "1.5.0"]);
+ok("the web offers v1.5.0 of the three apps, the one the Android project builds");
 const apk = readFileSync(new URL("rider-companion/dist/omnidrop-pi-rider.apk", ROOT));
 assert.equal(target.sha256, createHash("sha256").update(apk).digest("hex"));
 ok("the SHA-256 of the approved version is the one of the APK in rider-companion/dist");
@@ -240,6 +241,13 @@ assert.doesNotMatch(web, /addJavascriptInterface|addWebMessageListener|postWebMe
 for (const rule of ["setAllowFileAccess(false)", "setAllowContentAccess(false)", "MIXED_CONTENT_NEVER_ALLOW", "handler.cancel()"]) assert.ok(web.includes(rule), rule);
 assert.match(read(`${app}src/main/java/com/omnidrop/pi/rider/PilotOrigin.java`), /HOME = RiderTrackingService\.API_BASE \+ "\/"/);
 ok("Android web screen: no native bridge, no GPS credential, no files, only the pilot's HTTPS address");
+// v1.5.0: opening Pi Browser leaves the person's clipboard alone, unless nothing opened the link.
+assert.match(web, /private void openPiBrowser\(Uri link\) \{\s+if \(launch\(new Intent\(Intent\.ACTION_VIEW, link\)\)\) return;[\s\S]*?setPrimaryClip/);
+assert.equal(web.match(/setPrimaryClip/g).length, 1);
+// The key of a yes reaches the page as a checked parameter, and only the page uses it.
+for (const rule of ["PilotOrigin.linkKey(getIntent().getDataString())", "PilotOrigin.linkKey(intent.getDataString())", "window.omnidropLinked(k)"]) assert.ok(web.includes(rule), rule);
+assert.match(read("components/app-wrapper.tsx"), /omnidropBack: handleDeviceBack, omnidropLinked/);
+ok("Android web screen: the way to Pi Browser does not touch the clipboard, and the key comes back checked");
 const manifest = read(`${app}src/main/AndroidManifest.xml`);
 assert.match(manifest, /OmniDropWebActivity"[\s\S]*?category\.LAUNCHER[\s\S]*?<\/activity>/);
 const riderManifest = read(`${app}src/rider/AndroidManifest.xml`);

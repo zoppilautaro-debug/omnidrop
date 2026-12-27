@@ -22,15 +22,19 @@ const SKIP_ROUTES = new Set(["/privacy", "/terms"]);
  * ~1.2 s, once per session, then fades out. A tap skips it, so quick tests are
  * never blocked. In the Android apps, and in Pi Browser when they send someone
  * there, it stays until the final screen is ready (lib/omnidrop/brand-cover.ts).
+ * It leaves with a CSS animation (app/layout.tsx), never with a timer: a phone may
+ * stop the clocks of a page that comes back to the front until someone touches it.
  */
 export function SplashScreen() {
   const pathname = usePathname();
-  const [phase, setPhase] = useState<"show" | "fade" | "done">("show");
+  /** Milliseconds until it fades out; null while it waits for the final screen. */
+  const [leaveIn, setLeaveIn] = useState<number | null>(null);
+  const [gone, setGone] = useState(false);
   const skip = pathname !== null && SKIP_ROUTES.has(pathname.replace(/\/$/, ""));
 
   useEffect(() => {
     if (skip) {
-      setPhase("done");
+      setGone(true);
       return;
     }
     let seen = false;
@@ -41,39 +45,32 @@ export function SplashScreen() {
       seen = false;
     }
     if (seen && !isBrandHeld()) {
-      setPhase("done");
+      setGone(true);
       return;
     }
     // Shown again: it fades out too.
     document.documentElement.removeAttribute("data-splash-seen");
     const opened = Date.now();
-    const timers: number[] = [];
-    const leave = () => {
-      const wait = seen ? 0 : Math.max(0, SHOW_MS - (Date.now() - opened));
-      timers.push(window.setTimeout(() => setPhase("fade"), wait));
-      timers.push(window.setTimeout(() => setPhase("done"), wait + FADE_MS));
-    };
-    let off = () => {};
-    if (isBrandHeld()) {
-      off = onBrandReleased(leave);
-      timers.push(window.setTimeout(releaseBrand, MAX_HOLD_MS));
-    } else leave();
-    return () => {
-      off();
-      timers.forEach((timer) => window.clearTimeout(timer));
-    };
+    const leave = () => setLeaveIn(seen ? 0 : Math.max(0, SHOW_MS - (Date.now() - opened)));
+    if (isBrandHeld()) return onBrandReleased(leave);
+    leave();
   }, [skip]);
 
-  if (phase === "done" || skip) return null;
+  if (gone || skip) return null;
 
   return (
     <div
       aria-hidden="true"
-      onClick={() => !isBrandHeld() && setPhase("done")}
-      className={`omni-splash fixed inset-0 z-[5000] flex flex-col items-center justify-center gap-5 bg-pi-violet-900 transition-opacity ease-out ${
-        phase === "fade" ? "pointer-events-none opacity-0" : "opacity-100"
-      }`}
-      style={{ transitionDuration: `${FADE_MS}ms` }}
+      onClick={() => !isBrandHeld() && setGone(true)}
+      onAnimationEnd={(event) => {
+        if (event.target !== event.currentTarget) return;
+        releaseBrand();
+        setGone(true);
+      }}
+      className="omni-splash fixed inset-0 z-[5000] flex flex-col items-center justify-center gap-5 bg-pi-violet-900"
+      style={{
+        animation: `${leaveIn === null ? "omni-splash-max" : "omni-splash-out"} ${FADE_MS}ms ease-out ${leaveIn ?? MAX_HOLD_MS}ms forwards`,
+      }}
     >
       <BrandMark />
       <span className="absolute inset-x-0 bottom-[calc(var(--omni-bottom-safe)+1.5rem)] px-6 text-center text-[11px] font-medium text-white/75">

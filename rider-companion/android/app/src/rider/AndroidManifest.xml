@@ -4,6 +4,18 @@
     <!-- Only OmniRider: the GPS screen, its links, the tracking service and their permissions. -->
     <application>
 
+        <!-- v1.5.0: Pi Browser brings back the key of the yes that links the account (PilotOrigin.linkKey). -->
+        <activity
+            android:name=".OmniDropWebActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="omnidrop-rider" android:host="linked" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"

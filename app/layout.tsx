@@ -54,6 +54,14 @@ html {
 html[data-splash-seen]:not([data-brand-hold]) .omni-splash {
   display: none;
 }
+/* Two names, so leaving starts again from the beginning when the logo was still waiting. */
+${["omni-splash-out", "omni-splash-max"].map((name) => `@keyframes ${name} {
+  from { pointer-events: none; }
+  to { opacity: 0; visibility: hidden; pointer-events: none; }
+}`).join("\n")}
+@keyframes omni-late {
+  from { opacity: 0; }
+}
         `}</style>
         <script dangerouslySetInnerHTML={{ __html: BRAND_HOLD_SCRIPT + SPLASH_BOOT_SCRIPT }} />
       </head>

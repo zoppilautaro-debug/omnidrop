@@ -5,7 +5,6 @@ import { Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { LanguageList } from "@/components/omnidrop/language-selector";
-import { LINK_PARAM } from "@/components/omnidrop/native-entry";
 import { HANDOFF_PARAM } from "@/lib/omnidrop/native-app";
 import { LANGUAGE_OPTIONS, useTranslation, type Language } from "@/lib/i18n";
 import { isFirstVisit } from "@/lib/i18n/resolve";
@@ -20,10 +19,9 @@ import { isFirstVisit } from "@/lib/i18n/resolve";
 export function LanguageWelcome() {
   const { locale, setLanguage, status, t } = useTranslation();
   const [asking, setAsking] = useState(false);
-  // Not over the code question or the payment of the Android app: it asks on the next visit.
+  // Not over the payment of the Android app: it asks on the next visit.
   useEffect(() => {
-    const address = new URLSearchParams(window.location.search);
-    setAsking(isFirstVisit() && !address.has(LINK_PARAM) && !address.has(HANDOFF_PARAM));
+    setAsking(isFirstVisit() && !new URLSearchParams(window.location.search).has(HANDOFF_PARAM));
   }, []);
 
   if (!asking || status === "loading") return null;

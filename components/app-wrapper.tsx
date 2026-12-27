@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { PiAuthProvider, usePiAuth } from "@/contexts/pi-auth-context";
 import { handleDeviceBack } from "@/contexts/omnidrop-navigation-context";
 import { LinkFromApp } from "@/components/omnidrop/native-entry";
+import { receiveLinkKey } from "@/lib/omnidrop/device-link";
 import { isNativeApp } from "@/lib/omnidrop/native-app";
 import { AuthLoadingScreen } from "./auth-loading-screen";
 import { I18nProvider } from "@/lib/i18n";
@@ -16,14 +17,16 @@ import { SubAccountProvider } from "@/contexts/subaccount-context";
 
 function AppContent({ children }: { children: ReactNode }) {
   const { isAuthenticated, previewMode } = usePiAuth();
-  // OmniDrop for Android asks here before using its own Back (OmniDropWebActivity).
+  // OmniDrop for Android asks here before using its own Back, and brings back the key of a
+  // yes given in Pi Browser (OmniDropWebActivity). False: it loads the page again with it.
   useEffect(() => {
     if (!isNativeApp()) return;
-    Object.assign(window, { omnidropBack: handleDeviceBack });
+    const omnidropLinked = (key: string) => !(receiveLinkKey(key) && previewMode);
+    Object.assign(window, { omnidropBack: handleDeviceBack, omnidropLinked });
     document.documentElement.dataset.androidApp = "";
-  }, []);
+  }, [previewMode]);
   if (!isAuthenticated && !previewMode) return <AuthLoadingScreen />;
-  return <>{children}<LinkFromApp /></>;
+  return <LinkFromApp>{children}</LinkFromApp>;
 }
 
 /**

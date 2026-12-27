@@ -1,3 +1,4 @@
+import type { AppRole } from "@/lib/omnidrop/android-apps";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 
 /**
@@ -11,12 +12,25 @@ export interface PendingLink {
   code: string;
   verifier: string;
   expiresAt: number;
+  /** Of the yes given in Pi Browser on this phone (v1.5.0). */
+  key?: string;
 }
 
+/** OmniDropWebActivity loads "/?#linked=<key>" when it had to open the page again. The server never sees that part. */
+const KEY_IN_ADDRESS = /^#linked=([A-Za-z0-9_-]{43})$/;
+
 export function readPendingLink(): PendingLink | null {
+  const key = KEY_IN_ADDRESS.exec(window.location.hash)?.[1];
+  if (key) window.history.replaceState(window.history.state, "", window.location.pathname);
   try {
     const link = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null") as PendingLink | null;
-    if (typeof link?.code === "string" && typeof link.verifier === "string" && link.expiresAt > Date.now()) return link;
+    if (typeof link?.code === "string" && typeof link.verifier === "string" && link.expiresAt > Date.now()) {
+      if (key) {
+        link.key = key;
+        savePendingLink(link);
+      }
+      return link;
+    }
   } catch {
     // Storage blocked or damaged: ask for a new code.
   }
@@ -32,6 +46,18 @@ export function savePendingLink(link: PendingLink | null): void {
   }
 }
 
+/** With the page still open, OmniDropWebActivity hands the key over here. True when a code was waiting for it. */
+export const LINK_KEY_EVENT = "omnidrop:link-key";
+export function receiveLinkKey(key: string): boolean {
+  const link = readPendingLink();
+  // The same key twice (a second tap in Pi Browser) does not start again what is already being asked.
+  if (link && link.key !== key) {
+    savePendingLink({ ...link, key });
+    window.dispatchEvent(new Event(LINK_KEY_EVENT));
+  }
+  return link !== null;
+}
+
 const base64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 
@@ -44,6 +70,9 @@ export interface LinkAnswer {
   expiresInMs?: number;
   device?: string;
   username?: string;
+  /** The app that asks, and the key that goes back to it (only after a yes from its link). */
+  app?: AppRole;
+  key?: string;
 }
 
 export async function callDeviceLink(body: Record<string, string>): Promise<LinkAnswer> {
@@ -61,6 +90,13 @@ export async function callDeviceLink(body: Record<string, string>): Promise<Link
   } catch {
     return { http: 0 };
   }
+}
+
+/** Asks for the session of this phone's code. Once linked the cookie is already here, and the code is spent. */
+export async function redeemLink({ code, verifier, key }: PendingLink): Promise<LinkAnswer> {
+  const answer = await callDeviceLink({ action: "redeem", code, verifier, ...(key && { key }) });
+  if (answer.status === "linked") savePendingLink(null);
+  return answer;
 }
 
 /** A new code for this phone; null when the server did not give one. */

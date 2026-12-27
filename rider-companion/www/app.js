@@ -88,7 +88,7 @@ async function saveToken() {
   render();
   const t = $("token").value.replace(/\s+/g, "");
   const c = decode(t);
-  if (!c) { busy = false; render(); return setMsg("Eso no es una credencial de OmniDrop GPS. Copiala de nuevo desde Pi Browser."); }
+  if (!c) { busy = false; render(); return setMsg("Eso no es una credencial de OmniRider. Copiala de nuevo desde Pi Browser."); }
   if (c.exp || !c.did) {
     busy = false; render();
     return setMsg("Esta credencial es vieja (de una versión anterior). En OmniDrop (Pi Browser), Perfil del Rider, tocá \"¿Borraste la app? Reactivar\" y copiá la nueva.");

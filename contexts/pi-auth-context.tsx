@@ -11,6 +11,7 @@ import React, {
 import { PI_NETWORK_CONFIG, usesOwnPiLogin } from "@/lib/system-config";
 import { pi, type PiUser } from "@/lib/pi";
 import { isNativeApp, workStorage } from "@/lib/omnidrop/native-app";
+import { readPendingLink, redeemLink } from "@/lib/omnidrop/device-link";
 import { forgetOperator } from "@/lib/omnidrop/operator-session";
 import { clearSessionToken, saveSessionToken, sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { completeIncompletePayment } from "@/lib/omnidrop/pi-payment-client";
@@ -474,6 +475,9 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     if (isNativeApp()) {
       setAuthMessage(SESSION_CHECK);
       try {
+        // Back from Pi Browser with the page closed meanwhile: straight in, behind the logo.
+        const pending = readPendingLink();
+        if (pending) await redeemLink(pending);
         const linked = await readLinkedUser();
         if (previewStarted.current) return;
         setAuthMessage("");

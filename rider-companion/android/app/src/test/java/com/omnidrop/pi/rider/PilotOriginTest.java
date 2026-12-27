@@ -2,6 +2,7 @@ package com.omnidrop.pi.rider;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -29,5 +30,23 @@ public class PilotOriginTest {
         assertTrue(PilotOrigin.matchesPiLink("pi://" + HOST + "/merchant"));
         assertFalse(PilotOrigin.matchesPiLink("pi://wallet.pinet.com/"));
         assertFalse(PilotOrigin.matchesPiLink("https://" + HOST + "/"));
+    }
+
+    @Test
+    public void onlyAWholeKeyComesBackFromPiBrowser() {
+        String key = "Ab3_-".repeat(8) + "xyz";
+        for (String app : new String[] {"omnidrop", "omnidrop-store", "omnidrop-rider"}) {
+            assertEquals(app, key, PilotOrigin.linkKey(app + "://linked?k=" + key));
+            assertEquals(app, key, PilotOrigin.linkKey(app + "://linked/?k=" + key));
+        }
+        for (String url : new String[] {
+            null, "", "omnidrop://return", "omnidrop://linked", "omnidrop://linked?k=", "omnidrop://linked?k=" + key + "x",
+            "omnidrop://linked?k=" + key.substring(1), "omnidrop://linked?k=" + key.substring(1) + "'",
+            "omnidrop://linked?k=" + key + "&x=1", "omnidrop://linked?k=" + key + "\n", "omnidrop-rider://start?k=" + key,
+            "omnidrop-rider://shift/start", "https://linked?k=" + key, "omnidrop-admin://linked?k=" + key,
+        }) assertNull(String.valueOf(url), PilotOrigin.linkKey(url));
+        // It loads the pilot, as a page different from the one that may be open, and out of the server's sight.
+        assertTrue(PilotOrigin.matches(PilotOrigin.LINKED + key));
+        assertEquals("https://" + HOST + "/?#linked=" + key, PilotOrigin.LINKED + key);
     }
 }
