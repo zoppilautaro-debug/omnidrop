@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Bescanvia 15 $OMNI per lliurament gratuït",
       "couponRedeemed": "S'ha activat el cupó de lliurament gratuït per a la teva propera comanda.",
       "couponRedeemFailed": "No s'ha pogut bescanviar el cupó.",
-      "dexTitle": "Pi DEX/AMM · 1T 2027",
-      "dexDescription": "Projecció informativa; la disponibilitat depèn del desenvolupament Pi Network.",
       "referralTitle": "Convida amb PiNet",
       "copyReferral": "Copia l'enllaç de referència",
       "referralCopied": "S'ha copiat l'enllaç de referència.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "cartera de missatgeria de lliurament",
       "kycVerifiedRider": "KYC-Enviament de missatgeria verificada",
       "25OMNIOrderPriorityPass": "25 $OMNI · Comanda Priority Pass",
-      "informationalOutlookQ12027ThisIsNot": "Perspectiva informativa: 1T 2027. Aquesta no és una integració ni una cotització activa.",
       "noCashOnTheStreetEverythingIs": "Sense diners en efectiu al carrer: tot és 100% digital a Pi. Saldo calculat localment (demo).",
       "alertSoundOn": "🔔 So d'alerta: activat",
       "alertSoundOff": "🔕 So d'alerta: apagat",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Només s'accepten imatges o fitxers PDF.",
     "fileTooLarge": "El fitxer té més de 10 MB.",
     "documentsRequired": "Amb una motocicleta o un cotxe cal adjuntar el carnet i l'assegurança per continuar.",
-    "kycNote": "En producció, aquests documents es validen amb Pi KYC i una comprovació de documents. En aquesta demostració, el fitxer no es carrega ni s'emmagatzema: només es registra el seu nom, tipus i mida per a la seva revisió a /admin.",
+    "kycNote": "En aquesta demostració, el fitxer no es carrega ni s'emmagatzema: només es registra el seu nom, tipus i mida per a la seva revisió a /admin.",
     "documents": {
       "passport": "Passaport",
       "license": "Carnet de conduir"

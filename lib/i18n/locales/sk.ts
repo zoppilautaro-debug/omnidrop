@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Využite 15 $OMNI a získajte bezplatné doručenie",
       "couponRedeemed": "Kupón na bezplatné doručenie aktivovaný pre vašu ďalšiu objednávku.",
       "couponRedeemFailed": "Kupón sa nepodarilo uplatniť.",
-      "dexTitle": "Pi DEX / AMM · Q1 2027",
-      "dexDescription": "Informačná projekcia; dostupnosť závisí od Pi Network vývoja.",
       "referralTitle": "Pozvite cez PiNet",
       "copyReferral": "Skopírujte odkaz na sprostredkovanie",
       "referralCopied": "Odkaz na sprostredkovanie bol skopírovaný.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "doručovacia kuriérska peňaženka",
       "kycVerifiedRider": "KYC-Overený kuriér doručenia",
       "25OMNIOrderPriorityPass": "25 $OMNI · Objednajte si prioritný lístok",
-      "informationalOutlookQ12027ThisIsNot": "Informačný výhľad: 1. štvrťrok 2027. Toto nie je aktívna integrácia ani cenová ponuka.",
       "noCashOnTheStreetEverythingIs": "Žiadna hotovosť na ulici: všetko je 100% digitálne v Pi. Zostatok vypočítaný lokálne (demo).",
       "alertSoundOn": "🔔 Zvuk upozornenia: zapnutý",
       "alertSoundOff": "🔕 Zvuk upozornenia: vypnutý",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Akceptované sú iba obrázky alebo súbory PDF.",
     "fileTooLarge": "Súbor je väčší ako 10 MB.",
     "documentsRequired": "S motocyklom alebo autom musíte pripojiť vodičský preukaz a poistenie, aby ste mohli pokračovať.",
-    "kycNote": "Vo výrobe sú tieto dokumenty overené pomocou Pi KYC a kontrolou dokumentov. V tejto ukážke sa súbor nenahráva ani neukladá: na kontrolu v /admin sa zaznamenáva iba jeho názov, typ a veľkosť.",
+    "kycNote": "V tejto ukážke sa súbor nenahráva ani neukladá: na kontrolu v /admin sa zaznamenáva iba jeho názov, typ a veľkosť.",
     "documents": {
       "passport": "Pas",
       "license": "Vodičský preukaz"

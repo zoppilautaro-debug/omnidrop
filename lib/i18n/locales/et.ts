@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Lunastage 15 $OMNI tasuta kohaletoimetamiseks",
       "couponRedeemed": "Teie järgmise tellimuse jaoks on aktiveeritud tasuta kohaletoimetamise kupong.",
       "couponRedeemFailed": "Kupongi ei saanud lunastada.",
-      "dexTitle": "Pi DEX / AMM · 2027. aasta 1. kvartal",
-      "dexDescription": "Informatiivne projektsioon; saadavus sõltub Pi Network arengust.",
       "referralTitle": "Kutsu PiNetiga",
       "copyReferral": "Kopeeri suunamislink",
       "referralCopied": "Viitelink on kopeeritud.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "kohaletoimetamise kulleri rahakott",
       "kycVerifiedRider": "KYC-Kinnitatud kohaletoimetamise kuller",
       "25OMNIOrderPriorityPass": "25 $OMNI · Tellige Priority Pass",
-      "informationalOutlookQ12027ThisIsNot": "Informatiivne väljavaade: 2027. aasta I kvartal. See ei ole aktiivne integratsioon ega tsitaat.",
       "noCashOnTheStreetEverythingIs": "Tänaval sularaha pole: Pi-s on kõik 100% digitaalne. Saldo arvutatud kohapeal (demo).",
       "alertSoundOn": "🔔 Hoiatusheli: sees",
       "alertSoundOff": "🔕 Hoiatusheli: väljas",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Aktsepteeritakse ainult pilte või PDF-faile.",
     "fileTooLarge": "Fail on suurem kui 10 MB.",
     "documentsRequired": "Mootorratta või autoga jätkamiseks tuleb lisada juhiluba ja kindlustus.",
-    "kycNote": "Tootmises kinnitatakse need dokumendid Pi KYC ja dokumendikontrolliga. Selles demos ei laadita faili üles ega salvestata: ainult selle nimi, tüüp ja suurus salvestatakse ülevaatamiseks kaustas /admin.",
+    "kycNote": "Selles demos ei laadita faili üles ega salvestata: ainult selle nimi, tüüp ja suurus salvestatakse ülevaatamiseks kaustas /admin.",
     "documents": {
       "passport": "Pass",
       "license": "Juhiluba"

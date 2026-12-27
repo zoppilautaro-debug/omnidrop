@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Váltsd be 15 $OMNI-t ingyenes szállításra",
       "couponRedeemed": "Ingyenes szállítási kupon aktiválva a következő rendelésedhez.",
       "couponRedeemFailed": "Nem sikerült beváltani a kupont.",
-      "dexTitle": "Pi DEX/AMM · 2027. I. negyedév",
-      "dexDescription": "Információs vetítés; elérhetősége a Pi Network fejlesztéstől függ.",
       "referralTitle": "Meghívás a PiNet segítségével",
       "copyReferral": "Ajánló link másolása",
       "referralCopied": "Hivatkozási link kimásolva.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "kézbesítő futár pénztárca",
       "kycVerifiedRider": "KYC - Ellenőrzött kézbesítési futár",
       "25OMNIOrderPriorityPass": "25 $OMNI · Elsőbbségi bérlet rendelése",
-      "informationalOutlookQ12027ThisIsNot": "Tájékoztatási kitekintés: 2027 I. negyedév. Ez nem aktív integráció vagy árajánlat.",
       "noCashOnTheStreetEverythingIs": "Nincs készpénz az utcán: minden 100%-ban digitális a Pi-ben. Helyben kiszámított egyenleg (demó).",
       "alertSoundOn": "🔔 Figyelmeztető hang: Be",
       "alertSoundOff": "🔕 Figyelmeztető hang: Ki",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Csak képeket vagy PDF fájlokat fogadunk el.",
     "fileTooLarge": "A fájl nagyobb, mint 10 MB.",
     "documentsRequired": "Motorkerékpárral vagy autóval a folytatáshoz csatolni kell a jogosítványt és a biztosítást.",
-    "kycNote": "A gyártás során ezeket a dokumentumokat a Pi KYC és egy dokumentumellenőrzés hitelesíti. Ebben a demóban a fájl nem kerül feltöltésre vagy tárolásra: csak a neve, típusa és mérete van rögzítve ellenőrzésre a /admin mappában.",
+    "kycNote": "Ebben a demóban a fájl nem kerül feltöltésre vagy tárolásra: csak a neve, típusa és mérete van rögzítve ellenőrzésre a /admin mappában.",
     "documents": {
       "passport": "Útlevél",
       "license": "Jogosítvány"

@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Wykorzystaj 15 $OMNI, aby otrzymać bezpłatną dostawę",
       "couponRedeemed": "Aktywowano kupon darmowej dostawy na kolejne zamówienie.",
       "couponRedeemFailed": "Nie udało się zrealizować kuponu.",
-      "dexTitle": "Pi DEX / AMM · I kwartał 2027 r",
-      "dexDescription": "Projekcja informacyjna; dostępność zależy od Pi Network rozwoju.",
       "referralTitle": "Zaproś za pomocą PiNet",
       "copyReferral": "Skopiuj link polecający",
       "referralCopied": "Link polecający skopiowany.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "portfel kurierski",
       "kycVerifiedRider": "KYC-Zweryfikowany kurier dostawczy",
       "25OMNIOrderPriorityPass": "25 $OMNI · Zamów przepustkę priorytetową",
-      "informationalOutlookQ12027ThisIsNot": "Perspektywa informacyjna: I kwartał 2027. To nie jest aktywna integracja ani wycena.",
       "noCashOnTheStreetEverythingIs": "Żadnej gotówki na ulicy: w Pi wszystko jest w 100% cyfrowe. Saldo obliczane lokalnie (demo).",
       "alertSoundOn": "🔔 Dźwięk alertu: włączony",
       "alertSoundOff": "🔕 Dźwięk alertu: wyłączony",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Akceptowane są wyłącznie obrazy lub pliki PDF.",
     "fileTooLarge": "Plik jest większy niż 10 MB.",
     "documentsRequired": "W przypadku motocykla lub samochodu należy dołączyć prawo jazdy i ubezpieczenie, aby kontynuować.",
-    "kycNote": "Podczas produkcji dokumenty te są potwierdzane za pomocą Pi KYC i kontroli dokumentów. W tej wersji demonstracyjnej plik nie jest przesyłany ani przechowywany: jedynie jego nazwa, typ i rozmiar są rejestrowane w celu sprawdzenia w /admin.",
+    "kycNote": "W tej wersji demonstracyjnej plik nie jest przesyłany ani przechowywany: jedynie jego nazwa, typ i rozmiar są rejestrowane w celu sprawdzenia w /admin.",
     "documents": {
       "passport": "Paszport",
       "license": "Prawo jazdy"

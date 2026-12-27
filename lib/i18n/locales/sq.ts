@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Shlyeni 15 $OMNI për dërgesë falas",
       "couponRedeemed": "Kupon falas për dërgesë aktivizohet për porosinë tuaj të radhës.",
       "couponRedeemFailed": "Kupon nuk mund të përdorej.",
-      "dexTitle": "Pi DEX / AMM · T1 2027",
-      "dexDescription": "Projeksioni informativ; disponueshmëria varet nga zhvillimi Pi Network.",
       "referralTitle": "Fto me PiNet",
       "copyReferral": "Kopjo lidhjen e referimit",
       "referralCopied": "Lidhja e referimit u kopjua.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "portofolin e korrierit të dërgesës",
       "kycVerifiedRider": "KYC-Korrier i verifikuar i dërgesës",
       "25OMNIOrderPriorityPass": "25 $OMNI · Porosit Leje Prioriteti",
-      "informationalOutlookQ12027ThisIsNot": "Pikëpamja informative: T1 2027. Ky nuk është një integrim apo kuotë aktive.",
       "noCashOnTheStreetEverythingIs": "Nuk ka para në rrugë: gjithçka është 100% dixhitale në Pi. Bilanci i llogaritur lokalisht (demo).",
       "alertSoundOn": "🔔 Tingulli i alarmit: Aktiv",
       "alertSoundOff": "🔕 Tingulli i alarmit: i fikur",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Pranohen vetëm imazhet ose skedarët PDF.",
     "fileTooLarge": "Skedari është më i madh se 10 MB.",
     "documentsRequired": "Me një motor ose makinë duhet të bashkëngjitni patentën dhe sigurimin për të vazhduar.",
-    "kycNote": "Në prodhim, këto dokumente vërtetohen me Pi KYC dhe një kontroll dokumenti. Në këtë demonstrim skedari nuk ngarkohet ose ruhet: vetëm emri, lloji dhe madhësia e tij regjistrohen për shqyrtim në /admin.",
+    "kycNote": "Në këtë demonstrim skedari nuk ngarkohet ose ruhet: vetëm emri, lloji dhe madhësia e tij regjistrohen për shqyrtim në /admin.",
     "documents": {
       "passport": "Pasaportë",
       "license": "Patentë shoferi"

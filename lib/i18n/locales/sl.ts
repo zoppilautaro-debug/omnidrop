@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Izkoristite 15 $OMNI za brezplačno dostavo",
       "couponRedeemed": "Kupon za brezplačno dostavo aktiviran za vaše naslednje naročilo.",
       "couponRedeemFailed": "Kupona ni bilo mogoče unovčiti.",
-      "dexTitle": "Pi DEX / AMM · Q1 2027",
-      "dexDescription": "Informacijska projekcija; razpoložljivost je odvisna od Pi Network razvoja.",
       "referralTitle": "Povabi s PiNetom",
       "copyReferral": "Kopiraj referenčno povezavo",
       "referralCopied": "Napotitvena povezava je kopirana.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "kurirska denarnica za dostavo",
       "kycVerifiedRider": "KYC-Preverjen dostavni kurir",
       "25OMNIOrderPriorityPass": "25 $OMNI · Naroči prednostno vozovnico",
-      "informationalOutlookQ12027ThisIsNot": "Informativni obeti: Q1 2027. To ni aktivna integracija ali ponudba.",
       "noCashOnTheStreetEverythingIs": "Brez gotovine na ulici: v Pi je vse 100-odstotno digitalno. Stanje izračunano lokalno (demo).",
       "alertSoundOn": "🔔 Opozorilni zvok: vklopljen",
       "alertSoundOff": "🔕 Opozorilni zvok: izklopljen",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Sprejemamo samo slike ali datoteke PDF.",
     "fileTooLarge": "Datoteka je večja od 10 MB.",
     "documentsRequired": "Z motornim kolesom ali avtomobilom morate za nadaljevanje priložiti dovoljenje in zavarovanje.",
-    "kycNote": "V proizvodnji so ti dokumenti potrjeni s Pi KYC in preverjanjem dokumentov. V tej predstavitvi datoteka ni naložena ali shranjena: samo njeno ime, vrsta in velikost so zabeleženi za pregled v /admin.",
+    "kycNote": "V tej predstavitvi datoteka ni naložena ali shranjena: samo njeno ime, vrsta in velikost so zabeleženi za pregled v /admin.",
     "documents": {
       "passport": "Potni list",
       "license": "Vozniško dovoljenje"

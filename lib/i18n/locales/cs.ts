@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Uplatněte 15 $OMNI a získáte dopravu zdarma",
       "couponRedeemed": "Kupón na doručení zdarma aktivován pro vaši další objednávku.",
       "couponRedeemFailed": "Kupón se nepodařilo uplatnit.",
-      "dexTitle": "Pi DEX / AMM · Q1 2027",
-      "dexDescription": "Informační projekce; dostupnost závisí na Pi Network vývoji.",
       "referralTitle": "Pozvěte přes PiNet",
       "copyReferral": "Zkopírujte odkaz na doporučení",
       "referralCopied": "Odkaz na doporučení zkopírován.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "doručovací kurýrní peněženka",
       "kycVerifiedRider": "KYC-Ověřené doručení kurýrem",
       "25OMNIOrderPriorityPass": "25 $OMNI · Priorita objednávky",
-      "informationalOutlookQ12027ThisIsNot": "Informační výhled: 1. čtvrtletí 2027. Toto není aktivní integrace ani nabídka.",
       "noCashOnTheStreetEverythingIs": "Žádná hotovost na ulici: vše je 100% digitální v Pi. Zůstatek vypočítaný lokálně (demo).",
       "alertSoundOn": "🔔 Zvuk upozornění: Zapnuto",
       "alertSoundOff": "🔕 Zvuk upozornění: Vypnuto",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Přijímány jsou pouze obrázky nebo soubory PDF.",
     "fileTooLarge": "Soubor je větší než 10 MB.",
     "documentsRequired": "U motocyklu nebo automobilu musíte pro pokračování připojit řidičský průkaz a pojištění.",
-    "kycNote": "Ve výrobě jsou tyto dokumenty validovány pomocí Pi KYC a kontrolou dokumentu. V tomto demu není soubor nahrán ani uložen: pouze jeho název, typ a velikost jsou zaznamenány pro kontrolu v /admin.",
+    "kycNote": "V tomto demu není soubor nahrán ani uložen: pouze jeho název, typ a velikost jsou zaznamenány pro kontrolu v /admin.",
     "documents": {
       "passport": "Pas",
       "license": "Řidičský průkaz"

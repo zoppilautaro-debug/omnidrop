@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Échangez 15 $OMNI contre une livraison gratuite",
       "couponRedeemed": "Coupon de livraison gratuite activé pour votre prochaine commande.",
       "couponRedeemFailed": "Impossible d'utiliser le coupon.",
-      "dexTitle": "Pi DEX / AMM · T1 2027",
-      "dexDescription": "Projection informationnelle ; la disponibilité dépend du développement Pi Network.",
       "referralTitle": "Inviter avec PiNet",
       "copyReferral": "Copier le lien de parrainage",
       "referralCopied": "Lien de parrainage copié.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "portefeuille de courrier de livraison",
       "kycVerifiedRider": "KYC-Courrier de livraison vérifié",
       "25OMNIOrderPriorityPass": "25 $OMNI · Passer prioritaire de commande",
-      "informationalOutlookQ12027ThisIsNot": "Perspectives informationnelles : 1er trimestre 2027. Il ne s'agit pas d'une intégration ou d'une citation active.",
       "noCashOnTheStreetEverythingIs": "Pas d'argent liquide dans la rue : tout est 100% numérique en Pi. Solde calculé localement (démo).",
       "alertSoundOn": "🔔 Son d'alerte : activé",
       "alertSoundOff": "🔕 Son d'alerte : désactivé",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Seules les images ou les fichiers PDF sont acceptés.",
     "fileTooLarge": "Le fichier fait plus de 10 Mo.",
     "documentsRequired": "Avec une moto ou une voiture vous devez joindre le permis et l'assurance pour continuer.",
-    "kycNote": "En production, ces documents sont validés avec Pi KYC et un contrôle documentaire. Dans cette démo, le fichier n'est ni téléchargé ni stocké : seuls son nom, son type et sa taille sont enregistrés pour examen dans /admin.",
+    "kycNote": "Dans cette démo, le fichier n'est ni téléchargé ni stocké : seuls son nom, son type et sa taille sont enregistrés pour examen dans /admin.",
     "documents": {
       "passport": "Passeport",
       "license": "Permis de conduire"

@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "ফ্রি ডেলিভারির জন্য 15 $OMNI রিডিম করুন",
       "couponRedeemed": "আপনার পরবর্তী অর্ডারের জন্য বিনামূল্যে বিতরণ কুপন সক্রিয় করা হয়েছে।",
       "couponRedeemFailed": "কুপন রিডিম করা যায়নি।",
-      "dexTitle": "Pi DEX / AMM · Q1 2027",
-      "dexDescription": "তথ্যমূলক অভিক্ষেপ; প্রাপ্যতা Pi Network বিকাশের উপর নির্ভর করে।",
       "referralTitle": "PiNet দিয়ে আমন্ত্রণ জানান",
       "copyReferral": "রেফারেল লিঙ্ক কপি করুন",
       "referralCopied": "রেফারেল লিঙ্ক কপি করা হয়েছে.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "ডেলিভারি কুরিয়ার ওয়ালেট",
       "kycVerifiedRider": "KYC- যাচাইকৃত ডেলিভারি কুরিয়ার",
       "25OMNIOrderPriorityPass": "25 $OMNI · অর্ডার অগ্রাধিকার পাস",
-      "informationalOutlookQ12027ThisIsNot": "তথ্যগত দৃষ্টিভঙ্গি: Q1 2027। এটি একটি সক্রিয় ইন্টিগ্রেশন বা উদ্ধৃতি নয়।",
       "noCashOnTheStreetEverythingIs": "রাস্তায় কোন নগদ নেই: Pi-এ সবকিছুই 100% ডিজিটাল। স্থানীয়ভাবে গণনা করা ব্যালেন্স (ডেমো)।",
       "alertSoundOn": "🔔 সতর্কতা শব্দ: চালু",
       "alertSoundOff": "🔕 সতর্কতা শব্দ: বন্ধ",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "শুধুমাত্র ছবি বা পিডিএফ ফাইল গ্রহণ করা হয়.",
     "fileTooLarge": "ফাইলটি 10 ​​MB এর থেকে বড়৷",
     "documentsRequired": "একটি মোটরসাইকেল বা গাড়ির সাথে আপনাকে অবশ্যই লাইসেন্স এবং বীমা চালিয়ে যেতে হবে।",
-    "kycNote": "উৎপাদনে এই নথিগুলি Pi KYC এবং একটি নথি চেক দিয়ে যাচাই করা হয়। এই ডেমোতে ফাইলটি আপলোড বা সংরক্ষণ করা হয় না: শুধুমাত্র এর নাম, প্রকার এবং আকার /admin-এ পর্যালোচনার জন্য রেকর্ড করা হয়।",
+    "kycNote": "এই ডেমোতে ফাইলটি আপলোড বা সংরক্ষণ করা হয় না: শুধুমাত্র এর নাম, প্রকার এবং আকার /admin-এ পর্যালোচনার জন্য রেকর্ড করা হয়।",
     "documents": {
       "passport": "পাসপোর্ট",
       "license": "ড্রাইভিং লাইসেন্স"

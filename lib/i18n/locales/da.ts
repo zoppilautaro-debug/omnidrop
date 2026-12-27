@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Indløs 15 $OMNI til gratis levering",
       "couponRedeemed": "Gratis leveringskupon aktiveret til din næste ordre.",
       "couponRedeemFailed": "Kuponen kunne ikke indløses.",
-      "dexTitle": "Pi DEX / AMM · Q1 2027",
-      "dexDescription": "Informationsprojektion; tilgængelighed afhænger af Pi Network udvikling.",
       "referralTitle": "Inviter med PiNet",
       "copyReferral": "Kopiér henvisningslinket",
       "referralCopied": "Henvisningslinket er kopieret.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "levering kurer tegnebog",
       "kycVerifiedRider": "KYC-Verificeret leveringsbud",
       "25OMNIOrderPriorityPass": "25 $OMNI · Bestil Priority Pass",
-      "informationalOutlookQ12027ThisIsNot": "Informationsudsigt: Q1 2027. Dette er ikke en aktiv integration eller tilbud.",
       "noCashOnTheStreetEverythingIs": "Ingen kontanter på gaden: alt er 100 % digitalt i Pi. Saldo beregnet lokalt (demo).",
       "alertSoundOn": "🔔 Alarmlyd: Til",
       "alertSoundOff": "🔕 Alarmlyd: Fra",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Kun billeder eller PDF-filer accepteres.",
     "fileTooLarge": "Filen er større end 10 MB.",
     "documentsRequired": "Med motorcykel eller bil skal du vedlægge kørekortet og forsikringen for at fortsætte.",
-    "kycNote": "I produktionen valideres disse dokumenter med Pi KYC og en dokumentkontrol. I denne demo bliver filen ikke uploadet eller gemt: kun dens navn, type og størrelse registreres til gennemsyn i /admin.",
+    "kycNote": "I denne demo bliver filen ikke uploadet eller gemt: kun dens navn, type og størrelse registreres til gennemsyn i /admin.",
     "documents": {
       "passport": "Pas",
       "license": "Kørekort"

@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "15 $OMNIを無料配送と引き換えてください",
       "couponRedeemed": "次回のご注文で無料配送クーポンが有効になります。",
       "couponRedeemFailed": "クーポンを引き換えることができませんでした。",
-      "dexTitle": "Pi DEX / AMM · 2027 年第 1 四半期",
-      "dexDescription": "情報投影。入手可能かどうかはPi Network開発に依存します。",
       "referralTitle": "PiNet で招待する",
       "copyReferral": "紹介リンクをコピーする",
       "referralCopied": "紹介リンクがコピーされました。",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "宅配便ウォレット",
       "kycVerifiedRider": "KYC-確認済み配送業者",
       "25OMNIOrderPriorityPass": "25 $OMNI・プライオリティ・パスを注文する",
-      "informationalOutlookQ12027ThisIsNot": "情報見通し: 2027 年第 1 四半期。これはアクティブな統合または見積もりではありません。",
       "noCashOnTheStreetEverythingIs": "路上に現金はありません。Piではすべてが 100% デジタルです。残高はローカルで計算されます (デモ)。",
       "alertSoundOn": "🔔 警告音: オン",
       "alertSoundOff": "🔕 警告音: オフ",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "画像またはPDFファイルのみ受け付けます。",
     "fileTooLarge": "ファイルが 10 MB を超えています。",
     "documentsRequired": "バイクや車の場合は免許証と保険に加入する必要があります。",
-    "kycNote": "本番では、これらの文書はPi KYC および文書チェックによって検証されます。このデモでは、ファイルはアップロードまたは保存されません。ファイルの名前、タイプ、サイズのみがレビュー用に /admin に記録されます。",
+    "kycNote": "このデモでは、ファイルはアップロードまたは保存されません。ファイルの名前、タイプ、サイズのみがレビュー用に /admin に記録されます。",
     "documents": {
       "passport": "パスポート",
       "license": "運転免許証"

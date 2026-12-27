@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Tebus 15 $OMNI untuk penghantaran percuma",
       "couponRedeemed": "Kupon penghantaran percuma diaktifkan untuk pesanan anda yang seterusnya.",
       "couponRedeemFailed": "Tidak dapat menebus kupon.",
-      "dexTitle": "Pi DEX / AMM · S1 2027",
-      "dexDescription": "Unjuran maklumat; ketersediaan bergantung pada Pi Network pembangunan.",
       "referralTitle": "Jemput dengan PiNet",
       "copyReferral": "Salin pautan rujukan",
       "referralCopied": "Pautan rujukan disalin.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "dompet kurier penghantaran",
       "kycVerifiedRider": "KYC-Penghantaran penghantaran yang disahkan",
       "25OMNIOrderPriorityPass": "25 $OMNI · Pesanan Keutamaan Pas",
-      "informationalOutlookQ12027ThisIsNot": "Tinjauan maklumat: S1 2027. Ini bukan penyepaduan atau petikan aktif.",
       "noCashOnTheStreetEverythingIs": "Tiada wang tunai di jalanan: semuanya 100% digital dalam Pi. Baki dikira secara tempatan (demo).",
       "alertSoundOn": "🔔 Bunyi makluman: Hidup",
       "alertSoundOff": "🔕 Bunyi makluman: Mati",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Hanya imej atau fail PDF diterima.",
     "fileTooLarge": "Fail lebih besar daripada 10 MB.",
     "documentsRequired": "Dengan motosikal atau kereta anda mesti melampirkan lesen dan insurans untuk meneruskan.",
-    "kycNote": "Dalam pengeluaran dokumen ini disahkan dengan Pi KYC dan semakan dokumen. Dalam demo ini, fail tidak dimuat naik atau disimpan: hanya namanya, jenis dan saiznya direkodkan untuk semakan dalam /admin.",
+    "kycNote": "Dalam demo ini, fail tidak dimuat naik atau disimpan: hanya namanya, jenis dan saiznya direkodkan untuk semakan dalam /admin.",
     "documents": {
       "passport": "Pasport",
       "license": "Lesen memandu"

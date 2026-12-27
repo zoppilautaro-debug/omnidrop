@@ -1668,12 +1668,6 @@ export function CustomerView() {
                 </p>
               )}
             </section>
-            <section className="rounded-2xl bg-pi-violet-100 p-4">
-              <h3 className="font-semibold">{t("customer.profile.dexTitle")}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t("customer.profile.dexDescription")}
-              </p>
-            </section>
             <section className="rounded-2xl border border-border bg-card p-4">
               <h3 className="font-semibold">{t("customer.profile.referralTitle")}</h3>
               <p className="mt-1 break-all text-xs text-muted-foreground">

@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Lunasta 15 $OMNI ilmainen toimitus",
       "couponRedeemed": "Ilmainen toimituskuponki aktivoitu seuraavaa tilausta varten.",
       "couponRedeemFailed": "Kuponkia ei voitu lunastaa.",
-      "dexTitle": "Pi DEX / AMM · Q1 2027",
-      "dexDescription": "Informatiivinen projektio; saatavuus riippuu Pi Network kehityksestä.",
       "referralTitle": "Kutsu PiNetin avulla",
       "copyReferral": "Kopioi viittauslinkki",
       "referralCopied": "Viittauslinkki kopioitu.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "toimituskuriiri lompakko",
       "kycVerifiedRider": "KYC - Vahvistettu toimituskuriiri",
       "25OMNIOrderPriorityPass": "25 $OMNI · Tilaa Priority Pass",
-      "informationalOutlookQ12027ThisIsNot": "Tiedotusnäkymät: Q1 2027. Tämä ei ole aktiivinen integraatio tai lainaus.",
       "noCashOnTheStreetEverythingIs": "Ei käteistä kadulla: kaikki on 100 % digitaalista Pi:ssä. Saldo laskettu paikallisesti (demo).",
       "alertSoundOn": "🔔 Varoitusääni: Päällä",
       "alertSoundOff": "🔕 Varoitusääni: Pois",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Vain kuvat tai PDF-tiedostot hyväksytään.",
     "fileTooLarge": "Tiedosto on suurempi kuin 10 Mt.",
     "documentsRequired": "Moottoripyörän tai auton kanssa sinun on liitettävä ajokortti ja vakuutus jatkaaksesi.",
-    "kycNote": "Tuotannossa nämä asiakirjat vahvistetaan merkillä Pi KYC ja asiakirjatarkistuksella. Tässä esittelyssä tiedostoa ei ladata tai tallenneta: vain sen nimi, tyyppi ja koko tallennetaan tarkistettavaksi /admin-kansioon.",
+    "kycNote": "Tässä esittelyssä tiedostoa ei ladata tai tallenneta: vain sen nimi, tyyppi ja koko tallennetaan tarkistettavaksi /admin-kansioon.",
     "documents": {
       "passport": "Passi",
       "license": "Ajokortti"

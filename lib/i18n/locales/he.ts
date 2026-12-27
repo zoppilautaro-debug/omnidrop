@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "מימוש 15 $OMNI למשלוח חינם",
       "couponRedeemed": "קופון משלוח חינם מופעל להזמנה הבאה שלך.",
       "couponRedeemFailed": "לא ניתן היה לממש את הקופון.",
-      "dexTitle": "Pi DEX / AMM · Q1 2027",
-      "dexDescription": "הקרנת מידע; הזמינות תלויה בפיתוח Pi Network.",
       "referralTitle": "הזמן עם PiNet",
       "copyReferral": "העתק קישור הפניה",
       "referralCopied": "קישור ההפניה הועתק.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "ארנק שליח משלוחים",
       "kycVerifiedRider": "KYC- שליח משלוח מאומת",
       "25OMNIOrderPriorityPass": "25 $OMNI · הזמנת כרטיס עדיפות",
-      "informationalOutlookQ12027ThisIsNot": "תחזית אינפורמטיבית: Q1 2027. זה לא אינטגרציה פעילה או ציטוט.",
       "noCashOnTheStreetEverythingIs": "אין כסף מזומן ברחוב: הכל 100% דיגיטלי ב-Pi. יתרה מחושבת באופן מקומי (הדגמה).",
       "alertSoundOn": "🔔 צליל התראה: פועל",
       "alertSoundOff": "🔕 צליל התראה: כבוי",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "רק תמונות או קבצי PDF מתקבלים.",
     "fileTooLarge": "הקובץ גדול מ-10 MB.",
     "documentsRequired": "עם אופנוע או רכב יש לצרף את הרישיון ואת הביטוח כדי להמשיך.",
-    "kycNote": "בהפקה מסמכים אלה מאומתים עם Pi KYC ובדיקת מסמכים. בהדגמה זו הקובץ אינו מועלה או מאוחסן: רק שמו, סוגו וגודלו מתועדים לבדיקה ב-/admin.",
+    "kycNote": "בהדגמה זו הקובץ אינו מועלה או מאוחסן: רק שמו, סוגו וגודלו מתועדים לבדיקה ב-/admin.",
     "documents": {
       "passport": "דרכון",
       "license": "רישיון נהיגה"

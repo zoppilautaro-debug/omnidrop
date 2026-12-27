@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Canjear 15 $OMNI por envío gratis",
       "couponRedeemed": "Cupón de envío gratis activado para tu próximo pedido.",
       "couponRedeemFailed": "No se pudo canjear el cupón.",
-      "dexTitle": "Pi DEX / AMM · Q1 2027",
-      "dexDescription": "Proyección informativa: la disponibilidad dependerá de la evolución de Pi Network.",
       "referralTitle": "Invitá con PiNet",
       "copyReferral": "Copiar enlace de referido",
       "referralCopied": "Enlace de referido copiado.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "Billetera Rider",
       "kycVerifiedRider": "Rider Verificado KYC",
       "25OMNIOrderPriorityPass": "25 $OMNI · Pase de Prioridad en Pedidos",
-      "informationalOutlookQ12027ThisIsNot": "Proyección informativa: Q1 2027. No representa una integración ni una cotización activa.",
       "noCashOnTheStreetEverythingIs": "Sin efectivo en la calle: todo es 100% digital en Pi. Saldo calculado localmente (demo).",
       "alertSoundOn": "🔔 Sonido de alertas: Activo",
       "alertSoundOff": "🔕 Sonido de alertas: Silenciado",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Solo se aceptan imágenes o PDF.",
     "fileTooLarge": "El archivo supera los 10 MB.",
     "documentsRequired": "Con Moto o Auto tenés que adjuntar la licencia y el seguro para continuar.",
-    "kycNote": "En producción estos documentos se validan con Pi KYC y una verificación documental. En esta demo el archivo no se sube ni se guarda: solo se registran su nombre, tipo y tamaño para la revisión en /admin.",
+    "kycNote": "En esta demo el archivo no se sube ni se guarda: solo se registran su nombre, tipo y tamaño para la revisión en /admin.",
     "documents": {
       "passport": "Pasaporte",
       "license": "Licencia de conducir"

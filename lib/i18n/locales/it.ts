@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Riscatta 15 $OMNI per la consegna gratuita",
       "couponRedeemed": "Coupon di consegna gratuita attivato per il tuo prossimo ordine.",
       "couponRedeemFailed": "Impossibile riscattare il coupon.",
-      "dexTitle": "Pi DEX/AMM · Primo trimestre 2027",
-      "dexDescription": "Proiezione informativa; la disponibilità dipende dallo sviluppo Pi Network.",
       "referralTitle": "Invita con PiNet",
       "copyReferral": "Copia il link di riferimento",
       "referralCopied": "Link di riferimento copiato.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "portafoglio del corriere di consegna",
       "kycVerifiedRider": "KYC-Corriere di consegna verificato",
       "25OMNIOrderPriorityPass": "25 $OMNI · Ordina il Priority Pass",
-      "informationalOutlookQ12027ThisIsNot": "Prospettive informative: primo trimestre 2027. Questa non è un'integrazione o una citazione attiva.",
       "noCashOnTheStreetEverythingIs": "Niente contanti per strada: tutto è digitale al 100% in Pi. Saldo calcolato localmente (demo).",
       "alertSoundOn": "🔔 Suono di avviso: attivato",
       "alertSoundOff": "🔕 Suono di avviso: disattivato",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Sono accettate solo immagini o file PDF.",
     "fileTooLarge": "Il file è più grande di 10 MB.",
     "documentsRequired": "Con una moto o un'auto è necessario allegare la patente e l'assicurazione per proseguire.",
-    "kycNote": "In produzione questi documenti vengono convalidati con Pi KYC e un controllo del documento. In questa demo il file non viene caricato o archiviato: solo il nome, il tipo e la dimensione vengono registrati per la revisione in /admin.",
+    "kycNote": "In questa demo il file non viene caricato o archiviato: solo il nome, il tipo e la dimensione vengono registrati per la revisione in /admin.",
     "documents": {
       "passport": "Passaporto",
       "license": "Patente di guida"

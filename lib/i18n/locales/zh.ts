@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "用 15 $OMNI 兑换免配送",
       "couponRedeemed": "免配送券已为下一单激活。",
       "couponRedeemFailed": "无法兑换优惠券。",
-      "dexTitle": "Pi DEX / AMM · 2027 年第一季度",
-      "dexDescription": "信息性预测；可用性取决于 Pi Network 的开发进度。",
       "referralTitle": "通过 PiNet 邀请",
       "copyReferral": "复制邀请链接",
       "referralCopied": "邀请链接已复制。",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "送货快递钱包",
       "kycVerifiedRider": "KYC-经过验证的送货快递公司",
       "25OMNIOrderPriorityPass": "25 $OMNI·订购优先通行证",
-      "informationalOutlookQ12027ThisIsNot": "信息展望：2027 年第一季度。这不是主动整合或报价。",
       "noCashOnTheStreetEverythingIs": "街上没有现金：Pi 中的一切都是 100% 数字化。本地计算的余额（演示）。",
       "alertSoundOn": "🔔 警报声：开",
       "alertSoundOff": "🔕 警报声音：关闭",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "仅接受图像或 PDF 文件。",
     "fileTooLarge": "文件大于 10 MB。",
     "documentsRequired": "对于摩托车或汽车，您必须附上许可证和保险才能继续。",
-    "kycNote": "在生产过程中，这些文件通过 Pi KYC 和文件检查进行验证。在此演示中，文件未上传或存储：仅记录其名称、类型和大小以供在 /admin 中查看。",
+    "kycNote": "在此演示中，文件未上传或存储：仅记录其名称、类型和大小以供在 /admin 中查看。",
     "documents": {
       "passport": "护照",
       "license": "驾驶执照"

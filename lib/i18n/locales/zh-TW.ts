@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "兌換15$OMNI包郵",
       "couponRedeemed": "為您的下一個訂單啟動免費送貨優惠券。",
       "couponRedeemFailed": "無法兌換優惠券。",
-      "dexTitle": "Pi DEX / AMM · 2027 年第一季",
-      "dexDescription": "資訊投影；可用性取決於Pi Network開發。",
       "referralTitle": "與 PiNet 一起邀請",
       "copyReferral": "複製推薦連結",
       "referralCopied": "已複製推薦連結。",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "送貨快遞錢包",
       "kycVerifiedRider": "KYC-經過驗證的送貨快遞公司",
       "25OMNIOrderPriorityPass": "25 $OMNI·訂購優先通行證",
-      "informationalOutlookQ12027ThisIsNot": "資訊展望：2027 年第一季。這不是主動整合或報價。",
       "noCashOnTheStreetEverythingIs": "街上沒有現金：Pi 中的一切都是 100% 數位化。本地計算的餘額（演示）。",
       "alertSoundOn": "🔔 警報聲：開",
       "alertSoundOff": "🔕 警報聲音：關閉",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "僅接受圖像或 PDF 檔案。",
     "fileTooLarge": "檔案大於 10 MB。",
     "documentsRequired": "對於摩托車或汽車，您必須附上許可證和保險才能繼續。",
-    "kycNote": "在生產過程中，這些文件經過 Pi KYC 和文件檢查進行驗證。在此示範中，文件未上傳或儲存：僅記錄其名稱、類型和大小以供在 /admin 中查看。",
+    "kycNote": "在此示範中，文件未上傳或儲存：僅記錄其名稱、類型和大小以供在 /admin 中查看。",
     "documents": {
       "passport": "護照",
       "license": "駕照"

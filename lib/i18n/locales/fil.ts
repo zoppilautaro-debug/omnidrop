@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "I-redeem ang 15 $OMNI para sa libreng paghahatid",
       "couponRedeemed": "Na-activate ang libreng delivery coupon para sa iyong susunod na order.",
       "couponRedeemFailed": "Hindi ma-redeem ang coupon.",
-      "dexTitle": "Pi DEX / AMM · Q1 2027",
-      "dexDescription": "Pagpapakita ng impormasyon; depende sa Pi Network pag-unlad.",
       "referralTitle": "Mag-imbita sa PiNet",
       "copyReferral": "Kopyahin ang referral link",
       "referralCopied": "Nakopya ang referral link.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "wallet ng delivery courier",
       "kycVerifiedRider": "KYC-Na-verify na delivery courier",
       "25OMNIOrderPriorityPass": "25 $OMNI · Prayoridad sa order",
-      "informationalOutlookQ12027ThisIsNot": "Pang-impormasyon na pananaw: Q1 2027. Ito ay hindi isang aktibong pagsasama o quote.",
       "noCashOnTheStreetEverythingIs": "Walang pera sa kalye: lahat ay 100% digital sa Pi. Lokal na kinakalkula ang balanse (demo).",
       "alertSoundOn": "🔔 Tunog ng alerto: Naka-on",
       "alertSoundOff": "🔕 Tunog ng alerto: Naka-off",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Tanging mga larawan o PDF file ang tinatanggap.",
     "fileTooLarge": "Ang file ay mas malaki sa 10 MB.",
     "documentsRequired": "Sa isang motorsiklo o kotse kailangan mong ilakip ang lisensya at ang insurance upang magpatuloy.",
-    "kycNote": "Sa produksyon ang mga dokumentong ito ay napatunayan na may Pi KYC at isang tseke ng dokumento. Sa demo na ito ang file ay hindi na-upload o nakaimbak: tanging ang pangalan, uri at laki nito ang naitala para sa pagsusuri sa /admin.",
+    "kycNote": "Sa demo na ito ang file ay hindi na-upload o nakaimbak: tanging ang pangalan, uri at laki nito ang naitala para sa pagsusuri sa /admin.",
     "documents": {
       "passport": "Pasaporte",
       "license": "Lisensya sa pagmamaneho"

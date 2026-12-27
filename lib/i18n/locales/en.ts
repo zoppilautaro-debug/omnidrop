@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Redeem 15 $OMNI for free delivery",
       "couponRedeemed": "Free delivery coupon activated for your next order.",
       "couponRedeemFailed": "Could not redeem the coupon.",
-      "dexTitle": "Pi DEX / AMM · Q1 2027",
-      "dexDescription": "Informational projection; availability depends on Pi Network development.",
       "referralTitle": "Invite with PiNet",
       "copyReferral": "Copy referral link",
       "referralCopied": "Referral link copied.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "Rider wallet",
       "kycVerifiedRider": "KYC-Verified Rider",
       "25OMNIOrderPriorityPass": "25 $OMNI · Order Priority Pass",
-      "informationalOutlookQ12027ThisIsNot": "Informational outlook: Q1 2027. This is not an active integration or quote.",
       "noCashOnTheStreetEverythingIs": "No cash on the street: everything is 100% digital in Pi. Balance calculated locally (demo).",
       "alertSoundOn": "🔔 Alert sound: On",
       "alertSoundOff": "🔕 Alert sound: Off",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Only images or PDF files are accepted.",
     "fileTooLarge": "The file is larger than 10 MB.",
     "documentsRequired": "With a motorcycle or car you must attach the licence and the insurance to continue.",
-    "kycNote": "In production these documents are validated with Pi KYC and a document check. In this demo the file is not uploaded or stored: only its name, type and size are recorded for review in /admin.",
+    "kycNote": "In this demo the file is not uploaded or stored: only its name, type and size are recorded for review in /admin.",
     "documents": {
       "passport": "Passport",
       "license": "Driving licence"

@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Valorificați 15 $OMNI pentru livrare gratuită",
       "couponRedeemed": "Cupon de livrare gratuit activat pentru următoarea dvs. comandă.",
       "couponRedeemFailed": "Nu s-a putut valorifica cuponul.",
-      "dexTitle": "Pi DEX / AMM · T1 2027",
-      "dexDescription": "Proiecție informațională; disponibilitatea depinde de Pi Network dezvoltare.",
       "referralTitle": "Invitați cu PiNet",
       "copyReferral": "Copiați linkul de recomandare",
       "referralCopied": "Linkul de recomandare a fost copiat.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "portofel de livrare curier",
       "kycVerifiedRider": "KYC-Curier cu livrare verificată",
       "25OMNIOrderPriorityPass": "25 $OMNI · Comanda Priority Pass",
-      "informationalOutlookQ12027ThisIsNot": "Perspectivă informațională: T1 2027. Aceasta nu este o integrare activă sau o cotație.",
       "noCashOnTheStreetEverythingIs": "Fără numerar pe stradă: totul este 100% digital în Pi. Sold calculat local (demo).",
       "alertSoundOn": "🔔 Sunet de alertă: Pornit",
       "alertSoundOff": "🔕 Sunet de alertă: Dezactivat",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Sunt acceptate doar imagini sau fișiere PDF.",
     "fileTooLarge": "Fișierul este mai mare de 10 MB.",
     "documentsRequired": "Cu o motocicleta sau masina trebuie sa atasati permisul si asigurarea pentru a continua.",
-    "kycNote": "În producție, aceste documente sunt validate cu Pi KYC și o verificare a documentelor. În această demonstrație fișierul nu este încărcat sau stocat: doar numele, tipul și dimensiunea acestuia sunt înregistrate pentru revizuire în /admin.",
+    "kycNote": "În această demonstrație fișierul nu este încărcat sau stocat: doar numele, tipul și dimensiunea acestuia sunt înregistrate pentru revizuire în /admin.",
     "documents": {
       "passport": "Pașaport",
       "license": "Permis de conducere"

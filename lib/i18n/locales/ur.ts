@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "مفت ڈیلیوری کے لیے 15 $OMNI ریڈیم کریں۔",
       "couponRedeemed": "آپ کے اگلے آرڈر کے لیے مفت ڈیلیوری کوپن چالو کر دیا گیا۔",
       "couponRedeemFailed": "کوپن کو بھنایا نہیں جا سکا۔",
-      "dexTitle": "Pi DEX / AMM · Q1 2027",
-      "dexDescription": "معلوماتی پروجیکشن؛ دستیابی کا انحصار Pi Network ترقی پر ہے۔",
       "referralTitle": "PiNet کے ساتھ مدعو کریں۔",
       "copyReferral": "ریفرل لنک کاپی کریں۔",
       "referralCopied": "ریفرل لنک کاپی ہو گیا۔",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "ترسیل کورئیر والیٹ",
       "kycVerifiedRider": "KYC- تصدیق شدہ ڈیلیوری کورئیر",
       "25OMNIOrderPriorityPass": "25 $OMNI · آرڈر ترجیحی پاس",
-      "informationalOutlookQ12027ThisIsNot": "معلوماتی نقطہ نظر: Q1 2027۔ یہ ایک فعال انضمام یا اقتباس نہیں ہے۔",
       "noCashOnTheStreetEverythingIs": "سڑک پر کوئی نقد رقم نہیں: Pi میں ہر چیز 100% ڈیجیٹل ہے۔ بیلنس کا حساب مقامی طور پر کیا گیا (ڈیمو)۔",
       "alertSoundOn": "🔔 الرٹ کی آواز: آن",
       "alertSoundOff": "🔕 الرٹ کی آواز: بند",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "صرف تصاویر یا پی ڈی ایف فائلیں قبول کی جاتی ہیں۔",
     "fileTooLarge": "فائل 10 MB سے بڑی ہے۔",
     "documentsRequired": "موٹرسائیکل یا کار کے ساتھ آپ کو جاری رکھنے کے لیے لائسنس اور انشورنس منسلک کرنا ہوگا۔",
-    "kycNote": "پیداوار میں ان دستاویزات کی توثیق Pi KYC اور دستاویز کی جانچ کے ساتھ کی جاتی ہے۔ اس ڈیمو میں فائل کو اپ لوڈ یا اسٹور نہیں کیا گیا ہے: صرف اس کا نام، قسم اور سائز /admin میں جائزہ لینے کے لیے ریکارڈ کیا گیا ہے۔",
+    "kycNote": "اس ڈیمو میں فائل کو اپ لوڈ یا اسٹور نہیں کیا گیا ہے: صرف اس کا نام، قسم اور سائز /admin میں جائزہ لینے کے لیے ریکارڈ کیا گیا ہے۔",
     "documents": {
       "passport": "پاسپورٹ",
       "license": "ڈرائیونگ لائسنس"

@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Tumia 15 $OMNI ili uletewe bila malipo",
       "couponRedeemed": "Kuponi ya uwasilishaji bila malipo imewashwa kwa agizo lako linalofuata.",
       "couponRedeemFailed": "Haikuweza kukomboa kuponi.",
-      "dexTitle": "Pi DEX / AMM · Q1 2027",
-      "dexDescription": "Makadirio ya habari; upatikanaji unategemea Pi Network maendeleo.",
       "referralTitle": "Alika ukitumia PiNet",
       "copyReferral": "Nakili kiungo cha rufaa",
       "referralCopied": "Kiungo cha rufaa kimenakiliwa.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "mkoba wa kutuma barua pepe",
       "kycVerifiedRider": "KYC-Msafirishaji aliyethibitishwa",
       "25OMNIOrderPriorityPass": "25 $OMNI · Agizo la Pasi ya Kipaumbele",
-      "informationalOutlookQ12027ThisIsNot": "Mtazamo wa taarifa: Q1 2027. Huu si muunganisho au nukuu inayoendelea.",
       "noCashOnTheStreetEverythingIs": "Hakuna pesa taslimu barabarani: kila kitu ni 100% kidijitali katika Pi. Salio linalokokotolewa ndani ya nchi (onyesho).",
       "alertSoundOn": "🔔 Sauti ya tahadhari: Imewashwa",
       "alertSoundOff": "🔕 Sauti ya tahadhari: Imezimwa",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Picha au faili za PDF pekee ndizo zinazokubaliwa.",
     "fileTooLarge": "Faili ni kubwa kuliko MB 10.",
     "documentsRequired": "Ukiwa na pikipiki au gari lazima uambatanishe leseni na bima ili kuendelea.",
-    "kycNote": "Katika uzalishaji hati hizi zinathibitishwa na Pi KYC na ukaguzi wa hati. Katika onyesho hili faili haijapakiwa au kuhifadhiwa: ni jina, aina na saizi yake pekee ndizo zimerekodiwa kwa ukaguzi katika /admin.",
+    "kycNote": "Katika onyesho hili faili haijapakiwa au kuhifadhiwa: ni jina, aina na saizi yake pekee ndizo zimerekodiwa kwa ukaguzi katika /admin.",
     "documents": {
       "passport": "Pasipoti",
       "license": "Leseni ya udereva"

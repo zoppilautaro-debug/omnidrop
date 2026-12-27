@@ -2498,15 +2498,6 @@ export function RiderView() {
             {omniRedeemMessage}
           </p>
         )}
-        <article className="rounded-xl bg-secondary/70 p-3">
-          <p className="flex items-center gap-2 text-sm font-bold">
-            <MapPinned className="size-4 text-primary" aria-hidden="true" />
-            Pi DEX / AMM
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t("ui.riderView.informationalOutlookQ12027ThisIsNot")}
-          </p>
-        </article>
       </section>
     );
   }

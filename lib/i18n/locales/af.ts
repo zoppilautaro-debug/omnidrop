@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Gebruik 15 $OMNI vir gratis aflewering",
       "couponRedeemed": "Gratis afleweringskoepon geaktiveer vir jou volgende bestelling.",
       "couponRedeemFailed": "Kon nie die koepon gebruik nie.",
-      "dexTitle": "Pi DEX / AMM · K1 2027",
-      "dexDescription": "Inligtingsprojeksie; beskikbaarheid hang af van Pi Network ontwikkeling.",
       "referralTitle": "Nooi met PiNet",
       "copyReferral": "Kopieer verwysingskakel",
       "referralCopied": "Verwysingskakel is gekopieer.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "aflewering koerier beursie",
       "kycVerifiedRider": "KYC-Geverifieerde afleweringskoerier",
       "25OMNIOrderPriorityPass": "25 $OMNI · Bestel prioriteitspas",
-      "informationalOutlookQ12027ThisIsNot": "Inligtingsvooruitsigte: Q1 2027. Dit is nie 'n aktiewe integrasie of kwotasie nie.",
       "noCashOnTheStreetEverythingIs": "Geen kontant op straat nie: alles is 100% digitaal in Pi. Saldo plaaslik bereken (demo).",
       "alertSoundOn": "🔔 Waarskuwingsklank: Aan",
       "alertSoundOff": "🔕 Waarskuwingsklank: Af",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Slegs prente of PDF-lêers word aanvaar.",
     "fileTooLarge": "Die lêer is groter as 10 MB.",
     "documentsRequired": "Met 'n motorfiets of motor moet jy die lisensie en die versekering aanheg om voort te gaan.",
-    "kycNote": "In produksie word hierdie dokumente bekragtig met Pi KYC en 'n dokumentkontrole. In hierdie demonstrasie word die lêer nie opgelaai of gestoor nie: slegs die naam, tipe en grootte daarvan word aangeteken vir hersiening in /admin.",
+    "kycNote": "In hierdie demonstrasie word die lêer nie opgelaai of gestoor nie: slegs die naam, tipe en grootte daarvan word aangeteken vir hersiening in /admin.",
     "documents": {
       "passport": "Paspoort",
       "license": "Bestuurslisensie"

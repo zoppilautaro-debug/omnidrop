@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "15 $OMNI را برای تحویل رایگان بازخرید کنید",
       "couponRedeemed": "کوپن ارسال رایگان برای سفارش بعدی شما فعال شد.",
       "couponRedeemFailed": "کوپن استفاده نشد.",
-      "dexTitle": "Pi DEX / AMM · Q1 2027",
-      "dexDescription": "طرح ریزی اطلاعاتی؛ در دسترس بودن بستگی به توسعه Pi Network دارد.",
       "referralTitle": "با پی نت دعوت کنید",
       "copyReferral": "لینک ارجاع را کپی کنید",
       "referralCopied": "پیوند ارجاع کپی شد.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "کیف پول پیک تحویل",
       "kycVerifiedRider": "KYC-پیک تحویل تایید شده",
       "25OMNIOrderPriorityPass": "25 $OMNI · سفارش کارت اولویت",
-      "informationalOutlookQ12027ThisIsNot": "چشم انداز اطلاعاتی: Q1 2027. این یک ادغام یا نقل قول فعال نیست.",
       "noCashOnTheStreetEverythingIs": "بدون پول نقد در خیابان: همه چیز در Pi 100٪ دیجیتال است. موجودی محاسبه شده به صورت محلی (دمو).",
       "alertSoundOn": "🔔 صدای هشدار: روشن",
       "alertSoundOff": "🔕 صدای هشدار: خاموش",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "فقط تصاویر یا فایل های PDF پذیرفته می شوند.",
     "fileTooLarge": "حجم فایل بیشتر از 10 مگابایت است.",
     "documentsRequired": "با موتور سیکلت یا ماشین باید گواهینامه و بیمه را برای ادامه ضمیمه کنید.",
-    "kycNote": "در تولید، این اسناد با Pi KYC و یک بررسی سند تایید می شوند. در این دمو فایل آپلود یا ذخیره نمی شود: فقط نام، نوع و اندازه آن برای بررسی در /admin ثبت می شود.",
+    "kycNote": "در این دمو فایل آپلود یا ذخیره نمی شود: فقط نام، نوع و اندازه آن برای بررسی در /admin ثبت می شود.",
     "documents": {
       "passport": "گذرنامه",
       "license": "گواهینامه رانندگی"

@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Đổi 15 $OMNI để được giao hàng miễn phí",
       "couponRedeemed": "Phiếu giao hàng miễn phí được kích hoạt cho đơn hàng tiếp theo của bạn.",
       "couponRedeemFailed": "Không thể đổi phiếu giảm giá.",
-      "dexTitle": "Pi DEX / AMM · Quý 1 năm 2027",
-      "dexDescription": "Chiếu thông tin; sẵn có phụ thuộc vào Pi Network phát triển.",
       "referralTitle": "Mời với PiNet",
       "copyReferral": "Sao chép liên kết giới thiệu",
       "referralCopied": "Đã sao chép liên kết giới thiệu.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "ví chuyển phát nhanh",
       "kycVerifiedRider": "KYC-Đã xác minh chuyển phát nhanh",
       "25OMNIOrderPriorityPass": "25 $OMNI · Thẻ ưu tiên đặt hàng",
-      "informationalOutlookQ12027ThisIsNot": "Triển vọng thông tin: Quý 1 năm 2027. Đây không phải là báo giá hoặc tích hợp tích cực.",
       "noCashOnTheStreetEverythingIs": "Không có tiền mặt trên đường phố: mọi thứ đều là kỹ thuật số 100% ở Pi. Số dư được tính cục bộ (bản demo).",
       "alertSoundOn": "🔔 Âm thanh cảnh báo: Bật",
       "alertSoundOff": "🔕 Âm thanh cảnh báo: Tắt",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Chỉ hình ảnh hoặc tập tin PDF được chấp nhận.",
     "fileTooLarge": "Tệp lớn hơn 10 MB.",
     "documentsRequired": "Với xe máy hoặc ô tô bạn phải đính kèm bằng lái và bảo hiểm để đi tiếp.",
-    "kycNote": "Trong quá trình sản xuất, các tài liệu này được xác thực bằng Pi KYC và kiểm tra tài liệu. Trong bản demo này, tệp không được tải lên hoặc lưu trữ: chỉ tên, loại và kích thước của nó được ghi lại để xem xét trong /admin.",
+    "kycNote": "Trong bản demo này, tệp không được tải lên hoặc lưu trữ: chỉ tên, loại và kích thước của nó được ghi lại để xem xét trong /admin.",
     "documents": {
       "passport": "Hộ chiếu",
       "license": "Bằng lái xe"

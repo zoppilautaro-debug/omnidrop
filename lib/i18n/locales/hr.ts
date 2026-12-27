@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Iskoristite 15 $OMNI za besplatnu dostavu",
       "couponRedeemed": "Kupon za besplatnu dostavu aktiviran za vašu sljedeću narudžbu.",
       "couponRedeemFailed": "Nije moguće iskoristiti kupon.",
-      "dexTitle": "Pi DEX / AMM · 1. tromjesečje 2027",
-      "dexDescription": "Informacijska projekcija; dostupnost ovisi o Pi Network razvoju.",
       "referralTitle": "Pozovite putem PiNeta",
       "copyReferral": "Kopiraj vezu preporuke",
       "referralCopied": "Preporučena veza je kopirana.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "dostava kurirski novčanik",
       "kycVerifiedRider": "KYC-Provjereni kurir za dostavu",
       "25OMNIOrderPriorityPass": "25 $OMNI · Naručite prioritetnu propusnicu",
-      "informationalOutlookQ12027ThisIsNot": "Informativni izgledi: Q1 2027. Ovo nije aktivna integracija ili ponuda.",
       "noCashOnTheStreetEverythingIs": "Nema gotovine na ulici: sve je 100% digitalno u Pi. Stanje izračunato lokalno (demo).",
       "alertSoundOn": "🔔 Zvuk upozorenja: uključen",
       "alertSoundOff": "🔕 Zvuk upozorenja: isključen",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Prihvaćaju se samo slike ili PDF datoteke.",
     "fileTooLarge": "Datoteka je veća od 10 MB.",
     "documentsRequired": "S motociklom ili automobilom morate priložiti prometnu dozvolu i osiguranje da biste nastavili.",
-    "kycNote": "U proizvodnji se ti dokumenti potvrđuju s Pi KYC i provjerom dokumenata. U ovoj demonstraciji datoteka se ne učitava niti pohranjuje: samo se njezino ime, vrsta i veličina bilježe za pregled u /admin.",
+    "kycNote": "U ovoj demonstraciji datoteka se ne učitava niti pohranjuje: samo se njezino ime, vrsta i veličina bilježe za pregled u /admin.",
     "documents": {
       "passport": "Putovnica",
       "license": "Vozačka dozvola"

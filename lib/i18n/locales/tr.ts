@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Ücretsiz teslimat için 15 $OMNI kullanın",
       "couponRedeemed": "Bir sonraki siparişiniz için ücretsiz teslimat kuponu etkinleştirildi.",
       "couponRedeemFailed": "Kupon kullanılamadı.",
-      "dexTitle": "Pi DEX / AMM · 1. Çeyrek 2027",
-      "dexDescription": "Bilgisel projeksiyon; kullanılabilirliği gelişmeye bağlıdır Pi Network.",
       "referralTitle": "PiNet ile davet et",
       "copyReferral": "Yönlendirme bağlantısını kopyala",
       "referralCopied": "Yönlendirme bağlantısı kopyalandı.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "teslimat kurye cüzdanı",
       "kycVerifiedRider": "KYC-Doğrulanmış teslimat kuryesi",
       "25OMNIOrderPriorityPass": "25 $OMNI · Öncelikli Geçiş Siparişi",
-      "informationalOutlookQ12027ThisIsNot": "Bilgilendirici görünüm: 2027 yılının ilk çeyreği. Bu aktif bir entegrasyon veya fiyat teklifi değildir.",
       "noCashOnTheStreetEverythingIs": "Sokakta nakit yok: Pi'de her şey %100 dijital. Bakiye yerel olarak hesaplanır (demo).",
       "alertSoundOn": "🔔 Uyarı sesi: Açık",
       "alertSoundOff": "🔕 Uyarı sesi: Kapalı",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Yalnızca resimler veya PDF dosyaları kabul edilir.",
     "fileTooLarge": "Dosya 10 MB'tan büyük.",
     "documentsRequired": "Motosiklet veya araba ile devam etmek için ehliyet ve sigortayı eklemeniz gerekir.",
-    "kycNote": "Üretimde bu belgeler Pi KYC ve belge kontrolü ile doğrulanır. Bu demoda dosya yüklenmez veya saklanmaz: yalnızca adı, türü ve boyutu incelenmek üzere /admin'e kaydedilir.",
+    "kycNote": "Bu demoda dosya yüklenmez veya saklanmaz: yalnızca adı, türü ve boyutu incelenmek üzere /admin'e kaydedilir.",
     "documents": {
       "passport": "Pasaport",
       "license": "Ehliyet"

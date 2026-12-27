@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Tukarkan 15 $OMNI untuk pengiriman gratis",
       "couponRedeemed": "Kupon pengiriman gratis diaktifkan untuk pesanan Anda berikutnya.",
       "couponRedeemFailed": "Tidak dapat menukarkan kupon.",
-      "dexTitle": "Pi DEX / AMM · Q1 2027",
-      "dexDescription": "Proyeksi informasi; ketersediaan tergantung pada Pi Network pengembangan.",
       "referralTitle": "Undang dengan PiNet",
       "copyReferral": "Salin tautan rujukan",
       "referralCopied": "Tautan rujukan disalin.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "dompet kurir pengiriman",
       "kycVerifiedRider": "KYC-Kurir pengiriman terverifikasi",
       "25OMNIOrderPriorityPass": "25 $OMNI · Tiket Prioritas Pesanan",
-      "informationalOutlookQ12027ThisIsNot": "Prospek informasi: Q1 2027. Ini bukan integrasi atau kutipan aktif.",
       "noCashOnTheStreetEverythingIs": "Tidak ada uang tunai di jalan: semuanya 100% digital di Pi. Saldo dihitung secara lokal (demo).",
       "alertSoundOn": "🔔 Suara peringatan: Aktif",
       "alertSoundOff": "🔕 Suara peringatan: Mati",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Hanya gambar atau file PDF yang diterima.",
     "fileTooLarge": "Filenya lebih besar dari 10 MB.",
     "documentsRequired": "Dengan sepeda motor atau mobil Anda harus melampirkan SIM dan asuransi untuk melanjutkan.",
-    "kycNote": "Dalam produksi, dokumen-dokumen ini divalidasi dengan Pi KYC dan pemeriksaan dokumen. Dalam demo ini file tidak diunggah atau disimpan: hanya nama, jenis dan ukurannya yang dicatat untuk ditinjau di /admin.",
+    "kycNote": "Dalam demo ini file tidak diunggah atau disimpan: hanya nama, jenis dan ukurannya yang dicatat untuk ditinjau di /admin.",
     "documents": {
       "passport": "Paspor",
       "license": "SIM"

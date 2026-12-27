@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Wissel 15 $OMNI in voor gratis verzending",
       "couponRedeemed": "Gratis leveringsbon geactiveerd voor uw volgende bestelling.",
       "couponRedeemFailed": "Kon de coupon niet inwisselen.",
-      "dexTitle": "Pi DEX / AMM · Q1 2027",
-      "dexDescription": "Informatieve projectie; beschikbaarheid is afhankelijk van Pi Network ontwikkeling.",
       "referralTitle": "Uitnodigen met PiNet",
       "copyReferral": "Kopieer de verwijzingslink",
       "referralCopied": "Verwijzingslink gekopieerd.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "bezorger portemonnee",
       "kycVerifiedRider": "KYC-Geverifieerde bezorgkoerier",
       "25OMNIOrderPriorityPass": "25 $OMNI · Prioriteitspas bestellen",
-      "informationalOutlookQ12027ThisIsNot": "Informatieve vooruitzichten: Q1 2027. Dit is geen actieve integratie of quote.",
       "noCashOnTheStreetEverythingIs": "Geen contant geld op straat: in Pi is alles 100% digitaal. Saldo lokaal berekend (demo).",
       "alertSoundOn": "🔔 Waarschuwingsgeluid: Aan",
       "alertSoundOff": "🔕 Waarschuwingsgeluid: uit",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Alleen afbeeldingen of PDF-bestanden worden geaccepteerd.",
     "fileTooLarge": "Het bestand is groter dan 10 MB.",
     "documentsRequired": "Bij een motor of auto moet u het rijbewijs en de verzekering bijvoegen om door te kunnen gaan.",
-    "kycNote": "In productie worden deze documenten gevalideerd met Pi KYC en een documentcontrole. In deze demo wordt het bestand niet geüpload of opgeslagen: alleen de naam, het type en de grootte worden ter beoordeling vastgelegd in /admin.",
+    "kycNote": "In deze demo wordt het bestand niet geüpload of opgeslagen: alleen de naam, het type en de grootte worden ter beoordeling vastgelegd in /admin.",
     "documents": {
       "passport": "Paspoort",
       "license": "Rijbewijs"

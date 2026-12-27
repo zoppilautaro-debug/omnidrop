@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "15 $OMNI ji bo radestkirina belaş xilas bike",
       "couponRedeemed": "Kupona radestkirina belaş ji bo fermana weya paşîn hatî çalak kirin.",
       "couponRedeemFailed": "Nekarî kuponê bişopîne.",
-      "dexTitle": "Pi DEX / AMM · Q1 2027",
-      "dexDescription": "Pêşniyara agahdariyê; hebûna bi pêşveçûna Pi Network ve girêdayî ye.",
       "referralTitle": "Bi PiNet re vexwendin",
       "copyReferral": "Girêdana referansê kopî bikin",
       "referralCopied": "Girêdana referansê hate kopî kirin.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "berîka kurye teslîmkirinê",
       "kycVerifiedRider": "KYC-Kuryeya radestkirinê ya verastkirî",
       "25OMNIOrderPriorityPass": "25 $OMNI · Derbasbûna Pêşîniyê Siparîş bike",
-      "informationalOutlookQ12027ThisIsNot": "Nêrîna Agahdariyê: Q1 2027. Ev ne entegrasyonek an ravekek çalak e.",
       "noCashOnTheStreetEverythingIs": "Li kolanê drav tune: her tişt 100% di Pi de dîjîtal e. Balansa herêmî (demo) tê hesibandin.",
       "alertSoundOn": "🔔 Dengê hişyariyê: Li",
       "alertSoundOff": "🔕 Dengê hişyariyê: Nemir",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Tenê wêne an pelên PDF têne qebûl kirin.",
     "fileTooLarge": "Pelê ji 10 MB mezintir e.",
     "documentsRequired": "Bi motorsîkletek an gerîdeyê re divê hûn destûrname û bîmeyê girêbidin da ku hûn berdewam bikin.",
-    "kycNote": "Di hilberînê de ev belge bi Pi KYC û kontrolkirina belgeyê têne pejirandin. Di vê demoyê de pel nayê barkirin an hilanîn: tenê nav, celeb û mezinahiya wê ji bo vekolînê di /admin de têne tomar kirin.",
+    "kycNote": "Di vê demoyê de pel nayê barkirin an hilanîn: tenê nav, celeb û mezinahiya wê ji bo vekolînê di /admin de têne tomar kirin.",
     "documents": {
       "passport": "Pasaport",
       "license": "Destûrnameya ajotinê"

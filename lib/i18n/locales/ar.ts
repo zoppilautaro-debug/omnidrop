@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "تخليص 15 $OMNI للتوصيل المجاني",
       "couponRedeemed": "قسيمة التوصيل المجاني مفعلة لطلبك القادم.",
       "couponRedeemFailed": "لا يمكن استرداد القسيمة.",
-      "dexTitle": "Pi DEX / AMM · الربع الأول من عام 2027",
-      "dexDescription": "توقّع لأغراض إعلامية؛ يعتمد التوفر على تطور Pi Network.",
       "referralTitle": "قم بالدعوة باستخدام PiNet",
       "copyReferral": "انسخ رابط الإحالة",
       "referralCopied": "تم نسخ رابط الإحالة.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "محفظة تسليم البريد السريع",
       "kycVerifiedRider": "KYC-ساعي التسليم المعتمد",
       "25OMNIOrderPriorityPass": "25 $OMNI · طلب أولوية المرور",
-      "informationalOutlookQ12027ThisIsNot": "التوقعات المعلوماتية: الربع الأول من عام 2027. هذا ليس تكاملاً نشطًا أو عرض أسعار.",
       "noCashOnTheStreetEverythingIs": "لا يوجد أموال نقدية في الشارع: كل شيء رقمي 100% في Pi. يتم احتساب الرصيد محليًا (تجريبي).",
       "alertSoundOn": "🔔 صوت التنبيه: تشغيل",
       "alertSoundOff": "🔕 صوت التنبيه: متوقف",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "يتم قبول الصور أو ملفات PDF فقط.",
     "fileTooLarge": "حجم الملف أكبر من 10 ميجا بايت.",
     "documentsRequired": "مع دراجة نارية أو سيارة يجب عليك إرفاق الرخصة والتأمين للمتابعة.",
-    "kycNote": "في الإنتاج، يتم التحقق من صحة هذه المستندات باستخدام Pi KYC وفحص المستندات. في هذا العرض التوضيحي، لا يتم تحميل الملف أو تخزينه: يتم تسجيل اسمه ونوعه وحجمه فقط للمراجعة في /admin.",
+    "kycNote": "في هذا العرض التوضيحي، لا يتم تحميل الملف أو تخزينه: يتم تسجيل اسمه ونوعه وحجمه فقط للمراجعة في /admin.",
     "documents": {
       "passport": "جواز السفر",
       "license": "رخصة القيادة"

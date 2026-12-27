@@ -439,8 +439,6 @@ const messages: TranslationMap = {
       "redeemFreeDelivery": "Izmantojiet 15 $OMNI bezmaksas piegādei",
       "couponRedeemed": "Bezmaksas piegādes kupons aktivizēts nākamajam pasūtījumam.",
       "couponRedeemFailed": "Nevarēja izpirkt kuponu.",
-      "dexTitle": "Pi DEX/AMM · 2027. gada 1. ceturksnis",
-      "dexDescription": "Informatīvā projekcija; pieejamība ir atkarīga no Pi Network izstrādes.",
       "referralTitle": "Uzaiciniet, izmantojot PiNet",
       "copyReferral": "Kopēt novirzīšanas saiti",
       "referralCopied": "Ieteikuma saite ir nokopēta.",
@@ -1680,7 +1678,6 @@ const messages: TranslationMap = {
       "riderWallet": "piegādes kurjera maku",
       "kycVerifiedRider": "KYC - Verificēts piegādes kurjers",
       "25OMNIOrderPriorityPass": "25 $OMNI · Pasūtiet Priority Pass",
-      "informationalOutlookQ12027ThisIsNot": "Informācijas perspektīva: 2027. gada 1. ceturksnis. Šī nav aktīva integrācija vai citāts.",
       "noCashOnTheStreetEverythingIs": "Nav skaidras naudas uz ielas: Pi viss ir 100% digitāls. Atlikums aprēķināts lokāli (demonstrācija).",
       "alertSoundOn": "🔔 Brīdinājuma skaņa: ieslēgts",
       "alertSoundOff": "🔕 Brīdinājuma skaņa: izslēgta",
@@ -2074,7 +2071,7 @@ const messages: TranslationMap = {
     "fileTypeInvalid": "Tiek pieņemti tikai attēli vai PDF faili.",
     "fileTooLarge": "Fails ir lielāks par 10 MB.",
     "documentsRequired": "Lai turpinātu, motociklam vai automašīnai jāpievieno apliecība un apdrošināšana.",
-    "kycNote": "Ražošanā šie dokumenti tiek apstiprināti ar Pi KYC un dokumentu pārbaudi. Šajā demonstrācijā fails netiek augšupielādēts vai saglabāts: tikai tā nosaukums, veids un lielums tiek ierakstīts pārskatīšanai mapē /admin.",
+    "kycNote": "Šajā demonstrācijā fails netiek augšupielādēts vai saglabāts: tikai tā nosaukums, veids un lielums tiek ierakstīts pārskatīšanai mapē /admin.",
     "documents": {
       "passport": "Pase",
       "license": "Autovadītāja apliecība"
