@@ -328,7 +328,7 @@ export function LinkFromApp({ children }: { children: ReactNode }) {
 const BANNER_KEY = "omnidrop_app_banner_closed";
 
 function offersApp(): boolean {
-  if (typeof window === "undefined" || isNativeApp() || !/Android/i.test(navigator.userAgent)) return false;
+  if (typeof window === "undefined" || !isTestnetEnv() || isNativeApp() || !/Android/i.test(navigator.userAgent)) return false;
   try {
     return window.localStorage.getItem(BANNER_KEY) !== "1";
   } catch {
@@ -337,8 +337,8 @@ function offersApp(): boolean {
 }
 
 /**
- * Home on Android, in the pilot and at the Mainnet address: the optional app, until it is closed. Its label says
- * the app works with the Testnet pilot. It is always in My Profile.
+ * Home on Android, only in the pilot: the optional app, until it is closed. The Mainnet address offers it in
+ * My Profile alone (AndroidAppCard): the listing rules of Pi ask not to send people to other sites.
  */
 export function AndroidAppBanner() {
   const { t } = useTranslation();
@@ -380,8 +380,9 @@ const STAFF = ["admin", "moderator", "support"];
 
 /**
  * Customer profile. In Pi Browser on Android: the optional app, folded, and its
- * code. In the app, which has no address bar: the way to /admin for the staff
- * (the server decides there again).
+ * code. In Mainnet, where nothing else offers it: in any browser, and saying that
+ * it works with the Testnet pilot. In the app, which has no address bar: the way
+ * to /admin for the staff (the server decides there again).
  */
 export function AndroidAppCard() {
   const { t } = useTranslation();
@@ -393,17 +394,18 @@ export function AndroidAppCard() {
     return server.status === "ready" && STAFF.includes(server.role) ? <a href="/admin" className={LINK}>{t("nav.admin")}</a> : null;
   }
   const agent = typeof navigator === "undefined" ? "" : navigator.userAgent;
-  if (!/Android/i.test(agent) || (previewMode && !/PiBrowser/i.test(agent))) return null;
+  const pilot = isTestnetEnv();
+  if (!/Android/i.test(agent) || (pilot && previewMode && !/PiBrowser/i.test(agent))) return null;
   return (
     <details className="rounded-2xl border border-border bg-card p-4 text-sm">
-      <summary className="cursor-pointer font-medium">{t("nativeApp.download", { app: ANDROID_APPS.customer.name })} · v{ANDROID_APPS.customer.version}</summary>
+      <summary className="cursor-pointer font-medium">{t("nativeApp.download", { app: ANDROID_APPS.customer.name })} · v{ANDROID_APPS.customer.version}{!pilot && ` · ${t("ui.appHeader.testnetPilot")}`}</summary>
       <div className="mt-3 space-y-3">
         <p className="text-muted-foreground">{t("nativeApp.optional")}</p>
         <a href={ANDROID_APPS.customer.url} target="_blank" rel="noopener noreferrer" className={LINK}>
           {t("rider.apk.download")}
         </a>
         <p dir="ltr" className="break-all text-start font-mono text-xs text-muted-foreground">SHA-256: {ANDROID_APPS.customer.sha256}</p>
-        {!previewMode && isTestnetEnv() && <LinkForm />}
+        {!previewMode && pilot && <LinkForm />}
       </div>
     </details>
   );
