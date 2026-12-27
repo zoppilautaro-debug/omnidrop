@@ -328,7 +328,7 @@ export function LinkFromApp({ children }: { children: ReactNode }) {
 const BANNER_KEY = "omnidrop_app_banner_closed";
 
 function offersApp(): boolean {
-  if (typeof window === "undefined" || !isTestnetEnv() || isNativeApp() || !/Android/i.test(navigator.userAgent)) return false;
+  if (typeof window === "undefined" || isNativeApp() || !/Android/i.test(navigator.userAgent)) return false;
   try {
     return window.localStorage.getItem(BANNER_KEY) !== "1";
   } catch {
@@ -336,14 +336,17 @@ function offersApp(): boolean {
   }
 }
 
-/** Home of the Testnet pilot and its demo, on Android: the optional app, until it is closed. It is always in My Profile. */
+/**
+ * Home on Android, in the pilot and at the Mainnet address: the optional app, until it is closed. Its label says
+ * the app works with the Testnet pilot. It is always in My Profile.
+ */
 export function AndroidAppBanner() {
   const { t } = useTranslation();
   // Decided while Home is drawn, never after it: Home only exists on the phone, once signed in.
   const [show, setShow] = useState(offersApp);
   if (!show) return null;
   return (
-    <aside className="flex items-center gap-2.5 rounded-2xl border border-pi-violet-700/15 bg-pi-violet-100 py-1.5 ps-2.5 text-pi-violet-900">
+    <aside className="flex items-center gap-2 rounded-2xl border border-pi-violet-700/15 bg-pi-violet-100 py-1.5 ps-2 text-pi-violet-900">
       {/* eslint-disable-next-line @next/next/no-img-element -- local static logo */}
       <img src="/logo-omnidrop.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-xl" />
       <p className="min-w-0 flex-1 text-sm font-bold leading-tight">
