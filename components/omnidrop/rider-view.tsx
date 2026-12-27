@@ -68,7 +68,6 @@ import {
   hasBandBooking,
   SHIFT_WEEK_DAYS,
   customerWhatsAppUrl,
-  formatPi,
   getDemoRiderPosition,
   getRiderContactAttempts,
   getRiderZoneName,
@@ -96,6 +95,7 @@ import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { orderText } from "@/lib/omnidrop/saved-notes";
 import { useTranslation } from "@/lib/i18n";
+import { formatPi } from "@/lib/currency-context";
 import { formatLocale, weekdayInitials, weekdayName } from "@/lib/i18n/languages";
 import { NativeGpsLink } from "@/components/omnidrop/native-entry";
 import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
@@ -2484,11 +2484,13 @@ export function RiderView() {
             </span>
           )}
         </div>
+        <p className="text-xs text-muted-foreground">{t("legal.privacy.text43")}</p>
         <Button
           type="button"
           variant="outline"
           disabled={riderOmniBalance < 25}
           onClick={redeemRiderPriorityPass}
+          className="h-auto min-h-11 whitespace-normal py-2.5"
         >
           <Zap className="size-4" aria-hidden="true" />
           {t("ui.riderView.25OMNIOrderPriorityPass")}
@@ -2985,7 +2987,8 @@ export function RiderView() {
         </header>
 
         <div
-          className={`absolute inset-x-2 bottom-2 z-[1200] max-h-[58%] overflow-y-auto overscroll-contain scroll-smooth rounded-3xl border shadow-2xl backdrop-blur-md ${
+          // 18 px: the credit of OpenStreetMap stays readable under it. Its top does not move (58% and 8 px, PANEL_COVER of rider-map.tsx), or it would cover the pins.
+          className={`absolute inset-x-2 bottom-[18px] z-[1200] max-h-[calc(58%-10px)] overflow-y-auto overscroll-contain scroll-smooth rounded-3xl border shadow-2xl backdrop-blur-md ${
             isOnline
               ? "border-border/70 bg-card/95"
               : "border-pi-violet-100 bg-pi-violet-50/95 dark:border-pi-violet-900 dark:bg-pi-violet-900/90"
@@ -3433,7 +3436,7 @@ export function RiderView() {
           className={
             menuPage === "performance"
               ? "mx-auto h-[90dvh] w-full max-w-md gap-0 overflow-y-auto rounded-t-3xl p-0 pb-[var(--omni-bottom-safe)]"
-              : "w-[88vw] max-w-sm gap-0 overflow-y-auto p-0 pb-[var(--omni-bottom-safe)]"
+              : `w-[88vw] max-w-sm gap-0 overflow-y-auto p-0 pb-[var(--omni-bottom-safe)] ${menuPage === "home" ? "[&>button]:text-white" : ""}`
           }
         >
           {menuPage === "home" ? (
@@ -3467,12 +3470,12 @@ export function RiderView() {
                       className="relative flex aspect-square flex-col items-start justify-between rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary"
                     >
                       <Icon className="size-6 text-pi-violet-700" aria-hidden="true" />
-                      <span className="text-sm font-semibold">
+                      <span className="max-w-full text-sm font-semibold hyphens-auto [hyphenate-limit-chars:11] [overflow-wrap:anywhere]">
                         {t(labelKey)}
                       </span>
                       {id === "messages" && (
                         <span
-                          className="absolute right-3 top-3 min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-bold"
+                          className="absolute end-3 top-3 min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-bold"
                           style={{
                             backgroundColor: "#D69E4E",
                             color: "#0D2B24",

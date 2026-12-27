@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
+  Bike,
   ChevronDown,
   Clock,
   MapPin,
@@ -11,7 +12,6 @@ import {
 } from "lucide-react";
 import {
   decodeItems,
-  formatPi,
   getDeliveryEstimate,
   getEstimatedArrivalAt,
   getPrepEstimate,
@@ -23,7 +23,11 @@ import {
 } from "@/lib/omnidrop/data";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import { Price } from "@/components/omnidrop/price";
+import { formatPi } from "@/lib/currency-context";
 import { StatusBadge } from "@/components/omnidrop/status-badge";
+import { StoreIcon } from "@/components/omnidrop/store-icon";
+import { FoodPhoto } from "@/components/omnidrop/store-menu";
+import { getStoreCoverPhoto, getStoreTheme } from "@/lib/omnidrop/category-theme";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 import { useRiderOperations } from "@/contexts/rider-operations-context";
@@ -44,8 +48,48 @@ function timeAgo(timestamp: number, t: (key: string) => string): string {
 }
 
 /** Name over an order: its store or, for an errand, what it is. */
-export function orderTitle(order: Order, storeName: string | undefined, t: (key: string) => string): string {
+function orderTitle(order: Order, storeName: string | undefined, t: (key: string) => string): string {
   return order.isCourier ? t("ui.riderMap.expressErrand") : storeName ?? t("orders.storeFallback");
+}
+
+/** Top of the customer's order cards, edge to edge in their p-4: the photo of its store (an errand has none), its name, number and state. */
+export function OrderCover({ order, showStatus = true }: { order: Order; showStatus?: boolean }) {
+  const { getStoreDetails } = useMerchantOperations();
+  const { t } = useTranslation();
+  const store = order.isCourier ? undefined : getStoreDetails(order.storeId);
+  return (
+    <header data-cover className="relative -mx-4 -mt-4 overflow-hidden bg-linear-to-br from-pi-violet-900 to-pi-violet-700 text-white">
+      {store && (
+        <span className="absolute inset-0">
+          <FoodPhoto
+            photo={getStoreCoverPhoto(store.id, store.icon)}
+            theme={getStoreTheme(store.icon)}
+            width={720}
+            height={260}
+            className="size-full"
+            iconClassName="hidden"
+          />
+          <span className="absolute inset-0 bg-linear-to-t from-pi-violet-900/95 via-pi-violet-900/55 to-pi-violet-900/25" />
+        </span>
+      )}
+      <div className="relative flex min-h-28 flex-col justify-between gap-3 p-3">
+        <div className="flex min-h-6 justify-end">{showStatus && <StatusBadge status={order.status} accent="pi" />}</div>
+        <div className="flex items-center gap-2.5">
+          {store ? (
+            <StoreIcon icon={store.icon} className="size-11 border-2 border-white" />
+          ) : (
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border-2 border-pi-gold-400 bg-white/10 text-pi-gold-400">
+              <Bike className="size-6" aria-hidden="true" />
+            </span>
+          )}
+          <div className="min-w-0">
+            <h3 className="text-base font-extrabold leading-tight drop-shadow">{orderTitle(order, store?.name, t)}</h3>
+            <p className="text-xs font-medium text-white/90">{t("orders.orderLabel").replace("{id}", order.id)}</p>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
 }
 
 /** Store's preparation estimate and, if reported, the kitchen delay: the rider's "in preparation" list. */
@@ -285,6 +329,9 @@ export function OrderChatThread({
   );
 }
 
+/** Each part of the order after the first; right under the cover it needs no line above. */
+const PART = "mt-3 border-t border-border pt-3 text-sm [[data-cover]+&]:border-t-0 [[data-cover]+&]:pt-1";
+
 export function OrderCard({
   order,
   showCustomer = true,
@@ -315,18 +362,20 @@ export function OrderCard({
     order.status === "cancelled" && cancelEvent?.actor.startsWith("admin_") === true;
 
   return (
-    <article className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="truncate text-base font-semibold text-balance">
-            {orderTitle(order, store?.name, t)}
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            {t("orders.orderLabel").replace("{id}", order.id)}
-          </p>
-        </div>
-        {showStatus && <StatusBadge status={order.status} accent={accent} />}
-      </header>
+    <article className="overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-sm">
+      {accent === "pi" ? <OrderCover order={order} showStatus={showStatus} /> : (
+        <header className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold text-balance">
+              {orderTitle(order, store?.name, t)}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              {t("orders.orderLabel").replace("{id}", order.id)}
+            </p>
+          </div>
+          {showStatus && <StatusBadge status={order.status} />}
+        </header>
+      )}
 
       {cancelledByAdmin && (
         <p
@@ -344,12 +393,12 @@ export function OrderCard({
 
       {/* An errand has no products: what was asked for. */}
       {order.description && (
-        <p className="mt-3 break-words border-t border-border pt-3 text-sm">{order.description}</p>
+        <p className={`break-words ${PART}`}>{order.description}</p>
       )}
-      <ul className="mt-3 flex flex-col gap-1.5 border-t border-border pt-3 text-sm empty:hidden">
+      <ul className={`flex flex-col gap-1.5 empty:hidden ${PART}`}>
         {lines.map((line) => (
-          <li key={line.productId} className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 truncate">
+          <li key={line.productId} className="flex items-start justify-between gap-3">
+            <span className="min-w-0">
               <span className="font-semibold tabular-nums">{line.qty}x</span>{" "}
               {accent === "pi" && !line.productId.startsWith("custom-")
                 ? t(`customer.catalog.products.${line.productId}.name`)
@@ -362,7 +411,7 @@ export function OrderCard({
                 {")"}
               </span>
             </span>
-            <Price amount={line.price * line.qty} className="text-muted-foreground" />
+            <Price stacked amount={line.price * line.qty} className="shrink-0 text-end leading-tight" />
           </li>
         ))}
       </ul>
@@ -398,7 +447,7 @@ export function OrderCard({
         <span className="text-sm text-muted-foreground">
           {t("orders.totalInclDelivery")}
         </span>
-        <Price amount={financials.totalPi} className="text-base" />
+        <Price stacked amount={financials.totalPi} className="shrink-0 text-end text-base leading-tight" />
       </div>
       <p className="mt-1 text-right text-xs text-muted-foreground">
         {t("orders.referenceValue")}: {formatPi(financials.referenceTotal)}

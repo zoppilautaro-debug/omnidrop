@@ -46,6 +46,9 @@ export const NATIVE_GPS = "omnidrop-rider://start";
 /** Sends the app to the background, as it is. */
 export const NATIVE_BACKGROUND = "omnidrop-rider://background";
 
+/** Pi Browser: the only one that signs in by itself. */
+export const inPiBrowser = () => typeof navigator !== "undefined" && /PiBrowser/i.test(navigator.userAgent);
+
 /** The version in the user agent ("1.4.2"), or null in a browser. */
 export function nativeVersion(): string | null {
   return typeof navigator === "undefined" ? null : (/\bOmniDropAndroid\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? null);

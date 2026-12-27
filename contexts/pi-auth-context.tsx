@@ -10,7 +10,7 @@ import React, {
 } from "react";
 import { PI_NETWORK_CONFIG, usesOwnPiLogin } from "@/lib/system-config";
 import { pi, type PiUser } from "@/lib/pi";
-import { isNativeApp, workStorage } from "@/lib/omnidrop/native-app";
+import { inPiBrowser, isNativeApp, workStorage } from "@/lib/omnidrop/native-app";
 import { readPendingLink, redeemLink } from "@/lib/omnidrop/device-link";
 import { forgetOperator } from "@/lib/omnidrop/operator-session";
 import { clearSessionToken, saveSessionToken, sessionAuthHeaders } from "@/lib/omnidrop/session-client";
@@ -560,7 +560,10 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    initialize();
+    // Anywhere else the visit comes first: PiNet covers the app with "you must have an account" as soon as
+    // Pi.authenticate is called, and asks for apps to wait. The button of the first screen signs in.
+    if (isNativeApp() || isPiBrowser || inPiBrowser()) void initialize();
+    else setAuthMessage("");
   }, []);
 
   const value: PiAuthContextType = {

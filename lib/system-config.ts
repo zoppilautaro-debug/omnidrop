@@ -58,6 +58,9 @@ export function usesOwnPiLogin(): boolean {
 /** The Testnet pilot, where Test-Pi payments work. */
 export const PILOT_URL = "https://omnidrop-git-testnet-taro-36e3.vercel.app";
 
+/** The public address of the app in PiNet: the one to share. */
+export const PINET_URL = "https://omnidrop9610.pinet.com";
+
 /** Short label for the visible environment badge. */
 export function omnidropEnvLabel(language: "es" | "en"): string {
   if (OMNIDROP_ENV === "pi_testnet") return "Pi Testnet";

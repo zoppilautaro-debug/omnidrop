@@ -8,6 +8,7 @@ import { getDeliveryEstimate, type Coordinates, type Store } from "@/lib/omnidro
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import { OmniBackButton } from "@/components/omnidrop/omni-back-button";
 import { Price } from "@/components/omnidrop/price";
+import { formatKm } from "@/lib/currency-context";
 import { StoreIcon } from "@/components/omnidrop/store-icon";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { StoreStatus } from "./store-hours";
@@ -125,7 +126,7 @@ export function StoreMenu({
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">
             <MapPin className="size-3.5" aria-hidden="true" />
-            {estimate.distanceKm} km
+            {formatKm(estimate.distanceKm)} km
           </span>
         </div>
       )}
@@ -163,56 +164,57 @@ export function StoreMenu({
               />
 
               <div className="min-w-0 flex-1">
-                <p className="truncate font-bold text-pi-violet-900">{productName}</p>
+                <p className="font-bold leading-snug text-pi-violet-900 [overflow-wrap:anywhere]">{productName}</p>
                 <p className="text-xs text-muted-foreground">{productUnit}</p>
-                <Price amount={product.price} className="mt-1 block text-base text-pi-violet-700" />
                 {!inStock && (
                   <span className="mt-1 inline-block rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-bold text-destructive">
                     {t("ui.storeMenu.soldOut")}
                   </span>
                 )}
-              </div>
-
-              {qty === 0 ? (
-                <Button
-                  size="sm"
-                  onClick={() => setQty(product.id, 1)}
-                  disabled={!merchantActive || !inStock}
-                  className="h-10 shrink-0 rounded-full border border-pi-gold-400 bg-pi-violet-700 px-4 text-white hover:bg-pi-violet-600"
-                  aria-label={t("customer.browse.addItem").replace("{name}", productName)}
-                >
-                  <Plus className="size-4" aria-hidden="true" />
-                  {t("customer.browse.add")}
-                </Button>
-              ) : (
-                <div className="flex shrink-0 items-center gap-1 rounded-full border border-pi-gold-400 bg-white p-1 shadow-xs">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-9 rounded-full text-pi-violet-700"
-                    onClick={() => setQty(product.id, qty - 1)}
-                    aria-label={t("customer.browse.removeOne").replace("{name}", productName)}
-                  >
-                    <Minus className="size-4" aria-hidden="true" />
-                  </Button>
-                  <span
-                    className="w-6 text-center font-bold tabular-nums text-pi-violet-900"
-                    aria-live="polite"
-                  >
-                    {qty}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-9 rounded-full bg-pi-violet-700 text-white hover:bg-pi-violet-600 hover:text-white"
-                    onClick={() => setQty(product.id, qty + 1)}
-                    disabled={!merchantActive || !inStock}
-                    aria-label={t("customer.browse.addOne").replace("{name}", productName)}
-                  >
-                    <Plus className="size-4" aria-hidden="true" />
-                  </Button>
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <Price stacked amount={product.price} className="text-base leading-tight text-pi-violet-700" />
+                  {qty === 0 ? (
+                    <Button
+                      size="sm"
+                      onClick={() => setQty(product.id, 1)}
+                      disabled={!merchantActive || !inStock}
+                      className="ms-auto h-10 shrink-0 rounded-full border border-pi-gold-400 bg-pi-violet-700 px-4 text-white hover:bg-pi-violet-600"
+                      aria-label={t("customer.browse.addItem").replace("{name}", productName)}
+                    >
+                      <Plus className="size-4" aria-hidden="true" />
+                      {t("customer.browse.add")}
+                    </Button>
+                  ) : (
+                    <div className="ms-auto flex shrink-0 items-center gap-1 rounded-full border border-pi-gold-400 bg-white p-1 shadow-xs">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-9 rounded-full text-pi-violet-700"
+                        onClick={() => setQty(product.id, qty - 1)}
+                        aria-label={t("customer.browse.removeOne").replace("{name}", productName)}
+                      >
+                        <Minus className="size-4" aria-hidden="true" />
+                      </Button>
+                      <span
+                        className="w-6 text-center font-bold tabular-nums text-pi-violet-900"
+                        aria-live="polite"
+                      >
+                        {qty}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-9 rounded-full bg-pi-violet-700 text-white hover:bg-pi-violet-600 hover:text-white"
+                        onClick={() => setQty(product.id, qty + 1)}
+                        disabled={!merchantActive || !inStock}
+                        aria-label={t("customer.browse.addOne").replace("{name}", productName)}
+                      >
+                        <Plus className="size-4" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </li>
           );
         })}

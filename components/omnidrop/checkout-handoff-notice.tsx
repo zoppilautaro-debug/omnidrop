@@ -100,15 +100,17 @@ export function CheckoutEnd({ message, canReturn, onLeft }: { message: string | 
     );
   }
   return (
-    <div data-checkout-end className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-background px-6 pb-[var(--omni-bottom-safe)] text-center">
-      <p className="text-2xl font-extrabold text-pi-violet-700">OmniDrop</p>
+    <div data-checkout-end className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-linear-to-b from-pi-violet-900 to-pi-violet-700 px-6 pb-[var(--omni-bottom-safe)] text-center text-white">
+      {/* eslint-disable-next-line @next/next/no-img-element -- local static logo */}
+      <img src="/logo-omnidrop.png" alt="" width={112} height={112} className="size-28 rounded-[1.75rem] border border-pi-gold-400/60 shadow-2xl" />
+      <p className="text-2xl font-extrabold">OmniDrop</p>
       <p role="status" className="max-w-sm text-lg font-semibold [overflow-wrap:anywhere]">{message}</p>
       {canReturn ? (
-        <a href={NATIVE_RETURN} className="flex min-h-14 w-full max-w-sm items-center justify-center rounded-xl bg-pi-violet-700 px-4 py-3 text-lg font-bold text-white hover:bg-pi-violet-600">
+        <a href={NATIVE_RETURN} className="flex min-h-14 w-full max-w-sm items-center justify-center rounded-2xl bg-pi-gold-400 px-4 py-3 text-lg font-bold text-pi-violet-900 shadow-lg hover:bg-pi-gold-100">
           {t("handoff.back", { app: ANDROID_APPS.customer.name })}
         </a>
       ) : (
-        <p className="max-w-sm text-sm text-muted-foreground">{t("nativeApp.linkDone", { app: ANDROID_APPS.customer.name })}</p>
+        <p className="max-w-sm text-sm text-white/85">{t("nativeApp.linkDone", { app: ANDROID_APPS.customer.name })}</p>
       )}
     </div>
   );

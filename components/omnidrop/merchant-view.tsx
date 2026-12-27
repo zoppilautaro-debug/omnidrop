@@ -6,6 +6,7 @@ import {
   AlarmClock,
   BadgeCheck,
   Bell,
+  BellOff,
   Check,
   ChefHat,
   ChevronDown,
@@ -70,6 +71,8 @@ import {
 import { useOmniNavigation, usePageScroll } from "@/contexts/omnidrop-navigation-context";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { StoreHoursEditor, StoreHoursPanel } from "./store-hours";
+import { FoodPhoto } from "@/components/omnidrop/store-menu";
+import { getProductPhoto, getStoreTheme } from "@/lib/omnidrop/category-theme";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useRiderOperations } from "@/contexts/rider-operations-context";
 import { useSubAccounts } from "@/contexts/subaccount-context";
@@ -268,14 +271,14 @@ function MerchantOrderCard({
 
       <ul className="flex flex-col gap-1 border-t border-border pt-3 text-sm">
         {lines.map((line) => (
-          <li key={line.productId} className="flex items-center justify-between gap-3">
-            <span className="min-w-0 truncate">
+          <li key={line.productId} className="flex items-start justify-between gap-3">
+            <span className="min-w-0">
               <span className="font-semibold tabular-nums">{line.qty}x</span>{" "}
               {line.productId.startsWith("custom-")
                 ? line.name
                 : t(`customer.catalog.products.${line.productId}.name`)}
             </span>
-            {!counterMode && <Price amount={line.price * line.qty} className="text-sm" />}
+            {!counterMode && <Price stacked amount={line.price * line.qty} className="shrink-0 text-end text-sm" />}
           </li>
         ))}
       </ul>
@@ -1157,6 +1160,119 @@ export function MerchantView() {
 
   return (
     <div className="flex flex-col gap-5">
+      {/* The look of Home: which store, its state and who is working, in three lines. */}
+      {!page && <header className="-mx-4 -mt-5 flex flex-col gap-2.5 rounded-b-[24px] border-b-2 border-pi-gold-400/50 bg-linear-to-b from-pi-violet-900 via-pi-violet-900 to-pi-violet-700 px-4 pb-3 pt-2.5 text-white shadow-lg">
+        <div className="flex items-center gap-2">
+          <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl bg-white pe-2 ps-3.5 text-pi-violet-700 shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-pi-gold-400">
+            <Store className="hidden size-5 shrink-0 min-[360px]:block" aria-hidden="true" />
+            <span className="sr-only">{t("merchant.activeStore")}</span>
+            <select
+              id="merchant-store-select"
+              value={storeId}
+              disabled={!canSwitchStore}
+              onChange={(event) => {
+                setStoreId(event.target.value);
+                setHelpResult(null);
+              }}
+              className="min-h-11 min-w-0 flex-1 bg-transparent text-base font-semibold text-foreground outline-none disabled:opacity-100"
+            >
+              {(canSwitchStore ? stores : stores.filter((store) => store.id === storeId)).map((store) => {
+                const pending = newOrderCountByStore[store.id] ?? 0;
+                return (
+                  <option key={store.id} value={store.id}>
+                    {pending > 0
+                      ? `${store.name} · ${t("ui.merchantView.new")}: ${pending}`
+                      : store.name}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+          {(newOrderCountByStore[storeId] ?? 0) > 0 && (
+            <span
+              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-pi-gold-400 text-xs font-bold text-pi-violet-900"
+              aria-label={
+                t("ui.merchantView.value1NewOrdersInThisStore", { value1: newOrderCountByStore[storeId] })
+              }
+            >
+              {newOrderCountByStore[storeId]}
+            </span>
+          )}
+          <button
+            type="button"
+            aria-pressed={alertSound.enabled}
+            aria-label={t("ui.merchantView.alertSound")}
+            title={`${t("ui.merchantView.alertSound")}: ${t(alertSound.enabled ? "ui.merchantView.on" : "ui.merchantView.off")}`}
+            onClick={() => alertSound.setEnabled(!alertSound.enabled)}
+            className={`flex size-11 shrink-0 items-center justify-center rounded-full ${alertSound.enabled ? "bg-pi-gold-400 text-pi-violet-900" : "bg-white/10 text-white hover:bg-white/20"}`}
+          >
+            {alertSound.enabled
+              ? <Bell className="size-5" aria-hidden="true" />
+              : <BellOff className="size-5" aria-hidden="true" />}
+          </button>
+          {merchantView === "owner" && (
+            <button
+              type="button"
+              onClick={openHelp}
+              aria-label={t("merchant.help")}
+              title={t("merchant.help")}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
+            >
+              <CircleHelp className="size-5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {(activeStore.kycVerified || codeAccess) && (
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            {activeStore.kycVerified && (
+              <span className="flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-pi-violet-900">
+                <BadgeCheck className="size-3.5 text-pi-violet-700" aria-hidden="true" />
+                {t("ui.merchantView.kycVerified")}
+              </span>
+            )}
+            {codeAccess && (
+              <button type="button" onClick={closeCodeStore} className="min-h-11 rounded-xl bg-white/10 px-3 hover:bg-white/20">
+                {t("merchant.storeCode.change")}
+              </button>
+            )}
+          </div>
+        )}
+        {!isEmployeeAccount && (
+          <div
+            role="group"
+            aria-label={t("merchant.previewView")}
+            className="grid grid-cols-2 gap-1 rounded-2xl bg-white/10 p-1"
+          >
+            {([
+              ["owner", Store, t("merchant.ownerView")],
+              ["counter", Users, merchantEmployeeUsername
+                ? `${t("merchant.counterView")} (${merchantEmployeeUsername})`
+                : t("merchant.counterView")],
+            ] as const).map(([view, Icon, label]) => (
+              <button
+                key={view}
+                type="button"
+                aria-pressed={merchantView === view}
+                onClick={() => switchMerchantView(view)}
+                className={`flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-1 text-xs font-semibold min-[360px]:text-sm ${
+                  merchantView === view ? "bg-white text-pi-violet-900 shadow-sm" : "text-white/85 hover:bg-white/10"
+                }`}
+              >
+                <Icon className="hidden size-4 shrink-0 min-[360px]:block" aria-hidden="true" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <StoreHoursPanel
+          key={storeId}
+          storeId={storeId}
+          owner={merchantView === "owner"}
+          preview={previewMode}
+          onEditHours={() => nav.open("store/hours")}
+        />
+      </header>}
+
       {(operationsStorageError || configStorageError) && (
         <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {operationsStorageError ? t("merchant.storageError") : t("merchant.configError")}
@@ -1205,125 +1321,6 @@ export function MerchantView() {
           </div>
         </div>
       )}
-
-      {!page && <header className="flex flex-col gap-3">
-        {/* On a narrow phone what does not fit goes to a second line, never past the edge. */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Store className="size-5 text-pi-violet-700" aria-hidden="true" />
-          <label className="sr-only" htmlFor="merchant-store-select">{t("merchant.activeStore")}</label>
-          <select
-            id="merchant-store-select"
-            value={storeId}
-            disabled={!canSwitchStore}
-            onChange={(event) => {
-              setStoreId(event.target.value);
-              setHelpResult(null);
-            }}
-            className="min-w-0 flex-1 basis-40 rounded-2xl border border-border bg-card px-3 py-2.5 text-base font-semibold shadow-xs disabled:opacity-100"
-          >
-            {(canSwitchStore ? stores : stores.filter((store) => store.id === storeId)).map((store) => {
-              const pending = newOrderCountByStore[store.id] ?? 0;
-              return (
-                <option key={store.id} value={store.id}>
-                  {pending > 0
-                    ? `${store.name} · ${t("ui.merchantView.new")}: ${pending}`
-                    : store.name}
-                </option>
-              );
-            })}
-          </select>
-          <button
-            type="button"
-            aria-pressed={alertSound.enabled}
-            aria-label={t("ui.merchantView.alertSound")}
-            title={t("ui.merchantView.alertSound")}
-            onClick={() => alertSound.setEnabled(!alertSound.enabled)}
-            className={`shrink-0 rounded-xl border px-2.5 py-2 text-xs font-semibold ${alertSound.enabled ? "border-pi-violet-700 bg-pi-violet-700 text-white" : "border-border bg-background text-foreground"}`}
-          >
-            {alertSound.enabled
-              ? t("ui.merchantView.on")
-              : t("ui.merchantView.off")}
-          </button>
-          {(newOrderCountByStore[storeId] ?? 0) > 0 && (
-            <span
-              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-pi-violet-700 text-xs font-bold text-white"
-              aria-label={
-                t("ui.merchantView.value1NewOrdersInThisStore", { value1: newOrderCountByStore[storeId] })
-              }
-            >
-              {newOrderCountByStore[storeId]}
-            </span>
-          )}
-          {activeStore.kycVerified && (
-            <span className="flex shrink-0 items-center gap-1 rounded-full border border-pi-gold-400/60 bg-pi-gold-400/20 px-2.5 py-1 text-[10px] font-semibold text-pi-violet-900">
-              <BadgeCheck className="size-3.5 text-pi-violet-700" aria-hidden="true" />
-              {t("ui.merchantView.kycVerified")}
-            </span>
-          )}
-          {merchantView === "owner" && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={openHelp}
-              className="shrink-0 gap-1.5 rounded-xl px-2.5"
-            >
-              <CircleHelp className="size-4 text-pi-violet-700" aria-hidden="true" />
-              {t("merchant.help")}
-            </Button>
-          )}
-        </div>
-        {codeAccess && (
-          <Button type="button" variant="outline" size="sm" onClick={closeCodeStore} className="self-start rounded-xl">
-            {t("merchant.storeCode.change")}
-          </Button>
-        )}
-        {!isEmployeeAccount && (
-          <div
-            role="group"
-            aria-label={t("merchant.previewView")}
-            className="grid grid-cols-2 gap-2"
-          >
-            <Button
-              type="button"
-              size="sm"
-              variant={merchantView === "owner" ? "default" : "outline"}
-              onClick={() => switchMerchantView("owner")}
-              className={
-                merchantView === "owner"
-                  ? "rounded-xl bg-pi-violet-700 text-white hover:bg-pi-violet-600"
-                  : "rounded-xl"
-              }
-            >
-              <Store className="size-4" aria-hidden="true" />
-              {t("merchant.ownerView")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={merchantView === "counter" ? "default" : "outline"}
-              onClick={() => switchMerchantView("counter")}
-              className={
-                merchantView === "counter"
-                  ? "rounded-xl bg-pi-violet-700 text-white hover:bg-pi-violet-600"
-                  : "rounded-xl"
-              }
-            >
-              <Users className="size-4" aria-hidden="true" />
-              {merchantEmployeeUsername
-                ? `${t("merchant.counterView")} (${merchantEmployeeUsername})`
-                : t("merchant.counterView")}
-            </Button>
-          </div>
-        )}
-        <StoreHoursPanel
-          key={storeId}
-          storeId={storeId}
-          owner={merchantView === "owner"}
-          preview={previewMode}
-          onEditHours={() => nav.open("store/hours")}
-        />
-      </header>}
 
       {page === "orders/detail" && (
         <section className="flex flex-col gap-4">
@@ -1699,88 +1696,93 @@ export function MerchantView() {
                 const inStock = isProductInStock(product.id);
                 const name = orderProductName(product, t);
                 return (
-                  <li key={product.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3">
-                    {getProductImage(product.id) && (
-                      // eslint-disable-next-line @next/next/no-img-element -- merchant's own product photo
-                      <img
-                        src={getProductImage(product.id)}
-                        alt=""
-                        className="size-12 shrink-0 rounded-lg object-cover"
-                      />
-                    )}
+                  <li key={product.id} className="flex gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm">
+                    <FoodPhoto
+                      photo={getProductPhoto(product.id, storeId, activeStore.icon)}
+                      src={getProductImage(product.id)}
+                      theme={getStoreTheme(activeStore.icon)}
+                      width={200}
+                      height={200}
+                      className={`size-20 shrink-0 rounded-2xl ${inStock ? "" : "opacity-50 grayscale"}`}
+                      iconClassName="size-7"
+                    />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{name}</p>
-                      <p className="text-sm text-muted-foreground">{product.unit}</p>
-                      <Price amount={product.price} className="text-sm" />
+                      <p className="font-bold leading-snug text-pi-violet-900 [overflow-wrap:anywhere]">{name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {product.id.startsWith("custom-") ? product.unit : t(`customer.catalog.products.${product.id}.unit`)}
+                      </p>
+                      <Price amount={product.price} className="text-sm text-pi-violet-700" />
+                      <div className="mt-1 flex min-h-11 flex-wrap items-center justify-between gap-x-2">
+                        {/* Quick "Agotado" switch: on = sold out, hidden from new carts. */}
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={!inStock}
+                          aria-label={`${t("ui.merchantView.soldOut")}: ${name}`}
+                          disabled={!operationsReady}
+                          onClick={() => setProductInStock(product.id, !inStock)}
+                          className="flex shrink-0 items-center gap-2 rounded-full px-1 py-1 text-xs font-semibold disabled:opacity-60"
+                        >
+                          <span className={inStock ? "text-muted-foreground" : "text-destructive"}>
+                            {t("ui.merchantView.soldOut")}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className={`relative h-6 w-11 rounded-full transition-colors ${
+                              inStock ? "bg-muted" : "bg-destructive"
+                            }`}
+                          >
+                            <span
+                              className={`absolute top-1 size-4 rounded-full bg-white transition-transform ${
+                                inStock ? "translate-x-1" : "translate-x-6"
+                              }`}
+                            />
+                          </span>
+                        </button>
+                        {/* Take a discontinued product off the menu (two taps; undo below). */}
+                        {nav.top === "menu/remove" && pendingRemoveId === product.id ? (
+                          <span className="flex shrink-0 flex-col gap-1">
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="h-7 bg-destructive px-2 text-xs text-white hover:bg-destructive/90"
+                              onClick={() => {
+                                removeProduct(product.id);
+                                nav.close("menu/remove");
+                                setLastRemovedId(product.id);
+                              }}
+                            >
+                              {t("ui.merchantView.yesRemove")}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 px-2 text-xs"
+                              onClick={() => nav.close("menu/remove")}
+                            >
+                              {t("ui.appHeader.cancel")}
+                            </Button>
+                          </span>
+                        ) : (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={!operationsReady}
+                            onClick={() => {
+                              setPendingRemoveId(product.id);
+                              nav.open("menu/remove");
+                            }}
+                            aria-label={`${t("ui.merchantView.removeFromMenu")}: ${name}`}
+                            className="h-8 shrink-0 px-2 text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="size-4" aria-hidden="true" />
+                            <span className="text-xs">{t("ui.merchantView.remove")}</span>
+                          </Button>
+                        )}
+                      </div>
                     </div>
-                    {/* Quick "Agotado" switch: on = sold out, hidden from new carts. */}
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={!inStock}
-                      aria-label={`${t("ui.merchantView.soldOut")}: ${name}`}
-                      disabled={!operationsReady}
-                      onClick={() => setProductInStock(product.id, !inStock)}
-                      className="flex shrink-0 items-center gap-2 rounded-full px-1 py-1 text-xs font-semibold disabled:opacity-60"
-                    >
-                      <span className={inStock ? "text-muted-foreground" : "text-destructive"}>
-                        {t("ui.merchantView.soldOut")}
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className={`relative h-6 w-11 rounded-full transition-colors ${
-                          inStock ? "bg-muted" : "bg-destructive"
-                        }`}
-                      >
-                        <span
-                          className={`absolute top-1 size-4 rounded-full bg-white transition-transform ${
-                            inStock ? "translate-x-1" : "translate-x-6"
-                          }`}
-                        />
-                      </span>
-                    </button>
-                    {/* Take a discontinued product off the menu (two taps; undo below). */}
-                    {nav.top === "menu/remove" && pendingRemoveId === product.id ? (
-                      <span className="flex shrink-0 flex-col gap-1">
-                        <Button
-                          type="button"
-                          size="sm"
-                          className="h-7 bg-destructive px-2 text-xs text-white hover:bg-destructive/90"
-                          onClick={() => {
-                            removeProduct(product.id);
-                            nav.close("menu/remove");
-                            setLastRemovedId(product.id);
-                          }}
-                        >
-                          {t("ui.merchantView.yesRemove")}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 px-2 text-xs"
-                          onClick={() => nav.close("menu/remove")}
-                        >
-                          {t("ui.appHeader.cancel")}
-                        </Button>
-                      </span>
-                    ) : (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        disabled={!operationsReady}
-                        onClick={() => {
-                          setPendingRemoveId(product.id);
-                          nav.open("menu/remove");
-                        }}
-                        aria-label={`${t("ui.merchantView.removeFromMenu")}: ${name}`}
-                        className="h-8 shrink-0 px-2 text-destructive hover:bg-destructive/10"
-                      >
-                        <Trash2 className="size-4" aria-hidden="true" />
-                        <span className="text-xs">{t("ui.merchantView.remove")}</span>
-                      </Button>
-                    )}
                   </li>
                 );
               })}
@@ -1862,7 +1864,7 @@ export function MerchantView() {
               {storePromotions.map((promotion) => (
                 <li key={promotion.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3">
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">{t(promotion.title)}</p>
+                    <p className="font-semibold leading-snug">{t(promotion.title)}</p>
                     <p className="text-sm text-muted-foreground">
                       {promotion.kind === "discount"
                         ? t("merchant.discountLabel").replace("{percent}", String(promotion.discountPercent))
@@ -1893,7 +1895,7 @@ export function MerchantView() {
                   {t("ui.merchantView.todaySales")}
                 </p>
                 <p className="mt-1 text-base font-extrabold tabular-nums text-pi-violet-700">
-                  <Price amount={todayGross} className="text-base font-extrabold text-pi-violet-700" />
+                  <Price stacked amount={todayGross} className="text-base font-extrabold text-pi-violet-700" />
                 </p>
               </div>
               <div className="px-1">
@@ -2008,6 +2010,7 @@ export function MerchantView() {
                         {merchantOmniBalance} $OMNI
                       </span>
                     </div>
+                    <p className="text-xs text-muted-foreground">{t("legal.privacy.text43")}</p>
                     {storeFeaturedUntil && storeFeaturedUntil > Date.now() && (
                       <p className="rounded-xl border border-pi-gold-400/60 bg-pi-gold-400/20 px-3 py-2 text-xs font-medium text-pi-violet-900">
                         {t("ui.merchantView.storeFeaturedUntilValue1", { value1: new Date(storeFeaturedUntil).toISOString().slice(0, 10) })}
@@ -2078,7 +2081,7 @@ export function MerchantView() {
                         <span id="merchant-placement-title" className="block font-bold">
                           {t("ui.merchantView.featuredPlacementPiAdvertising")}
                         </span>
-                        <span className="block truncate text-xs text-muted-foreground">
+                        <span className="block text-xs text-muted-foreground">
                           {pendingRequest
                             ? t("ui.merchantView.requestPendingApproval")
                             : featuredUntil !== null
@@ -2828,7 +2831,7 @@ export function MerchantView() {
                 }`}
               >
                 <Icon className="size-5" aria-hidden="true" />
-                <span className="leading-none">{t(labelKey)}</span>
+                <span className="max-w-full text-center leading-none hyphens-auto [hyphenate-limit-chars:11] [overflow-wrap:anywhere]">{t(labelKey)}</span>
               </button>
             </li>
           ))}

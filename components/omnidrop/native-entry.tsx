@@ -20,7 +20,7 @@ import { useServerRole } from "@/lib/omnidrop/server-role";
 import { isTestnetEnv } from "@/lib/system-config";
 import { SESSION_CHECK, usePiAuth } from "@/contexts/pi-auth-context";
 
-const CARD = "space-y-3 rounded-xl border p-4 text-sm";
+const CARD = "space-y-3 rounded-2xl border bg-card p-4 text-sm shadow-sm";
 const LINK = "flex min-h-11 w-full items-center justify-center rounded-lg border px-4 py-2.5 text-center font-semibold hover:bg-secondary";
 const MAIN = "flex min-h-11 w-full items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-center font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60";
 const ASK = "text-2xl font-bold leading-tight [overflow-wrap:anywhere]";

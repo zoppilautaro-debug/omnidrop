@@ -9,7 +9,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  CircleDollarSign,
   Clock,
   Copy,
   Heart,
@@ -35,7 +34,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { CartSheet } from "@/components/omnidrop/cart-sheet";
-import { OrderCard, orderTitle } from "@/components/omnidrop/order-card";
+import { OrderCard, OrderCover } from "@/components/omnidrop/order-card";
 import { OrderProgress, OrderTracking } from "@/components/omnidrop/order-tracking";
 import { MainnetNotice } from "@/components/omnidrop/mainnet-notice";
 import { CheckoutEnd, CheckoutHandoffNotice } from "@/components/omnidrop/checkout-handoff-notice";
@@ -43,8 +42,10 @@ import { useBrandReady } from "@/lib/omnidrop/brand-cover";
 import { useCheckoutHandoff, type PendingPurchase } from "@/lib/omnidrop/checkout-handoff";
 import { canReturnToApp, HANDOFF_PARAM, isNativeApp } from "@/lib/omnidrop/native-app";
 import { cancelledNotice, storeTagline } from "@/lib/omnidrop/saved-notes";
+import { PINET_URL } from "@/lib/system-config";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
+import { formatKm, formatPi } from "@/lib/currency-context";
 import { AndroidAppBanner, AndroidAppCard } from "@/components/omnidrop/native-entry";
 import { CustomerPreferences } from "@/components/omnidrop/customer-preferences";
 import { LanguageSelector } from "@/components/omnidrop/language-selector";
@@ -92,7 +93,6 @@ import {
   type Coordinates,
   STORES,
   decodeItems,
-  formatPi,
   getProduct,
   getTrackingStage,
   storeHasCategory,
@@ -937,15 +937,14 @@ export function CustomerView() {
   }
 
   async function copyReferralLink() {
-    const referralUrl = `https://pinet.com/ref/${encodeURIComponent(username)}`;
     try {
       if (!navigator.clipboard?.writeText) {
         throw new Error("Clipboard access is unavailable.");
       }
-      await navigator.clipboard.writeText(referralUrl);
-      setReferralMessage(t("customer.profile.referralCopied"));
+      await navigator.clipboard.writeText(PINET_URL);
+      setReferralMessage(t("ui.riderHubSheets.copied"));
     } catch (error) {
-      console.error("Could not copy the PiNet referral link:", error);
+      console.error("Could not copy the PiNet link:", error);
       setReferralMessage(t("customer.profile.referralCopyFailed"));
     }
   }
@@ -1326,7 +1325,7 @@ export function CustomerView() {
                         </span>
                         <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">
                           <MapPin className="size-3.5" aria-hidden="true" />
-                          {delivery.estimate.distanceKm} km
+                          {formatKm(delivery.estimate.distanceKm)} km
                         </span>
                       </>
                     )}
@@ -1631,7 +1630,7 @@ export function CustomerView() {
               <Button
                 type="button"
                 onClick={topUp}
-                className="mt-4 w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
+                className="mt-4 h-auto min-h-11 w-full whitespace-normal bg-pi-violet-700 text-white hover:bg-pi-violet-600"
               >
                 {t("customer.profile.addTestPi")}
               </Button>
@@ -1646,8 +1645,9 @@ export function CustomerView() {
                     {customerOmniBalance} $OMNI
                   </p>
                 </div>
-                <CircleDollarSign className="size-8 text-pi-gold-400" aria-hidden="true" />
+                <Sparkles className="size-8 text-pi-gold-400" strokeWidth={1.5} aria-hidden="true" />
               </div>
+              <p className="mt-2 text-xs text-muted-foreground">{t("legal.privacy.text43")}</p>
               <p className="mt-2 text-sm text-muted-foreground">
                 {t("customer.profile.freeDeliveryCoupons").replace(
                   "{count}",
@@ -1658,7 +1658,7 @@ export function CustomerView() {
                 type="button"
                 disabled={customerOmniBalance < 15}
                 onClick={redeemCustomerCoupon}
-                className="mt-3 w-full bg-pi-violet-700 text-white hover:bg-pi-violet-600"
+                className="mt-3 h-auto min-h-11 w-full whitespace-normal bg-pi-violet-700 text-white hover:bg-pi-violet-600"
               >
                 {t("customer.profile.redeemFreeDelivery")}
               </Button>
@@ -1671,7 +1671,7 @@ export function CustomerView() {
             <section className="rounded-2xl border border-border bg-card p-4">
               <h3 className="font-semibold">{t("customer.profile.referralTitle")}</h3>
               <p className="mt-1 break-all text-xs text-muted-foreground">
-                https://pinet.com/ref/{encodeURIComponent(username)}
+                {PINET_URL}
               </p>
               <Button
                 type="button"
@@ -1680,7 +1680,7 @@ export function CustomerView() {
                 className="mt-3 w-full"
               >
                 <Copy className="size-4" aria-hidden="true" />
-                {t("customer.profile.copyReferral")}
+                {t("cart.splitCopyLink")}
               </Button>
               {referralMessage && (
                 <p role="status" className="mt-2 text-sm text-pi-violet-700">
@@ -1802,13 +1802,8 @@ export function CustomerView() {
           </Empty>
         ) : orderFilter === "active" ? (
           filteredOrders.map((order) => (
-            <article key={order.id} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
-              <header>
-                <h3 className="truncate text-base font-semibold">
-                  {orderTitle(order, getStoreDetails(order.storeId)?.name, t)}
-                </h3>
-                <p className="text-sm text-muted-foreground">{t("orders.orderLabel").replace("{id}", order.id)}</p>
-              </header>
+            <article key={order.id} className="flex flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-sm">
+              <OrderCover order={order} showStatus={false} />
               <OrderProgress order={order} />
               <Button
                 type="button"
@@ -2455,7 +2450,7 @@ export function CustomerView() {
               <ShoppingCart className="size-5" aria-hidden="true" />
               {t("customer.cartButton")} ({cartCount})
             </span>
-            <Price amount={cartSubtotal} className="text-white" />
+            <Price stacked amount={cartSubtotal} className="text-end leading-tight text-white [&_.text-muted-foreground]:text-white/85" />
           </Button>
         </div>
       )}
@@ -2663,7 +2658,7 @@ export function CustomerView() {
                 }`}
               >
                 <Icon className="size-5" aria-hidden="true" />
-                <span className="leading-none">{t(labelKey)}</span>
+                <span className="max-w-full text-center leading-none hyphens-auto [hyphenate-limit-chars:11] [overflow-wrap:anywhere]">{t(labelKey)}</span>
                 {id === "profile" && hasUpdates && (
                   <span className="absolute end-[calc(50%-14px)] top-2 size-2 rounded-full bg-pi-gold-400" aria-hidden="true" />
                 )}

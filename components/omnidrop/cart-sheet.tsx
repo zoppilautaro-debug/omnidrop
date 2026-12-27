@@ -14,7 +14,6 @@ import {
   getDeliveryEstimate,
   getStore,
   TOP_UP_AMOUNT,
-  formatPi,
   getProduct,
   type Coordinates,
 } from "@/lib/omnidrop/data";
@@ -24,10 +23,13 @@ import { cancelPurchase, takeToPay, type PendingPurchase, type PurchaseSelection
 import { MainnetNotice } from "@/components/omnidrop/mainnet-notice";
 import { OmniBackButton } from "@/components/omnidrop/omni-back-button";
 import { Price } from "@/components/omnidrop/price";
+import { formatKm, formatPi } from "@/lib/currency-context";
 import { useOmniNavigation } from "@/contexts/omnidrop-navigation-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { calculateRiderFee } from "@/lib/omnidrop/financials";
 import { StoreStatus } from "./store-hours";
+import { FoodPhoto } from "./store-menu";
+import { getProductPhoto, getStoreTheme } from "@/lib/omnidrop/category-theme";
 import { useTranslation } from "@/lib/i18n";
 import {
   useMerchantOperations,
@@ -111,7 +113,7 @@ export function CartSheet({
     ? Object.fromEntries(purchase.selection.items.map(({ productId, qty }) => [productId, qty]))
     : ownCart;
   const { config, ready: configReady, isActorActive } = usePlatformConfig();
-  const { products, getStoreDetails, isProductInStock, isStorePaused } = useMerchantOperations();
+  const { products, getStoreDetails, getProductImage, isProductInStock, isStorePaused } = useMerchantOperations();
   const { t } = useTranslation();
   const [error, setError] = useState<string | null>(null);
   /** Waiting for the server quote (Bloque 4C). */
@@ -456,19 +458,22 @@ export function CartSheet({
         className={purchase
           ? // Everything around it is covered too: no store behind.
             "mx-auto flex h-dvh max-w-md flex-col gap-0 border-0 p-0 shadow-[0_0_0_100vmax_var(--background)] data-[state=open]:animate-none [&>button]:hidden"
-          : "mx-auto flex max-h-[90dvh] max-w-md flex-col gap-0 rounded-t-3xl p-0"}
+          : "mx-auto flex max-h-[90dvh] max-w-md flex-col gap-0 overflow-hidden rounded-t-3xl border-0 p-0 [&>button]:text-white rtl:[&>button]:left-4 rtl:[&>button]:right-auto"}
       >
-        <SheetHeader className="shrink-0 flex-row items-center gap-3 border-b border-border px-4 py-3 pr-12 text-left">
-          {!purchase && <OmniBackButton />}
+        <SheetHeader className="shrink-0 flex-row items-center gap-3 border-b-2 border-pi-gold-400/50 bg-linear-to-b from-pi-violet-900 to-pi-violet-700 px-4 py-3 pe-12 text-start text-white">
+          {purchase
+            // eslint-disable-next-line @next/next/no-img-element -- local static logo
+            ? <img src="/logo-omnidrop.png" alt="" width={48} height={48} className="size-12 shrink-0 rounded-full border border-pi-gold-400/60" />
+            : <OmniBackButton />}
           <div className="min-w-0">
-            <SheetTitle>{purchase ? "OmniDrop" : t("cart.title")}</SheetTitle>
-            <SheetDescription>
+            <SheetTitle className="text-lg font-extrabold text-white">{purchase ? "OmniDrop" : t("cart.title")}</SheetTitle>
+            <SheetDescription className="text-white/85">
               {purchase ? t("handoff.ready") : storeIds.length > 1
                 ? t("cart.separateOrders").replace("{count}", String(storeIds.length))
                 : mainnetExploring ? "" : t("cart.review")}
             </SheetDescription>
             {holdPrompt === "block" && (
-              <p role="alert" className="mt-1 text-sm font-semibold text-pi-violet-700">{t("nav.payingHold")}</p>
+              <p role="alert" className="mt-1 text-sm font-semibold text-pi-gold-400">{t("nav.payingHold")}</p>
             )}
           </div>
         </SheetHeader>
@@ -508,6 +513,77 @@ export function CartSheet({
               </Button>}
             </div>
           ))}
+          {lines.length === 0 ? (
+            <p className="py-8 text-center text-muted-foreground">{t("cart.empty")}</p>
+          ) : (
+            <ul className="mb-4 flex flex-col gap-2">
+              {lines.map(({ product, qty }) => {
+                const productName = product.id.startsWith("custom-")
+                  ? product.name
+                  : t(`customer.catalog.products.${product.id}.name`);
+                const store = getStoreDetails(product.storeId);
+                return (
+                  <li key={product.id} className="flex gap-3 rounded-2xl border border-border bg-card p-2.5 shadow-sm">
+                    {store && (
+                      <FoodPhoto
+                        photo={getProductPhoto(product.id, store.id, store.icon)}
+                        src={getProductImage(product.id)}
+                        theme={getStoreTheme(store.icon)}
+                        width={160}
+                        height={160}
+                        className="size-16 shrink-0 rounded-xl"
+                        iconClassName="size-6"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold leading-snug text-pi-violet-900 [overflow-wrap:anywhere]">{productName}</p>
+                      <p className="text-xs text-muted-foreground">{store?.name}</p>
+                      {!isProductInStock(product.id) && (
+                        <p className="text-xs font-bold text-destructive">
+                          {t("ui.cartSheet.soldOut")}
+                        </p>
+                      )}
+                      {unavailable(product.storeId) && <StoreStatus storeId={product.storeId} />}
+                      <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                        <Price stacked amount={product.price * qty} className="text-base leading-tight text-pi-violet-700" />
+                        {purchase ? <span className="shrink-0 font-semibold tabular-nums">× {qty}</span> : <div className="flex items-center gap-1">
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="size-9 rounded-full"
+                            onClick={() => setQty(product.id, qty - 1)}
+                            aria-label={t("customer.browse.removeOne").replace("{name}", productName)}
+                          >
+                            <Minus className="size-4" aria-hidden="true" />
+                          </Button>
+                          <span className="w-6 text-center font-semibold tabular-nums">{qty}</span>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="size-9 rounded-full"
+                            onClick={() => setQty(product.id, qty + 1)}
+                            disabled={!isProductInStock(product.id) || unavailable(product.storeId)}
+                            aria-label={t("customer.browse.addOne").replace("{name}", productName)}
+                          >
+                            <Plus className="size-4" aria-hidden="true" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-9 text-muted-foreground"
+                            onClick={() => setQty(product.id, 0)}
+                            aria-label={t("customer.browse.deleteItem").replace("{name}", productName)}
+                          >
+                            <Trash2 className="size-4" aria-hidden="true" />
+                          </Button>
+                        </div>}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           {lines.length > 0 && (
             <div className="mb-3 flex flex-col gap-3">
               <label className="text-sm font-semibold">
@@ -563,7 +639,7 @@ export function CartSheet({
                       .map((promotion) => (
                         <div key={promotion.id} className="flex items-center justify-between gap-2">
                           <span className="min-w-0">
-                            <span className="block truncate font-medium">{t(promotion.title)}</span>
+                            <span className="block font-medium leading-snug">{t(promotion.title)}</span>
                             <span className="block text-xs text-muted-foreground">
                               {promotion.kind === "discount"
                                 ? t("common.percentOff").replace("{pct}", String(promotion.discountPercent))
@@ -594,66 +670,6 @@ export function CartSheet({
               )}
             </div>
           )}
-          {lines.length === 0 ? (
-            <p className="py-8 text-center text-muted-foreground">{t("cart.empty")}</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-border">
-              {lines.map(({ product, qty }) => {
-                const productName = product.id.startsWith("custom-")
-                  ? product.name
-                  : t(`customer.catalog.products.${product.id}.name`);
-                return (
-                  <li key={product.id} className="flex items-center justify-between gap-3 py-3">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{productName}</p>
-                      <p className="truncate text-sm text-muted-foreground">
-                        {getStoreDetails(product.storeId)?.name}
-                      </p>
-                      <Price amount={product.price * qty} className="text-sm" />
-                      {!isProductInStock(product.id) && (
-                        <p className="text-xs font-bold text-destructive">
-                          {t("ui.cartSheet.soldOut")}
-                        </p>
-                      )}
-                      {unavailable(product.storeId) && <StoreStatus storeId={product.storeId} />}
-                    </div>
-                    {purchase ? <span className="shrink-0 font-semibold tabular-nums">× {qty}</span> : <div className="flex items-center gap-1">
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="size-9 rounded-full"
-                        onClick={() => setQty(product.id, qty - 1)}
-                        aria-label={t("customer.browse.removeOne").replace("{name}", productName)}
-                      >
-                        <Minus className="size-4" aria-hidden="true" />
-                      </Button>
-                      <span className="w-6 text-center font-semibold tabular-nums">{qty}</span>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="size-9 rounded-full"
-                        onClick={() => setQty(product.id, qty + 1)}
-                        disabled={!isProductInStock(product.id) || unavailable(product.storeId)}
-                        aria-label={t("customer.browse.addOne").replace("{name}", productName)}
-                      >
-                        <Plus className="size-4" aria-hidden="true" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-9 text-muted-foreground"
-                        onClick={() => setQty(product.id, 0)}
-                        aria-label={t("customer.browse.deleteItem").replace("{name}", productName)}
-                      >
-                        <Trash2 className="size-4" aria-hidden="true" />
-                      </Button>
-                    </div>}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
           {lines.length > 0 && (
             <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3">
               <dl className="flex flex-col gap-1 text-sm">
@@ -683,8 +699,8 @@ export function CartSheet({
                     key={item.storeId}
                     className="flex justify-between gap-3 text-xs text-muted-foreground"
                   >
-                    <dt className="min-w-0 truncate">
-                      {item.name} · {item.estimate.distanceKm} km
+                    <dt className="min-w-0">
+                      {item.name} · {formatKm(item.estimate.distanceKm)} km
                     </dt>
                     <dd className="shrink-0 text-right">
                       {t("ui.cartSheet.estimatedDeliveryValue1Min", { value1: item.estimate.totalMinutes })}

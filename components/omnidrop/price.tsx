@@ -9,9 +9,10 @@ import { attributes } from "@/lib/i18n/languages";
  * CAB-4: π first and never cut, then the approximate reference by ISO code,
  * "π 2,50 · ≈ USD 2,50", with the language's separators. Each part is
  * isolated for right-to-left languages, and the reference may move to a
- * second line when space is short. Display only: no amount changes.
+ * second line when space is short. `stacked` always puts it there, for narrow
+ * places. Display only: no amount changes.
  */
-export function Price({ amount, className }: { amount: number; className?: string }) {
+export function Price({ amount, className, stacked }: { amount: number; className?: string; stacked?: boolean }) {
   const { currency, rate } = useCurrency();
   const { locale, t } = useTranslation();
   const { previewMode } = usePiAuth();
@@ -23,8 +24,8 @@ export function Price({ amount, className }: { amount: number; className?: strin
         <span className="sr-only">{isMainnetBlocked() && !previewMode ? "Pi " : "Test-Pi "}</span>
         {formatAmount(amount, lang)}
       </bdi>{" "}
-      <span className="whitespace-nowrap text-xs text-muted-foreground">
-        <span aria-hidden="true">{"·\u00A0≈\u00A0"}</span>
+      <span className={cn("whitespace-nowrap text-xs text-muted-foreground", stacked && "block font-normal")}>
+        <span aria-hidden="true">{stacked ? "≈\u00A0" : "·\u00A0≈\u00A0"}</span>
         <span className="sr-only">{t("common.local")} </span>
         <bdi dir="ltr">
           {currency} {formatAmount(amount * rate, lang)}

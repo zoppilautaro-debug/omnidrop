@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { useOmniNavigation } from "@/contexts/omnidrop-navigation-context";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
@@ -18,34 +18,42 @@ export function StoreStatus({ storeId, merchant = false }: { storeId: string; me
     ...(weekday && { weekday: "short" }),
   });
   let label: string;
+  let dot = "bg-red-600";
   switch (a.status) {
     case "open":
-      label = "🟢 " + t("ui.merchantView.open");
+      dot = "bg-emerald-500";
+      label = t("ui.merchantView.open");
       if (merchant) label += " · " + t("storeHours.takingOrders");
       if (a.nextClosingAt) label += " · " + t("storeHours.closesAt", { time: time(a.nextClosingAt) });
       break;
     case "high_demand":
     case "paused":
-      label = "🟠 " + t("ui.merchantView.highDemand") + " · " + (a.resumesAt
+      dot = "bg-amber-500";
+      label = t("ui.merchantView.highDemand") + " · " + (a.resumesAt
         ? t("storeHours.pausedUntil", { time: time(a.resumesAt) })
         : t("storeHours.paused"));
       break;
     case "awaiting_confirmation":
-      label = "🕒 " + t("storeHours.awaiting");
+      dot = "bg-amber-500";
+      label = t("storeHours.awaiting");
       break;
     case "unknown":
     case "suspended":
-      label = "🔴 " + t("customer.browse.paused");
+      label = t("customer.browse.paused");
       break;
     default:
-      label = "🔴 " + t("ui.merchantView.closed");
+      label = t("ui.merchantView.closed");
       if (merchant) label += " · " + t("merchant.noNew");
       if (a.nextOpeningAt) label += " · " + t("storeHours.nextOpening", { time: time(a.nextOpeningAt, true) });
   }
-  return <span className="mt-1 block text-xs font-semibold leading-relaxed">{label}</span>;
+  return (
+    <span className="mt-1 block text-xs font-semibold leading-relaxed">
+      <span aria-hidden="true" className={`me-1.5 inline-block size-2.5 rounded-full ${dot}`} />{label}
+    </span>
+  );
 }
 
-const control = "min-h-11 rounded-xl border bg-background px-2 text-sm font-semibold disabled:opacity-50 aria-pressed:bg-[#154036] aria-pressed:text-white";
+const control = "min-h-11 min-w-0 rounded-xl border bg-background px-0.5 text-xs font-semibold [overflow-wrap:anywhere] min-[360px]:px-2 min-[360px]:text-sm disabled:not-aria-pressed:opacity-50 aria-pressed:bg-[#154036] aria-pressed:text-white";
 const defaultSchedule = (): Schedule => ({
   enabled: false,
   weekly: Array.from({ length: 7 }, () => [{ start: "08:00", end: "18:00" }]),
@@ -80,6 +88,7 @@ function HoursResult({ busy, failed }: { busy: boolean; failed: boolean }) {
   </>;
 }
 
+/** One line with the state of the store, on the dark header: its controls open below, by themselves when it is time to open. */
 export function StoreHoursPanel({ storeId, owner, preview, onEditHours }: {
   storeId: string; owner: boolean; preview: boolean; onEditHours: () => void;
 }) {
@@ -95,9 +104,13 @@ export function StoreHoursPanel({ storeId, owner, preview, onEditHours }: {
   const count = eligibleWindows(saved, metrics, Date.now());
 
   return (
-    <section className="space-y-3 rounded-2xl border bg-card px-4 py-3" aria-labelledby="merchant-store-status">
-      <h3 id="merchant-store-status" className="font-semibold">{t("ui.merchantView.storeStatus")}</h3>
-      <div role="status"><StoreStatus storeId={storeId} merchant /></div>
+    <details open={a.status === "awaiting_confirmation"} className="group">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-2xl bg-white/10 px-3.5 pb-1.5 pt-0.5 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-pi-gold-400 [&::-webkit-details-marker]:hidden">
+        <span className="sr-only">{t("ui.merchantView.storeStatus")}</span>
+        <span role="status" className="min-w-0 flex-1"><StoreStatus storeId={storeId} merchant /></span>
+        <ChevronDown className="mt-1 size-5 shrink-0 text-pi-gold-400 transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="mt-2 space-y-3 rounded-2xl bg-card p-3 text-foreground">
       {a.status === "awaiting_confirmation" && (
         <p role="alert" className="rounded-xl bg-amber-100 p-3 text-sm text-amber-950">
           🔔 {t("storeHours.timeToOpen")}
@@ -133,7 +146,8 @@ export function StoreHoursPanel({ storeId, owner, preview, onEditHours }: {
           <p className="text-xs">{t("storeHours.punctualityAbout")} · {metrics?.onTime ?? 0}/{count}</p>
         </div>
       </>}
-    </section>
+      </div>
+    </details>
   );
 }
 

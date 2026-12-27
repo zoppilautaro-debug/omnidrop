@@ -26,6 +26,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [load] = useState(() => dictionaries.session());
 
   const select = useCallback((id: Language) => {
+    // Before the render: formatPi (lib/currency-context.tsx) reads the language of the page.
+    const { lang, dir } = attributes(id);
+    document.documentElement.lang = lang;
+    document.documentElement.dir = dir;
     setLocale(id);
     setStatus("loading");
     setDictionary(en);
@@ -41,12 +45,6 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     select(readPreference(undefined, navigator.languages ?? [navigator.language]));
   }, [select]);
-
-  useEffect(() => {
-    const { lang, dir } = attributes(locale);
-    document.documentElement.lang = lang;
-    document.documentElement.dir = dir;
-  }, [locale]);
 
   const setLanguage = useCallback((id: Language) => {
     if (!isLanguage(id)) return;

@@ -146,7 +146,7 @@ const SCREENS = [...sources("components", /\.tsx$/), ...sources("app", /\.tsx$/)
 test("no screen keeps text of its own: only brands, units, names and the legal contract", async () => {
   const ts = (await import("typescript")).default;
   const ALLOWED = new Set(["OMNI", "Pi Browser", "SHA", "OmniDrop", "OmniDrop π", "OmniDrop Plus", "Demo", "Demo Local", "Test-Pi", "KYC", "ID", "UTC", "km",
-    "Mar del Plata", "Google Maps", "OpenStreetMap", "@username", "soporte@omnidrop.app", "https://", "https://pinet.com/ref/",
+    "Mar del Plata", "Google Maps", "OpenStreetMap", "@username", "soporte@omnidrop.app", "https://",
     // Splash (about a second, before any language loads) and legal pages: the line Pi asks for.
     "Independent application compatible with Pi Network"]);
   // Demo riders, page titles for the browser tab, and the console (never on screen).

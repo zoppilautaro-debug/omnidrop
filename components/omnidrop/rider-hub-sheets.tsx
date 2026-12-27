@@ -22,10 +22,11 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Price } from "@/components/omnidrop/price";
+import { formatPi } from "@/lib/currency-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useRiderOperations } from "@/contexts/rider-operations-context";
 import { riderEarnings } from "@/lib/omnidrop/rider-earnings";
-import { getStore, formatPi, type Coordinates, type Order } from "@/lib/omnidrop/data";
+import { getStore, type Coordinates, type Order } from "@/lib/omnidrop/data";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { LanguageSelector } from "./language-selector";
 import { useTranslation } from "@/lib/i18n";

@@ -48,7 +48,6 @@ import { OlderOrders, useOrderHistory } from "@/components/omnidrop/order-histor
 import {
   DEMO_RIDERS,
   DEMO_RIDER_PROFILES,
-  formatPi,
   getRiderZoneName,
   getStore,
   RIDER_ZONES,
@@ -90,6 +89,7 @@ import {
   type ShiftActionResult,
 } from "@/contexts/rider-operations-context";
 import { useTranslation, type Language } from "@/lib/i18n";
+import { formatPi } from "@/lib/currency-context";
 import { formatLocale, weekdayInitials, weekdayName } from "@/lib/i18n/languages";
 import {
   formatFileSize,
@@ -1396,13 +1396,11 @@ export function PeriodAnalyticsPanel({
               )}
               <Tooltip />
               <Legend wrapperStyle={{ fontSize: 11 }} />
-              {showMoney ? (
-                <>
-                  <Line yAxisId="main" type="monotone" dataKey="ventas" name={t("ui.controlTowerView.sales")} stroke="#1E5649" strokeWidth={2.5} dot={false} />
-                  <Line yAxisId="second" type="monotone" dataKey={secondLine} name={secondLabel} stroke="#8F5B1A" strokeWidth={2.5} dot={false} />
-                </>
-              ) : (
-                <Line yAxisId="main" type="monotone" dataKey="entregados" name={t("ui.controlTowerView.delivered")} stroke="#1E5649" strokeWidth={2.5} dot={false} />
+              {/* No fragment here: recharts 2 does not look inside one of React 19, and the chart stays empty. */}
+              <Line yAxisId="main" type="monotone" dataKey={showMoney ? "ventas" : "entregados"} name={t(showMoney ? "ui.controlTowerView.sales" : "ui.controlTowerView.delivered")} stroke="#1E5649" strokeWidth={2.5} dot={false} />
+              {/* Dashed: the commission is a fixed part of the sales, so one line runs over the other. */}
+              {showMoney && (
+                <Line yAxisId="second" type="monotone" dataKey={secondLine} name={secondLabel} stroke="#8F5B1A" strokeWidth={2.5} strokeDasharray="6 6" dot={false} />
               )}
             </LineChart>
           </ResponsiveContainer>

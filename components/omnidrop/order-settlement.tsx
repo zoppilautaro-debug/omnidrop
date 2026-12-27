@@ -3,9 +3,8 @@
 import type { Order } from "@/lib/omnidrop/data";
 import { Price } from "@/components/omnidrop/price";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
-import { formatAmount } from "@/lib/currency-context";
+import { formatAmount, formatKm, formatPi } from "@/lib/currency-context";
 import { calculateOrderFinancials, reconcileOrder } from "@/lib/omnidrop/financials";
-import { formatPi } from "@/lib/omnidrop/data";
 import { useTranslation } from "@/lib/i18n";
 import { attributes } from "@/lib/i18n/languages";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
@@ -44,7 +43,7 @@ function AdminBreakdown({
         <dd><Price amount={financials.splitMerchantPi} /></dd>
       </div>
       <div className={row}>
-        <dt>{t("orders.splitRider")} ({financials.distanceKm} km)</dt>
+        <dt>{t("orders.splitRider")} ({formatKm(financials.distanceKm)} km)</dt>
         <dd><Price amount={financials.splitRiderPi} /></dd>
       </div>
       <div className={row}>
@@ -171,7 +170,7 @@ export function OrderSettlement({
       )}
       {role === "rider" && (
         <div className="flex items-center justify-between gap-3 font-semibold">
-          <dt>{t("orders.splitRider")} ({financials.distanceKm} km)</dt>
+          <dt>{t("orders.splitRider")} ({formatKm(financials.distanceKm)} km)</dt>
           <dd><Price amount={financials.splitRiderPi} /></dd>
         </div>
       )}

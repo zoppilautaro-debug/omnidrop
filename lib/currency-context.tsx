@@ -178,6 +178,13 @@ export function formatAmount(value: number, lang: string, maxFractionDigits = 2)
   }
 }
 
+const pageLang = () => (typeof document === "undefined" ? "en" : document.documentElement.lang || "en");
+/** The same format for the screens that write "π 2,50" inside their own text. Notes saved with an order keep the one of lib/omnidrop/data.ts. */
+export const formatPi = (amount: number) => formatAmount(amount, pageLang());
+/** "1,7" in Spanish, "1.7" in English. */
+export const formatKm = (km: number) =>
+  new Intl.NumberFormat(`${pageLang()}-u-nu-latn`, { maximumFractionDigits: 1 }).format(km);
+
 const CURRENCY_CODES: CurrencyCode[] = [
   "USD",
   "ARS",
