@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "ginto",
       "platinum": "Platinum"
     },
-    "levelBonus": "Level bonus: +{amount} π bawat paghahatid",
+    "levelBonus": "Level bonus: hanggang +{amount} π bawat paghahatid",
     "estimatedReward": "Tinantyang mga kita",
     "earnedReward": "Kabuuang kita",
     "baseReward": "Base",

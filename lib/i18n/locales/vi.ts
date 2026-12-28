@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "Vàng",
       "platinum": "Bạch kim"
     },
-    "levelBonus": "Phần thưởng cấp độ: +{amount} π mỗi lần giao hàng",
+    "levelBonus": "Phần thưởng cấp độ: tối đa +{amount} π mỗi lần giao hàng",
     "estimatedReward": "Thu nhập ước tính",
     "earnedReward": "Tổng thu nhập",
     "baseReward": "Căn cứ",

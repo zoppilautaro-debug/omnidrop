@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "Kulta",
       "platinum": "Platina"
     },
-    "levelBonus": "Tasobonus: +{amount} π toimitusta kohti",
+    "levelBonus": "Tasobonus: enintään +{amount} π toimitusta kohti",
     "estimatedReward": "Arvioidut tulot",
     "earnedReward": "Kokonaistulot",
     "baseReward": "Pohja",

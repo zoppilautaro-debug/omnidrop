@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "ทอง",
       "platinum": "แพลตตินัม"
     },
-    "levelBonus": "โบนัสระดับ: + {amount} π ต่อการส่งมอบ",
+    "levelBonus": "โบนัสระดับ: สูงสุด +{amount} π ต่อการส่งมอบ",
     "estimatedReward": "รายได้โดยประมาณ",
     "earnedReward": "รายได้รวม",
     "baseReward": "ฐาน",

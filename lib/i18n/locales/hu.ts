@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "Arany",
       "platinum": "Platina"
     },
-    "levelBonus": "Szintbónusz: +{amount} π szállításonként",
+    "levelBonus": "Szintbónusz: legfeljebb +{amount} π szállításonként",
     "estimatedReward": "Becsült bevétel",
     "earnedReward": "Összes bevétel",
     "baseReward": "Alap",

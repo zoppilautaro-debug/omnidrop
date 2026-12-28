@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "Auksas",
       "platinum": "Platina"
     },
-    "levelBonus": "Lygio premija: +{amount} π už pristatymą",
+    "levelBonus": "Lygio premija: iki +{amount} π už pristatymą",
     "estimatedReward": "Apskaičiuotas uždarbis",
     "earnedReward": "Bendras uždarbis",
     "baseReward": "Bazė",

@@ -55,6 +55,14 @@ export function roundPi(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+/**
+ * No order leaves OmniDrop in the red: a free-delivery promotion is paid from
+ * its commission, so it needs a purchase whose commission covers that fee.
+ */
+export function freeDeliveryMinimumPi(riderFeePi: number, commissionPercent: number): number {
+  return commissionPercent > 0 ? Math.ceil((riderFeePi * 10_000) / commissionPercent - 1e-6) / 100 : Infinity;
+}
+
 /** The preloaded demo promotions, approved, for a state that has none of them. */
 export function withDemoPromotionList(promotions: readonly MerchantPromotion[]): MerchantPromotion[] {
   const missing = DEMO_PROMOTIONS.filter(
@@ -215,7 +223,10 @@ export function quoteCart(
     const coordinates = context.storeCoordinates(storeId);
     const distanceKm = coordinates ? distanceBetweenKm(coordinates, delivery) : 1;
     const riderFeePi = calculateRiderFee(distanceKm, context.config);
-    const promotionFreeDelivery = appliesHere && promotion?.kind === "free_delivery";
+    const promotionFreeDelivery =
+      appliesHere &&
+      promotion?.kind === "free_delivery" &&
+      discountedSubtotalPi >= freeDeliveryMinimumPi(riderFeePi, context.config.platformCommissionPercent);
     return {
       storeId,
       lines,
@@ -364,4 +375,9 @@ export function orderObligations(order: {
     subsidyPi,
     netPlatformPi,
   };
+}
+
+/** The rider's level bonus also comes out of what OmniDrop keeps of that order, never beyond it. */
+export function affordableBonusPi(order: Parameters<typeof orderObligations>[0], bonusPi: number): number {
+  return Math.max(0, roundPi(Math.min(bonusPi, orderObligations(order).netPlatformPi)));
 }

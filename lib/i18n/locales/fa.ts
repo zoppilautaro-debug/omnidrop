@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "طلا",
       "platinum": "پلاتین"
     },
-    "levelBonus": "پاداش سطح: +{amount} π در هر تحویل",
+    "levelBonus": "پاداش سطح: تا +{amount} π در هر تحویل",
     "estimatedReward": "درآمد تخمینی",
     "earnedReward": "کل درآمد",
     "baseReward": "پایه",

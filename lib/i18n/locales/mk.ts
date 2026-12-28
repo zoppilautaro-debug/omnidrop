@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "Злато",
       "platinum": "Платина"
     },
-    "levelBonus": "Бонус на ниво: +{amount} π по испорака",
+    "levelBonus": "Бонус на ниво: до +{amount} π по испорака",
     "estimatedReward": "Проценета заработка",
     "earnedReward": "Вкупна заработка",
     "baseReward": "База",

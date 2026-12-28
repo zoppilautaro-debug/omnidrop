@@ -1,5 +1,6 @@
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { deliveryLedgerEntries, recordLedgerEntries } from "@/lib/omnidrop/ledger-server";
+import { affordableBonusPi } from "@/lib/omnidrop/pricing";
 import {
   ID_PATTERN,
   ROW_COLUMNS,
@@ -112,7 +113,7 @@ function advance(
     ...order,
     status: "delivered",
     deliveredAt: now,
-    riderPerformanceBonusPi: Math.round(bonusPi * 100) / 100,
+    riderPerformanceBonusPi: affordableBonusPi(order, bonusPi),
     events: [
       ...events,
       {

@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "Altın",
       "platinum": "Platin"
     },
-    "levelBonus": "Seviye bonusu: Teslimat başına +{amount} π",
+    "levelBonus": "Seviye bonusu: Teslimat başına en fazla +{amount} π",
     "estimatedReward": "Tahmini kazançlar",
     "earnedReward": "Toplam kazanç",
     "baseReward": "Baz",

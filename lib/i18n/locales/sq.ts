@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "Ari",
       "platinum": "Platinum"
     },
-    "levelBonus": "Bonusi i nivelit: +{amount} π për dërgesë",
+    "levelBonus": "Bonusi i nivelit: deri në +{amount} π për dërgesë",
     "estimatedReward": "Fitimet e vlerësuara",
     "earnedReward": "Të ardhurat totale",
     "baseReward": "Baza",

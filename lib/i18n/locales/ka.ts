@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "ოქრო",
       "platinum": "პლატინა"
     },
-    "levelBonus": "დონის ბონუსი: +{amount} π თითო მიწოდებაზე",
+    "levelBonus": "დონის ბონუსი: მაქსიმუმ +{amount} π თითო მიწოდებაზე",
     "estimatedReward": "სავარაუდო შემოსავალი",
     "earnedReward": "მთლიანი შემოსავალი",
     "baseReward": "ბაზა",

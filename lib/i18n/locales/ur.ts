@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "سونا",
       "platinum": "پلاٹینم"
     },
-    "levelBonus": "لیول بونس: +{amount} π فی ڈیلیوری",
+    "levelBonus": "لیول بونس: فی ڈیلیوری زیادہ سے زیادہ +{amount} π",
     "estimatedReward": "تخمینی آمدنی",
     "earnedReward": "کل کمائی",
     "baseReward": "بیس",

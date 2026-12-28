@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "الذهب",
       "platinum": "البلاتين"
     },
-    "levelBonus": "مكافأة المستوى: +{amount} π لكل تسليم",
+    "levelBonus": "مكافأة المستوى: حتى +{amount} π لكل تسليم",
     "estimatedReward": "الأرباح المقدرة",
     "earnedReward": "إجمالي الأرباح",
     "baseReward": "قاعدة",

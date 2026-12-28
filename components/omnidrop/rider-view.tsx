@@ -93,6 +93,7 @@ import {
 } from "@/contexts/platform-config-context";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
+import { affordableBonusPi } from "@/lib/omnidrop/pricing";
 import { orderText } from "@/lib/omnidrop/saved-notes";
 import { useTranslation } from "@/lib/i18n";
 import { formatPi } from "@/lib/currency-context";
@@ -451,7 +452,7 @@ function RiderTaskCard({
   const store = getStore(order.storeId);
   const financials = calculateOrderFinancials(order, config);
   const realizedBonus =
-    order.status === "delivered" ? order.riderPerformanceBonusPi ?? 0 : bonusPi;
+    order.status === "delivered" ? order.riderPerformanceBonusPi ?? 0 : affordableBonusPi(order, bonusPi);
   const earnings = financials.riderFeePi + realizedBonus;
 
   return (

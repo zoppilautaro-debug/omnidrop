@@ -27,6 +27,7 @@ import { formatKm, formatPi } from "@/lib/currency-context";
 import { useOmniNavigation } from "@/contexts/omnidrop-navigation-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { calculateRiderFee } from "@/lib/omnidrop/financials";
+import { freeDeliveryMinimumPi, roundPi } from "@/lib/omnidrop/pricing";
 import { StoreStatus } from "./store-hours";
 import { FoodPhoto } from "./store-menu";
 import { getProductPhoto, getStoreTheme } from "@/lib/omnidrop/category-theme";
@@ -217,12 +218,20 @@ export function CartSheet({
             100,
         ) / 100
       : 0;
+  /** Purchase a free-delivery promotion of this store needs, for this address. */
+  const freeDeliveryFrom = (storeId: string) =>
+    freeDeliveryMinimumPi(feeForStore(storeId) || config.riderBaseFeePi, config.platformCommissionPercent);
   // R3: $OMNI coupons are not applied to real Pi payments (the server cannot verify them).
   let couponsAvailable = realPiPayments ? 0 : (omni.benefits.customer?.freeDeliveryCoupons ?? 0);
   const deliveryDue = storeIds.reduce((due, storeId) => {
     const promotionCoversDelivery =
       selectedPromotion?.kind === "free_delivery" &&
-      selectedPromotion.storeId === storeId;
+      selectedPromotion.storeId === storeId &&
+      roundPi(
+        lines
+          .filter((line) => line.product.storeId === storeId)
+          .reduce((sum, line) => sum + line.product.price * line.qty, 0),
+      ) >= freeDeliveryFrom(storeId);
     if (promotionCoversDelivery) return due;
     if (couponsAvailable > 0) {
       couponsAvailable -= 1;
@@ -610,7 +619,7 @@ export function CartSheet({
                     <span className="block text-xs text-muted-foreground">
                       {selectedPromotion.kind === "discount"
                         ? `${t("common.percentOff").replace("{pct}", String(selectedPromotion.discountPercent))} · `
-                        : `${t("customer.promotions.freeDelivery")} · `}
+                        : `${t("customer.promotions.freeDelivery")} ≥ π ${formatPi(freeDeliveryFrom(selectedPromotion.storeId))} · `}
                       {selectedPromotion.targetProductName
                         ? `${selectedPromotion.targetProductName} · `
                         : ""}
@@ -643,7 +652,7 @@ export function CartSheet({
                             <span className="block text-xs text-muted-foreground">
                               {promotion.kind === "discount"
                                 ? t("common.percentOff").replace("{pct}", String(promotion.discountPercent))
-                                : t("customer.promotions.freeDelivery")}
+                                : `${t("customer.promotions.freeDelivery")} ≥ π ${formatPi(freeDeliveryFrom(promotion.storeId))}`}
                               {" · "}
                               {getStoreDetails(promotion.storeId)?.name}
                             </span>

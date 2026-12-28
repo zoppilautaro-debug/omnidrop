@@ -3336,6 +3336,8 @@ function TreasuryCard({
 }) {
   const { t } = useTranslation();
   const budget = treasuryBudget(config);
+  /** What is left to share out: the rider bonuses come out of the commission first. */
+  const net = totals.commission - totals.riderBonuses;
   const perOrder = totals.delivered > 0 ? totals.commission / totals.delivered : 0;
   const isStandard =
     config.treasuryOperationsPercent === DEFAULT_TREASURY_BUDGET.treasuryOperationsPercent &&
@@ -3394,7 +3396,7 @@ function TreasuryCard({
         />
         <StatTile
           label={t("tower.treasury.margin")}
-          value={`π ${formatPi((totals.commission * budget.margin) / 100)}`}
+          value={`π ${formatPi((net * budget.margin) / 100)}`}
           hint={t("tower.treasury.indicative", { percent: budget.margin })}
         />
         <StatTile label={t("tower.treasury.average")} value={`π ${formatPi(perOrder)}`} hint={t("tower.treasury.perOrder")} />
@@ -3406,7 +3408,7 @@ function TreasuryCard({
             <div className="flex items-center justify-between gap-3">
               <span className="min-w-0 text-sm font-semibold">{item.label}</span>
               <span className="shrink-0 text-sm font-bold tabular-nums">
-                π {formatPi((totals.commission * item.percent) / 100)}
+                π {formatPi((net * item.percent) / 100)}
               </span>
             </div>
             <div className="mt-2 flex items-center gap-2">
@@ -6128,8 +6130,8 @@ export function ControlTowerView({
           />
           <MetricCard
             label={t("ui.orderSettlement.omnidropNet")}
-            value={financeTotals.commission}
-            referenceValue={financeTotals.commission * config.piExchangeRate}
+            value={financeTotals.commission - financeTotals.riderBonuses}
+            referenceValue={(financeTotals.commission - financeTotals.riderBonuses) * config.piExchangeRate}
             Icon={BadgePercent}
             simulatedTag={demo ? t("ui.controlTowerView.simulatedBaseDemo") : undefined}
           />

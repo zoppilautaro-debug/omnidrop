@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "Zelts",
       "platinum": "Platīns"
     },
-    "levelBonus": "Līmeņa bonuss: +{amount} π par piegādi",
+    "levelBonus": "Līmeņa bonuss: līdz +{amount} π par piegādi",
     "estimatedReward": "Paredzamie ieņēmumi",
     "earnedReward": "Kopējie ieņēmumi",
     "baseReward": "Bāze",

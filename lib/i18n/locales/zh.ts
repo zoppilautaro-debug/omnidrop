@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "黄金",
       "platinum": "铂金"
     },
-    "levelBonus": "等级奖励：每单 +{amount} π",
+    "levelBonus": "等级奖励：每单最多 +{amount} π",
     "estimatedReward": "预计收入",
     "earnedReward": "总收入",
     "baseReward": "基础",

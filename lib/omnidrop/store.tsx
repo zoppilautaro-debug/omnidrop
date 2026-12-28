@@ -61,6 +61,7 @@ import {
   calculateOmniTokenRewards,
   calculateRiderFee,
 } from "@/lib/omnidrop/financials";
+import { affordableBonusPi, freeDeliveryMinimumPi } from "@/lib/omnidrop/pricing";
 import { isMainnetBlocked, isTestnetEnv, usesOwnPiLogin } from "@/lib/system-config";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { isNativeApp } from "@/lib/omnidrop/native-app";
@@ -1002,10 +1003,7 @@ function reducer(state: DomainState, action: Action): DomainState {
                 ...o,
                 status: "delivered",
                 deliveredAt: action.at,
-                riderPerformanceBonusPi: Math.max(
-                  0,
-                  round2(action.performanceBonusPi),
-                ),
+                riderPerformanceBonusPi: affordableBonusPi(o, action.performanceBonusPi),
                 events: appendOrderEvent(
                   o,
                   "delivered",
@@ -3099,7 +3097,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         const riderFeePi = calculateRiderFee(distanceKm, platformConfig);
         const promotionFreeDelivery =
           promotionAppliesToStore &&
-          selectedPromotion?.kind === "free_delivery";
+          selectedPromotion?.kind === "free_delivery" &&
+          discountedSubtotal >= freeDeliveryMinimumPi(riderFeePi, platformConfig.platformCommissionPercent);
         const couponFreeDelivery =
           !explicitFreeDelivery &&
           !promotionFreeDelivery &&

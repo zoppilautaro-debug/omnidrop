@@ -2,9 +2,22 @@
 
 Hyperlocal delivery, quick shopping and neighborhood errands inside **Pi Browser**. The pilot runs in Mar del Plata, Argentina, on **Pi Testnet**.
 
-**Try the pilot:** <https://omnidrop-git-testnet-taro-36e3.vercel.app>
+**Contest entry (Pi Mainnet):** <https://omnidrop9610.pinet.com>
+Pi sign-in and browsing are open; orders and payments are blocked.
 
-Open the link in Pi Browser to sign in and pay with Test-Pi. In any other browser you can explore the four roles with the open demo, which uses a simulated balance and local data.
+**Try the pilot (Pi Testnet):** <https://omnidrop-git-testnet-taro-36e3.vercel.app>
+Open it in Pi Browser to sign in and pay with Test-Pi.
+
+Both sites have an open demo of the four roles, with a simulated balance and local data. It works in any browser.
+
+### Quick tour for evaluators: under 2 minutes
+
+Open the contest entry and start the demo. In Pi Browser, use the card on Home. Then change roles with the tabs at the top; the username and PIN are already filled in.
+
+1. **Customer:** open a store, add a product, open the cart and pay with the simulated balance.
+2. **Merchant:** accept the order and mark it as ready.
+3. **Rider:** turn on high demand in the tools and start the shift. Accept the order, then confirm the pickup and the delivery with their codes.
+4. **Admin:** open the order audit to see the calculated share of the store, the rider and the platform.
 
 > OmniDrop does not move real Pi. Mainnet orders and payments are blocked in the server code until they are reviewed and explicitly enabled.
 
@@ -57,6 +70,23 @@ scripts/                Automated checks and server simulations
 4. The store accepts and prepares the order. A rider on an active shift takes it.
 5. The customer follows four stages: the store prepares the order, the rider picks it up, it is on the way, delivered. The live map opens only after the pickup.
 6. The pickup and the delivery are confirmed with codes that the server verifies.
+
+## How OmniDrop earns
+
+| Who | From a store order |
+|---|---|
+| Store | The products, minus OmniDrop's commission |
+| Rider | The whole delivery fee: by default 0.50 π up to 2 km, 0.75 π up to 4 km, then 1 π plus 0.15 π per extra km |
+| OmniDrop | A commission on the products: 5 % by default |
+
+The owner changes these values in `/admin`, without a new release.
+
+**No order paid with Pi leaves OmniDrop in the red.** The two things it gives away come out of its commission, so each one is limited by it:
+
+- **Free delivery** applies only when the commission of that purchase covers the rider's fee. The app shows the minimum purchase next to the offer: 10 π for a trip of up to 2 km with the default values.
+- **The rider's level bonus** never goes over what OmniDrop keeps of that order. Errands leave no commission, so they have no bonus.
+
+The rider's delivery fee is never cut. `scripts/test-critical-rules.mjs` checks the rule for every product of the base catalog, with several quantities, distances, offers and rider levels. It covers each order on its own, before fixed costs such as servers and support.
 
 ## OmniDrop for Android (optional)
 

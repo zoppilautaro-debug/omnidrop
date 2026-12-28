@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Map as LeafletMap } from "leaflet";
-import { Circle, MapContainer, TileLayer } from "react-leaflet";
+import { AttributionControl, Circle, MapContainer, TileLayer } from "react-leaflet";
 import { LocateFixed, MapPin, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePiAuth } from "@/contexts/pi-auth-context";
@@ -135,10 +135,12 @@ export function LocationPicker({
           center={initial ? [initial.latitude, initial.longitude] : CITY}
           zoom={initial ? STREET_ZOOM : 13}
           maxZoom={19}
+          attributionControl={false}
           className="h-full w-full [&_.leaflet-control-zoom_a]:grid [&_.leaflet-control-zoom_a]:min-h-[44px] [&_.leaflet-control-zoom_a]:min-w-[44px] [&_.leaflet-control-zoom_a]:place-items-center"
         >
+          <AttributionControl prefix={false} />
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           <Circle

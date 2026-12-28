@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "Kuldne",
       "platinum": "Plaatina"
     },
-    "levelBonus": "Tasemeboonus: +{amount} π tarne kohta",
+    "levelBonus": "Tasemeboonus: kuni +{amount} π tarne kohta",
     "estimatedReward": "Hinnanguline tulu",
     "earnedReward": "Kogutulu",
     "baseReward": "Alus",

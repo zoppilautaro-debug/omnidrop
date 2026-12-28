@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "Or",
       "platinum": "Platí"
     },
-    "levelBonus": "Bonificació de nivell: +{amount} π per lliurament",
+    "levelBonus": "Bonificació de nivell: fins a +{amount} π per lliurament",
     "estimatedReward": "Guanys estimats",
     "earnedReward": "Guanys totals",
     "baseReward": "Base",

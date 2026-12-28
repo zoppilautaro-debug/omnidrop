@@ -277,23 +277,25 @@ const saved = row(good.id).payload;
 assert.deepEqual([saved.total, saved.riderFeePi, saved.split_rider_pi, saved.distanceKm], [0.45, 0.45, 0.45, 3.2]);
 ok("C3 real mandado with its courier quote -> 201, server price π 0.45 replaces the device's π 0.01");
 
-// ===== C4: punctuality bonus capped at 0.2 π =====
+// ===== C4: level bonus capped at 0.2 π and at what OmniDrop keeps of that order =====
 async function deliver(username, orderId, bonus) {
   return call(custody.POST, "/api/orders/custody", username, { orderId, action: "deliver", riderId: "rider-demo-001", performanceBonusPi: bonus }, "POST");
 }
-for (const [bonus, stored] of [
+for (const [bonus, stored, commission = 0.5] of [
   [99, 0.2],
   [0.1, 0.1],
   [-5, 0],
   ["mucho", 0],
+  [0.2, 0.06, 0.06],
+  [0.2, 0, 0],
 ]) {
-  id = seed({ ...claimedBy("rider-demo-001"), pickedUp: true });
+  id = seed({ ...claimedBy("rider-demo-001"), pickedUp: true, platformCommissionPi: commission, split_admin_pi: commission });
   db.omnidrop_order_secrets.push({ order_id: id, pickup_pin_hash: null, pickup_qr_hash: null, delivery_pin_hash: null, pickup_code_id: null });
   res = await deliver("rider1", id, bonus);
   assert.equal(res.status, 200, JSON.stringify(res.body));
   assert.equal(row(id).payload.status, "delivered");
   assert.equal(row(id).payload.riderPerformanceBonusPi, stored);
-  ok(`C4 delivery with bonus ${JSON.stringify(bonus)} -> 200, stored π ${stored}`);
+  ok(`C4 delivery with bonus ${JSON.stringify(bonus)} and commission π ${commission} -> 200, stored π ${stored}`);
 }
 
 console.log(results.join("\n"));

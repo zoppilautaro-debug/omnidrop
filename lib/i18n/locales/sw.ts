@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "Dhahabu",
       "platinum": "Platinamu"
     },
-    "levelBonus": "Bonasi ya kiwango: +{amount} π kwa kila utoaji",
+    "levelBonus": "Bonasi ya kiwango: hadi +{amount} π kwa kila utoaji",
     "estimatedReward": "Makadirio ya mapato",
     "earnedReward": "Jumla ya mapato",
     "baseReward": "Msingi",

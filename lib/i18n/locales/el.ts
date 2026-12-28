@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "Χρυσός",
       "platinum": "Πλατίνα"
     },
-    "levelBonus": "Επίπεδο μπόνους: +{amount} π ανά παράδοση",
+    "levelBonus": "Επίπεδο μπόνους: έως +{amount} π ανά παράδοση",
     "estimatedReward": "Εκτιμώμενα κέρδη",
     "earnedReward": "Συνολικά κέρδη",
     "baseReward": "Βάση",

@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "ゴールド",
       "platinum": "プラチナ"
     },
-    "levelBonus": "レベルボーナス：納品ごとに+{amount}π",
+    "levelBonus": "レベルボーナス：納品ごとに最大+{amount}π",
     "estimatedReward": "推定収益",
     "earnedReward": "総収益",
     "baseReward": "ベース",

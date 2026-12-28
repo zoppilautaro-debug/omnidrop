@@ -101,6 +101,7 @@ import {
   type Store,
 } from "@/lib/omnidrop/data";
 import { calculateOmniTokenRewards, calculateRiderFee } from "@/lib/omnidrop/financials";
+import { freeDeliveryMinimumPi, roundPi } from "@/lib/omnidrop/pricing";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 
 type CustomerTab = "home" | "super" | "promotions" | "orders" | "profile";
@@ -464,12 +465,20 @@ export function CustomerView() {
       getStoreDetails(promotion.storeId) !== undefined &&
       (!promotion.id.startsWith(PLACEMENT_OFFER_PROMOTION_PREFIX) || liveOfferPromotionIds.has(promotion.id)),
   );
+  /** Purchase that a free-delivery promotion of this store needs: its commission pays the rider. */
+  function freeDeliveryFrom(storeId: string): number {
+    const store = getStoreDetails(storeId);
+    const fee = (store && getStoreDelivery(store)?.fee) ?? config.riderBaseFeePi;
+    return freeDeliveryMinimumPi(fee, config.platformCommissionPercent);
+  }
+  const freeDeliveryLabel = (storeId: string) =>
+    `${t("customer.promotions.freeDelivery")} ≥ π ${formatPi(freeDeliveryFrom(storeId))}`;
   /** Real offer badge of a paid placement ("20% OFF" or "Envío gratis"). */
-  function placementOfferLabel(offer: PlacementOffer | undefined): string | null {
+  function placementOfferLabel(offer: PlacementOffer | undefined, storeId: string): string | null {
     if (!offer) return null;
     return offer.kind === "discount"
       ? t("common.percentOff").replace("{pct}", String(offer.discountPercent))
-      : t("customer.promotions.freeDelivery");
+      : freeDeliveryLabel(storeId);
   }
   /** Best approved promotion of a store, shown as a badge on its card. */
   function storePromotionBadge(storeId: string): string | null {
@@ -483,7 +492,7 @@ export function CustomerView() {
     const label =
       best.kind === "discount"
         ? t("common.percentOff").replace("{pct}", String(best.discountPercent))
-        : t("customer.promotions.freeDelivery");
+        : freeDeliveryLabel(storeId);
     return best.targetProductName ? `${label} · ${best.targetProductName}` : label;
   }
   const selectedPromotion = approvedPromotions.find(
@@ -589,6 +598,7 @@ export function CustomerView() {
         : storeSubtotal;
       return (base * (promotion.discountPercent ?? 0)) / 100;
     }
+    if (roundPi(storeSubtotal) < freeDeliveryFrom(promotion.storeId)) return 0;
     const store = getStoreDetails(promotion.storeId);
     return (store && getStoreDelivery(store)?.fee) ?? 0;
   };
@@ -1382,9 +1392,9 @@ export function CustomerView() {
                   </span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
-                  {placementOfferLabel(store.offer) && (
+                  {placementOfferLabel(store.offer, store.id) && (
                     <span className="rounded-full bg-pi-gold-400 px-2 py-0.5 text-[11px] font-extrabold text-pi-violet-900">
-                      {placementOfferLabel(store.offer)}
+                      {placementOfferLabel(store.offer, store.id)}
                     </span>
                   )}
 
@@ -1429,7 +1439,7 @@ export function CustomerView() {
                     <TicketPercent className="size-3.5" aria-hidden="true" />
                     {promotion.kind === "discount"
                       ? t("common.percentOff").replace("{pct}", String(promotion.discountPercent))
-                      : t("customer.promotions.freeDelivery")}
+                      : freeDeliveryLabel(store.id)}
                   </p>
                   <Button
                     type="button"
@@ -2198,7 +2208,7 @@ export function CustomerView() {
                           // A product photo uploaded by the merchant wins over the generic one.
                           src: placement.offer?.targetProductId ? getProductImage(placement.offer.targetProductId) : undefined,
                           theme: getStoreTheme(heroStore.icon),
-                          badge: placementOfferLabel(placement.offer) ?? (t("ui.customerView.featured")),
+                          badge: placementOfferLabel(placement.offer, heroStore.id) ?? (t("ui.customerView.featured")),
                           // One product: its name, with the store below. Whole store: name + optional text.
                           title: placement.offer?.targetProductName
                             ? placement.offer.targetProductName

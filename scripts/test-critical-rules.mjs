@@ -138,6 +138,39 @@ test("free delivery keeps the rider's fee (the platform covers it)", () => {
   assert.equal(financials.totalPi, product.price);
 });
 
+test("no order paid with Pi leaves OmniDrop in the red", () => {
+  const home = { latitude: -38.0055, longitude: -57.5426 };
+  let orders = 0;
+  let free = 0;
+  for (const product of data.PRODUCTS) {
+    for (const qty of [1, 2, 3, 5, 8, 20]) {
+      for (const km of [0, 1, 2, 2.1, 3, 4, 4.1, 5, 6, 8, 10, 14]) {
+        for (const offer of [null, { kind: "discount", discountPercent: 30 }, { kind: "free_delivery" }]) {
+          const promotion = offer && { id: "p", storeId: product.storeId, title: "P", createdAt: 1, approval: "approved", ...offer };
+          const quote = pricing.quoteCart([{ productId: product.id, qty }], home, promotion?.id ?? null, context({
+            promotions: promotion ? [promotion] : [],
+            storeCoordinates: () => ({ latitude: home.latitude + km / 111.19, longitude: home.longitude }),
+          }));
+          assert.equal(quote.ok, true);
+          const order = pricing.authorizeStoreOrder(quote.stores[0], { freeDelivery: false, commissionPercent: null });
+          assert.ok(order.split_admin_pi >= 0, `${product.id} x${qty}, ${km} km, ${offer?.kind}: ${order.split_admin_pi}`);
+          assert.equal(order.split_rider_pi, quote.stores[0].riderFeePi); // the rider's fee is never cut
+          for (const level of [0, 0.05, 0.1, 0.2]) {
+            const bonus = pricing.affordableBonusPi(order, level);
+            assert.ok(bonus >= 0 && bonus <= level);
+            assert.ok(pricing.roundPi(order.split_admin_pi - bonus) >= 0);
+          }
+          orders += 1;
+          if (order.freeDelivery) free += 1;
+        }
+      }
+    }
+  }
+  assert.ok(free > 0 && free < orders); // the offer still works on the purchases that cover it
+  // An errand leaves no commission, so there is nothing to take a bonus from.
+  assert.equal(pricing.affordableBonusPi({ isCourier: true, total: 0.75, split_rider_pi: 0.75, split_admin_pi: 0 }, 0.2), 0);
+});
+
 test("a server-authorized order only accepts claims it cannot see yet", () => {
   const store = {
     storeId: "s",

@@ -739,7 +739,7 @@ const messages: TranslationMap = {
       "gold": "Zêr",
       "platinum": "Platinum"
     },
-    "levelBonus": "Bonusa astê: +{amount} π her radestkirinê",
+    "levelBonus": "Bonusa astê: heta +{amount} π her radestkirinê",
     "estimatedReward": "hatinên texmînkirî",
     "earnedReward": "Tevahiya hatinên",
     "baseReward": "Base",
