@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Prioriteedipääs on aktiveeritud.",
       "yourShiftHasStartedValue1": "Teie vahetus on alanud · {value1}.",
       "startsInValue1MinValue2": "Algab {value1} min · {value2} pärast.",
-      "highDemandIsOnStartBeginsFree": "🔥 Suur nõudlus on peal: Start algab tasuta kohaletoimetamisega, vahetust pole vaja.",
+      "highDemandIsOnStartBeginsFree": "🔥 Suur nõudlus on sees: puudutage „Alusta“ ja alustage kohe kullertööd, vahetust pole vaja.",
       "noConnection": "Ühendust pole",
       "copy": "Kopeeri",
       "copied": "✅ Kopeeritud",

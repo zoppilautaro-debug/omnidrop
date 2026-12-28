@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "우선권이 활성화되었습니다.",
       "yourShiftHasStartedValue1": "교대가 시작되었습니다 · {value1}.",
       "startsInValue1MinValue2": "{value1} 분 · {value2} 후에 시작됩니다.",
-      "highDemandIsOnStartBeginsFree": "🔥 수요가 많습니다. 무료 배송을 시작하며 교대근무가 필요하지 않습니다.",
+      "highDemandIsOnStartBeginsFree": "🔥 수요가 많은 상태입니다. “시작”을 누르면 근무 예약 없이 바로 배달을 시작할 수 있어요.",
       "noConnection": "연결되지 않음",
       "copy": "복사",
       "copied": "✅ 복사됨",

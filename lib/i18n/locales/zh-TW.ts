@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "優先通行證已啟用。",
       "yourShiftHasStartedValue1": "您的輪班已開始 · {value1}。",
       "startsInValue1MinValue2": "在{value1} 分鐘·{value2} 後開始。",
-      "highDemandIsOnStartBeginsFree": "🔥 需求旺盛：Start 開始免費送貨，無需輪班。",
+      "highDemandIsOnStartBeginsFree": "🔥 高需求已開啟：點按「開始」即可立即開始配送，無需排班。",
       "noConnection": "無連接",
       "copy": "複製",
       "copied": "✅ 已複製",

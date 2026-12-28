@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Το πάσο προτεραιότητας ενεργοποιήθηκε.",
       "yourShiftHasStartedValue1": "Η βάρδιά σας ξεκίνησε · {value1}.",
       "startsInValue1MinValue2": "Ξεκινά σε {value1} λεπτά · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Η υψηλή ζήτηση είναι ενεργοποιημένη: Ξεκινά η δωρεάν παράδοση, δεν χρειάζεται βάρδια.",
+      "highDemandIsOnStartBeginsFree": "🔥 Η υψηλή ζήτηση είναι ενεργή: πατήστε «Έναρξη» για να ξεκινήσετε αμέσως τις παραδόσεις, χωρίς βάρδια.",
       "noConnection": "Καμία σύνδεση",
       "copy": "Αντιγραφή",
       "copied": "✅ Αντιγράφηκε",

@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Suaktyvintas pirmumo leidimas.",
       "yourShiftHasStartedValue1": "Jūsų pamaina prasidėjo · {value1}.",
       "startsInValue1MinValue2": "Prasideda po {value1} min · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Didelė paklausa: Pradeda nemokamas pristatymas, nereikia pamainos.",
+      "highDemandIsOnStartBeginsFree": "🔥 Didelė paklausa įjungta: bakstelėkite „Pradėti“ ir iškart pradėkite pristatymus, pamainos nereikia.",
       "noConnection": "Nėra ryšio",
       "copy": "Kopijuoti",
       "copied": "✅ Nukopijuotas",

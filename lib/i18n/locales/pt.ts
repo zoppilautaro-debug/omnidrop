@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Passagem prioritária ativada.",
       "yourShiftHasStartedValue1": "Seu turno começou · {value1}.",
       "startsInValue1MinValue2": "Começa em {value1} min · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Alta demanda está ligada: Start começa com entrega gratuita, sem necessidade de turno.",
+      "highDemandIsOnStartBeginsFree": "🔥 Alta demanda ativa: toque em “Começar” para começar a entregar agora mesmo, sem turno.",
       "noConnection": "Sem conexão",
       "copy": "Copiar",
       "copied": "✅ Copiado",

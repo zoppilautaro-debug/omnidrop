@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import L, { type LatLngTuple } from "leaflet";
 import {
+  AttributionControl,
   Circle,
   CircleMarker,
   MapContainer,
@@ -32,19 +33,25 @@ const DEFAULT_COORDINATES: Coordinates = {
   longitude: DEFAULT_CENTER[1],
 };
 
-const storeIcon = L.divIcon({
-  className: "rider-map-div-icon",
-  html: '<span aria-hidden="true">🏪</span>',
-  iconSize: [38, 38],
-  iconAnchor: [19, 19],
-});
-
-const customerIcon = L.divIcon({
-  className: "rider-map-div-icon",
-  html: '<span aria-hidden="true">🏠</span>',
-  iconSize: [38, 38],
-  iconAnchor: [19, 19],
-});
+/** Lucide's "store" and "house", as in the rest of the app: an emoji looks different on each phone. */
+const placePin = (className: string, paths: string[]) =>
+  L.divIcon({
+    className: `rider-map-div-icon ${className}`,
+    html: `<span aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths.map((d) => `<path d="${d}"/>`).join("")}</svg></span>`,
+    iconSize: [38, 38],
+    iconAnchor: [19, 19],
+  });
+const storeIcon = placePin("rider-map-store", [
+  "m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7",
+  "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8",
+  "M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4",
+  "M2 7h20",
+  "M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7",
+]);
+const customerIcon = placePin("rider-map-home", [
+  "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8",
+  "M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+]);
 
 /** The rider: a red dot with a pulsing halo; gray and still when the position is old. */
 const riderDot = (className: string) =>
@@ -303,10 +310,13 @@ export function RiderMap({
         center={DEFAULT_CENTER}
         zoom={DEFAULT_ZOOM}
         zoomControl={!tracking}
+        attributionControl={false}
         className="rider-leaflet-map h-full w-full [&_.leaflet-control-zoom_a]:min-h-[44px] [&_.leaflet-control-zoom_a]:min-w-[44px] [&_.leaflet-control-zoom_a]:grid [&_.leaflet-control-zoom_a]:place-items-center"
       >
+        {/* The credit OpenStreetMap asks for. Its link opens apart: a stray tap does not leave the app. */}
+        <AttributionControl prefix={false} />
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <FocusRoute

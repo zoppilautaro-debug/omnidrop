@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Prioritetna propusnica aktivirana.",
       "yourShiftHasStartedValue1": "Vaša smjena je počela · {value1}.",
       "startsInValue1MinValue2": "Počinje za {value1} min · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Velika je potražnja: Start počinje s besplatnom dostavom, smjena nije potrebna.",
+      "highDemandIsOnStartBeginsFree": "🔥 Velika potražnja je uključena: dodirnite „Počnite” i odmah krenite s dostavama, smjena nije potrebna.",
       "noConnection": "Nema veze",
       "copy": "Kopiraj",
       "copied": "✅ Kopirano",

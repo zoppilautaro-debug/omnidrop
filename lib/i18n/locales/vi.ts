@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Đã kích hoạt thẻ ưu tiên.",
       "yourShiftHasStartedValue1": "Ca làm việc của bạn đã bắt đầu · {value1}.",
       "startsInValue1MinValue2": "Bắt đầu sau {value1} phút · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Nhu cầu cao: Bắt đầu giao hàng miễn phí, không cần ca.",
+      "highDemandIsOnStartBeginsFree": "🔥 Nhu cầu cao đang bật: chạm “Bắt đầu” để giao hàng ngay, không cần ca.",
       "noConnection": "Không có kết nối",
       "copy": "Sao chép",
       "copied": "✅ Sao chép",

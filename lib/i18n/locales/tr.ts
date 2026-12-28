@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Öncelikli geçiş etkinleştirildi.",
       "yourShiftHasStartedValue1": "Vardiyanız başladı · {value1}.",
       "startsInValue1MinValue2": "{value1} dk · {value2} içinde başlıyor.",
-      "highDemandIsOnStartBeginsFree": "🔥 Yoğun talep var: Başlangıç ​​ücretsiz teslimata başlıyor, vardiyaya gerek yok.",
+      "highDemandIsOnStartBeginsFree": "🔥 Yüksek talep açık: hemen teslimata başlamak için “Başlat” düğmesine dokunun, vardiya gerekmez.",
       "noConnection": "Bağlantı yok",
       "copy": "Kopyala",
       "copied": "✅ Kopyalandı",

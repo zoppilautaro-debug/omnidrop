@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Aktywowano przepustkę priorytetową.",
       "yourShiftHasStartedValue1": "Twoja zmiana się rozpoczęła · {value1}.",
       "startsInValue1MinValue2": "Rozpoczyna się za {value1} min · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Wysoki popyt trwa: Start rozpoczyna bezpłatną dostawę, bez zmiany.",
+      "highDemandIsOnStartBeginsFree": "🔥 Duży popyt jest włączony: dotknij „Zacznij”, aby od razu rozwozić zamówienia, bez rezerwowania zmiany.",
       "noConnection": "Brak połączenia",
       "copy": "Kopiuj",
       "copied": "✅ Skopiowane",

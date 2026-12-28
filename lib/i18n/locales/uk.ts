@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Пріоритетну картку активовано.",
       "yourShiftHasStartedValue1": "Ваша зміна почалася · {value1}.",
       "startsInValue1MinValue2": "Починається через {value1} хв · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Високий попит увімкнено: Start починає безкоштовну доставку, без зміни.",
+      "highDemandIsOnStartBeginsFree": "🔥 Високий попит увімкнено: натисніть «Почати», щоб одразу почати доставляти замовлення, зміна не потрібна.",
       "noConnection": "Немає зв'язку",
       "copy": "Копіювати",
       "copied": "✅ Скопійовано",

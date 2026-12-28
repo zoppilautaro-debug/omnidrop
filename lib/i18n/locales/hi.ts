@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "प्राथमिकता पास सक्रिय।",
       "yourShiftHasStartedValue1": "आपकी पारी शुरू हो गई है·{value1}.",
       "startsInValue1MinValue2": "{value1} मिनट · {value2} में प्रारंभ होता है.",
-      "highDemandIsOnStartBeginsFree": "🔥 उच्च मांग जारी है: शुरुआत में निःशुल्क डिलीवरी, किसी शिफ्ट की आवश्यकता नहीं।",
+      "highDemandIsOnStartBeginsFree": "🔥 ज़्यादा माँग चालू है: तुरंत डिलीवरी शुरू करने के लिए “शुरू करें” पर टैप करें, शिफ़्ट की ज़रूरत नहीं।",
       "noConnection": "कोई संबंध नहीं",
       "copy": "प्रतिलिपि",
       "copied": "✅ कॉपी किया गया",

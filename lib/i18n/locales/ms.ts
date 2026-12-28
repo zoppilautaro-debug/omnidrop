@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Pas keutamaan diaktifkan.",
       "yourShiftHasStartedValue1": "Syif anda telah bermula · {value1}.",
       "startsInValue1MinValue2": "Bermula dalam {value1} min · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Permintaan tinggi dihidupkan: Mula mula penghantaran percuma, tidak perlu syif.",
+      "highDemandIsOnStartBeginsFree": "🔥 Permintaan tinggi dihidupkan: ketik “Mulakan” untuk terus membuat penghantaran, tidak perlu syif.",
       "noConnection": "Tiada sambungan",
       "copy": "salin",
       "copied": "✅ Disalin",

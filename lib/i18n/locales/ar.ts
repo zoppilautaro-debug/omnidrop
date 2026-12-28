@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "تم تفعيل تمرير الأولوية.",
       "yourShiftHasStartedValue1": "لقد بدأت مناوبتك · {value1}.",
       "startsInValue1MinValue2": "يبدأ خلال {value1} دقيقة · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 ارتفاع الطلب: البدء في التوصيل المجاني، دون الحاجة إلى وردية.",
+      "highDemandIsOnStartBeginsFree": "🔥 الطلب المرتفع مفعّل: اضغط على «ابدأ» لبدء التوصيل فورًا، دون حاجة إلى مناوبة.",
       "noConnection": "لا يوجد اتصال",
       "copy": "نسخ",
       "copied": "✅ منقول",

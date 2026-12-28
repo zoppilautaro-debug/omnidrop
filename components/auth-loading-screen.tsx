@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Bike, ChevronRight, MapPin, ShoppingBasket, Store } from "lucide-react";
-import { EvaluatorGuide } from "@/components/omnidrop/evaluator-guide";
+import { EvaluatorGuide, GOLD_BUTTON } from "@/components/omnidrop/evaluator-guide";
 import { NativeEntry } from "@/components/omnidrop/native-entry";
 import { LanguageSelector } from "@/components/omnidrop/language-selector";
 import { FoodPhoto } from "@/components/omnidrop/store-menu";
@@ -117,7 +117,7 @@ export function AuthLoadingScreen() {
       <button type="button" onClick={openDemo}
         className={nativeApp
           ? "w-full rounded-xl border px-4 py-3 text-base font-semibold hover:bg-secondary"
-          : "flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-[#FCE6BC] bg-[linear-gradient(135deg,#F3D49B_0%,#D49642_48%,#B57324_100%)] px-4 py-3 text-lg font-extrabold text-[#1C140A] shadow-md active:scale-[0.99]"}>
+          : GOLD_BUTTON}>
         {t("ui.authLoadingScreen.openDemo")}
         {!nativeApp && <ChevronRight className="size-5 rtl:-scale-x-100" aria-hidden="true" />}
       </button>
@@ -126,6 +126,9 @@ export function AuthLoadingScreen() {
       </p>
     </section>
   );
+
+  /** Right under the demo it explains. */
+  const tour = !appRole && !sent && <EvaluatorGuide />;
 
   return (
     <main className="min-h-dvh bg-background">
@@ -152,7 +155,7 @@ export function AuthLoadingScreen() {
       </header>
       <div className="relative mx-auto -mt-6 flex max-w-md flex-col gap-4 px-4 pb-[calc(1.5rem+var(--omni-bottom-safe))]">
         {/* The app is for using it with an account: linking goes first. In a browser, the demo does. */}
-        {!nativeApp && demo}
+        {!nativeApp && <>{demo}{tour}</>}
         {nativeApp ? <NativeEntry /> : (
         <section aria-labelledby="entry-pilot" className={CARD}>
           <h2 id="entry-pilot" className="text-lg font-extrabold text-pi-violet-900">
@@ -187,8 +190,7 @@ export function AuthLoadingScreen() {
           </p>
         </section>
         )}
-        {nativeApp && demo}
-        {!appRole && !sent && <EvaluatorGuide />}
+        {nativeApp && <>{demo}{tour}</>}
         <p className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs font-semibold text-pi-violet-700 underline underline-offset-4">
           <Link href="/privacy">{t("legal.terms.text41")}</Link>
           <Link href="/terms">{t("legal.privacy.text42")}</Link>

@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "ترجیحی پاس چالو کر دیا گیا۔",
       "yourShiftHasStartedValue1": "آپ کی شفٹ شروع ہو گئی ہے · {value1}۔",
       "startsInValue1MinValue2": "{value1} منٹ · {value2} میں شروع ہوتا ہے۔",
-      "highDemandIsOnStartBeginsFree": "🔥 بہت زیادہ مانگ جاری ہے: مفت ڈیلیوری شروع کریں، کسی شفٹ کی ضرورت نہیں ہے۔",
+      "highDemandIsOnStartBeginsFree": "🔥 زیادہ طلب آن ہے: فوراً ڈیلیوری شروع کرنے کے لیے “شروع کریں” پر ٹیپ کریں، شفٹ کی ضرورت نہیں۔",
       "noConnection": "کوئی تعلق نہیں۔",
       "copy": "کاپی",
       "copied": "✅ کاپی شدہ",

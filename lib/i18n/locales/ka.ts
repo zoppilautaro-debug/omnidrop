@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "პრიორიტეტული საშვი გააქტიურებულია.",
       "yourShiftHasStartedValue1": "თქვენი ცვლა დაიწყო · {value1}.",
       "startsInValue1MinValue2": "იწყება {value1} წუთში · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 დიდი მოთხოვნაა: დაწყება იწყება უფასო მიწოდება, ცვლა არ არის საჭირო.",
+      "highDemandIsOnStartBeginsFree": "🔥 მაღალი მოთხოვნა ჩართულია: შეეხეთ ღილაკს „დაწყება“ და მაშინვე დაიწყეთ მიწოდება, ცვლა საჭირო არ არის.",
       "noConnection": "არანაირი კავშირი",
       "copy": "კოპირება",
       "copied": "✅ გადაწერილი",

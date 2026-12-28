@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Prioriteitspas geactiveerd.",
       "yourShiftHasStartedValue1": "Je dienst is begonnen · {value1}.",
       "startsInValue1MinValue2": "Start over {value1} min · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Er is veel vraag: Start begint met gratis bezorging, geen ploegendienst nodig.",
+      "highDemandIsOnStartBeginsFree": "🔥 Hoge vraag is actief: tik op “Begin” om meteen te bezorgen, zonder dienst.",
       "noConnection": "Geen verbinding",
       "copy": "Kopieer",
       "copied": "✅Gekopieerd",

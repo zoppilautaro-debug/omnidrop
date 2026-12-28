@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Leja me përparësi është aktivizuar.",
       "yourShiftHasStartedValue1": "Ndërrimi juaj ka filluar · {value1}.",
       "startsInValue1MinValue2": "Fillon për {value1} min · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Kërkesa e lartë është aktive: Fillimi fillon dërgesa falas, nuk nevojitet ndërrim.",
+      "highDemandIsOnStartBeginsFree": "🔥 Kërkesa e lartë është aktive: prekni “Fillo” për të nisur menjëherë dërgesat, pa ndërrim.",
       "noConnection": "Asnjë lidhje",
       "copy": "Kopjo",
       "copied": "✅ I kopjuar",

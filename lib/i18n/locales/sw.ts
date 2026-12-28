@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Pasi ya kipaumbele imewashwa.",
       "yourShiftHasStartedValue1": "Zamu yako imeanza · {value1}.",
       "startsInValue1MinValue2": "Inaanza baada ya dakika {value1} · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Mahitaji ya juu yamewashwa: Anza kuanza uwasilishaji bila malipo, hakuna mabadiliko yanayohitajika.",
+      "highDemandIsOnStartBeginsFree": "🔥 Mahitaji makubwa yamewashwa: gusa “Anza” ili kuanza kupeleka oda mara moja, bila kuhitaji zamu.",
       "noConnection": "Hakuna muunganisho",
       "copy": "Nakili",
       "copied": "✅ Imenakiliwa",

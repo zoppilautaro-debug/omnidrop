@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "অগ্রাধিকার পাস সক্রিয় করা হয়েছে।",
       "yourShiftHasStartedValue1": "আপনার শিফট শুরু হয়েছে · {value1}.",
       "startsInValue1MinValue2": "{value1} মিনিটে শুরু হয় · {value2}।",
-      "highDemandIsOnStartBeginsFree": "🔥 উচ্চ চাহিদা চালু আছে: বিনামূল্যে ডেলিভারি শুরু করুন, কোনো শিফটের প্রয়োজন নেই।",
+      "highDemandIsOnStartBeginsFree": "🔥 বেশি চাহিদা চালু আছে: এখনই ডেলিভারি শুরু করতে “শুরু করুন” চাপুন, শিফটের দরকার নেই।",
       "noConnection": "সংযোগ নেই",
       "copy": "কপি",
       "copied": "✅ কপি করা হয়েছে",

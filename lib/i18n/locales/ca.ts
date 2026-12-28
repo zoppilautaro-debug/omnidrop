@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Passi prioritari activat.",
       "yourShiftHasStartedValue1": "El teu torn ha començat · {value1}.",
       "startsInValue1MinValue2": "Comença en {value1} min · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Hi ha molta demanda activa: comença el lliurament gratuït, no cal cap torn.",
+      "highDemandIsOnStartBeginsFree": "🔥 Alta demanda activa: toca «Comença» per començar a repartir ara mateix, sense torn.",
       "noConnection": "Sense connexió",
       "copy": "Còpia",
       "copied": "✅Copiat",

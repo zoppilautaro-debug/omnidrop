@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Derbasbûna pêşîn hate çalak kirin.",
       "yourShiftHasStartedValue1": "Guhertina we dest pê kir · {value1}.",
       "startsInValue1MinValue2": "Di {value1} min · {value2} de dest pê dike.",
-      "highDemandIsOnStartBeginsFree": "🔥 Daxwaza bilind li ser e: Destpêkirina radestkirina belaş dest pê dike, guheztinek hewce nake.",
+      "highDemandIsOnStartBeginsFree": "🔥 Daxwaza bilind çalak e: ji bo ku tavilê dest bi gihandinê bikî, li “Destpêk” bixe, nobet ne hewce ye.",
       "noConnection": "Têkilî tune",
       "copy": "Kopî kirin",
       "copied": "✅ Kopî kirin",

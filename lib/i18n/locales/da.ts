@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Prioritetskort aktiveret.",
       "yourShiftHasStartedValue1": "Dit skift er startet · {value1}.",
       "startsInValue1MinValue2": "Starter om {value1} min · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Der er stor efterspørgsel: Start begynder gratis levering, ingen vagt nødvendig.",
+      "highDemandIsOnStartBeginsFree": "🔥 Høj efterspørgsel er slået til: tryk på “Start” for at levere med det samme, uden vagt.",
       "noConnection": "Ingen forbindelse",
       "copy": "Kopiér",
       "copied": "✅ Kopieret",

@@ -36,6 +36,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { CartSheet } from "@/components/omnidrop/cart-sheet";
 import { OrderCard, OrderCover } from "@/components/omnidrop/order-card";
 import { OrderProgress, OrderTracking } from "@/components/omnidrop/order-tracking";
+import { EvaluatorInvite } from "@/components/omnidrop/evaluator-guide";
 import { MainnetNotice } from "@/components/omnidrop/mainnet-notice";
 import { CheckoutEnd, CheckoutHandoffNotice } from "@/components/omnidrop/checkout-handoff-notice";
 import { useBrandReady } from "@/lib/omnidrop/brand-cover";
@@ -2138,6 +2139,7 @@ export function CustomerView() {
                 side). Only true offers: approved store promotions, a merienda
                 suggestion (no price claim) and the real $OMNI rule. */}
             <AndroidAppBanner />
+            {mainnetExploring && <EvaluatorInvite />}
             {!mainnetExploring && <section aria-labelledby="customer-cravings-title" className="-mx-4">
               <div className="ml-[4%] flex flex-col gap-2 rounded-l-[2rem] border-y border-l border-pi-gold-400/35 bg-pi-violet-900 py-3 pl-3 text-white shadow-md">
                 <div className="flex items-center justify-between gap-3 pl-1 pr-4">

@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Acces prioritar activat.",
       "yourShiftHasStartedValue1": "Turul dvs. a început · {value1}.",
       "startsInValue1MinValue2": "Începe în {value1} min · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Cererea mare este activată: Start începe livrarea gratuită, nu este nevoie de schimb.",
+      "highDemandIsOnStartBeginsFree": "🔥 Cererea mare este activată: atingeți „Începe” ca să începeți imediat livrările, fără tură.",
       "noConnection": "Nicio conexiune",
       "copy": "Copiere",
       "copied": "✅ Copiat",

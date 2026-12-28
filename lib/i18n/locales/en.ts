@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Priority pass activated.",
       "yourShiftHasStartedValue1": "Your shift has started · {value1}.",
       "startsInValue1MinValue2": "Starts in {value1} min · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 High demand is on: Start begins free delivery, no shift needed.",
+      "highDemandIsOnStartBeginsFree": "🔥 High demand is on: tap “Start” to begin delivering right away, no shift needed.",
       "noConnection": "No connection",
       "copy": "Copy",
       "copied": "✅ Copied",

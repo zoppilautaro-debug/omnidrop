@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Priority pass aktivoitu.",
       "yourShiftHasStartedValue1": "Vuorosi on alkanut · {value1}.",
       "startsInValue1MinValue2": "Alkaa {value1} min · {value2} kuluttua.",
-      "highDemandIsOnStartBeginsFree": "🔥 Suuri kysyntä on päällä: Start alkaa ilmainen toimitus, vuoroa ei tarvita.",
+      "highDemandIsOnStartBeginsFree": "🔥 Suuri kysyntä on päällä: aloita toimitukset heti napauttamalla ”Aloita”, vuoroa ei tarvita.",
       "noConnection": "Ei yhteyttä",
       "copy": "Kopioi",
       "copied": "✅ Kopioitu",

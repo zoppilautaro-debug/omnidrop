@@ -431,10 +431,12 @@ export function AppHeader({ roleTabs = false, fixedRole = false }: {
             {envLabel}
           </span>
         </div>
-        {/* Save state only for screen readers; a gold dot shows when not saved. */}
-        <span className="sr-only" role="status">
-          {syncText}
-        </span>
+        {/* Save state only for screen readers; a gold dot shows when not saved. The demo saves to no account. */}
+        {!localDemo && (
+          <span className="sr-only" role="status">
+            {syncText}
+          </span>
+        )}
       </div>
     );
   }

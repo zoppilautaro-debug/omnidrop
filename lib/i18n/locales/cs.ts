@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Prioritní průchod aktivován.",
       "yourShiftHasStartedValue1": "Vaše směna začala · {value1}.",
       "startsInValue1MinValue2": "Začíná za {value1} min · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Vysoká poptávka: Start začíná doručením zdarma, není potřeba směna.",
+      "highDemandIsOnStartBeginsFree": "🔥 Vysoká poptávka je zapnutá: klepněte na „Začněte“ a můžete hned rozvážet, směna není potřeba.",
       "noConnection": "Žádné spojení",
       "copy": "Kopírovat",
       "copied": "✅ Zkopírováno",

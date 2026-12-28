@@ -118,10 +118,17 @@
   width: 36px;
   height: 36px;
   place-items: center;
+  border: 2px solid var(--pi-violet-700);
   border-radius: 9999px;
   background: white;
+  color: var(--pi-violet-700);
   box-shadow: 0 2px 8px rgb(15 23 42 / 25%);
-  font-size: 21px;
+}
+
+.rider-map-store > span {
+  border-color: white;
+  background: var(--pi-violet-700);
+  color: var(--pi-gold-400);
 }
 
 .rider-dot > span {

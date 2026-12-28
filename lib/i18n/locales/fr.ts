@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Pass prioritaire activé.",
       "yourShiftHasStartedValue1": "Votre quart de travail a commencé · {value1}.",
       "startsInValue1MinValue2": "Commence dans {value1} min · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Il y a une forte demande : Start commence la livraison gratuite, aucun quart de travail nécessaire.",
+      "highDemandIsOnStartBeginsFree": "🔥 Forte demande activée : touchez « Commencez » pour livrer tout de suite, sans quart à réserver.",
       "noConnection": "Aucune connexion",
       "copy": "Copier",
       "copied": "✅ Copié",

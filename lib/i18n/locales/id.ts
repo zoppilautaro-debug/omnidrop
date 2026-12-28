@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Tiket prioritas diaktifkan.",
       "yourShiftHasStartedValue1": "Shift Anda telah dimulai · {value1}.",
       "startsInValue1MinValue2": "Dimulai dalam {value1} menit · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Permintaan tinggi aktif: Mulai dimulai pengiriman gratis, tidak perlu shift.",
+      "highDemandIsOnStartBeginsFree": "🔥 Permintaan tinggi aktif: ketuk “Mulai” untuk langsung mengantar, tidak perlu shift.",
       "noConnection": "Tidak ada koneksi",
       "copy": "Salin",
       "copied": "✅ Disalin",

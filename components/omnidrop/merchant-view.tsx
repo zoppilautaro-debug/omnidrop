@@ -665,7 +665,11 @@ export function MerchantView() {
   // Real session with no store locked by the server (an admin): opens by code.
   const codeAccess = !previewMode && !lockedStoreId;
   const [codeStoreId, setCodeStoreId] = useState(readCodeStore);
-  const [storeId, setStoreId] = useState(lockedStoreId ?? codeStoreId ?? STORES[0].id);
+  // Demo: the store with an order waiting, the evaluator's own first, so the quick tour finds it.
+  const [storeId, setStoreId] = useState(() => {
+    const waiting = previewMode ? orders.filter((order) => order.status === "new" && STORES.some(({ id }) => id === order.storeId)) : [];
+    return lockedStoreId ?? codeStoreId ?? (waiting.find((order) => order.mine) ?? waiting[0])?.storeId ?? STORES[0].id;
+  });
   useEffect(() => {
     if (lockedStoreId && storeId !== lockedStoreId) setStoreId(lockedStoreId);
   }, [lockedStoreId, storeId]);

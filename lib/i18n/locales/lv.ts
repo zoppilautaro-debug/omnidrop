@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Prioritātes karte ir aktivizēta.",
       "yourShiftHasStartedValue1": "Jūsu maiņa ir sākusies · {value1}.",
       "startsInValue1MinValue2": "Sākas pēc {value1} min · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Ir liels pieprasījums: Sākt sākas bezmaksas piegāde, nav nepieciešama maiņa.",
+      "highDemandIsOnStartBeginsFree": "🔥 Liels pieprasījums ir ieslēgts: pieskarieties „Sākt”, lai uzreiz sāktu piegādes, maiņa nav vajadzīga.",
       "noConnection": "Nav savienojuma",
       "copy": "Kopēt",
       "copied": "✅ Kopēts",

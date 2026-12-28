@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Приоритетный пропуск активирован.",
       "yourShiftHasStartedValue1": "Ваша смена началась · {value1}.",
       "startsInValue1MinValue2": "Начало через {value1} мин · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥Спрос высокий: Start начинает бесплатную доставку, смены не нужны.",
+      "highDemandIsOnStartBeginsFree": "🔥 Высокий спрос включён: нажмите «Старт», чтобы сразу начать доставлять заказы, смена не нужна.",
       "noConnection": "Нет связи",
       "copy": "Копировать",
       "copied": "✅ Скопировано",

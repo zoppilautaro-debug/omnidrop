@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Elsőbbségi bérlet aktiválva.",
       "yourShiftHasStartedValue1": "A műszakod elkezdődött · {value1}.",
       "startsInValue1MinValue2": "{value1} perc · {value2} múlva indul.",
-      "highDemandIsOnStartBeginsFree": "🔥 Nagy a kereslet: a Start ingyenes szállítással kezdődik, nincs szükség műszakra.",
+      "highDemandIsOnStartBeginsFree": "🔥 A nagy kereslet be van kapcsolva: a „Kezdés” gombbal azonnal megkezdheti a kiszállítást, műszak nélkül.",
       "noConnection": "Nincs kapcsolat",
       "copy": "Másolás",
       "copied": "✅ Másolva",

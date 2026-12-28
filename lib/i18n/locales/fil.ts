@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Na-activate ang priority pass.",
       "yourShiftHasStartedValue1": "Nagsimula na ang iyong shift · {value1}.",
       "startsInValue1MinValue2": "Magsisimula sa {value1} min · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Naka-on ang mataas na demand: Magsisimula ang simula ng libreng paghahatid, hindi kailangan ng shift.",
+      "highDemandIsOnStartBeginsFree": "🔥 Naka-on ang mataas na demand: i-tap ang “Magsimula” para makapag-deliver agad, hindi kailangan ng shift.",
       "noConnection": "Walang koneksyon",
       "copy": "Kopyahin",
       "copied": "✅ Kinopya",

@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "כרטיס עדיפות הופעל.",
       "yourShiftHasStartedValue1": "המשמרת שלך התחילה · {value1}.",
       "startsInValue1MinValue2": "מתחיל בעוד {value1} דקות · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 ביקוש גבוה: ההתחלה מתחילה משלוח חינם, אין צורך במשמרת.",
+      "highDemandIsOnStartBeginsFree": "🔥 ביקוש גבוה פעיל: הקישו על ״התחל״ כדי להתחיל לבצע משלוחים מיד, בלי משמרת.",
       "noConnection": "אין קשר",
       "copy": "העתק",
       "copied": "✅ מועתק",

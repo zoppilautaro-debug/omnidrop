@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "Prioritný lístok je aktivovaný.",
       "yourShiftHasStartedValue1": "Vaša zmena sa začala · {value1}.",
       "startsInValue1MinValue2": "Začína o {value1} min · {value2}.",
-      "highDemandIsOnStartBeginsFree": "🔥 Je tu vysoký dopyt: Štart začína bezplatné doručovanie, nie je potrebná žiadna zmena.",
+      "highDemandIsOnStartBeginsFree": "🔥 Vysoký dopyt je zapnutý: ťuknite na „Začnite“ a môžete hneď rozvážať, zmena nie je potrebná.",
       "noConnection": "Žiadne spojenie",
       "copy": "Kopírovať",
       "copied": "✅ Skopírované",

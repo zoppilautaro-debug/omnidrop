@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "مجوز اولویت فعال شد.",
       "yourShiftHasStartedValue1": "شیفت شما شروع شده است · {value1}.",
       "startsInValue1MinValue2": "در {value1} دقیقه · {value2} شروع می شود.",
-      "highDemandIsOnStartBeginsFree": "🔥 تقاضای بالا روشن است: شروع تحویل رایگان، بدون نیاز به شیفت است.",
+      "highDemandIsOnStartBeginsFree": "🔥 تقاضای زیاد فعال است: برای شروع فوری تحویل سفارش‌ها روی «شروع کنید» بزنید، نیازی به شیفت نیست.",
       "noConnection": "بدون اتصال",
       "copy": "کپی کنید",
       "copied": "✅ کپی شده",

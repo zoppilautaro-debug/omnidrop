@@ -1612,7 +1612,7 @@ const messages: TranslationMap = {
       "priorityPassActivated": "เปิดใช้งานบัตรผ่านลำดับความสำคัญแล้ว",
       "yourShiftHasStartedValue1": "กะของคุณเริ่มต้นแล้ว · {value1}",
       "startsInValue1MinValue2": "เริ่มต้นใน {value1} นาที · {value2}",
-      "highDemandIsOnStartBeginsFree": "🔥 มีความต้องการสูง: เริ่มเริ่มจัดส่งฟรี ไม่ต้องมีกะ",
+      "highDemandIsOnStartBeginsFree": "🔥 เปิดโหมดความต้องการสูงแล้ว แตะ “เริ่ม” เพื่อเริ่มส่งของได้ทันที ไม่ต้องจองกะ",
       "noConnection": "ไม่มีการเชื่อมต่อ",
       "copy": "คัดลอก",
       "copied": "✅ก็อปปี้",
