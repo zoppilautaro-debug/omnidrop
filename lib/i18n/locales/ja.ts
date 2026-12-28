@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "お店の注文確認を待っています",
       "preparing": "お店が注文を準備しています",
-      "preparingNote": "準備ができたら、配達員を探します。",
       "findingRider": "配達員を探しています",
       "toStore": "配達員が注文の受け取りに向かっています",
       "atStore": "配達員がお店で注文を待っています",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "受け取り準備完了",
     "pausedRiders": "すべてのデモ配達宅配業者は一時停止されています。新たな配達を請求することはできません。",
     "noReady": "拾うものは何もありません",
-    "noReadyDesc": "販売者が注文に準備完了のマークを付けるとすぐに、注文がここに表示されます。",
+    "noReadyDesc": "お店が注文を承諾すると、すぐにここに表示されます。",
+    "offer": {
+      "distance": "現在地から{km} km",
+      "rejecting": "拒否すると承諾率が下がります（現在{percent}%）。",
+      "pinWhenReady": "先にお店へ向かってください。注文が準備完了になったら受け取り用PINを入力します。"
+    },
     "completedSection": "完了しました",
     "claim": "この注文を請求する",
     "confirmPickup": "店舗での受け取りを確認する",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "注文品を渡すときに、顧客にコードを尋ねます。",
       "beingPrepared": "準備中",
       "noEstimateYet": "まだ見積もりは出ていません。",
-      "youCanTakeItOnceTheStore": "店舗が準備完了のマークを付けたら受け取ることができます。",
       "accept": "受け入れる",
       "reject": "拒否する",
       "hiPioneer": "こんにちは、パイオニア！",

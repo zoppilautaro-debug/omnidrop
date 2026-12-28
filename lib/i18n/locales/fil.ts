@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Hinihintay na tanggapin ng tindahan ang order mo",
       "preparing": "Inihahanda ng tindahan ang order mo",
-      "preparingNote": "Kapag handa na, hahanap kami ng rider na maghahatid nito.",
       "findingRider": "Naghahanap kami ng rider para sa delivery mo",
       "toStore": "Papunta ang rider mo para kunin ang order mo",
       "atStore": "Nasa tindahan ang rider mo at hinihintay ang order mo",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Handa nang sunduin",
     "pausedRiders": "Ang lahat ng mga demo delivery courier ay naka-pause. Hindi ma-claim ang mga bagong delivery.",
     "noReady": "Walang kukunin",
-    "noReadyDesc": "Lalabas dito ang mga order sa sandaling markahan sila ng isang merchant na Handa na.",
+    "noReadyDesc": "Lalabas dito ang mga order sa sandaling tanggapin ng tindahan.",
+    "offer": {
+      "distance": "{km} km mula sa iyo",
+      "rejecting": "Bumababa ang acceptance rate mo kapag tumanggi ka (ngayon {percent}%).",
+      "pinWhenReady": "Pumunta ka na sa tindahan: ilalagay mo ang pickup PIN kapag minarkahan nang handa ang order."
+    },
     "completedSection": "Nakumpleto",
     "claim": "I-claim ang order na ito",
     "confirmPickup": "Kumpirmahin ang pagkuha sa tindahan",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Tanungin ang customer para sa code kapag iniabot ang order.",
       "beingPrepared": "Naghahanda",
       "noEstimateYet": "Wala pang tantiya.",
-      "youCanTakeItOnceTheStore": "Maaari mo itong kunin kapag namarkahan na ito ng tindahan na handa na.",
       "accept": "Tanggapin",
       "reject": "Tanggihan",
       "hiPioneer": "Kumusta, Pioneer!",

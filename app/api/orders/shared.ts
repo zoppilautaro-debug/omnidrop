@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
-import { SHIFT_END_GRACE_MS } from "@/lib/omnidrop/shift-end";
+import { MAX_SHIFT_MS, SHIFT_END_GRACE_MS } from "@/lib/omnidrop/shift-end";
 import { isDemoLocalEnv } from "@/lib/system-config";
 
 /**
@@ -477,15 +477,13 @@ export function isMissingColumn(code: string | undefined): boolean {
   return code === "42703" || code === "PGRST204";
 }
 
-/** R8: a shift with no word from Pi Browser for 12 hours is over. */
-export const SHIFT_MAX_SILENCE_MS = 12 * 60 * 60 * 1000;
-
 /**
  * Bloque 7D: on shift and not inside a pause (rider_shift, written by Pi
- * Browser). R8: a shift whose last report (updatedAt) is older than 12 hours
- * counts as finished, so a closed Pi Browser never leaves the GPS on forever.
- * F6.2: a booked shift (endsAt) is over 2 min after its end, unless the rider
- * still holds an open order ("Finalizando al entregar": then at delivery).
+ * Browser). R8: a shift whose last report (updatedAt) is older than 8 hours,
+ * the longest a shift lasts, counts as finished: a closed Pi Browser never
+ * leaves the GPS on forever. F6.2: it is over 2 min after its end (endsAt),
+ * unless the rider still holds an open order: then the GPS goes on until the
+ * delivery, without new orders.
  */
 export function shiftActive(
   shift: unknown,
@@ -494,7 +492,7 @@ export function shiftActive(
 ): { active: boolean; pausedUntil: number | null } {
   if (!isRecord(shift) || shift.online !== true) return { active: false, pausedUntil: null };
   const reportedAt = typeof shift.updatedAt === "number" ? shift.updatedAt : Number.NaN;
-  if (!Number.isFinite(reportedAt) || now - reportedAt > SHIFT_MAX_SILENCE_MS) return { active: false, pausedUntil: null };
+  if (!Number.isFinite(reportedAt) || now - reportedAt > MAX_SHIFT_MS) return { active: false, pausedUntil: null };
   const endsAt = typeof shift.endsAt === "number" ? shift.endsAt : Number.NaN;
   // A break through closing must never wake GPS during the normal end grace period.
   const grace = shift.pausedUntil === endsAt ? 0 : SHIFT_END_GRACE_MS;

@@ -67,7 +67,7 @@ scripts/                Automated checks and server simulations
 1. The server calculates the quote: products, delivery fee and exchange rate.
 2. The customer approves the payment in Pi Browser.
 3. Before approving it, the server checks the amount, the quote and that the store is open.
-4. The store accepts and prepares the order. A rider on an active shift takes it.
+4. The store accepts and prepares the order. From that moment a rider on an active shift can take it and head to the store.
 5. The customer follows four stages: the store prepares the order, the rider picks it up, it is on the way, delivered. The live map opens only after the pickup.
 6. The pickup and the delivery are confirmed with codes that the server verifies.
 
@@ -112,7 +112,7 @@ How they work with Pi Browser (v1.5.0):
 - **Roles:** the server reads the role and its status from the database on every request. Hiding a button is never the only control.
 - **Prices:** amounts, distances and delivery fees are calculated on the server. Values sent by the device are ignored.
 - **Orders:** each role can change only its own part of an order. During a delivery, customers, stores and riders cannot change the address, the phone or another person's events.
-- **Riders:** a paused, suspended or off-shift rider cannot take orders.
+- **Riders:** a paused, suspended or off-shift rider cannot take orders. No shift lasts more than 8 hours.
 - **Privacy:** a rider sees an approximate area until taking the order. The customer sees the rider's position only after pickup.
 - **Custody:** pickup and delivery codes are limited to five attempts and checked on the server.
 - **Secrets:** keys live only in the environment variables of the server. Operator passwords are stored as scrypt hashes.

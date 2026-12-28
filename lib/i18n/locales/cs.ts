@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Čekáme, až obchod přijme vaši objednávku",
       "preparing": "Obchod připravuje vaši objednávku",
-      "preparingNote": "Až bude hotová, najdeme kurýra, který ji přiveze.",
       "findingRider": "Hledáme kurýra pro vaše doručení",
       "toStore": "Kurýr jede vyzvednout vaši objednávku",
       "atStore": "Kurýr je v obchodě a čeká na vaši objednávku",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Připraveno k vyzvednutí",
     "pausedRiders": "Všechny ukázkové doručovací kurýry jsou pozastaveny. Nové dodávky nelze reklamovat.",
     "noReady": "Nic k vyzvednutí",
-    "noReadyDesc": "Objednávky se zde zobrazí, jakmile je obchodník označí jako připravené.",
+    "noReadyDesc": "Objednávky se zde zobrazí, jakmile je obchod přijme.",
+    "offer": {
+      "distance": "{km} km od vás",
+      "rejecting": "Odmítnutí snižuje vaši míru přijetí (nyní {percent} %).",
+      "pinWhenReady": "Vydejte se už do obchodu: PIN k vyzvednutí zadáte, až bude objednávka označena jako hotová."
+    },
     "completedSection": "Dokončeno",
     "claim": "Nárokujte si tuto objednávku",
     "confirmPickup": "Potvrďte vyzvednutí na prodejně",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Kód si od zákazníka vyžádejte při předání objednávky.",
       "beingPrepared": "Být připraven",
       "noEstimateYet": "Zatím bez odhadu.",
-      "youCanTakeItOnceTheStore": "Můžete si ji vzít, jakmile ji obchod označí jako připravenou.",
       "accept": "Přijmout",
       "reject": "Odmítnout",
       "hiPioneer": "Ahoj, Pioneere!",

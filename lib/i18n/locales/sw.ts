@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Tunasubiri duka likubali agizo lako",
       "preparing": "Duka linaandaa agizo lako",
-      "preparingNote": "Likiwa tayari, tutatafuta msafirishaji wa kulileta.",
       "findingRider": "Tunatafuta msafirishaji wa kukuletea",
       "toStore": "Msafirishaji wako anaenda kuchukua agizo lako",
       "atStore": "Msafirishaji wako yuko dukani akisubiri agizo lako",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Tayari kwa kuchukuliwa",
     "pausedRiders": "Wasafirishaji wote wa onyesho wamesimamishwa. Uwasilishaji mpya hauwezi kudaiwa.",
     "noReady": "Hakuna cha kuchukua",
-    "noReadyDesc": "Maagizo yataonekana hapa mara tu mfanyabiashara atakapoweka alama kuwa Tayari.",
+    "noReadyDesc": "Maagizo yanaonekana hapa mara tu duka linapoyakubali.",
+    "offer": {
+      "distance": "km {km} kutoka kwako",
+      "rejecting": "Kukataa kunapunguza kiwango chako cha kukubali (sasa {percent}%).",
+      "pinWhenReady": "Nenda dukani sasa: utaweka PIN ya kuchukua agizo litakapowekwa alama kuwa tayari."
+    },
     "completedSection": "Imekamilika",
     "claim": "Dai agizo hili",
     "confirmPickup": "Thibitisha kuchukua dukani",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Uliza mteja msimbo wakati wa kukabidhi agizo.",
       "beingPrepared": "Kuwa tayari",
       "noEstimateYet": "Bado hakuna makadirio.",
-      "youCanTakeItOnceTheStore": "Unaweza kuichukua baada ya duka kuashiria kuwa iko tayari.",
       "accept": "Kubali",
       "reject": "Kataa",
       "hiPioneer": "Jambo, Pioneer!",

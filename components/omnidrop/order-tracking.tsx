@@ -100,7 +100,7 @@ function stageText(
       title: t("customer.tracking.preparing"),
       note: delay > 0
         ? t("ui.orderCard.theStoreReportedAKitchenDelayValue1", { value1: delay })
-        : t("customer.tracking.preparingNote"),
+        : t(`customer.tracking.${order.claimed ? "toStore" : "findingRider"}`),
     };
   }
   return { Icon: Clock, title: t("customer.tracking.waitingStore") };
@@ -328,7 +328,7 @@ export function OrderTracking({ order, footer }: { order: Order; footer: ReactNo
       <section className="flex flex-col gap-4">
         {heading}
         <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">{progress}</div>
-        {stage === 1 && (
+        {stage < 3 && order.claimed && (
           <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
             <RiderRow order={order} />
           </div>

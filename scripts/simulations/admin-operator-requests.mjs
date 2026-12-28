@@ -292,6 +292,7 @@ if (ENV !== "pi_testnet") {
   };
   order("o-store", "greenleaf");
   const waiting = order("o-ride", "cornerrx", "rider-demo-001");
+  const cooking = order("o-cooking", "cornerrx", "rider-demo-001", { status: "preparing" });
   const onTheWay = order("o-carried", "cornerrx", "rider-demo-001", { pickedUp: true });
   const done = order("o-done", "cornerrx", "rider-demo-001", { pickedUp: true, status: "delivered" });
   const another = order("o-other", "cornerrx", "rider-demo-002");
@@ -344,6 +345,7 @@ if (ENV !== "pi_testnet") {
     [freed.previousRiderAssignments.length, freed.previousRiderAssignments[0].riderId, freed.previousRiderAssignments[0].claimedAt],
     [1, "rider-demo-001", 5],
   );
+  assert.deepEqual([cooking.claimed_by_rider_id, cooking.payload.claimed, cooking.payload.status], [null, false, "preparing"]);
   assert.ok((await seen("courier")).includes("o-ride"));
   assert.deepEqual(
     [onTheWay, done, another].map((row) => [row.claimed_by_rider_id, row.updated_at]),

@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Odotetaan, että kauppa hyväksyy tilauksesi",
       "preparing": "Kauppa valmistelee tilaustasi",
-      "preparingNote": "Kun se on valmis, etsimme lähetin tuomaan sen.",
       "findingRider": "Etsimme lähettiä toimituksellesi",
       "toStore": "Lähettisi on menossa noutamaan tilaustasi",
       "atStore": "Lähettisi on kaupassa odottamassa tilaustasi",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Valmiina noudettavaksi",
     "pausedRiders": "Kaikki demotoimituksen kuriirit on keskeytetty. Uusia toimituksia ei voida lunastaa.",
     "noReady": "Ei mitään poimittavaa",
-    "noReadyDesc": "Tilaukset näkyvät täällä heti, kun kauppias merkitsee ne valmiiksi.",
+    "noReadyDesc": "Tilaukset näkyvät täällä heti, kun kauppa hyväksyy ne.",
+    "offer": {
+      "distance": "{km} km päässä sinusta",
+      "rejecting": "Hylkääminen laskee hyväksymisprosenttiasi (nyt {percent} %).",
+      "pinWhenReady": "Lähde jo kohti kauppaa: syötät nouto-PINin, kun tilaus on merkitty valmiiksi."
+    },
     "completedSection": "Valmis",
     "claim": "Lunasta tämä tilaus",
     "confirmPickup": "Vahvista nouto myymälästä",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Pyydä asiakkaalta koodi tilauksen luovutuksen yhteydessä.",
       "beingPrepared": "Valmisteilla",
       "noEstimateYet": "Ei vielä arviota.",
-      "youCanTakeItOnceTheStore": "Voit ottaa sen heti, kun kauppa on merkinnyt sen valmiiksi.",
       "accept": "Hyväksy",
       "reject": "Hylkää",
       "hiPioneer": "Hei Pioneer!",

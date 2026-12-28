@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Esperando que el local acepte tu pedido",
       "preparing": "El local está preparando tu pedido",
-      "preparingNote": "Cuando esté listo, buscamos un rider para tu envío.",
       "findingRider": "Estamos buscando un rider para tu envío",
       "toStore": "Tu rider va a buscar tu pedido",
       "atStore": "Tu rider está en el local esperando tu pedido",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Listo para recoger",
     "pausedRiders": "Todos los repartidores de demostración están pausados. No se pueden reclamar pedidos.",
     "noReady": "Nada que recoger",
-    "noReadyDesc": "Los pedidos aparecen aquí cuando el comercio los marca como Listo.",
+    "noReadyDesc": "Los pedidos aparecen acá apenas un comercio los acepta.",
+    "offer": {
+      "distance": "a {km} km de vos",
+      "rejecting": "Rechazarlo baja tu porcentaje de aceptación (ahora {percent}%).",
+      "pinWhenReady": "Andá yendo al local: el PIN de retiro se ingresa cuando marquen el pedido como listo."
+    },
     "completedSection": "Completados",
     "claim": "Reclamar este pedido",
     "confirmPickup": "Confirmar retiro en local",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Pedile el código al cliente al entregar el pedido.",
       "beingPrepared": "En preparación",
       "noEstimateYet": "Sin tiempo estimado.",
-      "youCanTakeItOnceTheStore": "Se puede tomar cuando el comercio lo marque listo.",
       "accept": "Aceptar",
       "reject": "Rechazar",
       "hiPioneer": "¡Hola, Pioneer!",

@@ -1,6 +1,6 @@
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { isTestnetEnv } from "@/lib/system-config";
-import { DEMO_RIDERS, getStore } from "@/lib/omnidrop/data";
+import { CLAIMABLE_STATUSES, DEMO_RIDERS, getStore } from "@/lib/omnidrop/data";
 import {
   ID_PATTERN,
   ROW_COLUMNS,
@@ -119,7 +119,7 @@ async function freeOrders(client: AdminClient, riderId: string, label: string): 
       .from(ORDERS_TABLE)
       .select(ROW_COLUMNS)
       .eq("claimed_by_rider_id", riderId)
-      .eq("status", "ready")
+      .in("status", CLAIMABLE_STATUSES)
       .eq("picked_up", false)
       .not("payload", "is", null);
     if (error) return false;

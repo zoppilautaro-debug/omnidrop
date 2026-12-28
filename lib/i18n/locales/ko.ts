@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "매장이 주문을 수락하기를 기다리고 있습니다",
       "preparing": "매장에서 주문을 준비하고 있습니다",
-      "preparingNote": "준비가 끝나면 배달해 드릴 라이더를 찾습니다.",
       "findingRider": "배달할 라이더를 찾고 있습니다",
       "toStore": "라이더가 주문을 받으러 가고 있습니다",
       "atStore": "라이더가 매장에서 주문을 기다리고 있습니다",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "픽업 대기",
     "pausedRiders": "모든 데모 라이더가 일시 중지되어 새 배달을 받을 수 없습니다.",
     "noReady": "픽업할 주문이 없습니다",
-    "noReadyDesc": "매장이 준비 완료로 표시하면 주문이 바로 여기에 나타납니다.",
+    "noReadyDesc": "매장이 주문을 수락하면 바로 여기에 나타납니다.",
+    "offer": {
+      "distance": "내 위치에서 {km} km",
+      "rejecting": "거부하면 수락률이 낮아집니다(현재 {percent}%).",
+      "pinWhenReady": "지금 매장으로 출발하세요. 주문이 준비 완료로 표시되면 픽업 PIN을 입력합니다."
+    },
     "completedSection": "완료",
     "claim": "이 주문 받기",
     "confirmPickup": "매장 픽업 확인",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "주문을 전달할 때 고객에게 코드를 물어보세요.",
       "beingPrepared": "준비 중",
       "noEstimateYet": "아직 견적이 없습니다.",
-      "youCanTakeItOnceTheStore": "매장에서 준비 완료라고 표시하면 가져가실 수 있습니다.",
       "accept": "수락",
       "reject": "거부",
       "hiPioneer": "안녕하세요, 파이오니어!",

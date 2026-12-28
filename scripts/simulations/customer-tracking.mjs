@@ -61,14 +61,15 @@ assert.deepEqual(
   [
     order(),
     order({ status: "preparing" }),
+    order({ ...claimed, status: "preparing" }),
     order({ status: "ready" }),
     order(claimed),
     order({ ...claimed, pickedUp: true }),
     order({ ...claimed, pickedUp: true, status: "delivered" }),
   ].map(getTrackingStage),
-  [0, 0, 0, 1, 2, 3],
+  [0, 0, 0, 0, 1, 2, 3],
 );
-ok("stages: new, preparing and ready without a rider = 1st; with a rider = 2nd; picked up = 3rd (the map); delivered = 4th");
+ok("stages: new, preparing (also with a rider) and ready without a rider = 1st; ready with a rider = 2nd; picked up = 3rd (the map); delivered = 4th");
 
 const steps = (...list) => list.map((status) => event(status));
 assert.equal(isRiderAtStore(order({ ...claimed, events: steps("ready", "claimed") })), false);
@@ -94,7 +95,8 @@ ok("the store does not accept: the time moves with the wait, and past 5 minutes 
 const late = NOW + 60 * MIN;
 assert.equal(getLiveArrival(order({ status: "ready" }), "bike", late).at, late + (estimate.travelMinutes + estimate.pickupMinutes) * MIN);
 assert.equal(getLiveArrival(order(claimed), "bike", late).at, late + estimate.travelMinutes * MIN);
-ok("ready and late: pickup plus trip without a rider, only the trip with one");
+assert.equal(getLiveArrival(order({ ...claimed, status: "preparing" }), "bike", late).at, late + (estimate.travelMinutes + estimate.pickupMinutes) * MIN);
+ok("ready and late: pickup plus trip without a rider, only the trip with one; while it is prepared, both");
 const carried = order({ ...claimed, pickedUp: true, events: [event("claimed"), event("picked_up", late)] });
 assert.equal(getLiveArrival(carried, "bike", late + 2 * MIN).at, late + estimate.travelMinutes * MIN);
 ok("on the way: the time stays still, it does not run away while the rider moves");

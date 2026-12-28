@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Čakamo, da trgovina sprejme vaše naročilo",
       "preparing": "Trgovina pripravlja vaše naročilo",
-      "preparingNote": "Ko bo pripravljeno, bomo poiskali dostavljavca.",
       "findingRider": "Iščemo dostavljavca za vašo dostavo",
       "toStore": "Dostavljavec gre po vaše naročilo",
       "atStore": "Dostavljavec je v trgovini in čaka na vaše naročilo",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Pripravljeno za prevzem",
     "pausedRiders": "Vsi kurirji za predstavitveno dostavo so zaustavljeni. Novih dobav ni mogoče zahtevati.",
     "noReady": "Ničesar za pobrati",
-    "noReadyDesc": "Naročila se tukaj prikažejo takoj, ko jih trgovec označi kot pripravljena.",
+    "noReadyDesc": "Naročila se tukaj prikažejo takoj, ko jih trgovina sprejme.",
+    "offer": {
+      "distance": "{km} km od vas",
+      "rejecting": "Zavrnitev zniža vašo stopnjo sprejemanja (zdaj {percent} %).",
+      "pinWhenReady": "Odpravite se že proti trgovini: PIN za prevzem vnesete, ko je naročilo označeno kot pripravljeno."
+    },
     "completedSection": "Dokončano",
     "claim": "Zahtevaj to naročilo",
     "confirmPickup": "Potrdite prevzem v trgovini",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Ob predaji naročila od kupca zahtevajte kodo.",
       "beingPrepared": "Biti pripravljen",
       "noEstimateYet": "Ocene še ni.",
-      "youCanTakeItOnceTheStore": "Prevzamete ga lahko, ko trgovina označi, da je pripravljen.",
       "accept": "Sprejmi",
       "reject": "Zavrni",
       "hiPioneer": "Živjo, Pioneer!",

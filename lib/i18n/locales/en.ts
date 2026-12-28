@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Waiting for the store to accept your order",
       "preparing": "The store is preparing your order",
-      "preparingNote": "When it is ready, we will look for a rider to bring it.",
       "findingRider": "We are looking for a rider for your delivery",
       "toStore": "Your rider is going to pick up your order",
       "atStore": "Your rider is at the store, waiting for your order",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Ready for pickup",
     "pausedRiders": "All demo riders are paused. New deliveries cannot be claimed.",
     "noReady": "Nothing to pick up",
-    "noReadyDesc": "Orders show up here as soon as a merchant marks them Ready.",
+    "noReadyDesc": "Orders show up here as soon as a store accepts them.",
+    "offer": {
+      "distance": "{km} km from you",
+      "rejecting": "Rejecting lowers your acceptance rate (now {percent}%).",
+      "pinWhenReady": "Head to the store now: you will enter the pickup PIN when it is marked ready."
+    },
     "completedSection": "Completed",
     "claim": "Claim this order",
     "confirmPickup": "Confirm pickup at store",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Ask the customer for the code when handing over the order.",
       "beingPrepared": "Being prepared",
       "noEstimateYet": "No estimate yet.",
-      "youCanTakeItOnceTheStore": "You can take it once the store marks it ready.",
       "accept": "Accept",
       "reject": "Reject",
       "hiPioneer": "Hi, Pioneer!",

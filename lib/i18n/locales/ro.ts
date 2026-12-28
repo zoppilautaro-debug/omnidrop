@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Așteptăm ca magazinul să accepte comanda",
       "preparing": "Magazinul vă pregătește comanda",
-      "preparingNote": "Când este gata, căutăm un curier care să v-o aducă.",
       "findingRider": "Căutăm un curier pentru livrarea dvs.",
       "toStore": "Curierul merge să ridice comanda",
       "atStore": "Curierul este la magazin și așteaptă comanda",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Gata de ridicare",
     "pausedRiders": "Toți curierii cu livrare demonstrativă sunt întrerupti. Noile livrări nu pot fi revendicate.",
     "noReady": "Nimic de ridicat",
-    "noReadyDesc": "Comenzile apar aici de îndată ce un comerciant le marchează gata.",
+    "noReadyDesc": "Comenzile apar aici de îndată ce un magazin le acceptă.",
+    "offer": {
+      "distance": "la {km} km de dvs.",
+      "rejecting": "Respingerea vă scade rata de acceptare (acum {percent}%).",
+      "pinWhenReady": "Porniți deja spre magazin: introduceți PIN-ul de ridicare când comanda este marcată ca gata."
+    },
     "completedSection": "Terminat",
     "claim": "Revendicați această comandă",
     "confirmPickup": "Confirmați ridicarea din magazin",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Cereți clientului codul la predarea comenzii.",
       "beingPrepared": "Fiind pregătit",
       "noEstimateYet": "Nicio estimare încă.",
-      "youCanTakeItOnceTheStore": "Îl poți lua după ce magazinul îl marchează gata.",
       "accept": "Acceptați",
       "reject": "Respinge",
       "hiPioneer": "Bună, Pionier!",

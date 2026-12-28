@@ -736,12 +736,28 @@ export function getLiveArrival(
   const promised = getEstimatedArrivalAt(order, vehicle);
   const { travelMinutes, pickupMinutes, totalMinutes } = getDeliveryEstimate(order, vehicle);
   const missing =
-    order.status === "new" ? totalMinutes : order.claimed ? travelMinutes : travelMinutes + pickupMinutes;
+    order.status === "new"
+      ? totalMinutes
+      : order.status === "ready" && order.claimed
+        ? travelMinutes
+        : travelMinutes + pickupMinutes;
   const earliest = order.pickedUp
     ? Math.max(now, (lastEventAt(order, "picked_up") ?? now) + travelMinutes * 60_000)
     : now + missing * 60_000;
   const at = Math.max(promised, earliest);
   return { at, late: at > promised + ON_TIME_MARGIN_MINUTES * 60_000 };
+}
+
+/**
+ * A rider takes an order from the moment the store accepts it, to travel while it is prepared,
+ * and may leave it until the pickup. The pickup itself (PIN or QR) needs the order ready.
+ */
+export const CLAIMABLE_STATUSES: readonly string[] = ["preparing", "ready"];
+
+/** When the rider's delivery time starts: at the claim or, if it was still being prepared, once it is ready. */
+export function getRiderStartAt(order: Order): number | null {
+  if (typeof order.claimedAt !== "number" || !Number.isFinite(order.claimedAt)) return null;
+  return Math.max(order.claimedAt, lastEventAt(order, "ready") ?? 0);
 }
 
 /** Added once per claim by the rider's phone when it reaches the pickup point. */

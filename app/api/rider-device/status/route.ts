@@ -12,6 +12,7 @@ import {
   type Actor,
   type AdminClient,
 } from "@/app/api/orders/shared";
+import { MAX_SHIFT_MS } from "@/lib/omnidrop/shift-end";
 
 /**
  * Bloque 7C: /api/rider-device/status — GET with a Pi session. A rider asks
@@ -25,7 +26,7 @@ import {
  *             (and 2 min after it started) a recent GPS position of the phone
  *             is also required
  * gpsFresh    R8: the phone sent a position within the last 120 s
- * shiftActive R8: on shift, not paused, reported by Pi Browser in the last 12 h
+ * shiftActive R8: on shift, not paused, reported by Pi Browser in the last 8 h
  * appAlive    Bloque 2a: the phone's heartbeat (rider_device_seen_at) within
  *             the last 120 s, whatever its GPS does ("online" is unchanged
  *             and still gates the shift start)
@@ -42,8 +43,8 @@ import {
  * Bloque 7D: POST { online, pausedUntil } with a Pi session (rider or admin)
  * stores the caller's shift as omnidrop_users.rider_shift, which the companion
  * reads through /api/rider-device/poll to send GPS only while on shift.
- * F6.2: optional endsAt (ms, end of the booked shift, within 24 h of now);
- * the server ends the shift by itself after it (see shiftActive).
+ * F6.2: endsAt (ms, end of the shift). The server ends the shift by itself
+ * after it (see shiftActive), and never lets it go past 8 h from this report.
  */
 
 export const dynamic = "force-dynamic";
@@ -181,11 +182,12 @@ export async function POST(request: Request) {
       ? body.pausedUntil
       : null;
   const reportedAt = Date.now();
-  const endsAt =
-    body.online && typeof body.endsAt === "number" && Number.isFinite(body.endsAt) &&
-    Math.abs(body.endsAt - reportedAt) <= 24 * 60 * 60 * 1000
-      ? body.endsAt
-      : null;
+  const latestEnd = reportedAt + MAX_SHIFT_MS;
+  const endsAt = !body.online
+    ? null
+    : typeof body.endsAt === "number" && Number.isFinite(body.endsAt)
+      ? Math.min(body.endsAt, latestEnd)
+      : latestEnd;
   const shift = {
     online: body.online, pausedUntil, endsAt,
     ...(body.online && body.pausePending === true ? { pausePending: true } : {}),

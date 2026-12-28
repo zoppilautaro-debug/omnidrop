@@ -1,6 +1,6 @@
-// F6.2 check: the end of a booked shift, one rule for the screen and the
+// F6.2 check: the end of a shift, one rule for the screen and the
 // server. More than 5 min left: open; 5 min or less: last call (no new
-// orders, no horn); at the end: ended. No end (high demand): always open.
+// orders, no horn); at the end: ended. No end (an old report): always open.
 // Pure function, no network. Run from the project root:
 // node --no-warnings --experimental-strip-types scripts/simulations/f62-shift-end.mjs
 import { pathToFileURL } from "node:url";
@@ -26,7 +26,9 @@ ok("at the end time and after it (app reopened later) -> ended");
 assert.equal(f.shiftEndPhase(null, end), "open");
 assert.equal(f.shiftEndPhase(undefined, end), "open");
 assert.equal(f.shiftEndPhase(Number.NaN, end), "open");
-ok("no end time (free high-demand delivery, old shift) -> always open");
+ok("no end time (an old report) -> always open");
+assert.equal(f.MAX_SHIFT_MS, 8 * 60 * MIN);
+ok("no shift lasts more than 8 h");
 assert.equal(f.SHIFT_END_GRACE_MS, 2 * MIN);
 ok("server grace after the end: 2 min (phone clock slightly off)");
 

@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Várjuk, hogy az üzlet elfogadja a rendelését",
       "preparing": "Az üzlet készíti a rendelését",
-      "preparingNote": "Amint elkészül, futárt keresünk a kiszállításhoz.",
       "findingRider": "Futárt keresünk a kiszállításhoz",
       "toStore": "A futár elindult a rendeléséért",
       "atStore": "A futár az üzletben várja a rendelését",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Felvételre kész",
     "pausedRiders": "Minden bemutató futár szünetel. Új szállítások nem igényelhetők.",
     "noReady": "Nincs mit felvenni",
-    "noReadyDesc": "A rendelések itt jelennek meg, amint egy kereskedő késznek jelöli őket.",
+    "noReadyDesc": "A rendelések itt jelennek meg, amint egy üzlet elfogadja őket.",
+    "offer": {
+      "distance": "{km} km-re Öntől",
+      "rejecting": "Az elutasítás csökkenti az elfogadási arányát (most {percent}%).",
+      "pinWhenReady": "Induljon el az üzlethez: az átvételi PIN-kódot akkor kell megadnia, amikor a rendelés elkészült."
+    },
     "completedSection": "Befejezve",
     "claim": "Igényelje ezt a rendelést",
     "confirmPickup": "Erősítse meg az átvételt az üzletben",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "A kódot a rendelés leadásakor kérje el a vásárlótól.",
       "beingPrepared": "Felkészülten",
       "noEstimateYet": "Még nincs becslés.",
-      "youCanTakeItOnceTheStore": "Elviheted, ha az üzlet készen áll.",
       "accept": "Elfogadás",
       "reject": "Elutasítás",
       "hiPioneer": "Szia Pioneer!",

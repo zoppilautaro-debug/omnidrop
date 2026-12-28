@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Czekamy, aż sklep przyjmie Twoje zamówienie",
       "preparing": "Sklep przygotowuje Twoje zamówienie",
-      "preparingNote": "Gdy będzie gotowe, znajdziemy kuriera.",
       "findingRider": "Szukamy kuriera dla Twojej dostawy",
       "toStore": "Kurier jedzie odebrać Twoje zamówienie",
       "atStore": "Kurier jest w sklepie i czeka na Twoje zamówienie",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Gotowe do odbioru",
     "pausedRiders": "Wszyscy kurierzy dostarczający wersję demonstracyjną są wstrzymani. Nowe dostawy nie podlegają reklamacji.",
     "noReady": "Nie ma nic do odebrania",
-    "noReadyDesc": "Zamówienia pojawiają się tutaj, gdy tylko sprzedawca oznaczy je jako gotowe.",
+    "noReadyDesc": "Zamówienia pojawiają się tutaj, gdy tylko sklep je przyjmie.",
+    "offer": {
+      "distance": "{km} km od Ciebie",
+      "rejecting": "Odrzucenie obniża Twój wskaźnik akceptacji (teraz {percent}%).",
+      "pinWhenReady": "Jedź już do sklepu: PIN odbioru wpiszesz, gdy zamówienie zostanie oznaczone jako gotowe."
+    },
     "completedSection": "Ukończono",
     "claim": "Zgłoś to zamówienie",
     "confirmPickup": "Potwierdź odbiór w sklepie",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Poproś klienta o kod podczas przekazywania zamówienia.",
       "beingPrepared": "Będąc przygotowanym",
       "noEstimateYet": "Nie ma jeszcze szacunków.",
-      "youCanTakeItOnceTheStore": "Możesz go zabrać, gdy sklep oznaczy go jako gotowy.",
       "accept": "Zaakceptuj",
       "reject": "Odrzuć",
       "hiPioneer": "Cześć, Pionier!",

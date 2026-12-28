@@ -20,6 +20,7 @@ import {
   useRiderOperations,
 } from "@/contexts/rider-operations-context";
 import {
+  CLAIMABLE_STATUSES,
   DEMO_RIDERS,
   DEMO_DISTANCE_KM,
   STORES,
@@ -917,7 +918,7 @@ function reducer(state: DomainState, action: Action): DomainState {
       const canClaim = state.orders.some(
         (order) =>
           order.id === action.orderId &&
-          order.status === "ready" &&
+          CLAIMABLE_STATUSES.includes(order.status) &&
           !order.claimed,
       );
       if (!canClaim) return state;
@@ -934,7 +935,7 @@ function reducer(state: DomainState, action: Action): DomainState {
       return {
         ...state,
         orders: state.orders.map((o) =>
-          o.id === action.orderId && o.status === "ready" && !o.claimed
+          o.id === action.orderId && !o.claimed
             ? {
                 ...o,
                 claimed: true,
@@ -1198,7 +1199,7 @@ function reducer(state: DomainState, action: Action): DomainState {
       const order = state.orders.find(
         (item) =>
           item.id === action.orderId &&
-          item.status === "ready" &&
+          CLAIMABLE_STATUSES.includes(item.status) &&
           item.claimed &&
           !item.pickedUp &&
           (item.riderId === action.riderId ||
@@ -2347,6 +2348,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
             reason?: string;
           } | null;
           const row = data?.order;
+          if (base && (response.status === 409 || response.status === 403)) rememberTap(order);
           const outcome = pushOutcome(response.status, data?.reason, isCloudOrderRow(row));
           if (outcome === "saved" && isCloudOrderRow(row)) {
             rememberCustody(row);
@@ -2378,6 +2380,32 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           }
         }
       }
+
+      /**
+       * The store marks an order ready while a rider takes it: whoever reaches the server second is
+       * refused only for being a few seconds old. That tap is made again, once, on the server's copy.
+       */
+      const crossed = new Map<string, Action>();
+      const repeated = new Set<string>();
+      /** Only what was tapped here: not what the order already had when it came from the server. */
+      const rememberTap = ({ id: orderId, status, claimed, riderId }: Order) => {
+        const before = JSON.parse(cloudAgreed.current.get(orderId) ?? "{}") as Partial<Order>;
+        if (status === "ready" && before.status === "preparing") {
+          crossed.set(orderId, { type: "setStatus", orderId, status, actor: "merchant", at: Date.now() });
+        } else if (claimed && riderId && before.claimed !== true) {
+          crossed.set(orderId, { type: "claim", orderId, riderId, at: Date.now() });
+        }
+      };
+      const repeatCrossed = () => {
+        for (const [orderId, tap] of crossed) {
+          const now = latest.current.orders.find((order) => order.id === orderId);
+          if (!now || repeated.has(orderId) || (tap.type === "claim" ? now.claimed : now.status !== "preparing")) continue;
+          repeated.add(orderId);
+          act(tap);
+          latest.current = reducer(latest.current, tap);
+        }
+        crossed.clear();
+      };
 
       /** The server will never have this mandado: cancelled and refunded here, and the customer is told. */
       const cancelRefusedErrand = (orderId: string) => {
@@ -2542,6 +2570,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
           if (stopped) return;
           const served = rows.filter(isCloudOrderRow);
           applyRows([...rejected, ...served], forced);
+          repeatCrossed();
           for (const id of refused) {
             if (!served.some((row) => row.id === id)) cancelRefusedErrand(id);
           }
@@ -3409,7 +3438,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         const orderIsAvailable = latest.current.orders.some(
           (order) =>
             order.id === orderId &&
-            order.status === "ready" &&
+            CLAIMABLE_STATUSES.includes(order.status) &&
             !order.claimed,
         );
         if (!orderIsAvailable) return false;
@@ -3715,7 +3744,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         const order = latest.current.orders.find(
           (item) =>
             item.id === orderId &&
-            item.status === "ready" &&
+            CLAIMABLE_STATUSES.includes(item.status) &&
             item.claimed &&
             !item.pickedUp &&
             (item.riderId === riderId ||

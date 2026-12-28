@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Laukiama, kol parduotuvė priims jūsų užsakymą",
       "preparing": "Parduotuvė ruošia jūsų užsakymą",
-      "preparingNote": "Kai jis bus paruoštas, surasime kurjerį jam pristatyti.",
       "findingRider": "Ieškome kurjerio jūsų pristatymui",
       "toStore": "Jūsų kurjeris vyksta paimti užsakymo",
       "atStore": "Jūsų kurjeris yra parduotuvėje ir laukia užsakymo",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Paruošta pasiimti",
     "pausedRiders": "Visi demonstracinio pristatymo kurjeriai yra pristabdyti. Pretenzuoti į naujus pristatymus negalima.",
     "noReady": "Nėra ko pasiimti",
-    "noReadyDesc": "Užsakymai čia rodomi, kai tik prekybininkas pažymi juos kaip paruoštą.",
+    "noReadyDesc": "Užsakymai čia rodomi, kai tik parduotuvė juos priima.",
+    "offer": {
+      "distance": "{km} km nuo jūsų",
+      "rejecting": "Atmetus mažėja jūsų priėmimo rodiklis (dabar {percent} %).",
+      "pinWhenReady": "Jau vykite į parduotuvę: paėmimo PIN įvesite, kai užsakymas bus pažymėtas kaip paruoštas."
+    },
     "completedSection": "Baigta",
     "claim": "Reikalauti šio užsakymo",
     "confirmPickup": "Patvirtinkite atsiėmimą parduotuvėje",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Pateikdami užsakymą paprašykite kliento kodo.",
       "beingPrepared": "Ruošiamasi",
       "noEstimateYet": "Dar nėra sąmatos.",
-      "youCanTakeItOnceTheStore": "Galite pasiimti, kai tik parduotuvė pažymės paruoštą.",
       "accept": "Priimti",
       "reject": "Atmesti",
       "hiPioneer": "Sveiki, Pioneer!",

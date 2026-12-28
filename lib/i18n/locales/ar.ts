@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "بانتظار قبول المتجر لطلبك",
       "preparing": "المتجر يحضّر طلبك",
-      "preparingNote": "عندما يصبح جاهزًا، سنبحث عن مندوب لتوصيله.",
       "findingRider": "نبحث عن مندوب لتوصيل طلبك",
       "toStore": "المندوب في طريقه لاستلام طلبك",
       "atStore": "المندوب في المتجر بانتظار طلبك",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "جاهز للاستلام",
     "pausedRiders": "تم إيقاف كافة شركات التوصيل التجريبي مؤقتًا. لا يمكن المطالبة بالتسليم الجديد.",
     "noReady": "لا شيء لالتقاط",
-    "noReadyDesc": "تظهر الطلبات هنا بمجرد أن يضعها التاجر على أنها جاهزة.",
+    "noReadyDesc": "تظهر الطلبات هنا بمجرد أن يقبلها المتجر.",
+    "offer": {
+      "distance": "على بُعد {km} كم منك",
+      "rejecting": "رفض الطلب يخفض معدل قبولك (حاليًا {percent}%).",
+      "pinWhenReady": "توجّه إلى المتجر الآن: ستُدخل رمز PIN للاستلام عندما يصبح الطلب جاهزًا."
+    },
     "completedSection": "مكتمل",
     "claim": "المطالبة بهذا الطلب",
     "confirmPickup": "تأكيد الاستلام في المتجر",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "اطلب من العميل الرمز عند تسليم الطلب.",
       "beingPrepared": "يجري الاستعداد",
       "noEstimateYet": "لا يوجد تقدير بعد.",
-      "youCanTakeItOnceTheStore": "يمكنك أن تأخذه بمجرد أن يضعه المتجر جاهزًا.",
       "accept": "قبول",
       "reject": "رفض",
       "hiPioneer": "مرحبًا أيها الرائد!",

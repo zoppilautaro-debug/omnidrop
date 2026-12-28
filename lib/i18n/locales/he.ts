@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "ממתינים שהחנות תאשר את ההזמנה שלכם",
       "preparing": "החנות מכינה את ההזמנה שלכם",
-      "preparingNote": "כשהיא תהיה מוכנה, נחפש שליח שיביא אותה.",
       "findingRider": "מחפשים שליח למשלוח שלכם",
       "toStore": "השליח בדרך לאסוף את ההזמנה שלכם",
       "atStore": "השליח בחנות ומחכה להזמנה שלכם",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "מוכן לאיסוף",
     "pausedRiders": "כל שליחי ההדגמה מושהים. לא ניתן לתבוע משלוחים חדשים.",
     "noReady": "אין מה להרים",
-    "noReadyDesc": "הזמנות מופיעות כאן ברגע שסוחר מסמן אותן ככנות.",
+    "noReadyDesc": "הזמנות מופיעות כאן ברגע שחנות מקבלת אותן.",
+    "offer": {
+      "distance": "{km} ק״מ ממך",
+      "rejecting": "דחייה מורידה את שיעור הקבלה שלך (כרגע {percent}%).",
+      "pinWhenReady": "אפשר לצאת כבר לחנות: את ה-PIN לאיסוף מזינים כשההזמנה מסומנת כמוכנה."
+    },
     "completedSection": "הושלם",
     "claim": "תבע את ההזמנה הזו",
     "confirmPickup": "אשר את האיסוף בחנות",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "בקשו מהלקוח את הקוד בעת מסירת ההזמנה.",
       "beingPrepared": "להיות מוכן",
       "noEstimateYet": "עדיין אין הערכה.",
-      "youCanTakeItOnceTheStore": "אתה יכול לקחת אותו ברגע שהחנות מסמנת אותו מוכן.",
       "accept": "קבל",
       "reject": "דחה",
       "hiPioneer": "היי, פיוניר!",

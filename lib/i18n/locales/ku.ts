@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Li bendê ne ku dikan fermana te qebûl bike",
       "preparing": "Dikan fermana te amade dike",
-      "preparingNote": "Dema amade bû, em ê riderekî ji bo anîna wê bibînin.",
       "findingRider": "Em ji bo radestkirina te li riderekî digerin",
       "toStore": "Riderê te diçe ku fermana te bistîne",
       "atStore": "Riderê te li dikanê ye û li benda fermana te ye",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Ji bo hilgirtinê amade ye",
     "pausedRiders": "Hemî kuryeyên radestkirina demo têne sekinandin. Radestkirina nû nayê îdîa kirin.",
     "noReady": "Tiştek ku hilde",
-    "noReadyDesc": "Dema ku bazirganek wan Amade nîşan bide ferman li vir xuya dibin.",
+    "noReadyDesc": "Ferman li vir xuya dibin gava ku dikan wan qebûl dike.",
+    "offer": {
+      "distance": "{km} km ji te dûr",
+      "rejecting": "Redkirin rêjeya te ya qebûlkirinê kêm dike (niha {percent}%).",
+      "pinWhenReady": "Niha ber bi dikanê ve biçe: dema ferman amade hat nîşankirin, tu PIN-a wergirtinê binivîse."
+    },
     "completedSection": "Temam kirin",
     "claim": "Daxwaza vê fermanê bike",
     "confirmPickup": "Hilgirtina li dikanê piştrast bikin",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Dema ku emrê radest dike ji xerîdar kodê bipirsin.",
       "beingPrepared": "Amade kirin",
       "noEstimateYet": "Hê texmînek tune.",
-      "youCanTakeItOnceTheStore": "Hûn dikarin wê bigirin gava ku firotgeh ew amade ye nîşan bide.",
       "accept": "Qebûl bike",
       "reject": "Redkirin",
       "hiPioneer": "Silav, Pioneer!",

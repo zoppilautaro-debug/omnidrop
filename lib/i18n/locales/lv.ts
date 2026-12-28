@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Gaidām, kad veikals pieņems jūsu pasūtījumu",
       "preparing": "Veikals gatavo jūsu pasūtījumu",
-      "preparingNote": "Kad tas būs gatavs, atradīsim kurjeru piegādei.",
       "findingRider": "Meklējam kurjeru jūsu piegādei",
       "toStore": "Jūsu kurjers dodas pēc pasūtījuma",
       "atStore": "Jūsu kurjers ir veikalā un gaida pasūtījumu",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Gatavs paņemšanai",
     "pausedRiders": "Visi demonstrācijas piegādes kurjeri ir apturēti. Jaunas piegādes nevar pieprasīt.",
     "noReady": "Nav ko paņemt",
-    "noReadyDesc": "Pasūtījumi tiek parādīti šeit, tiklīdz tirgotājs tos atzīmē kā gatavus.",
+    "noReadyDesc": "Pasūtījumi šeit parādās, tiklīdz veikals tos pieņem.",
+    "offer": {
+      "distance": "{km} km no jums",
+      "rejecting": "Noraidīšana samazina jūsu pieņemšanas rādītāju (tagad {percent}%).",
+      "pinWhenReady": "Dodieties jau uz veikalu: saņemšanas PIN ievadīsiet, kad pasūtījums būs atzīmēts kā gatavs."
+    },
     "completedSection": "Pabeigts",
     "claim": "Pieprasiet šo pasūtījumu",
     "confirmPickup": "Apstipriniet saņemšanu veikalā",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Pieprasiet klientam kodu, nododot pasūtījumu.",
       "beingPrepared": "Tiek gatavots",
       "noEstimateYet": "Vēl nav aprēķinu.",
-      "youCanTakeItOnceTheStore": "Varat to paņemt, tiklīdz veikals atzīmēs to gatavu.",
       "accept": "Pieņemt",
       "reject": "Noraidīt",
       "hiPioneer": "Sveiki, pionieris!",

@@ -1,6 +1,7 @@
 import { availabilityFor } from "@/lib/omnidrop/store-availability";
 import { readStoreOperations, unavailableStoreResponse } from "@/lib/omnidrop/store-availability-server";
 import {
+  CLAIMABLE_STATUSES,
   ORDER_CHAT_MAX_MESSAGES,
   PREP_DELAY_EVENT_STATUS,
   RIDER_AT_STORE_EVENT_STATUS,
@@ -72,7 +73,7 @@ import {
  * - verified Pi session cookie ("pi:<uid>"), with its role from
  *   omnidrop_users: a customer sees and changes only its own orders
  *   (customer_uid), a merchant only its store's (actor_id = storeId), a
- *   rider the ready unclaimed orders and its own, staff reads all and
+ *   rider the unclaimed orders a store has accepted and its own, staff reads all and
  *   admin/moderator change any. Only customers (and admin/moderator) create.
  * updated_by records the caller on every write.
  *
@@ -188,7 +189,7 @@ function visibleTo(actor: Actor, row: OrderRow): boolean {
   if (actor.role === "rider") {
     const holder = text(order.claimedByRiderId);
     if (holder) return holder === actor.actorId;
-    return order.status === "ready" && order.claimed !== true;
+    return CLAIMABLE_STATUSES.includes(String(order.status)) && order.claimed !== true;
   }
   return false;
 }
@@ -199,8 +200,8 @@ function visibleTo(actor: Actor, row: OrderRow): boolean {
  * - customer: only cancel; a store order while "new", a mandado until picked up;
  * - merchant (own store): new → preparing → ready, or cancel before pickup;
  * - rider: no status change (pickup and delivery go through /api/orders/custody).
- * Only a rider assigns a rider, and only itself: it claims a free ready order or
- * releases its own before pickup.
+ * Only a rider assigns a rider, and only itself: it claims a free order from the
+ * store's acceptance on, or releases its own before pickup.
  */
 function mayUpdate(actor: Actor, row: OrderRow, next: JsonRecord): boolean {
   if (actor.kind === "demo_sync" || isManager(actor)) return true;
@@ -237,9 +238,9 @@ function mayUpdate(actor: Actor, row: OrderRow, next: JsonRecord): boolean {
       // Release of its own order.
       return !text(next.claimedByRiderId) && !text(next.riderId) && next.claimed !== true;
     }
-    // Claim of a free ready order, for itself only.
+    // Claim of a free order the store has accepted, for itself only.
     return (
-      previous.status === "ready" &&
+      CLAIMABLE_STATUSES.includes(String(previous.status)) &&
       next.claimed === true &&
       text(next.claimedByRiderId) === actor.actorId &&
       text(next.riderId) === actor.actorId
@@ -469,12 +470,14 @@ export async function GET(request: Request) {
   if (actor.kind === "pi" && actor.role === "merchant" && actor.actorId) {
     query = query.eq("store_id", actor.actorId);
   }
-  // R7: a rider's own orders and the free ready ones, filtered before the list limit.
+  // R7: a rider's own orders and the free ones it may take, filtered before the list limit.
   if (actor.kind === "pi" && actor.role === "rider" && actor.actorId) {
     if (!ID_PATTERN.test(actor.actorId)) return reply(403, { ok: false, reason: "role_not_linked" });
     query = page
       ? query.eq("claimed_by_rider_id", actor.actorId)
-      : query.or(`claimed_by_rider_id.eq.${actor.actorId},and(status.eq.ready,claimed_by_rider_id.is.null)`);
+      : query.or(
+          `claimed_by_rider_id.eq.${actor.actorId},and(status.in.(${CLAIMABLE_STATUSES.join(",")}),claimed_by_rider_id.is.null)`,
+        );
   }
   const newest = query.order("created_at", { ascending: false });
   // A page asks for one order more than it returns, to know whether something older is left.

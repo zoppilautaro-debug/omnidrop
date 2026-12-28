@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { persistPreference } from "@/lib/i18n/resolve";
@@ -22,7 +23,8 @@ const TOUR_BUTTONS: Record<TourRole, Record<string, string>> = {
 const STEPS: TourRole[][] = [["customer"], ["merchant", "rider"], ["admin"]];
 
 /** The way into the demo, on the entry screen and on the contest Home. */
-export const GOLD_BUTTON = "flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-[#FCE6BC] bg-[linear-gradient(135deg,#F3D49B_0%,#D49642_48%,#B57324_100%)] px-4 py-3 text-lg font-extrabold text-[#1C140A] shadow-md active:scale-[0.99]";
+const GOLD = "flex items-center justify-center border border-[#FCE6BC] bg-[linear-gradient(135deg,#F3D49B_0%,#D49642_48%,#B57324_100%)] font-extrabold text-[#1C140A] shadow-md active:scale-[0.99]";
+export const GOLD_BUTTON = `${GOLD} min-h-14 w-full gap-2 rounded-2xl px-4 py-3 text-lg`;
 
 function Part({ role }: { role: TourRole }) {
   const { t } = useTranslation();
@@ -76,25 +78,42 @@ export function EvaluatorGuide({ role }: { role?: TourRole }) {
 
 /**
  * Home at the contest address. Pi Browser signs in by itself, and with that the entry screen goes away:
- * the only other place with the whole tour and the way to the demo.
+ * the only other place with the whole tour and the way to the demo. One strip, so the stores stay in
+ * sight; the arrow opens the steps.
  */
 export function EvaluatorInvite() {
   const { locale, t } = useTranslation();
+  const [open, setOpen] = useState(false);
   return (
-    <section aria-labelledby="evaluator-guide" className="space-y-3 rounded-[2rem] border border-pi-gold-400/35 bg-pi-violet-900 p-4 text-sm text-white/85 shadow-md">
-      <details className="group">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-          <h2 id="evaluator-guide" className="min-w-0 flex-1 text-balance break-words text-lg font-extrabold leading-tight text-white">{t("tour.title")}</h2>
-          <ChevronDown className="size-5 shrink-0 text-pi-gold-400 transition-transform group-open:rotate-180" aria-hidden="true" />
-        </summary>
-        <div className="space-y-2 pt-2"><Steps dot="bg-pi-gold-400 text-pi-violet-900" /></div>
-      </details>
-      <p>{t("ui.authLoadingScreen.inTheDemoYouCanPlaceAn")}</p>
-      {/* The demo keeps this language, so it is not asked again inside. */}
-      <a href="/?demo=1" onClick={() => persistPreference(undefined, locale)} className={GOLD_BUTTON}>
-        {t("ui.authLoadingScreen.openDemo")}
-        <ChevronRight className="size-5 rtl:-scale-x-100" aria-hidden="true" />
-      </a>
+    <section aria-labelledby="evaluator-guide" className="rounded-2xl border border-pi-gold-400/35 bg-pi-violet-900 px-3 py-1.5 text-sm text-white/85 shadow-md">
+      <div className="flex items-center gap-2">
+        <h2 id="evaluator-guide" className="min-w-0 flex-1">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="flex min-h-11 w-full items-center gap-1.5 text-start text-xs font-bold leading-tight text-white"
+          >
+            <span className="min-w-0 flex-1 break-words">{t("tour.title")}</span>
+            <ChevronDown className={`size-5 shrink-0 text-pi-gold-400 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+          </button>
+        </h2>
+        {/* The demo keeps this language, so it is not asked again inside. */}
+        <a
+          href="/?demo=1"
+          onClick={() => persistPreference(undefined, locale)}
+          className={`${GOLD} min-h-11 max-w-[50%] shrink-0 gap-1 rounded-xl px-2 py-1 text-xs leading-tight min-[360px]:max-w-[45%] min-[360px]:px-3 min-[360px]:text-sm`}
+        >
+          {t("ui.authLoadingScreen.openDemo")}
+          <ChevronRight className="size-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+        </a>
+      </div>
+      {open && (
+        <div className="space-y-2 pb-2 pt-1">
+          <Steps dot="bg-pi-gold-400 text-pi-violet-900" />
+          <p>{t("ui.authLoadingScreen.inTheDemoYouCanPlaceAn")}</p>
+        </div>
+      )}
     </section>
   );
 }

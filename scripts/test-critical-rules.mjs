@@ -310,6 +310,17 @@ test("ledger effects use fixed ids, so a retry never duplicates them", () => {
   assert.equal(refund.actor_uid, "uid-1");
 });
 
+test("the rider's 45 minutes do not count the time the store takes to prepare", () => {
+  const minutes = (value) => NOW + value * 60_000;
+  const delivered = (readyAt) => ({
+    ...freeDeliveryOrder(), status: "delivered", riderId: "rider-demo-001", claimedAt: NOW,
+    events: [{ status: "ready", actor: "merchant_greenleaf", timestamp: new Date(readyAt).toISOString() }],
+  });
+  const inTime = (readyAt, at) => calculateOmniTokenRewards(delivered(readyAt), at).riderRecordTime;
+  assert.deepEqual([inTime(minutes(30), minutes(70)), inTime(minutes(30), minutes(76))], [true, false]); // taken while it was prepared
+  assert.deepEqual([inTime(minutes(-10), minutes(44)), inTime(minutes(-10), minutes(46))], [true, false]); // taken once it was ready
+});
+
 // --- Bloque 6C-fix3: bottom elements clear the phone's system bar ----------
 
 test("bottom-fixed UI uses the shared safe-area variables", () => {

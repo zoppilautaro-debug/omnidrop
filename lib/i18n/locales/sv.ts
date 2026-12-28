@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Väntar på att butiken ska godkänna din beställning",
       "preparing": "Butiken förbereder din beställning",
-      "preparingNote": "När den är klar letar vi upp ett bud som levererar den.",
       "findingRider": "Vi letar efter ett bud till din leverans",
       "toStore": "Ditt bud är på väg för att hämta din beställning",
       "atStore": "Ditt bud är i butiken och väntar på din beställning",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Klar för avhämtning",
     "pausedRiders": "Alla demoleveransbud är pausade. Nya leveranser kan inte göras anspråk på.",
     "noReady": "Inget att hämta",
-    "noReadyDesc": "Beställningar visas här så snart en handlare markerar dem som redo.",
+    "noReadyDesc": "Beställningar visas här så snart en butik accepterar dem.",
+    "offer": {
+      "distance": "{km} km från dig",
+      "rejecting": "Att avvisa sänker din acceptansgrad (nu {percent} %).",
+      "pinWhenReady": "Åk mot butiken nu: du anger upphämtnings-PIN när beställningen är markerad som klar."
+    },
     "completedSection": "Avslutad",
     "claim": "Gör anspråk på denna beställning",
     "confirmPickup": "Bekräfta hämtning i butik",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Be kunden om koden vid överlämnande av beställningen.",
       "beingPrepared": "Förbereds",
       "noEstimateYet": "Ingen uppskattning ännu.",
-      "youCanTakeItOnceTheStore": "Du kan ta den när butiken markerar den som klar.",
       "accept": "Acceptera",
       "reject": "Avvisa",
       "hiPioneer": "Hej, pionjär!",

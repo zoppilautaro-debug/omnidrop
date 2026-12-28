@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Warten, bis das Geschäft Ihre Bestellung annimmt",
       "preparing": "Das Geschäft bereitet Ihre Bestellung vor",
-      "preparingNote": "Sobald sie fertig ist, suchen wir einen Kurier für die Lieferung.",
       "findingRider": "Wir suchen einen Kurier für Ihre Lieferung",
       "toStore": "Ihr Kurier holt Ihre Bestellung ab",
       "atStore": "Ihr Kurier ist im Geschäft und wartet auf Ihre Bestellung",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Bereit zur Abholung",
     "pausedRiders": "Alle Demo-Lieferkuriere sind pausiert. Neulieferungen können nicht reklamiert werden.",
     "noReady": "Nichts zum Abholen",
-    "noReadyDesc": "Bestellungen werden hier angezeigt, sobald ein Händler sie als „Bereit“ markiert.",
+    "noReadyDesc": "Bestellungen erscheinen hier, sobald ein Geschäft sie annimmt.",
+    "offer": {
+      "distance": "{km} km von Ihnen entfernt",
+      "rejecting": "Ablehnen senkt Ihre Akzeptanzrate (jetzt {percent} %).",
+      "pinWhenReady": "Fahren Sie schon zum Geschäft: Die Abhol-PIN geben Sie ein, sobald die Bestellung als fertig markiert ist."
+    },
     "completedSection": "Abgeschlossen",
     "claim": "Fordern Sie diese Bestellung an",
     "confirmPickup": "Bestätigen Sie die Abholung im Geschäft",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Fragen Sie den Kunden bei der Übergabe der Bestellung nach dem Code.",
       "beingPrepared": "Vorbereitet sein",
       "noEstimateYet": "Noch keine Schätzung.",
-      "youCanTakeItOnceTheStore": "Sie können es mitnehmen, sobald der Laden es als fertig markiert.",
       "accept": "Akzeptiere",
       "reject": "Ablehnen",
       "hiPioneer": "Hallo, Pionier!",

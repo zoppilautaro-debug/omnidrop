@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "正在等待商家接受您的订单",
       "preparing": "商家正在准备您的订单",
-      "preparingNote": "准备好后，我们会为您寻找骑手。",
       "findingRider": "正在为您寻找骑手",
       "toStore": "骑手正前往领取您的订单",
       "atStore": "骑手已在店内等候您的订单",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "待取货",
     "pausedRiders": "所有演示骑手均已暂停，无法领取新配送。",
     "noReady": "暂无可取订单",
-    "noReadyDesc": "商家标记为已备好后，订单会立即显示在这里。",
+    "noReadyDesc": "商家一接单，订单就会显示在这里。",
+    "offer": {
+      "distance": "距您 {km} 公里",
+      "rejecting": "拒绝会降低您的接单率（目前 {percent}%）。",
+      "pinWhenReady": "现在就可以前往商家：订单标记为备好后，再输入取货 PIN。"
+    },
     "completedSection": "已完成",
     "claim": "领取此订单",
     "confirmPickup": "确认在店铺取货",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "交付订单时请向客户索要代码。",
       "beingPrepared": "做好准备",
       "noEstimateYet": "还没有估计。",
-      "youCanTakeItOnceTheStore": "一旦商店标记为准备就绪，您就可以拿走它。",
       "accept": "接受",
       "reject": "拒绝",
       "hiPioneer": "你好，先锋！",

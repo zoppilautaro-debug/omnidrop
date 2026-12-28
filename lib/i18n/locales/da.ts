@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Venter på, at butikken accepterer din ordre",
       "preparing": "Butikken er ved at gøre din ordre klar",
-      "preparingNote": "Når den er klar, finder vi et bud til leveringen.",
       "findingRider": "Vi leder efter et bud til din levering",
       "toStore": "Dit bud er på vej for at hente din ordre",
       "atStore": "Dit bud er i butikken og venter på din ordre",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Klar til afhentning",
     "pausedRiders": "Alle demoleveringskurerer er sat på pause. Nye leverancer kan ikke gøres gældende.",
     "noReady": "Intet at hente",
-    "noReadyDesc": "Ordrer vises her, så snart en købmand markerer dem som klar.",
+    "noReadyDesc": "Ordrer vises her, så snart en butik accepterer dem.",
+    "offer": {
+      "distance": "{km} km fra dig",
+      "rejecting": "Hvis du afviser, falder din acceptprocent (nu {percent} %).",
+      "pinWhenReady": "Kør mod butikken nu: du indtaster afhentnings-PIN, når ordren er markeret som klar."
+    },
     "completedSection": "Afsluttet",
     "claim": "Gør krav på denne ordre",
     "confirmPickup": "Bekræft afhentning i butikken",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Spørg kunden om koden ved aflevering af ordren.",
       "beingPrepared": "At være forberedt",
       "noEstimateYet": "Intet skøn endnu.",
-      "youCanTakeItOnceTheStore": "Du kan tage den, når butikken har markeret den klar.",
       "accept": "Accepter",
       "reject": "Afvis",
       "hiPioneer": "Hej Pioneer!",

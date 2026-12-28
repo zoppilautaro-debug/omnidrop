@@ -46,6 +46,7 @@ import { OrderCard } from "@/components/omnidrop/order-card";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { OlderOrders, useOrderHistory } from "@/components/omnidrop/order-history";
 import {
+  CLAIMABLE_STATUSES,
   DEMO_RIDERS,
   DEMO_RIDER_PROFILES,
   getRiderZoneName,
@@ -2951,7 +2952,7 @@ function RiderDetail({
   const profile = riderProfiles[riderId];
   const mine = orders.filter((order) => getOrderRiderId(order) === riderId);
   const delivered = mine.filter((order) => order.status === "delivered");
-  const current = mine.filter((order) => order.status === "ready" && order.claimed);
+  const current = mine.filter((order) => CLAIMABLE_STATUSES.includes(order.status) && order.claimed);
   const releases = orders
     .flatMap((order) =>
       (order.previousRiderAssignments ?? [])

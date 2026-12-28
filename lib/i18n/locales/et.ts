@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Ootame, et pood teie tellimuse vastu võtaks",
       "preparing": "Pood valmistab teie tellimust ette",
-      "preparingNote": "Kui see on valmis, otsime kulleri, kes selle kohale toob.",
       "findingRider": "Otsime teie tarnele kullerit",
       "toStore": "Teie kuller läheb tellimusele järele",
       "atStore": "Teie kuller on poes ja ootab teie tellimust",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Korjamiseks valmis",
     "pausedRiders": "Kõik demo kohaletoimetamise kullerid on peatatud. Uusi tarneid ei saa nõuda.",
     "noReady": "Pole midagi korjata",
-    "noReadyDesc": "Tellimused kuvatakse siin kohe, kui kaupmees märgib need Valmis.",
+    "noReadyDesc": "Tellimused ilmuvad siia kohe, kui pood need vastu võtab.",
+    "offer": {
+      "distance": "{km} km teist",
+      "rejecting": "Keeldumine vähendab teie vastuvõtumäära (praegu {percent}%).",
+      "pinWhenReady": "Minge juba poe poole: kättesaamise PIN-i sisestate siis, kui tellimus on valmis märgitud."
+    },
     "completedSection": "Lõpetatud",
     "claim": "Nõudke seda tellimust",
     "confirmPickup": "Kinnitage kättesaamine poest",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Tellimuse üleandmisel küsi kliendilt koodi.",
       "beingPrepared": "Valmistatakse ette",
       "noEstimateYet": "Hinnangut veel pole.",
-      "youCanTakeItOnceTheStore": "Saate selle kaasa võtta, kui pood on selle valmis märkinud.",
       "accept": "Nõustu",
       "reject": "Keeldu",
       "hiPioneer": "Tere, Pioneer!",

@@ -27,7 +27,7 @@ import {
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { serverClockOffset } from "@/lib/omnidrop/location-freshness";
-import { SHIFT_LAST_CALL_MS } from "@/lib/omnidrop/shift-end";
+import { MAX_SHIFT_MS, SHIFT_LAST_CALL_MS } from "@/lib/omnidrop/shift-end";
 
 // ---------------------------------------------------------------------------
 // Cloud sync for the multi-device test (Fase 5, bloque 2)
@@ -127,6 +127,10 @@ function parseSharedLocations(value: unknown): SharedRiderLocation[] {
 }
 
 const STORAGE_KEY = "rider_operations";
+/** Demo: when it was last open with the shift on (every 30 s). 2 min of silence: that session was closed. */
+const DEMO_SEEN_KEY = "omnidrop_demo_shift_seen";
+const SHIFT_BEAT_MS = 30_000;
+const DEMO_SILENCE_MS = 2 * 60_000;
 /** Acceptance metrics, streaks, account reviews and demo group per rider. */
 const METRICS_STORAGE_KEY = "rider_metrics";
 const MAX_METRIC_EVENTS = 100;
@@ -448,13 +452,55 @@ export function getShiftWindow(
   return best;
 }
 
-/** F6.2: end of the booked shift the connection covers (shift clock), or null. */
-function activeShiftEnd(state: Pick<RiderOperationsState, "isOnline" | "activeBooking" | "bookings">): number | null {
-  if (!state.isOnline || !state.activeBooking) return null;
-  const { bookingId, occurrenceStartsAt } = state.activeBooking;
-  const booking = state.bookings.find((item) => item.id === bookingId);
-  if (!booking) return null;
-  return bookedShiftEnd(state.bookings, booking, occurrenceStartsAt);
+/**
+ * When the connection ends by itself, on the shift clock (real time plus the demo offset), or
+ * null off shift: the end of the booked shift it covers (F6.2) or 8 h after it started, whichever is first.
+ */
+function activeShiftEnd(state: RiderOperationsState, clockOffsetMs: number): number | null {
+  if (!state.isOnline || state.connectedSince === null) return null;
+  const { activeBooking, bookings } = state;
+  const limit = state.connectedSince + MAX_SHIFT_MS + clockOffsetMs;
+  const booking = bookings.find((item) => item.id === activeBooking?.bookingId);
+  return activeBooking && booking
+    ? Math.min(limit, bookedShiftEnd(bookings, booking, activeBooking.occurrenceStartsAt))
+    : limit;
+}
+
+/** Ends the connection and keeps it in the history: never before it started nor over 8 h. */
+function closeShift(state: RiderOperationsState, endedAt = Date.now()): RiderOperationsState {
+  if (!state.isOnline || state.connectedSince === null) return state;
+  const startedAt = state.connectedSince;
+  const session: ShiftSession = {
+    startedAt,
+    riderId: state.connectedRiderId,
+    endedAt: Math.max(startedAt, Math.min(Date.now(), startedAt + MAX_SHIFT_MS, endedAt)),
+    ...state.activeBooking,
+  };
+  return {
+    ...state,
+    isOnline: false,
+    connectedSince: null,
+    connectedRiderId: undefined,
+    demoShift: undefined,
+    queuedPause: undefined,
+    totalConnectedMs: state.totalConnectedMs + session.endedAt - startedAt,
+    shiftSessions: [...state.shiftSessions, session].slice(-MAX_SHIFT_SESSIONS),
+    activeBooking: null,
+    pausedUntil: null,
+    pauseReason: null,
+    simulatedClockOffsetMs: 0,
+  };
+}
+
+/** Last sign of life of a demo with the shift on; now when there is none, or with `mark`. */
+function demoSeenAt(mark = false): number {
+  const now = Date.now();
+  try {
+    if (mark) window.localStorage.setItem(DEMO_SEEN_KEY, String(now));
+    return Number(window.localStorage.getItem(DEMO_SEEN_KEY)) || now;
+  } catch {
+    return now;
+  }
 }
 
 function evaluateShiftStart(
@@ -586,6 +632,8 @@ export interface RiderDocumentRecord {
 
 interface RiderOperationsState {
   connectedRiderId?: string;
+  /** Started in the demo: it ends with that session and never passes to a real one. */
+  demoShift?: boolean;
   isOnline: boolean;
   connectedSince: number | null;
   totalConnectedMs: number;
@@ -667,12 +715,13 @@ interface RiderOperationsContextValue extends RiderOperationsState {
   startShift: (source?: ShiftStartSource, riderId?: string) => boolean;
   /**
    * F6.2: `endedAt` (real time) records an automatic close at the shift's end
-   * even when the app was closed then; it is kept between the start and now.
+   * even when the app was closed then; it is kept between the start and now,
+   * and never over 8 h.
    */
   endShift: (endedAt?: number) => void;
   /**
-   * F6.2: end of the booked shift this connection covers, on the shift clock
-   * (demo offset included); null without one (free high-demand delivery).
+   * F6.2: end of this connection on the shift clock (demo offset included): the
+   * booked shift's, or 8 h after it started; null off shift.
    */
   activeShiftEndsAt: number | null;
   /** Returns false unless the rider is on shift. */
@@ -1041,9 +1090,10 @@ function parseOperations(serialized: string): RiderOperationsState {
       ? parsed.simulatedClockOffsetMs
       : 0;
 
-  return {
+  const loaded: RiderOperationsState = {
     isOnline,
     connectedRiderId: isOnline && typeof parsed.connectedRiderId === "string" ? parsed.connectedRiderId : undefined,
+    demoShift: isOnline && parsed.demoShift === true,
     connectedSince: isOnline ? connectedSince : null,
     totalConnectedMs,
     bookings,
@@ -1067,6 +1117,8 @@ function parseOperations(serialized: string): RiderOperationsState {
     simulatedClockOffsetMs,
     highDemand: parsed.highDemand === true,
   };
+  // Left on with the app closed: it ended at its 8 hours.
+  return connectedSince !== null && Date.now() - connectedSince >= MAX_SHIFT_MS ? closeShift(loaded) : loaded;
 }
 
 export type RiderMetricEventKind = "accepted" | "rejected" | "penalty" | "ticket";
@@ -1421,7 +1473,7 @@ export function RiderOperationsProvider({
   const [storageError, setStorageError] = useState<string | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
-  const { previewMode } = usePiAuth();
+  const { previewMode, isAuthenticated } = usePiAuth();
   const previewModeRef = useRef(previewMode);
   previewModeRef.current = previewMode;
 
@@ -1658,6 +1710,7 @@ export function RiderOperationsProvider({
           ? status.canStartHighDemand
           : status.canStart;
     if (!allowed) return false;
+    if (previewModeRef.current) demoSeenAt(true);
     // Starting from the booked shift ties this connection to it (history).
     const coversBooking =
       source !== "high_demand" &&
@@ -1668,6 +1721,7 @@ export function RiderOperationsProvider({
       isOnline: true,
       connectedSince: Date.now(),
       connectedRiderId: riderId,
+      demoShift: previewModeRef.current,
       queuedPause: undefined,
       pausedUntil: null,
       pauseReason: null,
@@ -1683,50 +1737,34 @@ export function RiderOperationsProvider({
   }, [commit, getShiftStatus]);
 
   const endShift = useCallback((endedAt?: number) => {
-    const current = stateRef.current;
-    if (!current.isOnline || current.connectedSince === null) return;
-    commit((latest) => {
-      if (!latest.isOnline || latest.connectedSince === null) return latest;
-      const now =
-        typeof endedAt === "number" && Number.isFinite(endedAt)
-          ? Math.min(Date.now(), Math.max(latest.connectedSince, endedAt))
-          : Date.now();
-      const session: ShiftSession = {
-        startedAt: latest.connectedSince,
-        riderId: latest.connectedRiderId,
-        endedAt: Math.max(latest.connectedSince, now),
-        ...(latest.activeBooking
-          ? {
-              bookingId: latest.activeBooking.bookingId,
-              occurrenceStartsAt: latest.activeBooking.occurrenceStartsAt,
-            }
-          : {}),
-      };
-      return {
-        ...latest,
-        isOnline: false,
-        connectedSince: null,
-        connectedRiderId: undefined,
-        queuedPause: undefined,
-        totalConnectedMs:
-          latest.totalConnectedMs + Math.max(0, now - latest.connectedSince),
-        shiftSessions: [...latest.shiftSessions, session].slice(-MAX_SHIFT_SESSIONS),
-        activeBooking: null,
-        pausedUntil: null,
-        pauseReason: null,
-        simulatedClockOffsetMs: 0,
-      };
-    });
+    if (stateRef.current.isOnline) commit((latest) => closeShift(latest, endedAt));
   }, [commit]);
+
+  // 8 hours at most, on any screen. A shift of the demo leaves a sign of life while the demo is
+  // open, and one left behind by a closed session (or found by a real one) ends at the last sign.
+  const { isOnline, demoShift } = state;
+  useEffect(() => {
+    if (!isAuthenticated || !isOnline) return;
+    const seen = demoSeenAt();
+    if (demoShift && (!previewMode || Date.now() - seen > DEMO_SILENCE_MS)) return endShift(seen);
+    const beat = () => {
+      const { connectedSince } = stateRef.current;
+      if (connectedSince !== null && Date.now() - connectedSince >= MAX_SHIFT_MS) endShift();
+      else if (demoShift) demoSeenAt(true);
+    };
+    beat();
+    const timer = window.setInterval(beat, SHIFT_BEAT_MS);
+    return () => window.clearInterval(timer);
+  }, [demoShift, endShift, isAuthenticated, isOnline, previewMode]);
 
   const pauseShift = useCallback(
     (choice: PauseChoice, orderIds: string[] = []) => {
       const state = stateRef.current;
       if (!state.isOnline) return false;
       const now = Date.now();
-      const end = activeShiftEnd(state);
-      const deadline = end === null ? Infinity : end - (previewModeRef.current ? state.simulatedClockOffsetMs : 0);
-      if (deadline <= now || (choice === "end" && end === null)) return false;
+      const offset = previewModeRef.current ? state.simulatedClockOffsetMs : 0;
+      const deadline = (activeShiftEnd(state, offset) ?? 0) - offset;
+      if (deadline <= now) return false;
       const until = choice === "end" ? deadline : Math.min(deadline, now + choice * 60_000);
       return commit(current => ({
         ...current,
@@ -1773,13 +1811,17 @@ export function RiderOperationsProvider({
 
   const simulateShiftEnd = useCallback(() => {
     if (!previewModeRef.current) return false;
-    const current = stateRef.current;
-    const endsAt = activeShiftEnd(current);
-    if (endsAt === null) return false;
+    const { connectedSince, simulatedClockOffsetMs } = stateRef.current;
+    const endsAt = activeShiftEnd(stateRef.current, simulatedClockOffsetMs);
+    if (endsAt === null || connectedSince === null) return false;
     // Shift clock to 5 min (minus 2 s) before the end; the schedule is left untouched.
-    const realNow = Date.now();
-    const offset = Math.max(current.simulatedClockOffsetMs, endsAt - SHIFT_LAST_CALL_MS + 2000 - realNow);
-    return commit((latest) => ({ ...latest, simulatedClockOffsetMs: offset }));
+    const jump = Math.max(0, endsAt - SHIFT_LAST_CALL_MS + 2000 - Date.now() - simulatedClockOffsetMs);
+    return commit((latest) => ({
+      ...latest,
+      simulatedClockOffsetMs: simulatedClockOffsetMs + jump,
+      // On shift that much longer too, or the 8 h limit would move with the clock.
+      connectedSince: connectedSince - jump,
+    }));
   }, [commit]);
 
   const setHighDemand = useCallback(
@@ -1797,6 +1839,7 @@ export function RiderOperationsProvider({
       connectedSince: DEFAULT_STATE.connectedSince,
       queuedPause: undefined,
       connectedRiderId: undefined,
+      demoShift: undefined,
       bookings: DEFAULT_STATE.bookings,
       takenByOthers: DEFAULT_STATE.takenByOthers,
       capacityOverrides: DEFAULT_STATE.capacityOverrides,
@@ -1998,7 +2041,7 @@ export function RiderOperationsProvider({
     });
   }, [commit]);
 
-  const activeShiftEndsAt = activeShiftEnd(state);
+  const activeShiftEndsAt = activeShiftEnd(state, previewMode ? state.simulatedClockOffsetMs : 0);
   const weeklySchedule = useMemo(
     () => bookingsToSchedule(state.bookings),
     [state.bookings],

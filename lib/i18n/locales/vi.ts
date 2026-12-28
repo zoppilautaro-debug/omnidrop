@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Đang chờ cửa hàng nhận đơn của bạn",
       "preparing": "Cửa hàng đang chuẩn bị đơn của bạn",
-      "preparingNote": "Khi đơn sẵn sàng, chúng tôi sẽ tìm tài xế giao cho bạn.",
       "findingRider": "Đang tìm tài xế giao đơn cho bạn",
       "toStore": "Tài xế đang đi lấy đơn của bạn",
       "atStore": "Tài xế đang ở cửa hàng chờ đơn của bạn",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Sẵn sàng để đón",
     "pausedRiders": "Tất cả các dịch vụ chuyển phát demo đều bị tạm dừng. Không thể yêu cầu giao hàng mới.",
     "noReady": "Không có gì để nhặt",
-    "noReadyDesc": "Đơn đặt hàng hiển thị ở đây ngay khi người bán đánh dấu chúng là Sẵn sàng.",
+    "noReadyDesc": "Đơn hàng hiển thị ở đây ngay khi cửa hàng chấp nhận.",
+    "offer": {
+      "distance": "cách bạn {km} km",
+      "rejecting": "Từ chối sẽ làm giảm tỷ lệ chấp nhận của bạn (hiện là {percent}%).",
+      "pinWhenReady": "Hãy đến cửa hàng ngay: bạn nhập PIN lấy hàng khi đơn được đánh dấu sẵn sàng."
+    },
     "completedSection": "Đã hoàn thành",
     "claim": "Yêu cầu đơn đặt hàng này",
     "confirmPickup": "Xác nhận nhận hàng tại cửa hàng",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Hỏi khách hàng mã số khi giao đơn hàng.",
       "beingPrepared": "Đang chuẩn bị",
       "noEstimateYet": "Chưa có ước tính nào.",
-      "youCanTakeItOnceTheStore": "Bạn có thể lấy nó khi cửa hàng đánh dấu nó đã sẵn sàng.",
       "accept": "Chấp nhận",
       "reject": "Từ chối",
       "hiPioneer": "Xin chào, Tiên phong!",

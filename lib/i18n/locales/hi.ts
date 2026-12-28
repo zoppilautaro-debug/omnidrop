@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "दुकान के आपका ऑर्डर स्वीकार करने का इंतज़ार है",
       "preparing": "दुकान आपका ऑर्डर तैयार कर रही है",
-      "preparingNote": "तैयार होने पर हम इसे लाने के लिए राइडर ढूँढेंगे।",
       "findingRider": "हम आपकी डिलीवरी के लिए राइडर ढूँढ रहे हैं",
       "toStore": "आपका राइडर ऑर्डर लेने जा रहा है",
       "atStore": "आपका राइडर दुकान पर आपके ऑर्डर का इंतज़ार कर रहा है",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "पिकअप के लिए तैयार",
     "pausedRiders": "सभी डेमो राइडर रुके हुए हैं। नई डिलीवरी नहीं ली जा सकती।",
     "noReady": "उठाने को कुछ नहीं",
-    "noReadyDesc": "दुकान के तैयार मार्क करते ही ऑर्डर यहाँ दिखते हैं।",
+    "noReadyDesc": "दुकान के स्वीकार करते ही ऑर्डर यहाँ दिखते हैं।",
+    "offer": {
+      "distance": "आपसे {km} किमी दूर",
+      "rejecting": "अस्वीकार करने से आपकी स्वीकृति दर घटती है (अभी {percent}%)।",
+      "pinWhenReady": "अभी दुकान की ओर निकलें: ऑर्डर तैयार मार्क होने पर आप पिकअप PIN डालेंगे।"
+    },
     "completedSection": "पूरी हुई",
     "claim": "यह ऑर्डर लें",
     "confirmPickup": "दुकान पर पिकअप की पुष्टि करें",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "ऑर्डर सौंपते समय ग्राहक से कोड मांगें।",
       "beingPrepared": "तैयार किया जा रहा है",
       "noEstimateYet": "अभी तक कोई अनुमान नहीं है.",
-      "youCanTakeItOnceTheStore": "स्टोर द्वारा इसे तैयार बता दिए जाने पर आप इसे ले सकते हैं।",
       "accept": "स्वीकार करो",
       "reject": "अस्वीकार करें",
       "hiPioneer": "नमस्ते, पायनियर!",

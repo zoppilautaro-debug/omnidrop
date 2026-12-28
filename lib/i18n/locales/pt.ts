@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Esperando a loja aceitar seu pedido",
       "preparing": "A loja está preparando seu pedido",
-      "preparingNote": "Quando estiver pronto, buscamos um entregador para levar até você.",
       "findingRider": "Estamos buscando um entregador para sua entrega",
       "toStore": "Seu entregador vai buscar seu pedido",
       "atStore": "Seu entregador está na loja esperando seu pedido",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Pronto para retirada",
     "pausedRiders": "Todos os entregadores de demonstração estão pausados. Novas entregas não podem ser reclamadas.",
     "noReady": "Nada para pegar",
-    "noReadyDesc": "Os pedidos aparecem aqui assim que um comerciante os marca como Prontos.",
+    "noReadyDesc": "Os pedidos aparecem aqui assim que uma loja os aceita.",
+    "offer": {
+      "distance": "a {km} km de você",
+      "rejecting": "Rejeitar reduz sua taxa de aceitação (agora {percent}%).",
+      "pinWhenReady": "Já pode ir para a loja: você digita o PIN de retirada quando o pedido for marcado como pronto."
+    },
     "completedSection": "Concluído",
     "claim": "Reivindicar este pedido",
     "confirmPickup": "Confirme a retirada na loja",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Solicite o código ao cliente no momento da entrega da encomenda.",
       "beingPrepared": "Estando preparado",
       "noEstimateYet": "Nenhuma estimativa ainda.",
-      "youCanTakeItOnceTheStore": "Você pode pegá-lo assim que a loja o marcar como pronto.",
       "accept": "Aceitar",
       "reject": "Rejeitar",
       "hiPioneer": "Olá, Pioneiro!",

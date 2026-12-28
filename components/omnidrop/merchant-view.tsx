@@ -81,6 +81,7 @@ import { storeTagline } from "@/lib/omnidrop/saved-notes";
 import { useTranslation } from "@/lib/i18n";
 import { formatLocale } from "@/lib/i18n/languages";
 import {
+  CLAIMABLE_STATUSES,
   DEFAULT_PREP_TIME_MINUTES,
   MAX_PREP_DELAY_MINUTES,
   PREP_DELAY_STEP_MINUTES,
@@ -665,9 +666,10 @@ export function MerchantView() {
   // Real session with no store locked by the server (an admin): opens by code.
   const codeAccess = !previewMode && !lockedStoreId;
   const [codeStoreId, setCodeStoreId] = useState(readCodeStore);
-  // Demo: the store with an order waiting, the evaluator's own first, so the quick tour finds it.
+  // Demo: the store with an order waiting, the evaluator's own first and until its pickup, so the quick tour finds it.
   const [storeId, setStoreId] = useState(() => {
-    const waiting = previewMode ? orders.filter((order) => order.status === "new" && STORES.some(({ id }) => id === order.storeId)) : [];
+    const waits = (order: Order) => order.status === "new" || (order.mine && !order.pickedUp && CLAIMABLE_STATUSES.includes(order.status));
+    const waiting = previewMode ? orders.filter((order) => waits(order) && STORES.some(({ id }) => id === order.storeId)) : [];
     return lockedStoreId ?? codeStoreId ?? (waiting.find((order) => order.mine) ?? waiting[0])?.storeId ?? STORES[0].id;
   });
   useEffect(() => {

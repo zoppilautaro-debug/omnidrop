@@ -110,6 +110,11 @@ assert.equal(JSON.stringify(seen).includes("Güemes"), false);
 assert.equal(JSON.stringify(seen).includes("0101"), false);
 assert.deepEqual([seen.items, seen.total, seen.riderFeePi, seen.distanceKm, seen.storeId], ["gl-1:1:1.2", 1.7, 0.3, 2.4, "greenleaf"]);
 ok("M5 free order for a rider: no customer, exact address, phone or username; zone ~1 km; store, products, amounts and distance kept");
+seen = await find("rider1", seed({ status: "preparing", prepTimeMinutes: 15 }));
+assert.deepEqual([seen.status, seen.prepTimeMinutes, seen.customer, seen.address, seen.customerPhone], ["preparing", 15, "nav.customer", "rider.hidden.address", undefined]);
+assert.equal(/@buyer|Güemes|0101/.test(JSON.stringify(seen)), false);
+assert.equal(await find("rider1", seed({ status: "new" })), undefined);
+ok("M5 the same while the store prepares it, with its estimate; an order the store has not accepted is not shown");
 
 const courier = seed({
   storeId: "courier-express",
@@ -177,7 +182,7 @@ const ids = (await list("rider1")).map((item) => item.id);
 for (const id of [...mine, courier, free, lastFree]) assert.ok(ids.includes(id), id);
 assert.ok(ids.every((id) => {
   const holder = row(id).claimed_by_rider_id;
-  return holder === "rider-demo-001" || (holder == null && row(id).status === "ready");
+  return holder === "rider-demo-001" || (holder == null && ["preparing", "ready"].includes(row(id).status));
 }));
 ok("200 orders of another rider in the base -> rider1 still gets all its own orders and the free ones, nothing else");
 

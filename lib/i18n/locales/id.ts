@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Menunggu toko menerima pesanan Anda",
       "preparing": "Toko sedang menyiapkan pesanan Anda",
-      "preparingNote": "Setelah siap, kami mencarikan kurir untuk mengantarnya.",
       "findingRider": "Kami sedang mencari kurir untuk pengiriman Anda",
       "toStore": "Kurir Anda sedang pergi mengambil pesanan Anda",
       "atStore": "Kurir Anda sudah di toko dan menunggu pesanan Anda",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Siap untuk diambil",
     "pausedRiders": "Semua kurir pengiriman demo dijeda. Pengiriman baru tidak dapat diklaim.",
     "noReady": "Tidak ada yang perlu diambil",
-    "noReadyDesc": "Pesanan muncul di sini segera setelah pedagang menandainya Siap.",
+    "noReadyDesc": "Pesanan muncul di sini segera setelah toko menerimanya.",
+    "offer": {
+      "distance": "{km} km dari Anda",
+      "rejecting": "Menolak akan menurunkan tingkat penerimaan Anda (sekarang {percent}%).",
+      "pinWhenReady": "Berangkatlah ke toko sekarang: Anda memasukkan PIN pengambilan setelah pesanan ditandai siap."
+    },
     "completedSection": "Selesai",
     "claim": "Klaim pesanan ini",
     "confirmPickup": "Konfirmasi pengambilan di toko",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Mintalah kode kepada pelanggan saat menyerahkan pesanan.",
       "beingPrepared": "Sedang dipersiapkan",
       "noEstimateYet": "Belum ada perkiraan.",
-      "youCanTakeItOnceTheStore": "Anda dapat mengambilnya setelah toko menandainya siap.",
       "accept": "Terima",
       "reject": "Tolak",
       "hiPioneer": "Hai, Perintis!",

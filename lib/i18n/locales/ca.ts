@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Esperant que la botiga accepti la vostra comanda",
       "preparing": "La botiga està preparant la vostra comanda",
-      "preparingNote": "Quan estigui a punt, buscarem un repartidor per al vostre enviament.",
       "findingRider": "Estem buscant un repartidor per al vostre enviament",
       "toStore": "El repartidor va a buscar la vostra comanda",
       "atStore": "El repartidor és a la botiga esperant la vostra comanda",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "A punt per a la recollida",
     "pausedRiders": "Tots els missatgers de lliurament de demostració estan en pausa. No es poden reclamar nous lliuraments.",
     "noReady": "Res a recollir",
-    "noReadyDesc": "Les comandes apareixen aquí tan bon punt un comerciant les marca a punt.",
+    "noReadyDesc": "Les comandes apareixen aquí tan bon punt la botiga les accepta.",
+    "offer": {
+      "distance": "a {km} km de vós",
+      "rejecting": "Si el rebutgeu, baixa la vostra taxa d'acceptació (ara {percent}%).",
+      "pinWhenReady": "Aneu ja cap a la botiga: introduireu el PIN de recollida quan la comanda estigui a punt."
+    },
     "completedSection": "Completat",
     "claim": "Reclama aquesta comanda",
     "confirmPickup": "Confirmeu la recollida a la botiga",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Demaneu el codi al client en lliurar la comanda.",
       "beingPrepared": "Estar preparat",
       "noEstimateYet": "Encara no hi ha estimació.",
-      "youCanTakeItOnceTheStore": "Podeu agafar-lo un cop la botiga us el marqui a punt.",
       "accept": "Acceptar",
       "reject": "Rebutja",
       "hiPioneer": "Hola, pioner!",

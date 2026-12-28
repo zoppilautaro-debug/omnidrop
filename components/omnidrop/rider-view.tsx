@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { deliveredBy } from "@/lib/omnidrop/rider-earnings";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   BadgeCheck,
   Bike,
@@ -59,6 +59,7 @@ import {
   PrepEstimateNotice,
 } from "@/components/omnidrop/order-card";
 import {
+  CLAIMABLE_STATUSES,
   DEMO_RIDERS,
   DEMO_RIDER_PROFILES,
   RIDER_QUICK_MESSAGES,
@@ -69,6 +70,7 @@ import {
   SHIFT_WEEK_DAYS,
   customerWhatsAppUrl,
   getDemoRiderPosition,
+  getPrepEstimate,
   getRiderContactAttempts,
   getRiderZoneName,
   getStore,
@@ -92,11 +94,11 @@ import {
   type PlatformConfig,
 } from "@/contexts/platform-config-context";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
-import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
+import { calculateOrderFinancials, isRiderRecordTime } from "@/lib/omnidrop/financials";
 import { affordableBonusPi } from "@/lib/omnidrop/pricing";
 import { orderText } from "@/lib/omnidrop/saved-notes";
 import { useTranslation } from "@/lib/i18n";
-import { formatPi } from "@/lib/currency-context";
+import { formatKm, formatPi } from "@/lib/currency-context";
 import { formatLocale, weekdayInitials, weekdayName } from "@/lib/i18n/languages";
 import { NativeGpsLink } from "@/components/omnidrop/native-entry";
 import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
@@ -127,7 +129,7 @@ import {
   locationAgeMs,
   usableForArrival,
 } from "@/lib/omnidrop/location-freshness";
-import { shiftEndPhase } from "@/lib/omnidrop/shift-end";
+import { MAX_SHIFT_MS, shiftEndPhase } from "@/lib/omnidrop/shift-end";
 
 // Bloque 7C: companion app status and download link.
 type CompanionStatus = {
@@ -365,11 +367,7 @@ function getPerformance(
         (!order.riderId && riderId === DEMO_RIDERS[0].id)),
   );
   const punctualDeliveries = completedDeliveries.filter(
-    (order) =>
-      typeof order.claimedAt === "number" &&
-      typeof order.deliveredAt === "number" &&
-      order.deliveredAt >= order.claimedAt &&
-      order.deliveredAt - order.claimedAt <= 45 * 60 * 1000,
+    (order) => typeof order.deliveredAt === "number" && isRiderRecordTime(order, order.deliveredAt),
   ).length;
   const points = Math.max(
     0,
@@ -416,6 +414,13 @@ function getDistanceMeters(first: Coordinates, second: Coordinates): number {
   return earthRadiusMeters * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
 }
 
+/** At the store. Its delay counts from the time it promised: who arrives while it prepares is just early. */
+function arrivalAt(order: Order) {
+  const now = Date.now();
+  const promised = order.status === "preparing" ? getPrepEstimate(order)?.readyAt ?? 0 : 0;
+  return { orderId: order.id, arrivedAt: now, waitStartedAt: Math.max(now, promised) };
+}
+
 function RiderTaskCard({
   order,
   config,
@@ -425,12 +430,13 @@ function RiderTaskCard({
   action,
   secondaryAction,
   estimateVehicle,
+  storeKm,
   extra,
 }: {
   order: Order;
   config: PlatformConfig;
   bonusPi: number;
-  t: (key: string) => string;
+  t: (key: string, values?: Record<string, string | number>) => string;
   statusLabel: string;
   action?: {
     label: string;
@@ -439,15 +445,19 @@ function RiderTaskCard({
     disabled?: boolean;
     variant?: "default" | "outline";
   };
+  /** `note`: what it costs, said next to the buttons. */
   secondaryAction?: {
     label: string;
     Icon: LucideIcon;
     onClick: () => void;
     disabled?: boolean;
+    note: string;
   };
   extra?: ReactNode;
   /** Shows the total delivery estimate with this vehicle (offered orders). */
   estimateVehicle?: DeliveryVehicle;
+  /** From the rider to the store (offered orders), when it is known. */
+  storeKm?: number;
 }) {
   const store = getStore(order.storeId);
   const financials = calculateOrderFinancials(order, config);
@@ -493,17 +503,27 @@ function RiderTaskCard({
           )}
         </div>
       ) : (
-        <p className="mt-2 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-          <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-          {order.pickedUp ? order.address : store?.address}
+        <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+          <span className="flex min-w-0 max-w-full items-center gap-1.5">
+            <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{order.pickedUp ? order.address : store?.address}</span>
+          </span>
+          {storeKm !== undefined && (
+            <strong className="font-bold text-foreground">
+              {t("rider.offer.distance", { km: formatKm(Math.max(0.1, storeKm)) })}
+            </strong>
+          )}
         </p>
       )}
 
-      {estimateVehicle && !order.isCourier && (
-        <DeliveryEstimateNotice order={order} vehicle={estimateVehicle} compact />
-      )}
+      {order.status === "preparing" &&
+        (order.prepTimeMinutes === undefined ? (
+          <p className="mt-1 text-xs text-muted-foreground">{t("ui.riderView.noEstimateYet")}</p>
+        ) : (
+          <PrepEstimateNotice order={order} compact />
+        ))}
 
-      <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-pi-gold-400/60 bg-pi-gold-100 px-3 py-2">
+      <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-pi-gold-400/60 bg-pi-gold-100 px-3 py-2">
         <div className="min-w-0">
           <p className="text-xs font-semibold text-pi-gold-700">{t("rider.estimatedReward")}</p>
           <p className="truncate text-xs text-muted-foreground">
@@ -516,10 +536,16 @@ function RiderTaskCard({
         </p>
       </div>
 
+      {estimateVehicle && !order.isCourier && (
+        <DeliveryEstimateNotice order={order} vehicle={estimateVehicle} compact />
+      )}
+
       {extra}
 
       {action && secondaryAction ? (
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        // In sight while the panel scrolls: an offer is answered in seconds.
+        <div className="sticky bottom-0 -mx-3 -mb-3 mt-1 grid grid-cols-2 gap-2 rounded-b-2xl bg-background px-3 pb-3 pt-2">
+          <p className="col-span-2 text-xs text-muted-foreground">{secondaryAction.note}</p>
           <Button
             type="button"
             variant={action.variant ?? "default"}
@@ -620,6 +646,7 @@ export function RiderView() {
     getShiftStatus,
     startShift,
     endShift,
+    activeBooking,
     activeShiftEndsAt,
     pauseShift,
     resumeShift,
@@ -923,23 +950,26 @@ export function RiderView() {
     (!order.riderId && selectedRiderId === DEMO_RIDERS[0].id);
   const myDeliveries = orders.filter(
     (order) =>
-      order.status === "ready" &&
+      CLAIMABLE_STATUSES.includes(order.status) &&
       order.claimed &&
       belongsToSelectedRider(order),
   );
   // Orders this rider rejected (saved in their metrics) leave only their own
-  // list; the order stays "ready" for the store and the other riders.
+  // list; the order stays the same for the store and the other riders.
   const rejectedOrderIds = new Set(
     (riderMetrics[selectedRiderId]?.events ?? [])
       .filter((event) => event.kind === "rejected")
       .map((event) => event.orderId),
   );
-  const available = orders.filter(
-    (order) =>
-      order.status === "ready" && !order.claimed && !rejectedOrderIds.has(order.id),
-  );
+  // Offered from the moment the store accepts them, so the rider travels meanwhile; the ready ones first.
+  const available = orders
+    .filter(
+      (order) =>
+        CLAIMABLE_STATUSES.includes(order.status) && !order.claimed && !rejectedOrderIds.has(order.id),
+    )
+    .sort((a, b) => Number(b.status === "ready") - Number(a.status === "ready"));
   // Bloque 6D: horn when a new order becomes available.
-  // F6.2: no horn in the last 5 min of a booked shift (no new orders then).
+  // F6.2: no horn in the last 5 min of a shift (no new orders then).
   // Alerta: only on shift and not paused (as the phone app), 3 times (~2 s).
   const hornShiftNow = getShiftStatus(clockNow).shiftNow;
   const hornPaused = pausedUntil !== null && clockNow < pausedUntil;
@@ -954,9 +984,13 @@ export function RiderView() {
   // Alerta: any touch or key on this screen unlocks the sound (Pi Browser blocks audio until then).
   useEffect(() => armAlertSoundUnlock(), []);
   const soundLocked = isOnline && alertSound.enabled && !alertSoundReady();
-  const preparingOrders = orders.filter(
-    (order) => order.status === "preparing" && !order.isCourier,
-  );
+  // With nothing on offer, only the title of the ready ones stays.
+  const offerGroups = [
+    { status: "ready", title: t("rider.readySection") },
+    { status: "preparing", title: t("ui.riderView.beingPrepared") },
+  ]
+    .map((group) => ({ ...group, offers: available.filter((order) => order.status === group.status) }))
+    .filter(({ status, offers }) => offers.length > 0 || (status === "ready" && available.length === 0));
   const isMyDelivery = (order: Order) =>
     deliveredBy(order, selectedRiderId, previewMode && selectedRiderId === DEMO_RIDERS[0].id);
   const completedOrders = useMemo(() => orders.filter(isMyDelivery), [orders, selectedRiderId, previewMode]);
@@ -1043,6 +1077,14 @@ export function RiderView() {
     !selectedRouteOrder && isDelivering
       ? available.find((order) => order.id === previewOrderId) ?? available[0] ?? null
       : null;
+  // The distance to the store of each offer: from the GPS, if it is in the city. The demo without it, from the centre.
+  const inCity = riderLocation && getDistanceMeters(riderLocation, ACTIVE_CITY.center) <= ACTIVE_CITY.maxRadiusKm * 1000;
+  const offersFrom = inCity ? riderLocation : previewMode ? ACTIVE_CITY.center : null;
+  const storeKmOf = (order: Order) => {
+    const store = order.isCourier ? undefined : getStoreDetails(order.storeId);
+    const point = store?.pickupPoint ?? store?.coordinates;
+    return offersFrom && point ? getDistanceMeters(offersFrom, point) / 1000 : undefined;
+  };
   const previewStore = previewOrder && !previewOrder.isCourier ? getStoreDetails(previewOrder.storeId) : undefined;
   const mapOrder =
     previewOrder && previewStore
@@ -1055,7 +1097,7 @@ export function RiderView() {
     pauseRemainingSeconds % 60,
   ).padStart(2, "0")}`;
   const shiftNow = shiftStatus.shiftNow;
-  // F6.2: last 5 min of the booked shift (no new orders) and its end.
+  // F6.2: last 5 min of the shift (no new orders) and its end.
   const shiftPhase = shiftEndPhase(activeShiftEndsAt, shiftNow);
   const lastCallMinutes =
     activeShiftEndsAt === null ? 0 : Math.max(1, Math.ceil((activeShiftEndsAt - shiftNow) / 60_000));
@@ -1072,8 +1114,9 @@ export function RiderView() {
     (isOnline && connectedSince !== null
       ? Math.max(0, clockNow - connectedSince)
       : 0);
-  // F6.2: at the end of a booked shift, close it by itself; with an order in
-  // course ("Finalizando al entregar"), as soon as no order is left.
+  // F6.2: at the end of the shift, close it by itself. A booked one waits for the order
+  // in course ("Finalizando al entregar"); at its 8 hours it closes in any case, and
+  // that delivery is finished off shift.
   const finishingOnDelivery = useRef(false);
   const deliveriesLeft = myDeliveries.length;
   useEffect(() => {
@@ -1083,6 +1126,13 @@ export function RiderView() {
       (order.status === "delivered" || order.status === "cancelled" || !order.claimed)))) return;
     pauseShift(queuedPause.choice);
   }, [queuedPause, deliveriesLeft, shiftExpired, isOnline, orders, pauseShift]);
+  // The store may cancel an order while the rider travels to it: its card goes away, so it is said.
+  const heldOrderIds = useRef<string[]>([]);
+  useEffect(() => {
+    const gone = orders.find((order) => order.status === "cancelled" && heldOrderIds.current.includes(order.id));
+    if (gone) setActionNotice(`${t("orders.orderLabel").replace("{id}", gone.id)}: ${t("status.cancelled")}`);
+    heldOrderIds.current = myDeliveries.map((order) => order.id);
+  }, [orders, selectedRiderId, t]);
   // NAV-2: with a shift or a delivery in course, Android Back on the map asks
   // before leaving. Leaving never ends the shift or cancels the delivery.
   const guardExit = isOnline || deliveriesLeft > 0;
@@ -1093,7 +1143,8 @@ export function RiderView() {
       finishingOnDelivery.current = false;
       return;
     }
-    if (deliveriesLeft > 0) {
+    const atLimit = connectedSince !== null && clockNow - connectedSince >= MAX_SHIFT_MS;
+    if (deliveriesLeft > 0 && !atLimit) {
       finishingOnDelivery.current = true;
       return;
     }
@@ -1103,7 +1154,7 @@ export function RiderView() {
     endShift(finishingOnDelivery.current ? undefined : endReal);
     finishingOnDelivery.current = false;
     setActionNotice(t("ui.riderView.yourShiftHasEnded"));
-  }, [activeShiftEndsAt, clockNow, deliveriesLeft, endShift, isOnline, shiftNow, shiftPhase, t]);
+  }, [activeShiftEndsAt, clockNow, connectedSince, deliveriesLeft, endShift, isOnline, shiftNow, shiftPhase, t]);
 
   const messages = useMemo(() => {
     const items: { id: string; title: string; detail: string }[] = [];
@@ -1112,11 +1163,9 @@ export function RiderView() {
       for (const order of myDeliveries) {
         items.push({
           id: `route-${order.id}`,
-          title: t(
-            order.pickedUp
-              ? "rider.noticeDeliverOrder"
-              : "rider.noticePickupOrder",
-          ).replace("{id}", order.id),
+          title: order.status === "preparing"
+            ? `${t("ui.riderView.beingPrepared")}: ${order.id}`
+            : t(order.pickedUp ? "rider.noticeDeliverOrder" : "rider.noticePickupOrder").replace("{id}", order.id),
           detail: order.pickedUp
             ? order.address
             : order.pickupAddress ?? getStore(order.storeId)?.address ?? "",
@@ -1126,7 +1175,9 @@ export function RiderView() {
         for (const order of available) {
           items.push({
             id: `ready-${order.id}`,
-            title: t("rider.noticeReadyOrder").replace("{id}", order.id),
+            title: order.status === "ready"
+              ? t("rider.noticeReadyOrder").replace("{id}", order.id)
+              : `${t("ui.riderView.beingPrepared")}: ${order.id}`,
             detail: order.isCourier
               ? orderText(order.pickupAddress, t)
               : getStore(order.storeId)?.name ?? "",
@@ -1202,11 +1253,7 @@ export function RiderView() {
     setStoreWait((current) =>
       current.orderId === selectedRouteOrder.id && current.arrivedAt !== null
         ? current
-        : {
-            orderId: selectedRouteOrder.id,
-            arrivedAt: Date.now(),
-            waitStartedAt: Date.now(),
-          },
+        : arrivalAt(selectedRouteOrder),
     );
   }, [
     pickupCoordinates,
@@ -1494,13 +1541,7 @@ export function RiderView() {
   }
 
   function confirmArrivalAtStore() {
-    if (!selectedRouteOrder) return;
-    const now = Date.now();
-    setStoreWait({
-      orderId: selectedRouteOrder.id,
-      arrivedAt: now,
-      waitStartedAt: now,
-    });
+    if (selectedRouteOrder) setStoreWait(arrivalAt(selectedRouteOrder));
   }
 
   function simulateFourMinuteWait() {
@@ -3184,10 +3225,14 @@ export function RiderView() {
                     statusLabel={t(
                       order.pickedUp
                         ? "rider.mapDeliveryStage"
-                        : "rider.mapPickupStage",
+                        : order.status === "preparing"
+                          ? "ui.riderView.beingPrepared"
+                          : "rider.mapPickupStage",
                     )}
                     action={
-                      order.pickedUp
+                      order.status === "preparing"
+                        ? undefined
+                        : order.pickedUp
                         ? {
                             label: t("rider.deliver"),
                             Icon: CheckCircle2,
@@ -3206,7 +3251,11 @@ export function RiderView() {
                     extra={
                       <>
                       {renderExternalRoute(order)}
-                      {!order.pickedUp ? (
+                      {order.status === "preparing" ? (
+                        <p className="mt-3 rounded-xl bg-secondary/60 p-3 text-xs font-semibold">
+                          {t("rider.offer.pinWhenReady")}
+                        </p>
+                      ) : !order.pickedUp ? (
                         <div className="mt-3 flex flex-col gap-2 rounded-xl bg-secondary/60 p-3">
                           {/* GPS says it by itself near the store; the button covers a weak signal. */}
                           {isRiderAtStore(order) ? (
@@ -3315,50 +3364,9 @@ export function RiderView() {
               </section>
             )}
 
-            {/* Read-only: orders still in the kitchen, with the store's estimate. */}
-            {isDelivering && preparingOrders.length > 0 && (
-              <section aria-labelledby="rider-preparing" className="flex flex-col gap-2">
-                <h2
-                  id="rider-preparing"
-                  className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-                >
-                  {t("ui.riderView.beingPrepared")} ({preparingOrders.length})
-                </h2>
-                <ul className="flex flex-col gap-2">
-                  {preparingOrders.map((order) => (
-                    <li
-                      key={order.id}
-                      className="rounded-xl border border-border bg-card p-3"
-                    >
-                      <p className="text-sm font-semibold">
-                        {getStore(order.storeId)?.name ?? order.storeId}
-                        <span className="font-normal text-muted-foreground"> · {order.id}</span>
-                      </p>
-                      {order.prepTimeMinutes === undefined ? (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {t("ui.riderView.noEstimateYet")}
-                        </p>
-                      ) : (
-                        <PrepEstimateNotice order={order} compact />
-                      )}
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {t("ui.riderView.youCanTakeItOnceTheStore")}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {/* Available orders only while on shift and not paused. */}
+            {/* Available orders only while on shift and not paused: the ready ones, then those the store is preparing. */}
             {isDelivering && (
-              <section aria-labelledby="rider-ready" className="flex flex-col gap-2">
-                <h2
-                  id="rider-ready"
-                  className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-                >
-                  {t("rider.readySection")} ({available.length})
-                </h2>
+              <section aria-labelledby="rider-ready rider-preparing" className="flex flex-col gap-2">
                 {previewOrder && available.length > 1 && (
                   <select
                     aria-label={t("rider.selectRoute")}
@@ -3378,42 +3386,53 @@ export function RiderView() {
                     {t("rider.pausedRiders")}
                   </p>
                 )}
-                {available.length === 0 ? (
+                {offerGroups.map(({ status, title, offers }) => (
+                  <Fragment key={status}>
+                    <h2
+                      id={`rider-${status}`}
+                      className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
+                    >
+                      {title} ({offers.length})
+                    </h2>
+                    {offers.map((order) => (
+                      <RiderTaskCard
+                        key={order.id}
+                        order={order}
+                        config={config}
+                        bonusPi={performance.level.bonusPi}
+                        t={t}
+                        statusLabel={title}
+                        estimateVehicle={riderProfiles[selectedRiderId]?.vehicle ?? "bike"}
+                        storeKm={storeKmOf(order)}
+                        action={
+                          shiftPhase === "open"
+                            ? {
+                                label: t("ui.riderView.accept"),
+                                Icon: Bike,
+                                onClick: () => acceptAvailableOrder(order),
+                                disabled: !isActorActive(selectedRiderId),
+                              }
+                            : undefined
+                        }
+                        secondaryAction={
+                          shiftPhase === "open"
+                            ? {
+                                label: t("ui.riderView.reject"),
+                                Icon: X,
+                                onClick: () => rejectAvailableOrder(order),
+                                disabled: !isActorActive(selectedRiderId),
+                                note: t("rider.offer.rejecting", { percent: acceptancePercent }),
+                              }
+                            : undefined
+                        }
+                      />
+                    ))}
+                  </Fragment>
+                ))}
+                {available.length === 0 && (
                   <p className="rounded-xl border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">
                     {t("rider.noReadyDesc")}
                   </p>
-                ) : (
-                  available.map((order) => (
-                    <RiderTaskCard
-                      key={order.id}
-                      order={order}
-                      config={config}
-                      bonusPi={performance.level.bonusPi}
-                      t={t}
-                      statusLabel={t("rider.readySection")}
-                      estimateVehicle={riderProfiles[selectedRiderId]?.vehicle ?? "bike"}
-                      action={
-                        shiftPhase === "open"
-                          ? {
-                              label: t("ui.riderView.accept"),
-                              Icon: Bike,
-                              onClick: () => acceptAvailableOrder(order),
-                              disabled: !isActorActive(selectedRiderId),
-                            }
-                          : undefined
-                      }
-                      secondaryAction={
-                        shiftPhase === "open"
-                          ? {
-                              label: t("ui.riderView.reject"),
-                              Icon: X,
-                              onClick: () => rejectAvailableOrder(order),
-                              disabled: !isActorActive(selectedRiderId),
-                            }
-                          : undefined
-                      }
-                    />
-                  ))
                 )}
               </section>
             )}
@@ -3625,7 +3644,7 @@ export function RiderView() {
         pauseCountdown={pauseCountdown}
         hasActiveOrders={myDeliveries.length > 0}
         pausePending={pausePending}
-        canPauseUntilEnd={activeShiftEndsAt !== null && !shiftExpired}
+        canPauseUntilEnd={activeBooking !== null && !shiftExpired}
         onPause={requestPause}
         onResume={requestResume}
         onEndShift={requestEndShift}

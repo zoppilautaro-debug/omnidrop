@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Wachten tot de winkel uw bestelling accepteert",
       "preparing": "De winkel maakt uw bestelling klaar",
-      "preparingNote": "Zodra ze klaar is, zoeken we een bezorger.",
       "findingRider": "We zoeken een bezorger voor uw bestelling",
       "toStore": "Uw bezorger gaat uw bestelling ophalen",
       "atStore": "Uw bezorger is in de winkel en wacht op uw bestelling",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Klaar om opgehaald te worden",
     "pausedRiders": "Alle demobezorgkoeriers zijn gepauzeerd. Nieuwe leveringen kunnen niet worden geclaimd.",
     "noReady": "Niets om op te halen",
-    "noReadyDesc": "Bestellingen verschijnen hier zodra een verkoper ze als Klaar markeert.",
+    "noReadyDesc": "Bestellingen verschijnen hier zodra een winkel ze accepteert.",
+    "offer": {
+      "distance": "{km} km bij u vandaan",
+      "rejecting": "Afwijzen verlaagt uw acceptatiepercentage (nu {percent}%).",
+      "pinWhenReady": "Ga alvast naar de winkel: u voert de afhaal-PIN in zodra de bestelling als klaar is gemarkeerd."
+    },
     "completedSection": "Voltooid",
     "claim": "Claim deze bestelling",
     "confirmPickup": "Bevestig het ophalen in de winkel",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Vraag de klant om de code bij het overhandigen van de bestelling.",
       "beingPrepared": "Voorbereid zijn",
       "noEstimateYet": "Nog geen schatting.",
-      "youCanTakeItOnceTheStore": "Je kunt het meenemen zodra de winkel het gereedmerkt.",
       "accept": "Accepteer",
       "reject": "Afwijzen",
       "hiPioneer": "Hallo, Pionier!",

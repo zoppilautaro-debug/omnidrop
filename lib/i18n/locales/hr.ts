@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Čekamo da trgovina prihvati vašu narudžbu",
       "preparing": "Trgovina priprema vašu narudžbu",
-      "preparingNote": "Kad bude spremna, potražit ćemo dostavljača.",
       "findingRider": "Tražimo dostavljača za vašu dostavu",
       "toStore": "Vaš dostavljač ide po vašu narudžbu",
       "atStore": "Vaš dostavljač je u trgovini i čeka vašu narudžbu",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Spremno za preuzimanje",
     "pausedRiders": "Svi kuriri za demo dostavu su pauzirani. Nove isporuke se ne mogu tražiti.",
     "noReady": "Ništa za pokupiti",
-    "noReadyDesc": "Narudžbe se pojavljuju ovdje čim ih trgovac označi kao Spremne.",
+    "noReadyDesc": "Narudžbe se ovdje pojavljuju čim ih trgovina prihvati.",
+    "offer": {
+      "distance": "{km} km od vas",
+      "rejecting": "Odbijanje smanjuje vašu stopu prihvaćanja (sada {percent} %).",
+      "pinWhenReady": "Krenite već prema trgovini: PIN za preuzimanje unosite kad narudžba bude označena kao spremna."
+    },
     "completedSection": "Završeno",
     "claim": "Zatraži ovu narudžbu",
     "confirmPickup": "Potvrdite preuzimanje u trgovini",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Kod predaje narudžbe zatražite kupca kod.",
       "beingPrepared": "Biti spreman",
       "noEstimateYet": "Još nema procjene.",
-      "youCanTakeItOnceTheStore": "Možete ga preuzeti kada trgovina označi da je spreman.",
       "accept": "Prihvati",
       "reject": "Odbiti",
       "hiPioneer": "Bok, Pioneer!",

@@ -4,6 +4,7 @@ import {
   DEMO_DISTANCE_KM,
   PRODUCTS,
   getOnTimeDeadline,
+  getRiderStartAt,
   type Order,
   type Product,
 } from "@/lib/omnidrop/data";
@@ -70,10 +71,9 @@ export function isOrderDeliveredOnTime(
 }
 
 export function isRiderRecordTime(order: Order, deliveredAt: number): boolean {
-  if (typeof order.claimedAt !== "number" || !Number.isFinite(order.claimedAt)) {
-    return false;
-  }
-  const elapsedMs = deliveredAt - order.claimedAt;
+  const startedAt = getRiderStartAt(order);
+  if (startedAt === null) return false;
+  const elapsedMs = deliveredAt - startedAt;
   return elapsedMs >= 0 && elapsedMs <= 45 * 60_000;
 }
 

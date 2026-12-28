@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Mağazanın siparişinizi kabul etmesi bekleniyor",
       "preparing": "Mağaza siparişinizi hazırlıyor",
-      "preparingNote": "Hazır olduğunda getirecek bir kurye bulacağız.",
       "findingRider": "Teslimatınız için kurye arıyoruz",
       "toStore": "Kuryeniz siparişinizi almaya gidiyor",
       "atStore": "Kuryeniz mağazada siparişinizi bekliyor",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Alım için hazır",
     "pausedRiders": "Tüm demo teslimat kuryeleri duraklatıldı. Yeni teslimatlar talep edilemez.",
     "noReady": "Alınacak bir şey yok",
-    "noReadyDesc": "Siparişler, satıcı tarafından Hazır olarak işaretlendiğinde burada görünür.",
+    "noReadyDesc": "Siparişler, bir mağaza kabul eder etmez burada görünür.",
+    "offer": {
+      "distance": "sizden {km} km uzakta",
+      "rejecting": "Reddetmek kabul oranınızı düşürür (şu an %{percent}).",
+      "pinWhenReady": "Şimdiden mağazaya gidin: sipariş hazır olarak işaretlenince teslim alma PIN'ini girersiniz."
+    },
     "completedSection": "Tamamlandı",
     "claim": "Bu siparişi talep edin",
     "confirmPickup": "Mağazadan teslim almayı onaylayın",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Siparişi teslim ederken müşteriden kodu isteyin.",
       "beingPrepared": "Hazırlıklı olmak",
       "noEstimateYet": "Henüz bir tahmin yok.",
-      "youCanTakeItOnceTheStore": "Mağaza hazır olduğunu işaretledikten sonra alabilirsiniz.",
       "accept": "Kabul et",
       "reject": "Reddet",
       "hiPioneer": "Merhaba Pioneer!",

@@ -1,5 +1,5 @@
 // R8 check (+ F6.2: a booked shift ends at its end time unless an order is open):
-// the shift expires after 12 h without a report from Pi Browser,
+// the shift expires after 8 h (the longest one) without a report from Pi Browser,
 // "app activa" needs a recent phone GPS while on shift (2 min of grace), and
 // an admin reads the asked rider's account (demo riders: the admin's own).
 // In-memory Supabase, no network. Run from the project root.
@@ -79,12 +79,12 @@ const results = [];
 const ok = (label) => results.push(`ok  ${label}`);
 
 // ----- M8a: the shift expires -----
-shift("uid-r1", 13 * HOUR);
+shift("uid-r1", 8 * HOUR + MIN);
 assert.equal(await pollShift(), false);
-ok("M8 shift reported 13 h ago and never ended -> the phone gets 'off shift' (GPS and alerts stop)");
-shift("uid-r1", 11 * HOUR);
+ok("M8 shift reported over 8 h ago and never ended -> the phone gets 'off shift' (GPS and alerts stop)");
+shift("uid-r1", 8 * HOUR - MIN);
 assert.equal(await pollShift(), true);
-ok("shift reported 11 h ago -> still active");
+ok("shift reported less than 8 h ago -> still active");
 shift("uid-r1", 13 * HOUR);
 let r = await call(status.POST, "/api/rider-device/status", bearer("uid-r1"), { online: true });
 assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -210,7 +210,7 @@ const pollBody = async () => (await call(poll.GET, "/api/rider-device/poll", { [
 shift("uid-r1", 0);
 let p = await pollBody();
 assert.deepEqual([p.shift.active, p.available.length], [true, 1]);
-ok("F6.2 shift without endsAt (old report, high demand) -> active and offered orders, as before");
+ok("F6.2 shift stored without endsAt (old report) -> active and offered orders, as before");
 const until = Date.now() + 30 * MIN;
 const reportBreak = async extra => {
   await call(status.POST, "/api/rider-device/status", bearer("uid-r1"), { online: true, endsAt: until, ...extra });
@@ -250,13 +250,16 @@ ok("F6.2 ended but holding an open order -> stays active until delivery (Finaliz
 db.omnidrop_orders.find((o) => o.id === "OD-F62B").status = "delivered";
 assert.equal(await pollShift(), false);
 ok("F6.2 the last order delivered -> off");
-await call(status.POST, "/api/rider-device/status", bearer("uid-r1"), { online: true, endsAt: Date.now() + 3 * HOUR });
-assert.equal(typeof account("uid-r1").rider_shift.endsAt, "number");
-await call(status.POST, "/api/rider-device/status", bearer("uid-r1"), { online: true, endsAt: Date.now() + 48 * HOUR });
-assert.equal(account("uid-r1").rider_shift.endsAt, null);
-await call(status.POST, "/api/rider-device/status", bearer("uid-r1"), { online: false, endsAt: Date.now() + HOUR });
-assert.equal(account("uid-r1").rider_shift.endsAt, null);
-ok("F6.2 endsAt saved only while on shift and within 24 h of now");
+const savedEnd = async (body) => {
+  await call(status.POST, "/api/rider-device/status", bearer("uid-r1"), body);
+  const { endsAt } = account("uid-r1").rider_shift;
+  return endsAt === null ? null : Math.round((endsAt - Date.now()) / MIN);
+};
+assert.equal(await savedEnd({ online: true, endsAt: Date.now() + 3 * HOUR }), 180);
+assert.equal(await savedEnd({ online: true, endsAt: Date.now() + 48 * HOUR }), 480);
+assert.equal(await savedEnd({ online: true }), 480);
+assert.equal(await savedEnd({ online: false, endsAt: Date.now() + HOUR }), null);
+ok("8 h at most: a later end, or none, is saved as 8 h from the report; off shift there is no end");
 account("uid-r1").rider_shift = null;
 db.omnidrop_orders.splice(0);
 

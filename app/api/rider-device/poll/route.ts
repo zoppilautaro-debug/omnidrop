@@ -8,23 +8,25 @@ import {
   text,
   type JsonRecord,
 } from "@/app/api/orders/shared";
+import { CLAIMABLE_STATUSES } from "@/lib/omnidrop/data";
 import { shiftEndPhase } from "@/lib/omnidrop/shift-end";
 
 /**
  * Bloque 7A: /api/rider-device/poll — GET with the rider device token
  * (x-omnidrop-device-token). Returns only order ids and states, never
  * customer data, addresses, phones or amounts:
- *   available  ready orders nobody claimed (newest first, up to 50)
+ *   available  orders nobody claimed, from the moment the store accepts them
+ *              (newest first, up to 50)
  *   assigned   this rider's orders still open (up to 20)
  *
  * Bloque 7D: also the companion's heartbeat. Each call stamps
  * omnidrop_users.rider_device_seen_at and returns
  *   shift      { active, pausedUntil } from rider_shift (written by Pi Browser):
  *              active = on shift and not paused; the service sends GPS only then.
- *              R8: a shift with no report from Pi Browser for 12 h is not active.
- *              F6.2: a booked shift ends at its end time (rider_shift.endsAt)
+ *              R8: a shift with no report from Pi Browser for 8 h is not active.
+ *              F6.2: a shift ends at its end time (rider_shift.endsAt)
  *              plus 2 min, or when its last open order closes.
- * F6.2: in the last 5 min of a booked shift (and after it) "available" is
+ * F6.2: in the last 5 min of a shift (and after it) "available" is
  * empty, so the phone never rings for orders the rider can no longer take.
  */
 
@@ -52,7 +54,7 @@ export async function GET(request: Request) {
     client
       .from("omnidrop_orders")
       .select("id,created_at,payload")
-      .eq("status", "ready")
+      .in("status", CLAIMABLE_STATUSES)
       .is("claimed_by_rider_id", null)
       .order("created_at", { ascending: false })
       .limit(50),

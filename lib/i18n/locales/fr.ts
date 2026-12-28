@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "En attente de l'acceptation du commerce",
       "preparing": "Le commerce prépare votre commande",
-      "preparingNote": "Dès qu'elle est prête, nous cherchons un livreur pour vous l'apporter.",
       "findingRider": "Nous cherchons un livreur pour votre livraison",
       "toStore": "Votre livreur va chercher votre commande",
       "atStore": "Votre livreur est au commerce et attend votre commande",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Prêt pour le ramassage",
     "pausedRiders": "Tous les coursiers de livraison de démonstration sont en pause. Les nouvelles livraisons ne pourront pas être réclamées.",
     "noReady": "Rien à ramasser",
-    "noReadyDesc": "Les commandes apparaissent ici dès qu'un commerçant les marque comme prêtes.",
+    "noReadyDesc": "Les commandes apparaissent ici dès qu'un commerce les accepte.",
+    "offer": {
+      "distance": "à {km} km de vous",
+      "rejecting": "Refuser fait baisser votre taux d'acceptation (actuellement {percent} %).",
+      "pinWhenReady": "Partez déjà vers le commerce : vous saisirez le PIN de retrait quand la commande sera marquée prête."
+    },
     "completedSection": "Terminé",
     "claim": "Réclamez cette commande",
     "confirmPickup": "Confirmer le retrait en magasin",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Demandez le code au client lors de la remise de la commande.",
       "beingPrepared": "Être préparé",
       "noEstimateYet": "Aucune estimation pour l'instant.",
-      "youCanTakeItOnceTheStore": "Vous pouvez le prendre une fois que le magasin l’a marqué comme prêt.",
       "accept": "Accepter",
       "reject": "Rejeter",
       "hiPioneer": "Salut, Pionnier !",

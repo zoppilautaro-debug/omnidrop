@@ -476,7 +476,6 @@ const messages: TranslationMap = {
     "tracking": {
       "waitingStore": "Po presim që dyqani ta pranojë porosinë tuaj",
       "preparing": "Dyqani po përgatit porosinë tuaj",
-      "preparingNote": "Kur të jetë gati, gjejmë një korrier për dërgesën.",
       "findingRider": "Po kërkojmë një korrier për dërgesën tuaj",
       "toStore": "Korrieri juaj po shkon të marrë porosinë",
       "atStore": "Korrieri juaj është në dyqan dhe pret porosinë",
@@ -661,7 +660,12 @@ const messages: TranslationMap = {
     "readySection": "Gati për marrje",
     "pausedRiders": "Të gjithë korrierët e dorëzimit demonstrues janë ndërprerë. Dërgesat e reja nuk mund të pretendohen.",
     "noReady": "Asgjë për të marrë",
-    "noReadyDesc": "Porositë shfaqen këtu sapo një tregtar i shënon \"Gati\".",
+    "noReadyDesc": "Porositë shfaqen këtu sapo një dyqan i pranon.",
+    "offer": {
+      "distance": "{km} km larg jush",
+      "rejecting": "Refuzimi ul përqindjen tuaj të pranimit (tani {percent}%).",
+      "pinWhenReady": "Nisuni që tani drejt dyqanit: PIN-in e marrjes e vendosni kur porosia të shënohet gati."
+    },
     "completedSection": "E përfunduar",
     "claim": "Kërkoni këtë urdhër",
     "confirmPickup": "Konfirmo marrjen në dyqan",
@@ -1720,7 +1724,6 @@ const messages: TranslationMap = {
       "askTheCustomerForTheCodeWhen": "Kërkoni nga klienti kodin kur dorëzoni porosinë.",
       "beingPrepared": "Duke u përgatitur",
       "noEstimateYet": "Asnjë vlerësim ende.",
-      "youCanTakeItOnceTheStore": "Mund ta merrni pasi dyqani ta shënojë gati.",
       "accept": "Pranoje",
       "reject": "Refuzo",
       "hiPioneer": "Përshëndetje, Pioneer!",
