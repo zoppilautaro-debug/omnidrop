@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Bike, ChevronRight, MapPin, ShoppingBasket, Store } from "lucide-react";
+import { Bike, ChevronRight, MapPin, RefreshCw, ShoppingBasket, Store } from "lucide-react";
 import { EvaluatorGuide, GOLD_BUTTON } from "@/components/omnidrop/evaluator-guide";
 import { NativeEntry } from "@/components/omnidrop/native-entry";
 import { LanguageSelector } from "@/components/omnidrop/language-selector";
@@ -34,6 +34,8 @@ const SIDE = "relative flex min-h-24 min-w-0 flex-col justify-between gap-2 over
  * First screen, in the phone's language and with the look of Home: two ways in, never
  * mixed. The free Demo Local, and the account: Pi Browser signs in by itself and says
  * how it goes; anywhere else it waits for the button (contexts/pi-auth-context.tsx).
+ * Pi Browser and the Android apps are for using it with an account, so there it goes
+ * first and the demo is a quiet second option. In any other browser, the demo does.
  */
 export function AuthLoadingScreen() {
   const { authMessage, hasError, enterPreviewMode, reinitialize } = usePiAuth();
@@ -42,12 +44,16 @@ export function AuthLoadingScreen() {
   const blocked = isMainnetBlocked();
   const nativeApp = useNativeApp();
   const appRole = useNativeRole();
+  const piBrowser = useSyncExternalStore(subscribeNone, inPiBrowser, () => false);
+  const accountFirst = nativeApp || piBrowser;
   const sent = useSyncExternalStore(subscribeNone, sentByApp, () => false);
   // The logo stays while it signs in. This screen is for who has no account linked, or no signal.
   const held = useBrandHeld();
   useBrandReady(hasError || authMessage === "");
   /** Outside Pi Browser, until the person asks to sign in. */
   const idle = !nativeApp && !hasError && authMessage === "";
+  /** Signing in, and still in time. */
+  const connecting = !idle && !hasError && !slow;
 
   useEffect(() => {
     if (hasError || idle) return;
@@ -102,7 +108,7 @@ export function AuthLoadingScreen() {
   const demo = !sent && (
     <section aria-labelledby="entry-demo" className={CARD}>
       <h2 id="entry-demo" className="text-lg font-extrabold text-pi-violet-900">Demo Local</h2>
-      {nativeApp ? (
+      {accountFirst ? (
         <dl>{access(appRole ? [appRole] : ["customer", "merchant", "rider"], t("ui.authLoadingScreen.freeAccess"))}</dl>
       ) : (
         <>
@@ -115,11 +121,11 @@ export function AuthLoadingScreen() {
         </>
       )}
       <button type="button" onClick={openDemo}
-        className={nativeApp
+        className={accountFirst
           ? "w-full rounded-xl border px-4 py-3 text-base font-semibold hover:bg-secondary"
           : GOLD_BUTTON}>
         {t("ui.authLoadingScreen.openDemo")}
-        {!nativeApp && <ChevronRight className="size-5 rtl:-scale-x-100" aria-hidden="true" />}
+        {!accountFirst && <ChevronRight className="size-5 rtl:-scale-x-100" aria-hidden="true" />}
       </button>
       <p className="text-xs text-muted-foreground">
         {t("ui.authLoadingScreen.inTheDemoYouCanPlaceAn")}
@@ -127,6 +133,8 @@ export function AuthLoadingScreen() {
     </section>
   );
 
+  /** Before the button; in Pi Browser the button comes first, and this under it. */
+  const login = blocked && <p>{t("mainnet.login")}</p>;
   /** Right under the demo it explains. */
   const tour = !appRole && !sent && <EvaluatorGuide />;
 
@@ -154,14 +162,14 @@ export function AuthLoadingScreen() {
         </div>
       </header>
       <div className="relative mx-auto -mt-6 flex max-w-md flex-col gap-4 px-4 pb-[calc(1.5rem+var(--omni-bottom-safe))]">
-        {/* The app is for using it with an account: linking goes first. In a browser, the demo does. */}
-        {!nativeApp && <>{demo}{tour}</>}
+        {/* The server does not know the browser: Pi Browser hides this one from the first paint (app/layout.tsx). */}
+        {!accountFirst && <div className="contents [[data-pi-browser]_&]:hidden">{demo}{tour}</div>}
         {nativeApp ? <NativeEntry /> : (
         <section aria-labelledby="entry-pilot" className={CARD}>
           <h2 id="entry-pilot" className="text-lg font-extrabold text-pi-violet-900">
             {blocked ? t("mainnet.badge") : t("ui.authLoadingScreen.testnetPilot")}
           </h2>
-          {blocked && <p>{t("mainnet.login")}</p>}
+          {!piBrowser && login}
           {(!idle || !blocked) && (
             <p role="status">
               {idle
@@ -173,12 +181,16 @@ export function AuthLoadingScreen() {
                     : t("ui.authLoadingScreen.connectingToPi")}
             </p>
           )}
-          {(idle || slow || hasError) && (
-            <button type="button" onClick={() => (idle || (hasError && !inPiBrowser()) ? void reinitialize() : window.location.reload())}
-              className="min-h-12 w-full rounded-xl border border-pi-violet-700 px-4 py-2.5 text-base font-semibold text-pi-violet-700 hover:bg-secondary">
-              {t(idle ? "ui.authLoadingScreen.signInWithPi" : "ui.authLoadingScreen.retryConnection")}
+          {(piBrowser || !connecting) && (
+            <button type="button" disabled={connecting} onClick={() => (idle || (hasError && !piBrowser) ? void reinitialize() : window.location.reload())}
+              className={piBrowser
+                ? "flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-pi-violet-700 px-4 py-3 text-lg font-extrabold leading-tight text-white shadow-md active:scale-[0.99] disabled:opacity-70"
+                : "min-h-12 w-full rounded-xl border border-pi-violet-700 px-4 py-2.5 text-base font-semibold text-pi-violet-700 hover:bg-secondary"}>
+              {piBrowser && <RefreshCw className={connecting ? "size-5 shrink-0 animate-spin" : "size-5 shrink-0"} aria-hidden="true" />}
+              {t(idle || connecting ? "ui.authLoadingScreen.signInWithPi" : "ui.authLoadingScreen.retryConnection")}
             </button>
           )}
+          {piBrowser && login}
           {!blocked && (
             <dl className="space-y-1.5">
               {access(["customer"], t("ui.authLoadingScreen.withPiAccount"))}
@@ -190,7 +202,7 @@ export function AuthLoadingScreen() {
           </p>
         </section>
         )}
-        {nativeApp && <>{demo}{tour}</>}
+        {accountFirst && <>{demo}{tour}</>}
         <p className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs font-semibold text-pi-violet-700 underline underline-offset-4">
           <Link href="/privacy">{t("legal.terms.text41")}</Link>
           <Link href="/terms">{t("legal.privacy.text42")}</Link>

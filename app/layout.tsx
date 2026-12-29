@@ -28,6 +28,10 @@ const SPLASH_BOOT_SCRIPT =
 const BRAND_HOLD_SCRIPT =
   'try{if(/^\\/(merchant|rider)?\\/?$/.test(location.pathname)&&(/\\bOmniDropAndroid\\//.test(navigator.userAgent)||/[?&](handoff|link)=/.test(location.search)))document.documentElement.setAttribute("data-brand-hold","1")}catch(e){}';
 
+/** Pi Browser: the account goes first, also in the page as the server sends it (components/auth-loading-screen.tsx). */
+const PI_BROWSER_SCRIPT =
+  'if(/PiBrowser/i.test(navigator.userAgent))document.documentElement.setAttribute("data-pi-browser","1");';
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -63,7 +67,7 @@ ${["omni-splash-out", "omni-splash-max"].map((name) => `@keyframes ${name} {
   from { opacity: 0; }
 }
         `}</style>
-        <script dangerouslySetInnerHTML={{ __html: BRAND_HOLD_SCRIPT + SPLASH_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: BRAND_HOLD_SCRIPT + SPLASH_BOOT_SCRIPT + PI_BROWSER_SCRIPT }} />
       </head>
       <body>
         <SplashScreen />
