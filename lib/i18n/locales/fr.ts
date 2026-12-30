@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adresse",
     "cityHint": "Ville active",
     "ownerName": "Nom du propriétaire",
-    "contact": "Téléphone de contact",
+    "contact": "Téléphone / WhatsApp",
+    "email": "E-mail",
+    "city": "Ville d'activité",
     "commissionTerms": "J'ai lu et accepté l'accord-cadre Adherent Store (version {version}), y compris la commission de base de la plateforme de {percent} % par commande livrée.",
     "merchantSignature": "Signature numérique : saisissez le nom complet du propriétaire",
     "merchantSignatureHint": "Il doit correspondre au nom du propriétaire. Il est enregistré avec la date, l'heure et la version acceptée.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Inscription envoyée",
     "riderSentBody": "Vos documents déclarés et votre signature sont enregistrés et visibles dans le fichier du coursier de livraison dans /admin, en attente de vérification. Vous pouvez passer en mode évaluation avec le profil de coursier de livraison démo.",
     "enterEvaluation": "Passer en mode évaluation",
+    "terms": "J'ai lu et j'accepte les Conditions générales et ma responsabilité exclusive.",
+    "duty": {
+      "merchant": "Chaque commerce est seul responsable de ses autorisations, de ses impôts et de la qualité de ses produits. OmniDrop n'est qu'une plateforme intermédiaire et, dans la mesure permise par la loi, n'en répond pas.",
+      "rider": "Chaque livreur est seul responsable de son véhicule, de son permis et de son assurance. OmniDrop n'est qu'une plateforme intermédiaire et, dans la mesure permise par la loi, n'en répond pas."
+    },
+    "thanks": "Merci de faire confiance à OmniDrop !",
+    "notYet": "Les commandes réelles ne sont pas encore actives. Nous vous préviendrons par e-mail ou WhatsApp avant le lancement opérationnel.",
+    "explore": "Découvrir l'espace en attendant",
     "vehicleRequirements": "Les motos et les voitures nécessitent un permis valide et une assurance responsabilité civile.",
     "licenseFile": "Permis de conduire valide (recto/verso ou PDF)",
     "insuranceFile": "Assurance responsabilité civile valide et immatriculation du véhicule",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Vérifiez vos informations et que votre accès est approuvé.",
     "about": "Connectez-vous avec votre accès approuvé ou demandez votre inscription avec votre session Pi. N'utilisez jamais la phrase secrète de votre portefeuille.",
     "received": "Demande reçue. L'équipe doit l'approuver et lier votre compte.",
-    "newKey": "Créez un mot de passe d'au moins 12 caractères que vous n'utilisez nulle part ailleurs."
+    "newKey": "Créez un mot de passe d'au moins 8 caractères, avec une majuscule et un chiffre, que vous n'utilisez nulle part ailleurs."
   },
   "emergency": {
     "all": "toutes urgences",

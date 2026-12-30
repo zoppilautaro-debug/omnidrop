@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Cím",
     "cityHint": "Aktív város",
     "ownerName": "Tulajdonos neve",
-    "contact": "Kapcsolattartó telefonszám",
+    "contact": "Telefon / WhatsApp",
+    "email": "E-mail",
+    "city": "Működési város",
     "commissionTerms": "Elolvastam és elfogadom az Adherent Store Keretszerződést ({version} verzió), beleértve a {percent}%-os alap platform jutalékot leszállított rendelésenként.",
     "merchantSignature": "Digitális aláírás: írja be a tulajdonos teljes nevét",
     "merchantSignatureHint": "Meg kell egyeznie a tulajdonos nevével. Dátummal, idővel és az elfogadott verzióval kerül mentésre.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Jelentkezés elküldve",
     "riderSentBody": "Az Ön bejelentett dokumentumai és aláírása rögzítésre kerül és látható a kézbesítési futár fájlban a /admin alatt, ellenőrzésre vár. Értékelési módba a bemutató futárprofillal lehet belépni.",
     "enterEvaluation": "Lépjen be az értékelési módba",
+    "terms": "Elolvastam és elfogadom az Általános Szerződési Feltételeket és kizárólagos felelősségemet.",
+    "duty": {
+      "merchant": "Minden üzlet kizárólagosan felel az engedélyeiért, az adóiért és a termékei minőségéért. Az OmniDrop csupán közvetítő platform, és a törvény által megengedett mértékben nem felel ezekért.",
+      "rider": "Minden futár kizárólagosan felel a járművéért, a jogosítványáért és a biztosításáért. Az OmniDrop csupán közvetítő platform, és a törvény által megengedett mértékben nem felel ezekért."
+    },
+    "thanks": "Köszönjük, hogy bízik az OmniDropban!",
+    "notYet": "Az éles rendelések még nem aktívak. A működés indulása előtt e-mailben vagy WhatsAppon értesítjük.",
+    "explore": "Addig is fedezze fel a felületet",
     "vehicleRequirements": "Motorkerékpárhoz és autóhoz érvényes jogosítvány és felelősségbiztosítás szükséges.",
     "licenseFile": "Érvényes jogosítvány (elöl/hátul vagy PDF)",
     "insuranceFile": "Érvényes felelősségbiztosítás és gépjármű regisztráció",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Ellenőrizze az adatait, és hogy a hozzáférése jóvá van-e hagyva.",
     "about": "Lépjen be a jóváhagyott hozzáféréssel, vagy kérjen regisztrációt a Pi-munkamenetével. Soha ne használja a pénztárcája jelmondatát.",
     "received": "Kérelem megérkezett. A csapatnak jóvá kell hagynia, és össze kell kötnie a fiókját.",
-    "newKey": "Hozzon létre legalább 12 karakteres jelszót, amelyet máshol nem használ."
+    "newKey": "Hozzon létre legalább 8 karakteres jelszót nagybetűvel és számmal, amelyet máshol nem használ."
   },
   "emergency": {
     "all": "minden vészhelyzet",

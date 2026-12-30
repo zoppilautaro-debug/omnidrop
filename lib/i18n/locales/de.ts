@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adresse",
     "cityHint": "Aktive Stadt",
     "ownerName": "Name des Besitzers",
-    "contact": "Kontakttelefon",
+    "contact": "Telefon / WhatsApp",
+    "email": "E-Mail",
+    "city": "Stadt, in der Sie tätig sind",
     "commissionTerms": "Ich habe die Adherent Store-Rahmenvereinbarung (Version {version}) gelesen und akzeptiere sie, einschließlich der Basisplattformprovision von {percent} % pro gelieferter Bestellung.",
     "merchantSignature": "Digitale Signatur: Geben Sie den vollständigen Namen des Eigentümers ein",
     "merchantSignatureHint": "Es muss mit dem Besitzernamen übereinstimmen. Es wird mit Datum, Uhrzeit und der akzeptierten Version gespeichert.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Anmeldung gesendet",
     "riderSentBody": "Ihre deklarierten Dokumente und Ihre Unterschrift werden aufgezeichnet und sind bis zur Überprüfung in der Zustellungskurierdatei in /admin sichtbar. Sie können mit dem Demo-Lieferkurierprofil in den Testmodus wechseln.",
     "enterEvaluation": "Gehen Sie in den Bewertungsmodus",
+    "terms": "Ich habe die Allgemeinen Geschäftsbedingungen gelesen und akzeptiere sie sowie meine alleinige Verantwortung.",
+    "duty": {
+      "merchant": "Jedes Geschäft ist allein verantwortlich für seine Genehmigungen, seine Steuern und die Qualität seiner Produkte. OmniDrop ist nur eine Vermittlungsplattform und haftet dafür nicht, soweit gesetzlich zulässig.",
+      "rider": "Jeder Kurier ist allein verantwortlich für sein Fahrzeug, seinen Führerschein und seine Versicherung. OmniDrop ist nur eine Vermittlungsplattform und haftet dafür nicht, soweit gesetzlich zulässig."
+    },
+    "thanks": "Danke für Ihr Vertrauen in OmniDrop!",
+    "notYet": "Echte Bestellungen sind noch nicht aktiv. Wir informieren Sie vor dem Betriebsstart per E-Mail oder WhatsApp.",
+    "explore": "Den Bereich inzwischen erkunden",
     "vehicleRequirements": "Für Motorräder und Autos ist ein gültiger Führerschein und eine Haftpflichtversicherung erforderlich.",
     "licenseFile": "Gültiger Führerschein (Vorder-/Rückseite oder PDF)",
     "insuranceFile": "Gültige Haftpflichtversicherung und Fahrzeugschein",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Prüfen Sie Ihre Angaben und ob Ihr Zugang freigegeben ist.",
     "about": "Melden Sie sich mit Ihrem freigegebenen Zugang an oder beantragen Sie ihn mit Ihrer Pi-Sitzung. Verwenden Sie niemals die Passphrase Ihres Wallets.",
     "received": "Anfrage erhalten. Das Team muss sie genehmigen und Ihr Konto verknüpfen.",
-    "newKey": "Erstellen Sie ein Passwort mit mindestens 12 Zeichen, das Sie nirgendwo sonst verwenden."
+    "newKey": "Erstellen Sie ein Passwort mit mindestens 8 Zeichen, einem Großbuchstaben und einer Zahl, das Sie nirgendwo sonst verwenden."
   },
   "emergency": {
     "all": "alle Notfälle",

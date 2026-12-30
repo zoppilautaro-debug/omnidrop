@@ -67,10 +67,10 @@ export default function TermsPage() {
             <strong>{t("legal.terms.text16")}</strong>{" "}{t("legal.terms.text17")}
           </li>
           <li>
-            <strong>{t("legal.terms.text18")}</strong>{" "}{t("legal.terms.text19")}
+            <strong>{t("legal.terms.text18")}</strong>{" "}{t("legal.terms.text19")}{" "}{t("signup.duty.merchant")}
           </li>
           <li>
-            <strong>{t("legal.terms.text20")}</strong>{" "}{t("legal.terms.text21")}
+            <strong>{t("legal.terms.text20")}</strong>{" "}{t("legal.terms.text21")}{" "}{t("signup.duty.rider")}
           </li>
         </ul>
       </LegalSection>

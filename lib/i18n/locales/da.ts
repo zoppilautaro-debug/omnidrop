@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adresse",
     "cityHint": "Aktiv by",
     "ownerName": "Ejernavn",
-    "contact": "Kontakttelefon",
+    "contact": "Telefon / WhatsApp",
+    "email": "E-mail",
+    "city": "By, hvor du arbejder",
     "commissionTerms": "Jeg har læst og accepterer Adherent Store-rammeaftalen (version {version}), inklusive basisplatformsprovision på {percent}% pr. leveret ordre.",
     "merchantSignature": "Digital signatur: Indtast ejerens fulde navn",
     "merchantSignatureHint": "Det skal svare til ejerens navn. Den gemmes med dato, klokkeslæt og den accepterede version.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Tilmelding sendt",
     "riderSentBody": "Dine erklærede dokumenter og underskrift registreres og er synlige i leveringsbudfilen i /admin, afventer bekræftelse. Du kan gå ind i evalueringstilstand med profilen for demoleveringsbud.",
     "enterEvaluation": "Gå ind i evalueringstilstand",
+    "terms": "Jeg har læst og accepterer Vilkår og betingelser og mit eneansvar.",
+    "duty": {
+      "merchant": "Hver butik er eneansvarlig for sine tilladelser, sine skatter og kvaliteten af sine produkter. OmniDrop er kun en formidlingsplatform og hæfter ikke for dem, i det omfang loven tillader det.",
+      "rider": "Hvert bud er eneansvarligt for sit køretøj, sit kørekort og sin forsikring. OmniDrop er kun en formidlingsplatform og hæfter ikke for dem, i det omfang loven tillader det."
+    },
+    "thanks": "Tak, fordi du har tillid til OmniDrop!",
+    "notYet": "Rigtige ordrer er endnu ikke aktive. Vi giver dig besked via e-mail eller WhatsApp før driftsstarten.",
+    "explore": "Udforsk panelet imens",
     "vehicleRequirements": "Motorcykel og bil kræver en gyldig licens og ansvarsforsikring.",
     "licenseFile": "Gyldigt kørekort (for/bag eller PDF)",
     "insuranceFile": "Gyldig ansvarsforsikring og køretøjsregistrering",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Tjek dine oplysninger, og at din adgang er godkendt.",
     "about": "Log ind med din godkendte adgang, eller anmod om den med din Pi-session. Brug aldrig din tegnebogs hemmelige frase.",
     "received": "Anmodning modtaget. Teamet skal godkende den og knytte din konto.",
-    "newKey": "Opret en adgangskode på mindst 12 tegn, som du ikke bruger andre steder."
+    "newKey": "Opret en adgangskode på mindst 8 tegn med et stort bogstav og et tal, som du ikke bruger andre steder."
   },
   "emergency": {
     "all": "alle nødsituationer",

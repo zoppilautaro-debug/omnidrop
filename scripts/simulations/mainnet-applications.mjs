@@ -50,7 +50,10 @@ async function call(uid, body, { handler = route, path = "/api/applications", qu
   }));
   return { status: res.status, body: await res.json() };
 }
-const form = { action: "submit", module: "merchant", name: "Ana Test", detail: "Test store, Test 123", contact: "+54 223 555-0100", consent: true };
+const form = {
+  action: "submit", module: "merchant", name: "Ana Test", detail: "Test store, Test 123", city: "Test city",
+  email: "ana@example.com", contact: "+54 223 555-0100", terms: true, consent: true,
+};
 const setSwitch = (value) => {
   db[TABLE] = db[TABLE].filter((row) => row.key !== "feature:mainnet_signup");
   if (value) db[TABLE].push({ key: "feature:mainnet_signup", value, updated_at: new Date().toISOString() });
@@ -97,12 +100,15 @@ assert.equal((await call(null)).status, 401);
 assert.equal((await call(null, form)).status, 401);
 assert.equal((await call("ana", form, { headers: { "sec-fetch-site": "cross-site" } })).status, 403);
 ok("without a Pi session, or from another site, nothing is saved");
-for (const wrong of [{ consent: false }, { consent: "true" }, { contact: "123" }, { contact: "javascript:1234567" }, { name: " " }, { detail: "x".repeat(161) }, { module: "admin" }]) {
+for (const wrong of [
+  { consent: false }, { consent: "true" }, { terms: false }, { terms: "true" }, { terms: undefined }, { contact: "123" }, { contact: "javascript:1234567" },
+  { email: undefined }, { email: "ana" }, { email: "ana@example" }, { city: undefined }, { city: " " }, { name: " " }, { detail: "x".repeat(161) }, { module: "admin" },
+]) {
   aMinute();
   assert.equal((await call("caro", { ...form, ...wrong })).status, 422);
 }
 assert.equal(saved().length, 0);
-ok("consent, a phone and every field are required");
+ok("both boxes, an email, a phone, the city and every field are required");
 let last;
 for (let i = 0; i < 7; i += 1) last = await call("caro", { ...form, name: "" });
 assert.equal(last.status, 429);
@@ -118,7 +124,7 @@ ok("two taps give one application");
 assert.equal((await call("ana", { ...form, module: "rider", detail: "Test city, bike" })).status, 201);
 const mine = (await call("ana")).body.applications;
 assert.deepEqual(mine.map((a) => [a.module, a.status]).sort(), [["merchant", "pending"], ["rider", "pending"]]);
-assert.ok(!JSON.stringify(mine).includes("555"));
+assert.ok(!/555|example\.com|Test city/.test(JSON.stringify(mine)));
 assert.deepEqual((await call("beto")).body.applications, []);
 ok("each person sees only its own applications, without the personal data");
 
@@ -128,8 +134,18 @@ for (const uid of ["ana", "mod"]) {
   assert.equal((await call(uid, { action: "review", module: "merchant", uid: "ana", decision: "approve" })).status, 403);
 }
 const all = (await call("root", undefined, { query: "?review=1" })).body.applications;
-assert.deepEqual([all.length, all[0].username, all[0].contact], [2, "ana", form.contact]);
-ok("only the Propietario reads and reviews them");
+assert.deepEqual([all.length, all[0].username, all[0].contact, all[0].email, all[0].city], [2, "ana", form.contact, form.email, form.city]);
+assert.match(all[0].termsVersion, /^OD-ALTA-/);
+assert.ok(Math.abs(realNow() - Date.parse(all[0].termsAt)) < 60_000);
+ok("only the Propietario reads and reviews them, with how to reach each person and what it accepted");
+db[TABLE].push({ key: "mainnet_application:rider:before", value: {
+  uid: "before", username: "before", module: "rider", name: "Before", detail: "Test city, bike", contact: "+54 223 555-0199",
+  status: "pending", submittedAt: "2026-12-26T00:00:00.000Z", consentAt: "2026-12-26T00:00:00.000Z",
+}, updated_at: "2026-12-26T00:00:00.000Z" });
+const older = (await call("root", undefined, { query: "?review=1" })).body.applications.find((a) => a.uid === "before");
+assert.deepEqual([older.contact, older.email, older.city, older.termsAt], ["+54 223 555-0199", null, null, null]);
+db[TABLE] = db[TABLE].filter((row) => row.key !== "mainnet_application:rider:before");
+ok("the ones from before these fields are still listed");
 assert.equal((await call("root", { action: "review", module: "merchant", uid: "ana", decision: "approve" })).body.status, "approved");
 assert.equal((await call("ana")).body.applications.find((a) => a.module === "merchant").status, "approved");
 assert.equal(users(), before);

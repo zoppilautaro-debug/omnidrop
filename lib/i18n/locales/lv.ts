@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adrese",
     "cityHint": "Aktīvā pilsēta",
     "ownerName": "Īpašnieka vārds",
-    "contact": "Kontakttālrunis",
+    "contact": "Tālrunis / WhatsApp",
+    "email": "E-pasts",
+    "city": "Pilsēta, kurā strādājat",
     "commissionTerms": "Esmu izlasījis un piekrītu Adherent Store pamatlīgumam (versija {version}), tostarp platformas bāzes komisijas maksu {percent}% apmērā par katru piegādāto pasūtījumu.",
     "merchantSignature": "Ciparparaksts: ierakstiet īpašnieka pilnu vārdu",
     "merchantSignatureHint": "Tam ir jāatbilst īpašnieka vārdam. Tas tiek saglabāts ar datumu, laiku un pieņemto versiju.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Pieteikšanās nosūtīta",
     "riderSentBody": "Jūsu deklarētie dokumenti un paraksts tiek ierakstīti un redzami piegādes kurjera failā /admin, gaidot pārbaudi. Novērtēšanas režīmā var ieiet ar demo piegādes kurjera profilu.",
     "enterEvaluation": "Ieejiet novērtēšanas režīmā",
+    "terms": "Esmu izlasījis(-usi) un pieņemu Noteikumus un nosacījumus un savu vienpersonisko atbildību.",
+    "duty": {
+      "merchant": "Katrs veikals ir vienīgais atbildīgais par savām atļaujām, nodokļiem un savu produktu kvalitāti. OmniDrop ir tikai starpniecības platforma un, ciktāl to pieļauj likums, par tiem neatbild.",
+      "rider": "Katrs kurjers ir vienīgais atbildīgais par savu transportlīdzekli, vadītāja apliecību un apdrošināšanu. OmniDrop ir tikai starpniecības platforma un, ciktāl to pieļauj likums, par tiem neatbild."
+    },
+    "thanks": "Paldies, ka uzticaties OmniDrop!",
+    "notYet": "Īsti pasūtījumi vēl nav aktīvi. Pirms darbības uzsākšanas paziņosim jums e-pastā vai WhatsApp.",
+    "explore": "Tikmēr apskatiet paneli",
     "vehicleRequirements": "Motociklam un automašīnai nepieciešama derīga licence un civiltiesiskās atbildības apdrošināšana.",
     "licenseFile": "Derīga vadītāja apliecība (priekšpuse/aizmugure vai PDF)",
     "insuranceFile": "Derīga civiltiesiskās atbildības apdrošināšana un transportlīdzekļa reģistrācija",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Pārbaudiet savus datus un to, vai jūsu piekļuve ir apstiprināta.",
     "about": "Ienāciet ar apstiprināto piekļuvi vai pieprasiet to ar savu Pi sesiju. Nekad neizmantojiet sava maciņa frāzi.",
     "received": "Pieteikums saņemts. Komandai tas jāapstiprina un jāsasaista jūsu konts.",
-    "newKey": "Izveidojiet vismaz 12 rakstzīmju paroli, ko neizmantojat citur."
+    "newKey": "Izveidojiet vismaz 8 rakstzīmju paroli ar lielo burtu un ciparu, ko neizmantojat citur."
   },
   "emergency": {
     "all": "visas ārkārtas situācijas",

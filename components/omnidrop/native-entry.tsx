@@ -419,6 +419,7 @@ export function AndroidAppBanner() {
   );
 }
 
+/** Who works in /admin. The Propietario is "admin" on the server; "owner" there is only the owner of a store. */
 const STAFF = ["admin", "moderator", "support"];
 
 /**
@@ -454,9 +455,6 @@ export function AndroidAppCard() {
   );
 }
 
-/** Who sees the button. The Propietario is "admin" on the server; "owner" there is only the owner of a store. */
-const PANEL_ROLES = ["admin", "moderator"];
-
 /**
  * Last in the customer profile, only for who works in /admin (the server decides there
  * again): no address to type and, as the page does not load again, no second Pi sign-in.
@@ -466,7 +464,7 @@ export function AdminPanelLink() {
   const { previewMode } = usePiAuth();
   // /admin stays in Pi Browser, out of the three apps.
   const server = useServerRole(!previewMode && !isNativeApp());
-  if (server.status !== "ready" || !PANEL_ROLES.includes(server.role)) return null;
+  if (server.status !== "ready" || !STAFF.includes(server.role)) return null;
   return (
     <Link href="/admin" className={`${MAIN} gap-2`}>
       <ShieldCheck aria-hidden size={20} className="shrink-0" />

@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Indirizzo",
     "cityHint": "Città attiva",
     "ownerName": "Nome del proprietario",
-    "contact": "Telefono di contatto",
+    "contact": "Telefono / WhatsApp",
+    "email": "Email",
+    "city": "Città in cui operi",
     "commissionTerms": "Ho letto e accetto l'Accordo quadro di Adherent Store (versione {version}), inclusa la commissione base della piattaforma del {percent}% per ordine consegnato.",
     "merchantSignature": "Firma digitale: digitare il nome completo del proprietario",
     "merchantSignatureHint": "Deve corrispondere al nome del proprietario. Viene salvato con data, ora e versione accettata.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Iscrizione inviata",
     "riderSentBody": "I documenti dichiarati e la firma vengono registrati e visibili nel file del corriere di consegna in /admin, in attesa di verifica. È possibile accedere alla modalità di valutazione con il profilo demo del corriere di consegna.",
     "enterEvaluation": "Entra nella modalità di valutazione",
+    "terms": "Ho letto e accetto i Termini e condizioni e la mia responsabilità esclusiva.",
+    "duty": {
+      "merchant": "Ogni negozio è l'unico responsabile delle proprie autorizzazioni, delle proprie imposte e della qualità dei propri prodotti. OmniDrop è solo una piattaforma intermediaria e, nei limiti consentiti dalla legge, non ne risponde.",
+      "rider": "Ogni rider è l'unico responsabile del proprio veicolo, della propria patente e della propria assicurazione. OmniDrop è solo una piattaforma intermediaria e, nei limiti consentiti dalla legge, non ne risponde."
+    },
+    "thanks": "Grazie per la fiducia in OmniDrop!",
+    "notYet": "Gli ordini reali non sono ancora attivi. Ti avviseremo via email o WhatsApp prima del lancio operativo.",
+    "explore": "Intanto esplora il pannello",
     "vehicleRequirements": "Moto e auto richiedono una patente valida e un'assicurazione di responsabilità civile.",
     "licenseFile": "Patente di guida valida (fronte/retro o PDF)",
     "insuranceFile": "Assicurazione di responsabilità civile valida e immatricolazione del veicolo",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Controlla i tuoi dati e che il tuo accesso sia approvato.",
     "about": "Entra con il tuo accesso approvato o richiedi la registrazione con la tua sessione Pi. Non usare mai la frase segreta del tuo portafoglio.",
     "received": "Richiesta ricevuta. Il team deve approvarla e collegare il tuo account.",
-    "newKey": "Crea una password di almeno 12 caratteri che non usi altrove."
+    "newKey": "Crea una password di almeno 8 caratteri, con una maiuscola e un numero, che non usi altrove."
   },
   "emergency": {
     "all": "tutte le emergenze",

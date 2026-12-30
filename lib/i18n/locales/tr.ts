@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adres",
     "cityHint": "Aktif şehir",
     "ownerName": "Sahibin adı",
-    "contact": "İletişim telefonu",
+    "contact": "Telefon / WhatsApp",
+    "email": "E-posta",
+    "city": "Çalıştığınız şehir",
     "commissionTerms": "Teslim edilen sipariş başına %{percent} temel platform komisyonu dahil olmak üzere Bağlı Mağaza Çerçeve Sözleşmesini (sürüm {version}) okudum ve kabul ediyorum.",
     "merchantSignature": "Dijital imza: sahibinin tam adını yazın",
     "merchantSignatureHint": "Sahibinin adıyla eşleşmelidir. Tarih, saat ve kabul edilen versiyonla birlikte kaydedilir.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Kayıt gönderildi",
     "riderSentBody": "Beyan ettiğiniz belgeler ve imzanız, doğrulanmayı bekleyen /admin içindeki teslimat kurye dosyasına kaydedilir ve görünür. Demo teslimat kurye profili ile değerlendirme moduna girebilirsiniz.",
     "enterEvaluation": "Değerlendirme moduna girin",
+    "terms": "Şartlar ve Koşullar'ı okudum ve kabul ediyorum; sorumluluk yalnızca bana aittir.",
+    "duty": {
+      "merchant": "Her mağaza kendi izinlerinden, vergilerinden ve ürünlerinin kalitesinden tek başına sorumludur. OmniDrop yalnızca aracı bir platformdur ve yasaların izin verdiği ölçüde bunlardan sorumlu değildir.",
+      "rider": "Her kurye kendi aracından, ehliyetinden ve sigortasından tek başına sorumludur. OmniDrop yalnızca aracı bir platformdur ve yasaların izin verdiği ölçüde bunlardan sorumlu değildir."
+    },
+    "thanks": "OmniDrop'a güvendiğiniz için teşekkürler!",
+    "notYet": "Gerçek siparişler henüz etkin değil. Hizmet başlamadan önce size e-posta veya WhatsApp ile haber vereceğiz.",
+    "explore": "Bu arada paneli keşfedin",
     "vehicleRequirements": "Motosiklet ve Araba geçerli bir lisans ve sorumluluk sigortası gerektirir.",
     "licenseFile": "Geçerli ehliyet (ön/arka veya PDF)",
     "insuranceFile": "Geçerli üçüncü şahıs sorumluluk sigortası ve araç kaydı",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Bilgilerinizi ve erişiminizin onaylı olduğunu kontrol edin.",
     "about": "Onaylı erişiminizle giriş yapın ya da Pi oturumunuzla kayıt isteyin. Cüzdanınızın gizli ifadesini asla kullanmayın.",
     "received": "İstek alındı. Ekibin onaylayıp hesabınızı bağlaması gerekir.",
-    "newKey": "Başka yerde kullanmadığınız, en az 12 karakterlik bir şifre oluşturun."
+    "newKey": "En az 8 karakterli, bir büyük harf ve bir rakam içeren, başka yerde kullanmadığınız bir şifre oluşturun."
   },
   "emergency": {
     "all": "tüm acil durumlar",

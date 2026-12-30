@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adresas",
     "cityHint": "Aktyvus miestas",
     "ownerName": "Savininko vardas",
-    "contact": "Kontaktinis telefonas",
+    "contact": "Telefonas / WhatsApp",
+    "email": "El. paštas",
+    "city": "Miestas, kuriame dirbate",
     "commissionTerms": "Perskaičiau ir sutinku su „Adherent Store“ pagrindų sutartimi ({version} versija), įskaitant {percent}% bazinės platformos komisinį mokestį už pristatytą užsakymą.",
     "merchantSignature": "Skaitmeninis parašas: įveskite visą savininko vardą ir pavardę",
     "merchantSignatureHint": "Jis turi atitikti savininko vardą. Jis išsaugomas su data, laiku ir priimta versija.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Registracija išsiųsta",
     "riderSentBody": "Jūsų deklaruoti dokumentai ir parašas yra įrašyti ir matomi pristatymo kurjerio faile /admin, laukiama patvirtinimo. Į vertinimo režimą galite patekti naudodami demonstracinį pristatymo kurjerio profilį.",
     "enterEvaluation": "Įeikite į vertinimo režimą",
+    "terms": "Perskaičiau ir sutinku su Taisyklėmis ir sąlygomis bei savo išimtine atsakomybe.",
+    "duty": {
+      "merchant": "Kiekviena parduotuvė pati viena atsako už savo leidimus, mokesčius ir prekių kokybę. OmniDrop yra tik tarpininkavimo platforma ir, kiek leidžia įstatymai, už tai neatsako.",
+      "rider": "Kiekvienas kurjeris pats vienas atsako už savo transporto priemonę, vairuotojo pažymėjimą ir draudimą. OmniDrop yra tik tarpininkavimo platforma ir, kiek leidžia įstatymai, už tai neatsako."
+    },
+    "thanks": "Ačiū, kad pasitikite OmniDrop!",
+    "notYet": "Tikri užsakymai dar neaktyvūs. Prieš pradėdami veiklą pranešime jums el. paštu arba per WhatsApp.",
+    "explore": "Tuo tarpu apžiūrėkite skydelį",
     "vehicleRequirements": "Motociklui ir automobiliui reikalingas galiojantis vairuotojo pažymėjimas ir civilinės atsakomybės draudimas.",
     "licenseFile": "Galiojantis vairuotojo pažymėjimas (priekyje / gale arba PDF)",
     "insuranceFile": "Galiojantis civilinės atsakomybės draudimas ir transporto priemonės registracija",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Patikrinkite savo duomenis ir ar jūsų prieiga patvirtinta.",
     "about": "Prisijunkite su patvirtinta prieiga arba paprašykite jos su savo Pi sesija. Niekada nenaudokite savo piniginės frazės.",
     "received": "Prašymas gautas. Komanda turi jį patvirtinti ir susieti jūsų paskyrą.",
-    "newKey": "Sukurkite bent 12 simbolių slaptažodį, kurio nenaudojate kitur."
+    "newKey": "Sukurkite bent 8 simbolių slaptažodį su didžiąja raide ir skaičiumi, kurio nenaudojate kitur."
   },
   "emergency": {
     "all": "visos pagalbos tarnybos",

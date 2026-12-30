@@ -1,5 +1,6 @@
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { isMainnetBlocked } from "@/lib/system-config";
+import { readSignup, signupContact } from "@/lib/omnidrop/signup";
 import {
   ID_PATTERN,
   isCrossSiteRequest,
@@ -24,7 +25,7 @@ import {
  *
  * GET              is it open for me, and my own applications.
  * GET ?review=1    every application; only the Propietario (role admin).
- * POST { action: "submit", module, name, detail, contact, consent: true }
+ * POST { action: "submit", module, name, detail, city, email, contact, terms: true, consent: true }
  * POST { action: "review", module, uid, decision: "approve" | "reject" }
  *
  * Switch: the row "feature:mainnet_signup" of omnidrop_shared_state, read on
@@ -66,7 +67,7 @@ function publicApplication(record: JsonRecord, review: boolean) {
       username: text(record.username) ?? "",
       name: text(record.name) ?? "",
       detail: text(record.detail) ?? "",
-      contact: text(record.contact) ?? "",
+      ...signupContact(record),
       reviewedAt: text(record.reviewedAt),
       reviewedBy: text(record.reviewedBy),
     }),
@@ -118,12 +119,6 @@ export async function GET(request: Request) {
   });
 }
 
-/** A trimmed text between two lengths, or null. */
-function field(value: unknown, min: number, max: number): string | null {
-  const clean = typeof value === "string" ? value.trim() : "";
-  return clean.length >= min && clean.length <= max ? clean : null;
-}
-
 export async function POST(request: Request) {
   const opened = await open(request);
   if ("response" in opened) return opened.response;
@@ -136,16 +131,9 @@ export async function POST(request: Request) {
 
   if (body.action === "submit") {
     if (!(await isOpenFor(client, actor.username))) return reply(403, { ok: false, reason: "signup_closed" });
-    const name = field(body.name, 2, 100);
-    const detail = field(body.detail, 2, 160);
-    const contact = field(body.contact, 6, 40);
-    if (!name || !detail || !contact || !/^[+\d][\d\s().-]*$/.test(contact) || contact.replace(/\D/g, "").length < 6 || body.consent !== true) {
-      return reply(422, { ok: false, reason: "invalid_request" });
-    }
-    const value = {
-      uid: actor.uid, username: actor.username, module, name, detail, contact,
-      status: "pending", submittedAt: now, consentAt: now,
-    };
+    const signup = readSignup(body);
+    if (!signup) return reply(422, { ok: false, reason: "invalid_request" });
+    const value = { uid: actor.uid, username: actor.username, module, ...signup, status: "pending", submittedAt: now };
     // One per account and module: the key is unique, so two taps give one.
     const { error } = await client
       .from(TABLE)

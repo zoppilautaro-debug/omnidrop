@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { isTestnetEnv } from "@/lib/system-config";
 import { DEMO_RIDERS, getStore } from "@/lib/omnidrop/data";
+import { isStrongKey, readSignup } from "@/lib/omnidrop/signup";
 import { isRecord, overMemoryLimit, rateLimitedReply, readBody, reply, resolveActor } from "../orders/shared";
 import { pilotAccounts } from "./pilot";
 
@@ -33,15 +34,13 @@ export async function POST(request: Request) {
   const key = `operator_request:${module}:${actor.uid}`;
   const username = normalize(actor.username);
   if (action === "register") {
-    const name = typeof body.name === "string" ? body.name.trim() : "";
-    const detail = typeof body.detail === "string" ? body.detail.trim() : "";
-    if (name.length < 2 || name.length > 100 || detail.length < 2 || detail.length > 160 ||
-        pin.trim().length < 12 || !username) return reply(422, { ok: false, reason: "invalid_request" });
+    const signup = readSignup(body);
+    if (!signup || !isStrongKey(pin) || !username) return reply(422, { ok: false, reason: "invalid_request" });
     const salt = randomBytes(16).toString("hex");
     const hash = (await derive(pin, salt, 32) as Buffer).toString("hex");
     const { error } = await client.from("omnidrop_shared_state").insert({
       key, updated_by: actor.label,
-      value: { uid: actor.uid, username, module, level, name, detail, salt, hash,
+      value: { uid: actor.uid, username, module, level, ...signup, salt, hash,
         status: "pending", submittedAt: new Date().toISOString() },
     });
     if (error?.code === "23505") return reply(409, { ok: false, reason: "already_registered" });

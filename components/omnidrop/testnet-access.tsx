@@ -10,12 +10,11 @@ import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
 import { nativeRole } from "@/lib/omnidrop/native-app";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
+import { isStrongKey } from "@/lib/omnidrop/signup";
 import { AccessApp, AccessChoices, useAccessScreen } from "./access-choices";
 import { OmniBackButton } from "./omni-back-button";
 import type { OperatorAccess } from "./preview-access-screen";
-
-const input = "rounded-lg border border-border bg-background px-3 py-2.5";
-const label = "flex flex-col gap-1.5 text-sm font-medium";
+import { SIGNUP_INPUT, SIGNUP_LABEL, signupBody, SignupConsent, SignupFields, SignupTerms, SignupWelcome } from "./signup-parts";
 
 /** The way to the other environment. A full page load: neither keeps the other's data in memory. */
 export function OtherEntry({ title, text, href, action }: Record<"title" | "text" | "href" | "action", string>) {
@@ -60,20 +59,22 @@ export function TestnetAccess({ module, closed, onAccess }: {
   const [employee, setEmployee] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const [strong, setStrong] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => setError(""), [screen]);
+  useEffect(() => { setError(""); setStrong(false); }, [screen]);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
     const form = new FormData(e.currentTarget);
+    if (register && !isStrongKey(String(form.get("pin")))) return setError(t("pilotAccess.newKey"));
     setBusy(true);
     setError("");
     try {
       const res = await fetch("/api/operator-access", {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "content-type": "application/json", ...sessionAuthHeaders() },
-        body: JSON.stringify({ ...Object.fromEntries(form), module, action: register ? "register" : "login",
+        body: JSON.stringify({ ...(register ? signupBody(form) : Object.fromEntries(form)), module, action: register ? "register" : "login",
           level: employee ? "employee" : "owner" }),
       });
       const data = await res.json();
@@ -110,7 +111,7 @@ export function TestnetAccess({ module, closed, onAccess }: {
             <h1 className="text-xl font-bold">{t(`previewAccess.titles.${module}`)}</h1>
           </div>
         </div>
-        {(register || screen === "login") && <p className="mb-5 text-sm text-muted-foreground">{t("pilotAccess.about")}</p>}
+        {((register && !sent) || screen === "login") && <p className="mb-5 text-sm text-muted-foreground">{t("pilotAccess.about")}</p>}
         {closed && (
           <p role="alert" className="mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{t("operators.closed")}</p>
         )}
@@ -125,10 +126,10 @@ export function TestnetAccess({ module, closed, onAccess }: {
         {signupOnly && !register ? null : screen === null ? <AccessChoices module={module} />
         : screen === "app" ? <AccessApp module={module} />
         : register && sent ? (
-          <p role="status">{t("pilotAccess.received")}</p>
+          <SignupWelcome module={module} text={t("pilotAccess.received")} />
         ) : (
           <form key={String(register)} onSubmit={submit} className="flex flex-col gap-4"
-            onInput={() => { if (register) nav.setHold("register", "ask"); }}>
+            onInput={() => { setError(""); if (register) nav.setHold("register", "ask"); }}>
             {merchant && <div className="grid grid-cols-2 gap-2">
               {[false, true].map((staff) => (
                 <Button type="button" key={String(staff)} disabled={busy} aria-pressed={employee === staff}
@@ -137,23 +138,18 @@ export function TestnetAccess({ module, closed, onAccess }: {
                 </Button>
               ))}
             </div>}
-            <label className={label}>{t("previewAccess.username")}
-              <input className={input} name="username" required autoComplete="username" placeholder="@username" dir="ltr"
+            <label className={SIGNUP_LABEL}>{t("previewAccess.username")}
+              <input className={SIGNUP_INPUT} name="username" required autoComplete="username" placeholder="@username" dir="ltr"
                 readOnly={register} defaultValue={register ? "@" + (user?.username ?? "").replace(/^@/, "") : ""} />
             </label>
-            {register && <>
-              <label className={label}>{t("signup.fullName")}
-                <input name="name" className={input} required minLength={2} maxLength={100} />
-              </label>
-              <label className={label}>{t(merchant ? "operators.storeAndAddress" : "operators.cityAndVehicle")}
-                <input name="detail" className={input} required minLength={2} maxLength={160} />
-              </label>
-            </>}
-            <label className={label}>{t("previewAccess.pin")}
-              <input name="pin" className={input} required type="password" minLength={register ? 12 : 1}
-                maxLength={128} autoComplete={register ? "new-password" : "current-password"} />
-              {register && <span className="text-xs">{t("pilotAccess.newKey")}</span>}
+            {register && <SignupFields module={module} />}
+            <label className={SIGNUP_LABEL}>{t("previewAccess.pin")}
+              <input name="pin" className={SIGNUP_INPUT} required type="password" maxLength={128}
+                autoComplete={register ? "new-password" : "current-password"}
+                onChange={(e) => setStrong(isStrongKey(e.target.value))} />
+              {register && <span className={strong ? "text-xs font-semibold text-primary" : "text-xs"}>{strong && "✓ "}{t("pilotAccess.newKey")}</span>}
             </label>
+            {register && <><SignupTerms module={module} /><SignupConsent /></>}
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <Button type="submit" disabled={busy || !user}><LockKeyhole className="size-4" />
               {busy ? "…" : t(register ? "signup.sendMerchant" : "previewAccess.enter")}

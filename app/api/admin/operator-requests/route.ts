@@ -1,6 +1,7 @@
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { isTestnetEnv } from "@/lib/system-config";
 import { CLAIMABLE_STATUSES, DEMO_RIDERS, getStore } from "@/lib/omnidrop/data";
+import { signupContact } from "@/lib/omnidrop/signup";
 import {
   ID_PATTERN,
   ROW_COLUMNS,
@@ -96,6 +97,7 @@ function publicRequest(record: StoredRequest) {
     level: record.level === "employee" ? "employee" : "owner",
     name: text(record.name) ?? "",
     detail: text(record.detail) ?? "",
+    ...signupContact(record),
     status: REVIEWED.includes(record.status) ? record.status : "pending",
     submittedAt: text(record.submittedAt),
     actorId: text(record.actorId),

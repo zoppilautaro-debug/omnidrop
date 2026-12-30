@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adresa",
     "cityHint": "Qytet aktiv",
     "ownerName": "Emri i pronarit",
-    "contact": "Telefoni i kontaktit",
+    "contact": "Telefoni / WhatsApp",
+    "email": "Email",
+    "city": "Qyteti ku punoni",
     "commissionTerms": "Kam lexuar dhe pranuar Marrëveshjen Kornizë të Dyqanit Aderent (versioni {version}), duke përfshirë komisionin e platformës bazë prej {percent}% për porosi të dorëzuar.",
     "merchantSignature": "Nënshkrimi dixhital: shkruani emrin e plotë të pronarit",
     "merchantSignatureHint": "Duhet të përputhet me emrin e pronarit. Ruhet me datën, orën dhe versionin e pranuar.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Regjistrimi u dërgua",
     "riderSentBody": "Dokumentet dhe nënshkrimi juaj i deklaruar regjistrohen dhe shihen në dosjen e korrierit të dorëzimit në /admin, në pritje të verifikimit. Mund të hyni në modalitetin e vlerësimit me profilin demo të korrierit të dorëzimit.",
     "enterEvaluation": "Hyni në modalitetin e vlerësimit",
+    "terms": "I kam lexuar dhe i pranoj Termat dhe Kushtet dhe përgjegjësinë time ekskluzive.",
+    "duty": {
+      "merchant": "Çdo dyqan është i vetmi përgjegjës për lejet, taksat dhe cilësinë e produkteve të veta. OmniDrop është vetëm një platformë ndërmjetëse dhe, për aq sa e lejon ligji, nuk mban përgjegjësi për to.",
+      "rider": "Çdo korrier është i vetmi përgjegjës për mjetin, patentën dhe sigurimin e vet. OmniDrop është vetëm një platformë ndërmjetëse dhe, për aq sa e lejon ligji, nuk mban përgjegjësi për to."
+    },
+    "thanks": "Faleminderit që i besoni OmniDrop!",
+    "notYet": "Porositë reale nuk janë ende aktive. Do t'ju njoftojmë me email ose WhatsApp para nisjes operative.",
+    "explore": "Ndërkohë shikoni panelin",
     "vehicleRequirements": "Motorri dhe makina kërkojnë një licencë të vlefshme dhe sigurim përgjegjësie.",
     "licenseFile": "Leje drejtimi e vlefshme (para/mbrapa ose PDF)",
     "insuranceFile": "Sigurimi i vlefshëm i përgjegjësisë ndaj palëve të treta dhe regjistrimi i automjetit",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Kontrolloni të dhënat tuaja dhe që qasja juaj të jetë miratuar.",
     "about": "Hyni me qasjen tuaj të miratuar ose kërkojeni me sesionin tuaj Pi. Mos përdorni kurrë frazën sekrete të portofolit.",
     "received": "Kërkesa u pranua. Ekipi duhet ta miratojë dhe të lidhë llogarinë tuaj.",
-    "newKey": "Krijoni një fjalëkalim me të paktën 12 karaktere që nuk e përdorni gjetkë."
+    "newKey": "Krijoni një fjalëkalim me të paktën 8 karaktere, me një shkronjë të madhe dhe një numër, që nuk e përdorni gjetkë."
   },
   "emergency": {
     "all": "të gjitha urgjencat",

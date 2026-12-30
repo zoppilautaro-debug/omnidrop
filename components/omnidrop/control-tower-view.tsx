@@ -113,6 +113,8 @@ import {
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { actorName, cancelledNotice, savedNote } from "@/lib/omnidrop/saved-notes";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
+import type { signupContact } from "@/lib/omnidrop/signup";
+import { SignupRows } from "@/components/omnidrop/signup-parts";
 
 /**
  * Demo mode = Pi preview mode (browser demo). Only then do simulated bases
@@ -4425,6 +4427,12 @@ function OnboardingRequests({
                 <dd>{application.ownerName} (<bdi dir="ltr">{application.piUsername}</bdi>)</dd>
                 <dt className="text-muted-foreground">{t("signup.address")}</dt>
                 <dd>{application.address}, {application.city}</dd>
+                {application.email && (
+                  <>
+                    <dt className="text-muted-foreground">{t("signup.email")}</dt>
+                    <dd className="break-all"><bdi dir="ltr">{application.email}</bdi></dd>
+                  </>
+                )}
                 <dt className="text-muted-foreground">{t("signup.contact")}</dt>
                 <dd className="break-all"><bdi dir="ltr">{application.contact}</bdi></dd>
                 <dt className="text-muted-foreground">{t("ui.orderSettlement.omnidropCommission")}</dt>
@@ -4497,6 +4505,11 @@ function OnboardingRequests({
                 </div>
                 <OnboardingStatusBadge status={application.status} />
               </div>
+              {application.email && (
+                <p className="mt-2 text-xs [overflow-wrap:anywhere]">
+                  <bdi dir="ltr">{application.email}</bdi> · <bdi dir="ltr">{application.contact}</bdi> · {application.city}
+                </p>
+              )}
               <p className="mt-2 text-xs text-muted-foreground">
                 {t("rider.agreementSigned")} · v. {application.contractVersion} · <bdi>{formatDateTime(application.signedAt, locale)}</bdi>
               </p>
@@ -4540,7 +4553,7 @@ const OPERATOR_REQUESTS_URL = "/api/admin/operator-requests";
 type OperatorModule = "merchant" | "rider";
 
 /** A sign-up sent with a real Pi account from /merchant or /rider (no key, no hash). */
-interface OperatorRequest {
+interface OperatorRequest extends Partial<ReturnType<typeof signupContact>> {
   module: OperatorModule;
   uid: string;
   username: string;
@@ -4841,7 +4854,7 @@ function OperatorRequests({
           </div>
           <OnboardingStatusBadge status={request.status} />
         </div>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs [&>dt]:text-muted-foreground">
+        <dl className="grid grid-cols-[fit-content(45%)_1fr] gap-x-3 gap-y-1 text-xs [&>dt]:text-muted-foreground">
           {request.actorId && (
             <>
               <dt>{t("operators.linkedTo")}</dt>
@@ -4854,18 +4867,7 @@ function OperatorRequests({
               ? `${t("nav.merchant")} · ${t(request.level === "employee" ? "previewAccess.employeeAccount" : "previewAccess.ownerAccount")}`
               : t("nav.rider")}
           </dd>
-          {request.detail && (
-            <>
-              <dt>{t(merchant ? "operators.storeAndAddress" : "operators.cityAndVehicle")}</dt>
-              <dd className="break-words">{request.detail}</dd>
-            </>
-          )}
-          {request.submittedAt && (
-            <>
-              <dt>{t("operators.date")}</dt>
-              <dd>{formatDateTime(time(request.submittedAt), locale)}</dd>
-            </>
-          )}
+          <SignupRows {...request} />
           {request.reviewedAt && (
             <>
               <dt>{t("operators.reviewedBy")}</dt>

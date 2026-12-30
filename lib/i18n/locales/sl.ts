@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Naslov",
     "cityHint": "Aktivno mesto",
     "ownerName": "Ime lastnika",
-    "contact": "Kontaktni telefon",
+    "contact": "Telefon / WhatsApp",
+    "email": "E-pošta",
+    "city": "Mesto delovanja",
     "commissionTerms": "Prebral sem in sprejemam okvirno pogodbo Adherent Store (različica {version}), vključno s provizijo osnovne platforme v višini {percent} % na dostavljeno naročilo.",
     "merchantSignature": "Digitalni podpis: vnesite polno ime lastnika",
     "merchantSignatureHint": "Ujemati se mora z imenom lastnika. Shranjen je z datumom, uro in sprejeto različico.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Prijava poslana",
     "riderSentBody": "Vaši deklarirani dokumenti in podpis so zabeleženi in vidni v datoteki kurirja za dostavo v /admin in čakajo na preverjanje. V ocenjevalni način lahko vstopite s profilom kurirske službe za demo dostavo.",
     "enterEvaluation": "Vstopite v način ocenjevanja",
+    "terms": "Prebral(-a) sem in sprejemam Pogoje in določila ter svojo izključno odgovornost.",
+    "duty": {
+      "merchant": "Vsaka trgovina je izključno odgovorna za svoja dovoljenja, davke in kakovost svojih izdelkov. OmniDrop je le posredniška platforma in, kolikor zakon dopušča, zanje ne odgovarja.",
+      "rider": "Vsak dostavljavec je izključno odgovoren za svoje vozilo, vozniško dovoljenje in zavarovanje. OmniDrop je le posredniška platforma in, kolikor zakon dopušča, zanje ne odgovarja."
+    },
+    "thanks": "Hvala, ker zaupate OmniDrop!",
+    "notYet": "Prava naročila še niso aktivna. Pred začetkom delovanja vas bomo obvestili po e-pošti ali prek WhatsAppa.",
+    "explore": "Medtem raziščite ploščo",
     "vehicleRequirements": "Motorno kolo in avto zahtevata veljavno vozniško dovoljenje in zavarovanje odgovornosti.",
     "licenseFile": "Veljavno vozniško dovoljenje (spredaj/zadaj ali PDF)",
     "insuranceFile": "Veljavno zavarovanje odgovornosti do tretjih oseb in registracija vozila",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Preverite svoje podatke in ali je vaš dostop odobren.",
     "about": "Prijavite se z odobrenim dostopom ali zaprosite za odprtje računa s sejo Pi. Nikoli ne uporabite skrivne fraze svoje denarnice.",
     "received": "Zahtevek je prejet. Ekipa ga mora odobriti in povezati vaš račun.",
-    "newKey": "Ustvarite geslo z vsaj 12 znaki, ki ga ne uporabljate drugje."
+    "newKey": "Ustvarite geslo z vsaj 8 znaki, z veliko črko in številko, ki ga ne uporabljate drugje."
   },
   "emergency": {
     "all": "vse nujne službe",

@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adresa",
     "cityHint": "Aktivní město",
     "ownerName": "Jméno vlastníka",
-    "contact": "Kontaktní telefon",
+    "contact": "Telefon / WhatsApp",
+    "email": "E-mail",
+    "city": "Město, kde působíte",
     "commissionTerms": "Přečetl jsem si a přijímám rámcovou smlouvu Adherent Store (verze {version}), včetně provize pro základní platformu ve výši {percent}% za doručenou objednávku.",
     "merchantSignature": "Digitální podpis: zadejte celé jméno vlastníka",
     "merchantSignatureHint": "Musí odpovídat jménu vlastníka. Je uložen s datem, časem a přijatou verzí.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Přihláška odeslána",
     "riderSentBody": "Vaše deklarované dokumenty a podpis jsou zaznamenány a viditelné v souboru doručovacího kurýra v /admin, čekající na ověření. Do zkušebního režimu můžete vstoupit pomocí profilu kurýra pro demo doručení.",
     "enterEvaluation": "Vstupte do vyhodnocovacího režimu",
+    "terms": "Přečetl(a) jsem si Smluvní podmínky a přijímám je i svou výhradní odpovědnost.",
+    "duty": {
+      "merchant": "Každý obchod nese výhradní odpovědnost za svá povolení, daně a kvalitu svých produktů. OmniDrop je pouze zprostředkovatelská platforma a v rozsahu povoleném zákonem za ně neodpovídá.",
+      "rider": "Každý kurýr nese výhradní odpovědnost za své vozidlo, řidičský průkaz a pojištění. OmniDrop je pouze zprostředkovatelská platforma a v rozsahu povoleném zákonem za ně neodpovídá."
+    },
+    "thanks": "Děkujeme, že důvěřujete OmniDrop!",
+    "notYet": "Skutečné objednávky zatím nejsou aktivní. Před spuštěním provozu vám dáme vědět e-mailem nebo přes WhatsApp.",
+    "explore": "Mezitím si prohlédněte panel",
     "vehicleRequirements": "Motocykl a auto vyžadují platný řidičský průkaz a pojištění odpovědnosti.",
     "licenseFile": "Platný řidičský průkaz (přední/zadní nebo PDF)",
     "insuranceFile": "Platné pojištění odpovědnosti a registrace vozidla",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Zkontrolujte své údaje a zda je váš přístup schválený.",
     "about": "Přihlaste se se schváleným přístupem nebo požádejte o založení přes svou relaci Pi. Nikdy nepoužívejte frázi k obnovení své peněženky.",
     "received": "Žádost přijata. Tým ji musí schválit a propojit váš účet.",
-    "newKey": "Vytvořte heslo o délce alespoň 12 znaků, které nepoužíváte jinde."
+    "newKey": "Vytvořte heslo o délce alespoň 8 znaků, s velkým písmenem a číslicí, které nepoužíváte jinde."
   },
   "emergency": {
     "all": "všechny tísňové služby",

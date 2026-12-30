@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adresa",
     "cityHint": "Aktivan grad",
     "ownerName": "Ime vlasnika",
-    "contact": "Kontakt telefon",
+    "contact": "Telefon / WhatsApp",
+    "email": "E-pošta",
+    "city": "Grad u kojem radite",
     "commissionTerms": "Pročitao sam i prihvaćam Okvirni ugovor Adherent Store (verzija {version}), uključujući proviziju osnovne platforme od {percent}% po isporučenoj narudžbi.",
     "merchantSignature": "Digitalni potpis: upišite puno ime vlasnika",
     "merchantSignatureHint": "Mora odgovarati imenu vlasnika. Sprema se s datumom, vremenom i prihvaćenom verzijom.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Prijava poslana",
     "riderSentBody": "Vaši deklarirani dokumenti i potpis zabilježeni su i vidljivi u datoteci kurirske službe za dostavu u /admin, čeka se provjera. Možete ući u način evaluacije s demo profilom kurirske dostave.",
     "enterEvaluation": "Uđite u način evaluacije",
+    "terms": "Pročitao/la sam i prihvaćam Odredbe i uvjete te svoju isključivu odgovornost.",
+    "duty": {
+      "merchant": "Svaka trgovina isključivo je odgovorna za svoje dozvole, poreze i kvalitetu svojih proizvoda. OmniDrop je samo posrednička platforma i, koliko zakon dopušta, ne odgovara za njih.",
+      "rider": "Svaki dostavljač isključivo je odgovoran za svoje vozilo, vozačku dozvolu i osiguranje. OmniDrop je samo posrednička platforma i, koliko zakon dopušta, ne odgovara za njih."
+    },
+    "thanks": "Hvala vam na povjerenju u OmniDrop!",
+    "notYet": "Stvarne narudžbe još nisu aktivne. Javit ćemo vam e-poštom ili putem WhatsAppa prije početka rada.",
+    "explore": "U međuvremenu istražite ploču",
     "vehicleRequirements": "Motocikl i automobil zahtijevaju važeću vozačku dozvolu i osiguranje od odgovornosti.",
     "licenseFile": "Važeća vozačka dozvola (prednja/stražnja ili PDF)",
     "insuranceFile": "Važeće osiguranje od odgovornosti i registracija vozila",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Provjerite svoje podatke i je li vaš pristup odobren.",
     "about": "Prijavite se s odobrenim pristupom ili zatražite otvaranje računa sa svojom Pi sesijom. Nikada ne koristite zaporku svog novčanika.",
     "received": "Zahtjev je zaprimljen. Tim ga mora odobriti i povezati vaš račun.",
-    "newKey": "Izradite zaporku od najmanje 12 znakova koju ne koristite nigdje drugdje."
+    "newKey": "Izradite zaporku od najmanje 8 znakova, s velikim slovom i brojem, koju ne koristite nigdje drugdje."
   },
   "emergency": {
     "all": "sve hitne službe",

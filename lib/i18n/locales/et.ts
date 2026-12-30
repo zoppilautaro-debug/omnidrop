@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Aadress",
     "cityHint": "Aktiivne linn",
     "ownerName": "Omaniku nimi",
-    "contact": "Kontakttelefon",
+    "contact": "Telefon / WhatsApp",
+    "email": "E-post",
+    "city": "Linn, kus tegutsete",
     "commissionTerms": "Olen läbi lugenud ja nõustun järginud poe raamlepinguga (versioon {version}), sealhulgas põhiplatvormi vahendustasuga {percent}% tarnitud tellimuse kohta.",
     "merchantSignature": "Digitaalallkiri: sisestage omaniku täisnimi",
     "merchantSignatureHint": "See peab ühtima omaniku nimega. See salvestatakse kuupäeva, kellaaja ja aktsepteeritud versiooniga.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Registreerumine saadetud",
     "riderSentBody": "Teie deklareeritud dokumendid ja allkiri salvestatakse ja on kontrollimise ootel saadetise kulleri failis /admin. Hindamisrežiimi saate siseneda demo kohaletoimetamise kulleri profiiliga.",
     "enterEvaluation": "Sisenege hindamisrežiimi",
+    "terms": "Olen tingimused läbi lugenud ning nõustun nendega ja oma ainuvastutusega.",
+    "duty": {
+      "merchant": "Iga pood vastutab ainuisikuliselt oma lubade, maksude ja toodete kvaliteedi eest. OmniDrop on ainult vahendusplatvorm ega vastuta nende eest seadusega lubatud ulatuses.",
+      "rider": "Iga kuller vastutab ainuisikuliselt oma sõiduki, juhiloa ja kindlustuse eest. OmniDrop on ainult vahendusplatvorm ega vastuta nende eest seadusega lubatud ulatuses."
+    },
+    "thanks": "Täname, et usaldate OmniDropi!",
+    "notYet": "Päris tellimused ei ole veel aktiivsed. Anname teile enne tegevuse käivitamist e-posti või WhatsAppi teel teada.",
+    "explore": "Tutvuge seni paneeliga",
     "vehicleRequirements": "Mootorratta ja auto jaoks on vajalik kehtiv juhiluba ja vastutuskindlustus.",
     "licenseFile": "Kehtiv juhiluba (ees/taga või PDF)",
     "insuranceFile": "Kehtiv vastutuskindlustus ja sõiduki registreerimine",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Kontrollige oma andmeid ja seda, et teie juurdepääs on kinnitatud.",
     "about": "Logige sisse oma kinnitatud juurdepääsuga või taotlege seda oma Pi seansiga. Ärge kunagi kasutage oma rahakoti salafraasi.",
     "received": "Taotlus kätte saadud. Meeskond peab selle kinnitama ja teie konto siduma.",
-    "newKey": "Looge vähemalt 12 märgi pikkune parool, mida te mujal ei kasuta."
+    "newKey": "Looge vähemalt 8 märgi pikkune parool, milles on suurtäht ja number ning mida te mujal ei kasuta."
   },
   "emergency": {
     "all": "kõik hädaolukorrad",

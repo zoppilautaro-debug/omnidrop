@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adresa",
     "cityHint": "Aktívne mesto",
     "ownerName": "Meno vlastníka",
-    "contact": "Kontaktný telefón",
+    "contact": "Telefón / WhatsApp",
+    "email": "E-mail",
+    "city": "Mesto, kde pôsobíte",
     "commissionTerms": "Prečítal som si a súhlasím s rámcovou dohodou Adherent Store (verzia {version}), vrátane provízie základnej platformy vo výške {percent}% za doručenú objednávku.",
     "merchantSignature": "Digitálny podpis: zadajte celé meno vlastníka",
     "merchantSignatureHint": "Musí sa zhodovať s menom vlastníka. Uloží sa s dátumom, časom a akceptovanou verziou.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Registrácia bola odoslaná",
     "riderSentBody": "Vaše deklarované dokumenty a podpis sú zaznamenané a viditeľné v súbore kuriéra v /admin, čakajúc na overenie. Do hodnotiaceho režimu môžete vstúpiť pomocou profilu kuriéra ukážky doručenia.",
     "enterEvaluation": "Vstúpte do hodnotiaceho režimu",
+    "terms": "Prečítal(a) som si Zmluvné podmienky a prijímam ich aj svoju výhradnú zodpovednosť.",
+    "duty": {
+      "merchant": "Každý obchod nesie výhradnú zodpovednosť za svoje povolenia, dane a kvalitu svojich produktov. OmniDrop je iba sprostredkovateľská platforma a v rozsahu povolenom zákonom za ne nezodpovedá.",
+      "rider": "Každý kuriér nesie výhradnú zodpovednosť za svoje vozidlo, vodičský preukaz a poistenie. OmniDrop je iba sprostredkovateľská platforma a v rozsahu povolenom zákonom za ne nezodpovedá."
+    },
+    "thanks": "Ďakujeme, že dôverujete OmniDrop!",
+    "notYet": "Skutočné objednávky ešte nie sú aktívne. Pred spustením prevádzky vám dáme vedieť e-mailom alebo cez WhatsApp.",
+    "explore": "Medzitým si pozrite panel",
     "vehicleRequirements": "Motocykel a auto vyžadujú platný vodičský preukaz a poistenie zodpovednosti za škodu.",
     "licenseFile": "Platný vodičský preukaz (predný/zadný alebo PDF)",
     "insuranceFile": "Platné poistenie zodpovednosti za škodu a registrácia vozidla",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Skontrolujte svoje údaje a či je váš prístup schválený.",
     "about": "Prihláste sa so schváleným prístupom alebo požiadajte o založenie cez svoju reláciu Pi. Nikdy nepoužívajte frázu na obnovenie svojej peňaženky.",
     "received": "Žiadosť prijatá. Tím ju musí schváliť a prepojiť váš účet.",
-    "newKey": "Vytvorte heslo s dĺžkou aspoň 12 znakov, ktoré nepoužívate inde."
+    "newKey": "Vytvorte heslo s dĺžkou aspoň 8 znakov, s veľkým písmenom a číslicou, ktoré nepoužívate inde."
   },
   "emergency": {
     "all": "všetky tiesňové služby",

@@ -6,16 +6,15 @@ import { Button } from "@/components/ui/button";
 import { useOmniNavigation } from "@/contexts/omnidrop-navigation-context";
 import { useTranslation } from "@/lib/i18n";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
+import type { signupContact } from "@/lib/omnidrop/signup";
 import { PILOT_URL } from "@/lib/system-config";
 import { LinkWithCopy } from "./mainnet-notice";
+import { signupBody, SignupConsent, SignupFields, SignupRows, SignupTerms, SignupWelcome } from "./signup-parts";
 
 type Module = "merchant" | "rider";
 type Status = "pending" | "approved" | "rejected";
 interface Application { module: Module; status: Status; submittedAt: string | null }
-interface ReviewedApplication extends Application { uid: string; username: string; name: string; detail: string; contact: string }
-
-const input = "w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2.5";
-const label = "flex flex-col gap-1.5 text-sm font-medium";
+type ReviewedApplication = Application & ReturnType<typeof signupContact> & { uid: string; username: string; name: string; detail: string };
 
 async function call(query = "", body?: Record<string, unknown>) {
   const response = await fetch(`/api/applications${query}`, {
@@ -68,10 +67,7 @@ export function MainnetSignup({ module, closed }: { module: Module; closed: Reac
     setBusy(true);
     setError(null);
     try {
-      const { status, data } = await call("", {
-        action: "submit", module, name: form.get("name"), detail: form.get("detail"),
-        contact: form.get("contact"), consent: form.get("consent") === "on",
-      });
+      const { status, data } = await call("", { ...signupBody(form), action: "submit", module });
       if (data.ok) {
         setHold("register", null);
         setState({ application: data.application });
@@ -97,27 +93,14 @@ export function MainnetSignup({ module, closed }: { module: Module; closed: Reac
       </div>
       {application ? (
         application.status !== "rejected" && (
-          <p role="status">{t(application.status === "approved" ? "mainnet.preapproved" : "mainnet.early")}</p>
+          <SignupWelcome module={module} text={t(application.status === "approved" ? "mainnet.preapproved" : `signup.${module}Sent`)} />
         )
       ) : (
         <form onSubmit={submit} onInput={() => setHold("register", "ask")} className="flex flex-col gap-4">
           <p className="rounded-lg bg-pi-gold-100 p-3 text-pi-violet-900">{t("mainnet.early")}</p>
-          <label className={label}>{t("signup.fullName")}
-            <input name="name" className={input} required minLength={2} maxLength={100} autoComplete="name" />
-          </label>
-          <label className={label}>{t(module === "merchant" ? "operators.storeAndAddress" : "operators.cityAndVehicle")}
-            <input name="detail" className={input} required minLength={2} maxLength={160} />
-          </label>
-          <label className={label}>{t("signup.contact")}
-            <input name="contact" className={input} required type="tel" dir="ltr" minLength={6} maxLength={40} autoComplete="tel" placeholder="+54 223 …" />
-          </label>
-          <label className="flex items-start gap-2 text-xs">
-            <input name="consent" type="checkbox" required className="mt-0.5 size-5 shrink-0 accent-pi-violet-700" />
-            <span>
-              {t("mainnet.consent")}{" "}
-              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold underline">{t("legal.privacy.text2")}</a>
-            </span>
-          </label>
+          <SignupFields module={module} />
+          <SignupTerms module={module} />
+          <SignupConsent />
           {error && <p role="alert" className="font-semibold text-destructive">{t(error)}</p>}
           <Button type="submit" disabled={busy} className="min-h-11 w-full">{busy ? "…" : t("signup.sendMerchant")}</Button>
         </form>
@@ -128,7 +111,7 @@ export function MainnetSignup({ module, closed }: { module: Module; closed: Reac
 
 /** /admin in Mainnet, only for the Propietario: the applications. The server checks the role again. */
 export function MainnetApplications() {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const [list, setList] = useState<ReviewedApplication[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -181,9 +164,9 @@ export function MainnetApplications() {
                 <StatusBadge status={item.status} />
               </div>
               <p className="break-all text-xs text-muted-foreground"><bdi>@{item.username}</bdi></p>
-              <p className="break-words"><bdi>{item.detail}</bdi></p>
-              <p><a href={`tel:${item.contact.replace(/[^\d+]/g, "")}`} dir="ltr" className="font-semibold underline">{item.contact}</a></p>
-              {item.submittedAt && <p className="text-xs text-muted-foreground">{new Date(item.submittedAt).toLocaleString(locale)}</p>}
+              <dl className="grid grid-cols-[fit-content(45%)_1fr] gap-x-3 gap-y-1 text-xs [&>dt]:text-muted-foreground">
+                <SignupRows {...item} />
+              </dl>
               <div className="flex flex-wrap gap-2">
                 {item.status !== "approved" && (
                   <Button type="button" disabled={busy} className="min-h-11 flex-auto" onClick={() => void review(item, "approve")}>{t("admin.approvePromo")}</Button>

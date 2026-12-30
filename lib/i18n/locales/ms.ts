@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Alamat",
     "cityHint": "bandar yang aktif",
     "ownerName": "Nama pemilik",
-    "contact": "Telefon untuk dihubungi",
+    "contact": "Telefon / WhatsApp",
+    "email": "E-mel",
+    "city": "Bandar operasi",
     "commissionTerms": "Saya telah membaca dan menerima Perjanjian Rangka Kerja Kedai Adherent (versi {version}), termasuk komisen platform asas sebanyak {percent}% bagi setiap pesanan yang dihantar.",
     "merchantSignature": "Tandatangan digital: taip nama penuh pemilik",
     "merchantSignatureHint": "Ia mesti sepadan dengan nama pemilik. Ia disimpan dengan tarikh, masa dan versi yang diterima.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Pendaftaran dihantar",
     "riderSentBody": "Dokumen dan tandatangan anda yang diisytiharkan direkodkan dan kelihatan dalam fail kurier penghantaran di /admin, menunggu pengesahan. Anda boleh memasuki mod penilaian dengan profil kurier penghantaran demo.",
     "enterEvaluation": "Masukkan mod penilaian",
+    "terms": "Saya telah membaca dan menerima Terma dan Syarat serta tanggungjawab tunggal saya.",
+    "duty": {
+      "merchant": "Setiap kedai bertanggungjawab sepenuhnya ke atas permit, cukai dan kualiti produknya sendiri. OmniDrop hanyalah platform perantara dan, setakat yang dibenarkan undang-undang, tidak bertanggungjawab ke atasnya.",
+      "rider": "Setiap rider bertanggungjawab sepenuhnya ke atas kenderaan, lesen memandu dan insuransnya sendiri. OmniDrop hanyalah platform perantara dan, setakat yang dibenarkan undang-undang, tidak bertanggungjawab ke atasnya."
+    },
+    "thanks": "Terima kasih kerana mempercayai OmniDrop!",
+    "notYet": "Pesanan sebenar belum aktif. Kami akan memaklumkan anda melalui e-mel atau WhatsApp sebelum pelancaran operasi.",
+    "explore": "Terokai panel sementara itu",
     "vehicleRequirements": "Motosikal dan Kereta memerlukan lesen dan insurans liabiliti yang sah.",
     "licenseFile": "Lesen memandu yang sah (depan/belakang atau PDF)",
     "insuranceFile": "Insurans liabiliti pihak ketiga yang sah dan pendaftaran kenderaan",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Semak butiran anda dan pastikan akses anda telah diluluskan.",
     "about": "Log masuk dengan akses yang diluluskan, atau mohon pendaftaran dengan sesi Pi anda. Jangan sekali-kali gunakan frasa laluan dompet anda.",
     "received": "Permintaan diterima. Pasukan perlu meluluskannya dan memautkan akaun anda.",
-    "newKey": "Cipta kata laluan sekurang-kurangnya 12 aksara yang tidak anda gunakan di tempat lain."
+    "newKey": "Cipta kata laluan sekurang-kurangnya 8 aksara, dengan satu huruf besar dan satu nombor, yang tidak anda gunakan di tempat lain."
   },
   "emergency": {
     "all": "semua kecemasan",

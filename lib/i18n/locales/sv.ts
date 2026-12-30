@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adress",
     "cityHint": "Aktiv stad",
     "ownerName": "Ägarens namn",
-    "contact": "Kontakttelefon",
+    "contact": "Telefon / WhatsApp",
+    "email": "E-post",
+    "city": "Stad där du arbetar",
     "commissionTerms": "Jag har läst och accepterar Adherent Store Framework Agreement (version {version}), inklusive basplattformsprovision på {percent} % per levererad beställning.",
     "merchantSignature": "Digital signatur: skriv ägarens fullständiga namn",
     "merchantSignatureHint": "Det måste matcha ägarens namn. Den sparas med datum, tid och den accepterade versionen.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Anmälan skickad",
     "riderSentBody": "Dina deklarerade dokument och underskrift registreras och syns i leveransbudfilen i /admin, i väntan på verifiering. Du kan gå in i utvärderingsläge med profilen för demoleveransbud.",
     "enterEvaluation": "Gå in i utvärderingsläge",
+    "terms": "Jag har läst och godkänner Regler och villkor och mitt ensamma ansvar.",
+    "duty": {
+      "merchant": "Varje butik är ensam ansvarig för sina tillstånd, sina skatter och kvaliteten på sina produkter. OmniDrop är bara en förmedlingsplattform och ansvarar, så långt lagen tillåter, inte för dem.",
+      "rider": "Varje bud är ensamt ansvarigt för sitt fordon, sitt körkort och sin försäkring. OmniDrop är bara en förmedlingsplattform och ansvarar, så långt lagen tillåter, inte för dem."
+    },
+    "thanks": "Tack för att du litar på OmniDrop!",
+    "notYet": "Riktiga beställningar är inte aktiva än. Vi meddelar dig via e-post eller WhatsApp före driftstarten.",
+    "explore": "Utforska panelen under tiden",
     "vehicleRequirements": "Motorcykel och bil kräver en giltig licens och ansvarsförsäkring.",
     "licenseFile": "Giltigt körkort (fram/bak eller PDF)",
     "insuranceFile": "Giltig ansvarsförsäkring och fordonsregistrering",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Kontrollera dina uppgifter och att din åtkomst är godkänd.",
     "about": "Logga in med din godkända åtkomst, eller ansök om den med din Pi-session. Använd aldrig din plånboks hemliga fras.",
     "received": "Ansökan mottagen. Teamet måste godkänna den och koppla ditt konto.",
-    "newKey": "Skapa en kod på minst 12 tecken som du inte använder någon annanstans."
+    "newKey": "Skapa en kod på minst 8 tecken, med en stor bokstav och en siffra, som du inte använder någon annanstans."
   },
   "emergency": {
     "all": "alla nödsituationer",

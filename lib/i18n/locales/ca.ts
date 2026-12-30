@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adreça",
     "cityHint": "Ciutat activa",
     "ownerName": "Nom del propietari",
-    "contact": "Telèfon de contacte",
+    "contact": "Telèfon / WhatsApp",
+    "email": "Correu electrònic",
+    "city": "Ciutat on operes",
     "commissionTerms": "He llegit i accepto l'acord marc de la botiga adherent (versió {version}), inclosa la comissió de la plataforma base del {percent}% per comanda lliurada.",
     "merchantSignature": "Signatura digital: escriviu el nom complet del propietari",
     "merchantSignatureHint": "Ha de coincidir amb el nom del propietari. Es desa amb la data, l'hora i la versió acceptada.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Inscripció enviada",
     "riderSentBody": "Els vostres documents i signatura declarats estan registrats i visibles al fitxer de missatgeria de lliurament a /admin, pendent de verificació. Podeu entrar al mode d'avaluació amb el perfil de missatgeria de lliurament de demostració.",
     "enterEvaluation": "Entra al mode d'avaluació",
+    "terms": "He llegit i accepto els Termes i condicions i la meva responsabilitat exclusiva.",
+    "duty": {
+      "merchant": "Cada comerç és l'únic responsable dels seus permisos, dels seus impostos i de la qualitat dels seus productes. OmniDrop és només una plataforma intermediària i, fins on la llei ho permet, no en respon.",
+      "rider": "Cada repartidor és l'únic responsable del seu vehicle, del seu permís de conduir i de la seva assegurança. OmniDrop és només una plataforma intermediària i, fins on la llei ho permet, no en respon."
+    },
+    "thanks": "Gràcies per confiar en OmniDrop!",
+    "notYet": "Les comandes reals encara no estan actives. T'avisarem per correu o WhatsApp abans del llançament operatiu.",
+    "explore": "Explora el tauler mentrestant",
     "vehicleRequirements": "La moto i el cotxe requereixen una llicència vàlida i una assegurança de responsabilitat civil.",
     "licenseFile": "Permís de conduir vàlid (anvers/darrera o PDF)",
     "insuranceFile": "Assegurança de responsabilitat civil i matrícula del vehicle vigent",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Revisa les teves dades i que el teu accés estigui aprovat.",
     "about": "Entra amb el teu accés aprovat o demana l'alta amb la teva sessió de Pi. No facis servir mai la frase secreta de la cartera.",
     "received": "Sol·licitud rebuda. L'equip ha d'aprovar-la i vincular el teu compte.",
-    "newKey": "Crea una contrasenya d'almenys 12 caràcters que no facis servir enlloc més."
+    "newKey": "Crea una contrasenya d'almenys 8 caràcters, amb una majúscula i un número, que no facis servir enlloc més."
   },
   "emergency": {
     "all": "totes les emergències",

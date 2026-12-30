@@ -51,7 +51,13 @@ function account(uid, role = "customer") {
 account("admin", "admin");
 account("visitor");
 let checks = 0;
+/** A key from before the rule of new sign-ups (no capital, no number): it still opens its panel. */
 const pin = "simulation-only-password";
+const newPin = "Simulation-only-1";
+const details = {
+  name: "Test applicant", detail: "Test store, Test 123", city: "Test city", email: "test@example.com",
+  contact: "+54 9 223 555-0100", terms: true, consent: true,
+};
 const login = { action: "login", level: "owner", module: "merchant", username: "@greenleaf", pin };
 assert.equal((await submit(null, login)).status, 401);
 assert.equal((await submit("admin", { ...login, pin: "1234" })).status, 403);
@@ -76,14 +82,18 @@ for (const [module, level, actorId] of [
 ]) {
   const uid = module + level;
   const user = account(uid);
-  const application = { ...login, module, level, action: "register", name: "Test applicant", detail: "Pilot area",
-    uid: "forged", username: "@forged", status: "approved", actorId };
+  const application = { ...login, ...details, pin: newPin, module, level, action: "register",
+    uid: "forged", username: "@forged", status: "approved", actorId, termsVersion: "forged", termsAt: "forged" };
   assert.equal((await submit(uid, application)).status, 201);
   assert.equal((await submit(uid, application)).status, 409);
   const row = db.omnidrop_shared_state.find((item) => item.key === `operator_request:${module}:${uid}`).value;
   assert.deepEqual([row.status, row.uid, row.username, row.actorId], ["pending", uid, uid, undefined]);
-  assert.ok(!JSON.stringify(row).includes(pin));
-  const credentials = { ...login, module, level, username: "@" + uid };
+  assert.ok(!JSON.stringify(row).includes(newPin));
+  assert.deepEqual([row.name, row.detail, row.city, row.email, row.contact],
+    [details.name, details.detail, details.city, details.email, details.contact]);
+  assert.match(row.termsVersion, /^OD-ALTA-/);
+  for (const at of [row.termsAt, row.consentAt]) assert.ok(Math.abs(Date.now() - Date.parse(at)) < 60_000);
+  const credentials = { ...login, pin: newPin, module, level, username: "@" + uid };
   assert.equal((await submit(uid, credentials)).status, 403);
   Object.assign(user, { role: module, actor_id: actorId });
   assert.equal((await submit(uid, credentials)).status, 403);
@@ -98,7 +108,42 @@ for (const [module, level, actorId] of [
   assert.equal((await submit(uid, credentials)).status, 403);
   checks++;
 }
+// A new sign-up needs a key of 8 characters with a capital and a number, how to reach the person and both boxes.
+const signUp = (uid, change) => submit(uid, { ...login, ...details, pin: newPin, action: "register", ...change });
+const isSaved = (uid) => db.omnidrop_shared_state.some((row) => row.key === `operator_request:merchant:${uid}`);
+account("weak");
+for (const key of ["Short-1", "Abc1    ", "no-capital-1", "No-number-here", pin]) {
+  assert.equal((await signUp("weak", { pin: key })).status, 422, key);
+}
+assert.equal(isSaved("weak"), false);
+for (const [index, key] of ["Abcdefg1", "Ñandubay7", "Ключ-доступа-1"].entries()) {
+  account(`strong${index}`);
+  assert.equal((await signUp(`strong${index}`, { pin: key })).status, 201, key);
+}
+checks++;
+const wrong = [
+  { name: " " }, { detail: "x".repeat(161) }, { city: undefined }, { city: " " }, { city: "x".repeat(81) },
+  { email: undefined }, { email: "test" }, { email: "test@example" }, { email: "a b@example.com" }, { email: "a@example.com?bcc=b@example.com" },
+  { contact: undefined }, { contact: "12345" }, { contact: "javascript:1234567" }, { contact: "+54 223 555-0100;x" },
+  { terms: undefined }, { terms: false }, { terms: "true" }, { consent: undefined }, { consent: "on" },
+];
+for (const [index, change] of wrong.entries()) {
+  const uid = `incomplete${index % 3}`;
+  if (index < 3) account(uid);
+  assert.equal((await signUp(uid, change)).status, 422, JSON.stringify(change));
+  assert.equal(isSaved(uid), false);
+}
+checks++;
+// Approved before these rules: no email, phone nor city, and its own old key.
+const old = account("before", "merchant");
+old.actor_id = "greenleaf";
+db.omnidrop_shared_state.push({ key: "operator_request:merchant:before", value: {
+  uid: "before", username: "before", module: "merchant", level: "owner", name: "Before", detail: "Test store", salt: "00",
+  hash: scryptSync(pin, "00", 32).toString("hex"), status: "approved", actorId: "greenleaf", submittedAt: "2026-12-20T00:00:00.000Z",
+} });
+assert.equal((await submit("before", { ...login, username: "@before" })).body.actorId, "greenleaf");
+checks++;
 controls.fail.push({ table: "omnidrop_shared_state", op: "insert" });
-assert.equal((await submit("visitor", { ...login, action: "register", name: "Test", detail: "Test" })).status, 503);
+assert.equal((await signUp("visitor")).status, 503);
 checks++;
 console.log(`${checks} checks passed`);

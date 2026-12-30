@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adresa",
     "cityHint": "Oraș activ",
     "ownerName": "Numele proprietarului",
-    "contact": "Telefon de contact",
+    "contact": "Telefon / WhatsApp",
+    "email": "E-mail",
+    "city": "Orașul în care activați",
     "commissionTerms": "Am citit și accept Acordul Cadru Adherent Store (versiunea {version}), inclusiv comisionul platformei de bază de {percent}% per comandă livrată.",
     "merchantSignature": "Semnătură digitală: introduceți numele complet al proprietarului",
     "merchantSignatureHint": "Trebuie să se potrivească cu numele proprietarului. Este salvat cu data, ora și versiunea acceptată.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Înscrierea a fost trimisă",
     "riderSentBody": "Documentele și semnătura dvs. declarate sunt înregistrate și vizibile în dosarul de livrare curier în /admin, în așteptarea verificării. Puteți intra în modul de evaluare cu profilul de curier de livrare demo.",
     "enterEvaluation": "Intrați în modul de evaluare",
+    "terms": "Am citit și accept Termenii și condițiile și răspunderea mea exclusivă.",
+    "duty": {
+      "merchant": "Fiecare magazin este singurul responsabil pentru autorizațiile, taxele și calitatea produselor sale. OmniDrop este doar o platformă intermediară și, în măsura permisă de lege, nu răspunde pentru acestea.",
+      "rider": "Fiecare curier este singurul responsabil pentru vehiculul, permisul de conducere și asigurarea sa. OmniDrop este doar o platformă intermediară și, în măsura permisă de lege, nu răspunde pentru acestea."
+    },
+    "thanks": "Vă mulțumim că aveți încredere în OmniDrop!",
+    "notYet": "Comenzile reale nu sunt încă active. Vă vom anunța prin e-mail sau WhatsApp înainte de lansarea operațională.",
+    "explore": "Explorați panoul între timp",
     "vehicleRequirements": "Motocicletă și mașină necesită un permis valabil și o asigurare de răspundere civilă.",
     "licenseFile": "Permis de conducere valabil (față/spate sau PDF)",
     "insuranceFile": "Asigurare de răspundere civilă valabilă și înregistrarea vehiculului",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Verificați datele dvs. și dacă accesul vă este aprobat.",
     "about": "Intrați cu accesul aprobat sau cereți înregistrarea cu sesiunea dvs. Pi. Nu folosiți niciodată fraza secretă a portofelului.",
     "received": "Cerere primită. Echipa trebuie să o aprobe și să vă lege contul.",
-    "newKey": "Creați o parolă de cel puțin 12 caractere pe care nu o folosiți în altă parte."
+    "newKey": "Creați o parolă de cel puțin 8 caractere, cu o majusculă și o cifră, pe care nu o folosiți în altă parte."
   },
   "emergency": {
     "all": "toate urgențele",

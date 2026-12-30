@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adres",
     "cityHint": "Actieve stad",
     "ownerName": "Naam eigenaar",
-    "contact": "Contacttelefoon",
+    "contact": "Telefoon / WhatsApp",
+    "email": "E-mail",
+    "city": "Stad waar u werkt",
     "commissionTerms": "Ik heb de Raamovereenkomst voor de Adherent Store (versie {version}) gelezen en ga ermee akkoord, inclusief de basisplatformcommissie van {percent}% per geleverde bestelling.",
     "merchantSignature": "Digitale handtekening: typ de volledige naam van de eigenaar",
     "merchantSignatureHint": "Deze moet overeenkomen met de naam van de eigenaar. Het wordt opgeslagen met datum, tijd en de geaccepteerde versie.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Aanmelding verzonden",
     "riderSentBody": "Uw opgegeven documenten en handtekening worden vastgelegd en zichtbaar in het bezorgkoerierbestand in /admin, in afwachting van verificatie. U kunt de evaluatiemodus openen met het demo-bezorgingskoeriersprofiel.",
     "enterEvaluation": "Ga naar de evaluatiemodus",
+    "terms": "Ik heb de Algemene voorwaarden gelezen en aanvaard deze en mijn exclusieve verantwoordelijkheid.",
+    "duty": {
+      "merchant": "Elke winkel is als enige verantwoordelijk voor zijn vergunningen, zijn belastingen en de kwaliteit van zijn producten. OmniDrop is slechts een bemiddelingsplatform en is daarvoor, voor zover de wet dat toestaat, niet aansprakelijk.",
+      "rider": "Elke bezorger is als enige verantwoordelijk voor zijn voertuig, rijbewijs en verzekering. OmniDrop is slechts een bemiddelingsplatform en is daarvoor, voor zover de wet dat toestaat, niet aansprakelijk."
+    },
+    "thanks": "Bedankt voor uw vertrouwen in OmniDrop!",
+    "notYet": "Echte bestellingen zijn nog niet actief. Vóór de operationele start laten we het u weten via e-mail of WhatsApp.",
+    "explore": "Verken intussen het paneel",
     "vehicleRequirements": "Voor motorfietsen en auto's is een geldig rijbewijs en een aansprakelijkheidsverzekering vereist.",
     "licenseFile": "Geldig rijbewijs (voor/achter of PDF)",
     "insuranceFile": "Geldige WA-verzekering en kentekenbewijs van het voertuig",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Controleer je gegevens en of je toegang is goedgekeurd.",
     "about": "Log in met je goedgekeurde toegang of vraag die aan met je Pi-sessie. Gebruik nooit de herstelzin van je wallet.",
     "received": "Aanvraag ontvangen. Het team moet haar goedkeuren en je account koppelen.",
-    "newKey": "Maak een wachtwoord van minstens 12 tekens dat je nergens anders gebruikt."
+    "newKey": "Maak een wachtwoord van minstens 8 tekens, met een hoofdletter en een cijfer, dat u nergens anders gebruikt."
   },
   "emergency": {
     "all": "alle noodgevallen",

@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Địa chỉ",
     "cityHint": "thành phố năng động",
     "ownerName": "Tên chủ sở hữu",
-    "contact": "Điện thoại liên lạc",
+    "contact": "Điện thoại / WhatsApp",
+    "email": "Email",
+    "city": "Thành phố hoạt động",
     "commissionTerms": "Tôi đã đọc và chấp nhận Thỏa thuận khung cửa hàng tuân thủ (phiên bản {version}), bao gồm cả hoa hồng nền tảng cơ bản là {percent}% cho mỗi đơn hàng được giao.",
     "merchantSignature": "Chữ ký số: gõ họ tên người chủ",
     "merchantSignatureHint": "Nó phải trùng với tên chủ sở hữu. Nó được lưu với ngày, giờ và phiên bản được chấp nhận.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Đã gửi đăng ký",
     "riderSentBody": "Các tài liệu và chữ ký đã khai báo của bạn sẽ được ghi lại và hiển thị trong tệp chuyển phát nhanh giao hàng trong /admin, đang chờ xác minh. Bạn có thể vào chế độ đánh giá với hồ sơ chuyển phát nhanh giao hàng demo.",
     "enterEvaluation": "Vào chế độ đánh giá",
+    "terms": "Tôi đã đọc và chấp nhận Điều khoản và Điều kiện, đồng thời tự chịu hoàn toàn trách nhiệm.",
+    "duty": {
+      "merchant": "Mỗi cửa hàng tự chịu hoàn toàn trách nhiệm về giấy phép, thuế và chất lượng sản phẩm của mình. OmniDrop chỉ là nền tảng trung gian và, trong phạm vi pháp luật cho phép, không chịu trách nhiệm về những điều đó.",
+      "rider": "Mỗi người giao hàng tự chịu hoàn toàn trách nhiệm về phương tiện, giấy phép lái xe và bảo hiểm của mình. OmniDrop chỉ là nền tảng trung gian và, trong phạm vi pháp luật cho phép, không chịu trách nhiệm về những điều đó."
+    },
+    "thanks": "Cảm ơn bạn đã tin tưởng OmniDrop!",
+    "notYet": "Đơn hàng thật chưa hoạt động. Chúng tôi sẽ báo cho bạn qua email hoặc WhatsApp trước khi chính thức vận hành.",
+    "explore": "Khám phá bảng điều khiển trong lúc chờ",
     "vehicleRequirements": "Xe máy và Ô tô cần có giấy phép hợp lệ và bảo hiểm trách nhiệm pháp lý.",
     "licenseFile": "Giấy phép lái xe hợp lệ (mặt trước/mặt sau hoặc PDF)",
     "insuranceFile": "Bảo hiểm trách nhiệm pháp lý của bên thứ ba hợp lệ và đăng ký xe",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Hãy kiểm tra thông tin của bạn và xem quyền truy cập đã được duyệt chưa.",
     "about": "Đăng nhập bằng quyền truy cập đã được duyệt, hoặc yêu cầu đăng ký bằng phiên Pi của bạn. Tuyệt đối không dùng cụm từ khôi phục của ví.",
     "received": "Đã nhận yêu cầu. Đội ngũ cần duyệt và liên kết tài khoản của bạn.",
-    "newKey": "Tạo mật khẩu ít nhất 12 ký tự và không dùng ở nơi khác."
+    "newKey": "Tạo mật khẩu ít nhất 8 ký tự, có một chữ hoa và một chữ số, và không dùng ở nơi khác."
   },
   "emergency": {
     "all": "mọi trường hợp khẩn cấp",

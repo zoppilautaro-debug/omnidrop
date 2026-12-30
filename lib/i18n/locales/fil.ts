@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Address",
     "cityHint": "Aktibong lungsod",
     "ownerName": "Pangalan ng may-ari",
-    "contact": "Telepono sa pakikipag-ugnayan",
+    "contact": "Telepono / WhatsApp",
+    "email": "Email",
+    "city": "Lungsod ng operasyon",
     "commissionTerms": "Nabasa at tinanggap ko ang Adherent Store Framework Agreement (bersyon {version}), kasama ang base platform na komisyon na {percent}% bawat naihatid na order.",
     "merchantSignature": "Digital signature: i-type ang buong pangalan ng may-ari",
     "merchantSignatureHint": "Dapat itong tumugma sa pangalan ng may-ari. Ito ay nai-save na may petsa, oras at ang tinanggap na bersyon.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Ipinadala ang pag-sign-up",
     "riderSentBody": "Ang iyong mga ipinahayag na dokumento at lagda ay naitala at makikita sa file ng paghahatid ng courier sa /admin, habang nakabinbin ang pag-verify. Maaari kang pumasok sa evaluation mode gamit ang demo delivery courier profile.",
     "enterEvaluation": "Ipasok ang mode ng pagsusuri",
+    "terms": "Nabasa ko at tinatanggap ang Mga Tuntunin at Kundisyon at ang aking tanging pananagutan.",
+    "duty": {
+      "merchant": "Ang bawat tindahan ang tanging responsable sa mga permit, buwis at kalidad ng mga produkto nito. Ang OmniDrop ay tagapamagitang platform lamang at, hangga't pinahihintulutan ng batas, hindi nito pananagutan ang mga ito.",
+      "rider": "Ang bawat rider ang tanging responsable sa kanyang sasakyan, lisensya at seguro. Ang OmniDrop ay tagapamagitang platform lamang at, hangga't pinahihintulutan ng batas, hindi nito pananagutan ang mga ito."
+    },
+    "thanks": "Salamat sa pagtitiwala sa OmniDrop!",
+    "notYet": "Hindi pa aktibo ang mga totoong order. Aabisuhan ka namin sa email o WhatsApp bago ang pagsisimula ng operasyon.",
+    "explore": "Tingnan muna ang panel",
     "vehicleRequirements": "Ang Motorsiklo at Kotse ay nangangailangan ng wastong lisensya at seguro sa pananagutan.",
     "licenseFile": "Wastong lisensya sa pagmamaneho (harap/likod o PDF)",
     "insuranceFile": "Wastong seguro sa pananagutan ng third-party at pagpaparehistro ng sasakyan",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Suriin ang mga detalye mo at kung aprubado na ang access mo.",
     "about": "Mag-log in gamit ang aprubadong access, o humiling nito gamit ang Pi session mo. Huwag kailanman gamitin ang passphrase ng wallet mo.",
     "received": "Natanggap ang request. Kailangan itong aprubahan ng team at i-link ang account mo.",
-    "newKey": "Gumawa ng password na hindi bababa sa 12 character na hindi mo ginagamit sa iba."
+    "newKey": "Gumawa ng password na hindi bababa sa 8 character, may malaking titik at numero, na hindi mo ginagamit sa iba."
   },
   "emergency": {
     "all": "lahat ng emergency",

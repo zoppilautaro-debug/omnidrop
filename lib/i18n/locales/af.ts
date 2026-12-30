@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adres",
     "cityHint": "Aktiewe stad",
     "ownerName": "Eienaar se naam",
-    "contact": "Kontak telefoon",
+    "contact": "Telefoon / WhatsApp",
+    "email": "E-pos",
+    "city": "Stad waar jy werk",
     "commissionTerms": "Ek het die Volgehoue Winkel-raamwerkooreenkoms (weergawe {version}) gelees en aanvaar dit, insluitend die basisplatformkommissie van {percent}% per afgelewerde bestelling.",
     "merchantSignature": "Digitale handtekening: tik die eienaar se volle naam in",
     "merchantSignatureHint": "Dit moet ooreenstem met die eienaar se naam. Dit word gestoor met datum, tyd en die aanvaarde weergawe.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Aanmelding gestuur",
     "riderSentBody": "Jou verklaarde dokumente en handtekening is aangeteken en sigbaar in die afleweringskoerierlêer in /admin, hangende verifikasie. U kan die evalueringsmodus betree met die demo-afleweringskoerierprofiel.",
     "enterEvaluation": "Gaan na die evalueringsmodus",
+    "terms": "Ek het die Bepalings en voorwaardes gelees en aanvaar dit, asook my uitsluitlike verantwoordelikheid.",
+    "duty": {
+      "merchant": "Elke winkel is alleen verantwoordelik vir sy permitte, sy belasting en die kwaliteit van sy produkte. OmniDrop is slegs 'n tussengangerplatform en is, sover die wet dit toelaat, nie daarvoor aanspreeklik nie.",
+      "rider": "Elke afleweraar is alleen verantwoordelik vir sy of haar voertuig, lisensie en versekering. OmniDrop is slegs 'n tussengangerplatform en is, sover die wet dit toelaat, nie daarvoor aanspreeklik nie."
+    },
+    "thanks": "Dankie dat jy OmniDrop vertrou!",
+    "notYet": "Regte bestellings is nog nie aktief nie. Ons sal jou per e-pos of WhatsApp laat weet voor die operasionele bekendstelling.",
+    "explore": "Verken intussen die paneel",
     "vehicleRequirements": "Motorfiets en motor vereis 'n geldige lisensie en aanspreeklikheidsversekering.",
     "licenseFile": "Geldige bestuurslisensie (voor/agter of PDF)",
     "insuranceFile": "Geldige derdeparty-aanspreeklikheidsversekering en voertuigregistrasie",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Gaan jou besonderhede na en of jou toegang goedgekeur is.",
     "about": "Meld aan met jou goedgekeurde toegang of vra dit aan met jou Pi-sessie. Moet nooit jou beursie se wagfrase gebruik nie.",
     "received": "Versoek ontvang. Die span moet dit goedkeur en jou rekening koppel.",
-    "newKey": "Skep 'n wagwoord van minstens 12 karakters wat jy nêrens anders gebruik nie."
+    "newKey": "Skep 'n wagwoord van minstens 8 karakters, met 'n hoofletter en 'n syfer, wat jy nêrens anders gebruik nie."
   },
   "emergency": {
     "all": "alle noodgevalle",

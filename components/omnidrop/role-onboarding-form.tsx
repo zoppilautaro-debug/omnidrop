@@ -37,6 +37,8 @@ import {
   type DocumentTypeId,
 } from "@/lib/omnidrop/cities";
 import type { StoreCategoryId } from "@/lib/omnidrop/data";
+import { isEmail } from "@/lib/omnidrop/signup";
+import { SignupTerms, SignupWelcome } from "./signup-parts";
 
 const STORAGE_KEY = "omnidrop_onboarding_applications";
 /** Same-tab sync between components (storage events only reach other tabs). */
@@ -59,6 +61,8 @@ export interface MerchantApplication {
   ownerName: string;
   piUsername: string;
   contact: string;
+  /** Missing in requests sent before this field. */
+  email?: string;
   /** Platform commission shown when the terms were accepted. */
   commissionPercent: number;
   termsAcceptedAt: number;
@@ -78,6 +82,10 @@ export interface RiderApplication {
   riderId: string;
   fullName: string;
   piUsername: string;
+  /** Email, phone and city: missing in sign-ups sent before these fields. */
+  email?: string;
+  contact?: string;
+  city?: string;
   vehicle: RiderVehicle;
   /** Only the last characters are kept (privacy); never the full number. */
   documentMasked: string;
@@ -152,6 +160,7 @@ function parseState(serialized: string): OnboardingState {
       isText(item.ownerName) &&
       isText(item.piUsername) &&
       isText(item.contact) &&
+      (item.email === undefined || isText(item.email)) &&
       typeof item.commissionPercent === "number" &&
       isTime(item.termsAcceptedAt) &&
       (item.contractVersion === undefined || isText(item.contractVersion)) &&
@@ -167,6 +176,7 @@ function parseState(serialized: string): OnboardingState {
       isText(item.riderId) &&
       isText(item.fullName) &&
       isText(item.piUsername) &&
+      [item.email, item.contact, item.city].every((value) => value === undefined || isText(value)) &&
       VEHICLES.includes(item.vehicle as RiderVehicle) &&
       isText(item.documentMasked) &&
       (item.documentType === undefined ||
@@ -562,12 +572,14 @@ function signupLabels(t: (key: string) => string) {
     cityHint: t("signup.cityHint"),
     ownerName: t("signup.ownerName"),
     contact: t("signup.contact"),
+    city: t("signup.city"),
+    email: t("signup.email"),
+    emailInvalid: `${t("signup.email")}: ${t("pilotAccess.checkRequest")}`,
     commissionTerms: t("signup.commissionTerms"),
     merchantSignature: t("signup.merchantSignature"),
     merchantSignatureHint: t("signup.merchantSignatureHint"),
     merchantSignatureMismatch: t("signup.merchantSignatureMismatch"),
     sendMerchant: t("signup.sendMerchant"),
-    merchantSent: t("signup.merchantSent"),
     merchantSentBody: t("signup.merchantSentBody"),
     riderTitle: t("signup.riderTitle"),
     step: t("signup.step"),
@@ -593,9 +605,7 @@ function signupLabels(t: (key: string) => string) {
     signatureHint: t("signup.signatureHint"),
     signatureMismatch: t("signup.signatureMismatch"),
     sendRider: t("signup.sendRider"),
-    riderSent: t("signup.riderSent"),
     riderSentBody: t("signup.riderSentBody"),
-    enterEvaluation: t("signup.enterEvaluation"),
     vehicleRequirements: t("signup.vehicleRequirements"),
     licenseFile: t("signup.licenseFile"),
     insuranceFile: t("signup.insuranceFile"),
@@ -1034,26 +1044,20 @@ function DemoNotice({ copy }: { copy: Copy }) {
   );
 }
 
-function SentScreen({
-  title,
-  body,
-  copy,
-  onEnterEvaluation,
-}: {
-  title: string;
-  body: string;
-  copy: Copy;
-  onEnterEvaluation: () => void;
-}) {
+/** Email and city of operation (the demo's city is the one chosen in its header). */
+function EmailField({ copy, value, onChange }: { copy: Copy; value: string; onChange: (value: string) => void }) {
   return (
-    <div role="status" className="flex flex-col items-center gap-3 py-2 text-center">
-      <CheckCircle2 className="size-10 text-pi-violet-700" aria-hidden="true" />
-      <h2 className="text-lg font-bold">{title}</h2>
-      <p className="text-sm text-muted-foreground">{body}</p>
-      <Button type="button" className="w-full" onClick={onEnterEvaluation}>
-        {copy.enterEvaluation}
-      </Button>
-    </div>
+    <Field label={copy.email}>
+      <input type="email" className={INPUT_CLASS} maxLength={120} dir="ltr" value={value} onChange={(event) => onChange(event.target.value)} autoComplete="email" required />
+    </Field>
+  );
+}
+
+function CityField({ copy }: { copy: Copy }) {
+  return (
+    <Field label={copy.city} hint={copy.cityHint}>
+      <input className={`${INPUT_CLASS} bg-muted`} value={`${ACTIVE_CITY.name}, ${ACTIVE_CITY.country}`} readOnly />
+    </Field>
   );
 }
 
@@ -1075,6 +1079,7 @@ function MerchantOnboardingForm({
   const [address, setAddress] = useState("");
   const [ownerName, setOwnerName] = useState("");
   const [piUsername, setPiUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [contact, setContact] = useState("");
   // Prefix of the active city (switching city reloads the page).
   const [contactDial, setContactDial] = useState<DialCode>(ACTIVE_CITY.dialCode);
@@ -1087,10 +1092,15 @@ function MerchantOnboardingForm({
     event.preventDefault();
     const username = normalizeUsername(piUsername);
     if (
-      [storeName, address, ownerName, contact].some((value) => value.trim().length < 2) ||
-      !acceptedTerms
+      [storeName, address, ownerName, email, contact].some((value) => value.trim().length < 2) ||
+      !acceptedTerms ||
+      !new FormData(event.currentTarget).has("terms")
     ) {
       setError(copy.required);
+      return;
+    }
+    if (!isEmail(email.trim())) {
+      setError(copy.emailInvalid);
       return;
     }
     if (!isValidPhone(contact)) {
@@ -1117,6 +1127,7 @@ function MerchantOnboardingForm({
       ownerName: ownerName.trim().slice(0, 80),
       piUsername: `@${username}`,
       contact: formatPhone(contactDial, contact),
+      email: email.trim(),
       commissionPercent: config.platformCommissionPercent,
       termsAcceptedAt: Date.now(),
       contractVersion: MERCHANT_CONTRACT_VERSION,
@@ -1133,12 +1144,7 @@ function MerchantOnboardingForm({
 
   if (sentUsername) {
     return (
-      <SentScreen
-        title={copy.merchantSent}
-        body={copy.merchantSentBody}
-        copy={copy}
-        onEnterEvaluation={() => onEnterEvaluation(sentUsername)}
-      />
+      <SignupWelcome module="merchant" text={copy.merchantSentBody} onEnter={() => onEnterEvaluation(sentUsername)} />
     );
   }
 
@@ -1165,15 +1171,17 @@ function MerchantOnboardingForm({
           ))}
         </select>
       </Field>
-      <Field label={copy.address} hint={`${copy.cityHint}: ${ACTIVE_CITY.name}, ${ACTIVE_CITY.country}`}>
+      <Field label={copy.address}>
         <input className={INPUT_CLASS} maxLength={120} value={address} onChange={(event) => setAddress(event.target.value)} autoComplete="street-address" required />
       </Field>
+      <CityField copy={copy} />
       <Field label={copy.ownerName}>
         <input className={INPUT_CLASS} maxLength={80} value={ownerName} onChange={(event) => setOwnerName(event.target.value)} autoComplete="name" required />
       </Field>
       <Field label={copy.piUsername}>
         <input className={INPUT_CLASS} maxLength={31} value={piUsername} onChange={(event) => setPiUsername(event.target.value)} placeholder="@username" dir="ltr" autoComplete="username" required />
       </Field>
+      <EmailField copy={copy} value={email} onChange={setEmail} />
       <PhoneField
         label={copy.contact}
         dialLabel={copy.dialCode}
@@ -1212,6 +1220,7 @@ function MerchantOnboardingForm({
           required
         />
       </Field>
+      <SignupTerms module="merchant" />
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -1239,6 +1248,9 @@ function RiderOnboardingForm({
   const step = nav.screens.includes("register/sign") ? 2 : 1;
   const [fullName, setFullName] = useState("");
   const [piUsername, setPiUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [contact, setContact] = useState("");
+  const [contactDial, setContactDial] = useState<DialCode>(ACTIVE_CITY.dialCode);
   const [vehicle, setVehicle] = useState<RiderVehicle>("bike");
   // Typical document and phone prefix of the active city (switching city
   // reloads the page, so these follow it).
@@ -1272,6 +1284,8 @@ function RiderOnboardingForm({
     const username = normalizeUsername(piUsername);
     if (
       fullName.trim().length < 3 ||
+      !email.trim() ||
+      !contact.trim() ||
       emergencyName.trim().length < 2 ||
       !documentNumber.trim() ||
       !emergencyPhone.trim() ||
@@ -1279,8 +1293,9 @@ function RiderOnboardingForm({
     ) {
       return copy.required;
     }
+    if (!isEmail(email.trim())) return copy.emailInvalid;
     if (!isValidDocument(documentType, documentNumber)) return copy.documentInvalid;
-    if (!isValidPhone(emergencyPhone)) return copy.phoneInvalid;
+    if (!isValidPhone(contact) || !isValidPhone(emergencyPhone)) return copy.phoneInvalid;
     if (motorized && (!licenseFile || !insuranceFile)) return copy.documentsRequired;
     if (!/^[a-z0-9_]{3,30}$/.test(username)) return copy.usernameInvalid;
     if (isUsernameTaken(username)) return copy.usernameTaken;
@@ -1303,7 +1318,7 @@ function RiderOnboardingForm({
       nav.close("register/sign");
       return;
     }
-    if (!acceptedContract) {
+    if (!acceptedContract || !new FormData(event.currentTarget).has("terms")) {
       setError(copy.required);
       return;
     }
@@ -1319,6 +1334,9 @@ function RiderOnboardingForm({
       riderId,
       fullName: fullName.trim().slice(0, 80),
       piUsername: `@${username}`,
+      email: email.trim(),
+      contact: formatPhone(contactDial, contact),
+      city: ACTIVE_CITY.name,
       vehicle,
       documentMasked: maskDocument(documentType, documentNumber),
       documentType,
@@ -1374,12 +1392,7 @@ function RiderOnboardingForm({
 
   if (sentUsername) {
     return (
-      <SentScreen
-        title={copy.riderSent}
-        body={copy.riderSentBody}
-        copy={copy}
-        onEnterEvaluation={() => onEnterEvaluation(sentUsername)}
-      />
+      <SignupWelcome module="rider" text={copy.riderSentBody} onEnter={() => onEnterEvaluation(sentUsername)} />
     );
   }
 
@@ -1410,6 +1423,16 @@ function RiderOnboardingForm({
           <Field label={copy.piUsername}>
             <input className={INPUT_CLASS} maxLength={31} value={piUsername} onChange={(event) => setPiUsername(event.target.value)} placeholder="@username" dir="ltr" autoComplete="username" required />
           </Field>
+          <EmailField copy={copy} value={email} onChange={setEmail} />
+          <PhoneField
+            label={copy.contact}
+            dialLabel={copy.dialCode}
+            dialCode={contactDial}
+            onDialCodeChange={setContactDial}
+            value={contact}
+            onChange={setContact}
+          />
+          <CityField copy={copy} />
           <fieldset className="flex flex-col gap-1.5">
             <legend className="mb-1.5 text-sm font-medium">{copy.vehicle}</legend>
             <div className="grid grid-cols-3 gap-2">
@@ -1541,6 +1564,7 @@ function RiderOnboardingForm({
               required
             />
           </Field>
+          <SignupTerms module="rider" />
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

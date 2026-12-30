@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "地址",
     "cityHint": "活跃城市",
     "ownerName": "业主姓名",
-    "contact": "联系电话",
+    "contact": "电话 / WhatsApp",
+    "email": "电子邮箱",
+    "city": "运营城市",
     "commissionTerms": "我已阅读并接受《Adherent Store 框架协议》（第{version}版），包括每笔交付订单的基础平台佣金{percent}%。",
     "merchantSignature": "数字签名：输入所有者的全名",
     "merchantSignatureHint": "它必须与所有者姓名匹配。它与日期、时间和接受的版本一起保存。",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "报名已发送",
     "riderSentBody": "您申报的文件和签名将被记录并显示在 /admin 中的递送快递文件中，等待验证。您可以使用演示递送快递配置文件进入评估模式。",
     "enterEvaluation": "进入评估模式",
+    "terms": "我已阅读并接受条款和条件，并自行承担全部责任。",
+    "duty": {
+      "merchant": "每家商店须对其营业许可、税务及产品质量负全部责任。OmniDrop 仅为中介平台，在法律允许的范围内，对此不承担责任。",
+      "rider": "每位骑手须对其车辆、驾照及保险负全部责任。OmniDrop 仅为中介平台，在法律允许的范围内，对此不承担责任。"
+    },
+    "thanks": "感谢您信任 OmniDrop！",
+    "notYet": "真实订单尚未启用。正式运营前，我们会通过电子邮件或 WhatsApp 通知您。",
+    "explore": "先看看面板",
     "vehicleRequirements": "摩托车和汽车需要有效的执照和责任保险。",
     "licenseFile": "有效驾驶执照（正面/背面或 PDF）",
     "insuranceFile": "有效的第三方责任保险和车辆登记",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "请检查您的信息，并确认您的访问权限已获批准。",
     "about": "请使用已获批准的访问权限登录，或通过 Pi 会话申请开通。切勿使用钱包助记词。",
     "received": "已收到申请。团队需要审批并关联您的账号。",
-    "newKey": "请创建至少 12 个字符的密码，且不要在其他地方使用。"
+    "newKey": "请创建至少 8 个字符的密码，需包含一个大写英文字母（A-Z）和一个数字，且不要在其他地方使用。"
   },
   "emergency": {
     "all": "所有紧急情况",

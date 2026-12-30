@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Navnîşan",
     "cityHint": "Bajarê çalak",
     "ownerName": "Navê xwedan",
-    "contact": "Têkiliya telefonê",
+    "contact": "Telefon / WhatsApp",
+    "email": "E-name",
+    "city": "Bajarê ku hûn lê dixebitin",
     "commissionTerms": "Min Peymana Çarçoveya Firoşgeha Adherent xwend û qebûl kir (guhertoya {version}), di nav de komîsyona platforma bingehîn a {percent}% ji her fermanek radestkirî.",
     "merchantSignature": "Îmzeya dîjîtal: Navê xwedan tevahî binivîse",
     "merchantSignatureHint": "Pêdivî ye ku ew bi navê xwedan re têkildar be. Ew bi dîrok, dem û guhertoya pejirandî ve tête tomar kirin.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Sign-up şandin",
     "riderSentBody": "Belgeyên we û îmzaya weya daxuyandkirî di dosyaya radestkirinê ya li /admin de, li benda verastkirinê têne tomarkirin û xuyang kirin. Hûn dikarin bi profîla kuryeya radestkirina demo têkevin moda nirxandinê.",
     "enterEvaluation": "Têkeve moda nirxandinê",
+    "terms": "Min Şert û merc xwendin û ez wan û berpirsiyariya xwe ya yekane qebûl dikim.",
+    "duty": {
+      "merchant": "Her firoşgeh bi tenê berpirsiyar e ji destûrnameyên xwe, bacên xwe û kalîteya berhemên xwe. OmniDrop tenê platformeke navbeynkar e û, bi qasî ku qanûn destûrê dide, ji wan ne berpirsiyar e.",
+      "rider": "Her kurye bi tenê berpirsiyar e ji wesayîta xwe, ehliyeta xwe û sîgorteya xwe. OmniDrop tenê platformeke navbeynkar e û, bi qasî ku qanûn destûrê dide, ji wan ne berpirsiyar e."
+    },
+    "thanks": "Spas ji bo baweriya we bi OmniDrop!",
+    "notYet": "Fermanên rastîn hîn ne çalak in. Berî destpêkirina xebatê em ê bi e-nameyê an WhatsAppê agahdariyê bidin we.",
+    "explore": "Di vê navberê de li panelê bigerin",
     "vehicleRequirements": "Motorsîklet û Otomobîl destûrnameyek derbasdar û bîmeya berpirsiyariyê hewce dike.",
     "licenseFile": "Destûrnameya ajotinê ya derbasdar (pêş / paş an PDF)",
     "insuranceFile": "Bîmeya berpirsiyariya sêyemîn û qeydkirina wesayîtê ya derbasdar",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Agahiyên xwe û pejirandina gihîştina xwe kontrol bikin.",
     "about": "Bi gihîştina pejirandî têkevin an bi danişîna xwe ya Pi daxwaza tomarkirinê bikin. Tu carî hevoka nepenî ya berîka xwe bi kar neynin.",
     "received": "Daxwaz hat wergirtin. Divê tîm wê bipejirîne û hesabê we girê bide.",
-    "newKey": "Şîfreyeke bi kêmanî 12 karakteran çêbikin ku li cihekî din bi kar nayînin."
+    "newKey": "Şîfreyeke bi kêmanî 8 karakteran, bi tîpeke mezin û hejmarekê, çêbikin ku li cihekî din bi kar nayînin."
   },
   "emergency": {
     "all": "hemû rewşên acîl",

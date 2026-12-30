@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Address",
     "cityHint": "Active city",
     "ownerName": "Owner name",
-    "contact": "Contact phone",
+    "contact": "Phone / WhatsApp",
+    "email": "Email",
+    "city": "City where you operate",
     "commissionTerms": "I have read and accept the Adherent Store Framework Agreement (version {version}), including the base platform commission of {percent}% per delivered order.",
     "merchantSignature": "Digital signature: type the owner's full name",
     "merchantSignatureHint": "It must match the owner name. It is saved with date, time and the accepted version.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Sign-up sent",
     "riderSentBody": "Your declared documents and signature are recorded and visible in the rider file in /admin, pending verification. You can enter evaluation mode with the demo Rider profile.",
     "enterEvaluation": "Enter evaluation mode",
+    "terms": "I have read and accept the Terms and Conditions and my sole responsibility.",
+    "duty": {
+      "merchant": "Each store is solely responsible for its permits, its taxes and the quality of its products. OmniDrop is only an intermediary platform and, as far as the law allows, is not liable for them.",
+      "rider": "Each rider is solely responsible for their vehicle, their licence and their insurance. OmniDrop is only an intermediary platform and, as far as the law allows, is not liable for them."
+    },
+    "thanks": "Thank you for trusting OmniDrop!",
+    "notYet": "Real orders are not active yet. We will let you know by email or WhatsApp before the operational launch.",
+    "explore": "Explore the panel meanwhile",
     "vehicleRequirements": "Motorcycle and Car require a valid licence and liability insurance.",
     "licenseFile": "Valid driving licence (front/back or PDF)",
     "insuranceFile": "Valid third-party liability insurance and vehicle registration",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Check your details and that your access is approved.",
     "about": "Log in with your approved access, or request it with your Pi session. Never use your wallet passphrase.",
     "received": "Request received. The team has to approve it and link your account.",
-    "newKey": "Create a key of at least 12 characters that you do not use anywhere else."
+    "newKey": "Create a key of at least 8 characters, with a capital letter and a number, that you do not use anywhere else."
   },
   "emergency": {
     "all": "all emergencies",

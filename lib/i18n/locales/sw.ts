@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Anwani",
     "cityHint": "Jiji lililo hai",
     "ownerName": "Jina la mmiliki",
-    "contact": "Simu ya mawasiliano",
+    "contact": "Simu / WhatsApp",
+    "email": "Barua pepe",
+    "city": "Mji unakofanyia kazi",
     "commissionTerms": "Nimesoma na kukubali Makubaliano ya Mfumo wa Kufuatana wa Duka (toleo {version}), ikijumuisha tume ya msingi ya mfumo ya {percent}% kwa kila agizo lililowasilishwa.",
     "merchantSignature": "Sahihi ya kidijitali: charaza jina kamili la mmiliki",
     "merchantSignatureHint": "Ni lazima ilingane na jina la mmiliki. Imehifadhiwa na tarehe, wakati na toleo lililokubaliwa.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Usajili umetumwa",
     "riderSentBody": "Hati na sahihi zako zilizotangazwa hurekodiwa na kuonekana katika faili ya uwasilishaji katika/admin, ikisubiri kuthibitishwa. Unaweza kuingiza hali ya tathmini ukitumia wasifu wa mpokeaji wa onyesho.",
     "enterEvaluation": "Weka hali ya tathmini",
+    "terms": "Nimesoma na ninakubali Vigezo na Masharti na wajibu wangu wa pekee.",
+    "duty": {
+      "merchant": "Kila duka linawajibika peke yake kwa vibali vyake, kodi zake na ubora wa bidhaa zake. OmniDrop ni jukwaa la upatanishi tu na, kadiri sheria inavyoruhusu, haiwajibikii mambo hayo.",
+      "rider": "Kila mjumbe anawajibika peke yake kwa chombo chake, leseni yake na bima yake. OmniDrop ni jukwaa la upatanishi tu na, kadiri sheria inavyoruhusu, haiwajibikii mambo hayo."
+    },
+    "thanks": "Asante kwa kuiamini OmniDrop!",
+    "notYet": "Oda halisi bado hazijaanza. Tutakujulisha kwa barua pepe au WhatsApp kabla ya uzinduzi wa huduma.",
+    "explore": "Kwa sasa, tazama paneli",
     "vehicleRequirements": "Pikipiki na Gari zinahitaji leseni halali na bima ya dhima.",
     "licenseFile": "Leseni halali ya kuendesha gari (mbele/nyuma au PDF)",
     "insuranceFile": "Bima halali ya dhima ya mtu wa tatu na usajili wa gari",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Kagua taarifa zako na kwamba ufikiaji wako umeidhinishwa.",
     "about": "Ingia kwa ufikiaji wako ulioidhinishwa, au omba kuongezwa kwa kipindi chako cha Pi. Usitumie kamwe kifungu cha siri cha pochi yako.",
     "received": "Ombi limepokelewa. Timu inapaswa kuliidhinisha na kuunganisha akaunti yako.",
-    "newKey": "Tengeneza nenosiri la angalau herufi 12 ambalo hutumii mahali pengine."
+    "newKey": "Tengeneza nenosiri la angalau herufi 8, lenye herufi kubwa moja na nambari moja, ambalo hutumii mahali pengine."
   },
   "emergency": {
     "all": "dharura zote",

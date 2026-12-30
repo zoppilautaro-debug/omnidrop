@@ -8,6 +8,7 @@ import { NativeEntry } from "@/components/omnidrop/native-entry";
 import { LanguageSelector } from "@/components/omnidrop/language-selector";
 import { FoodPhoto } from "@/components/omnidrop/store-menu";
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { useSubAccounts } from "@/contexts/subaccount-context";
 import { useTranslation } from "@/lib/i18n";
 import { formatLocale } from "@/lib/i18n/languages";
 import { persistPreference } from "@/lib/i18n/resolve";
@@ -39,6 +40,7 @@ const SIDE = "relative flex min-h-24 min-w-0 flex-col justify-between gap-2 over
  */
 export function AuthLoadingScreen() {
   const { authMessage, hasError, enterPreviewMode, reinitialize } = usePiAuth();
+  const { setPreviewAccess } = useSubAccounts();
   const { locale, t } = useTranslation();
   const [slow, setSlow] = useState(false);
   const blocked = isMainnetBlocked();
@@ -63,12 +65,16 @@ export function AuthLoadingScreen() {
 
   // "/?demo=1" (the Merchant and Rider access of the pilot links here) opens the demo, like its
   // button below. The timer lets the provider start first; reloading leaves the demo, as always.
+  // "/merchant?demo=merchant" (whoever has just signed up): straight to that panel, with no demo key.
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (url.searchParams.get("demo") !== "1") return;
+    const demo = url.searchParams.get("demo");
+    const panel = demo === "merchant" || demo === "rider" ? demo : null;
+    if (demo !== "1" && !panel) return;
     window.setTimeout(() => {
       url.searchParams.delete("demo");
       window.history.replaceState(window.history.state, "", url);
+      if (panel) setPreviewAccess({ module: panel, username: panel === "merchant" ? "@dueno" : "@rider", accessLevel: "owner" });
       enterPreviewMode();
     }, 0);
   }, []);

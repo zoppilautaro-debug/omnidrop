@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "주소",
     "cityHint": "활동적인 도시",
     "ownerName": "소유자 이름",
-    "contact": "연락처 전화번호",
+    "contact": "전화번호 / WhatsApp",
+    "email": "이메일",
+    "city": "활동 도시",
     "commissionTerms": "나는 배송된 주문당 {percent}%의 기본 플랫폼 커미션을 포함하여 Adherent Store Framework 계약(버전 {version})을 읽고 이에 동의합니다.",
     "merchantSignature": "디지털 서명: 소유자의 전체 이름을 입력하세요.",
     "merchantSignatureHint": "소유자 이름과 일치해야 합니다. 날짜, 시간 및 허용되는 버전과 함께 저장됩니다.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "가입 전송됨",
     "riderSentBody": "귀하가 신고한 문서와 서명은 확인 대기 중인 /admin의 배송 택배 파일에 기록되고 표시됩니다. 데모 배송 택배 프로필을 사용하여 평가 모드로 들어갈 수 있습니다.",
     "enterEvaluation": "평가 모드 시작",
+    "terms": "이용약관을 읽었으며 약관과 본인의 단독 책임에 동의합니다.",
+    "duty": {
+      "merchant": "각 매장은 허가, 세금 및 상품 품질에 대해 단독으로 책임을 집니다. OmniDrop은 중개 플랫폼일 뿐이며, 법률이 허용하는 한도 내에서 이에 대해 책임을 지지 않습니다.",
+      "rider": "각 배달원은 차량, 운전면허 및 보험에 대해 단독으로 책임을 집니다. OmniDrop은 중개 플랫폼일 뿐이며, 법률이 허용하는 한도 내에서 이에 대해 책임을 지지 않습니다."
+    },
+    "thanks": "OmniDrop을 믿어 주셔서 감사합니다!",
+    "notYet": "실제 주문은 아직 활성화되지 않았습니다. 운영을 시작하기 전에 이메일이나 WhatsApp으로 알려 드리겠습니다.",
+    "explore": "그동안 패널 둘러보기",
     "vehicleRequirements": "오토바이와 자동차에는 유효한 면허증과 책임 보험이 필요합니다.",
     "licenseFile": "유효한 운전면허증(앞/뒤 또는 PDF)",
     "insuranceFile": "유효한 제3자 책임 보험 및 차량 등록",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "입력한 정보와 접근 승인 여부를 확인하세요.",
     "about": "승인된 접근 권한으로 로그인하거나 Pi 세션으로 가입을 신청하세요. 지갑의 복구 문구는 절대 사용하지 마세요.",
     "received": "신청을 받았어요. 팀이 승인하고 계정을 연결해야 해요.",
-    "newKey": "다른 곳에서 쓰지 않는 12자 이상의 비밀번호를 만드세요."
+    "newKey": "영문 대문자(A-Z)와 숫자를 포함한 8자 이상의, 다른 곳에서 쓰지 않는 비밀번호를 만드세요."
   },
   "emergency": {
     "all": "모든 긴급 상황",

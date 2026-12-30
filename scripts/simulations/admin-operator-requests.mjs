@@ -58,7 +58,7 @@ const orders = await import(`${ROOT}app/api/orders/route.ts`);
 const { DEMO_RIDERS } = await import(`${ROOT}lib/omnidrop/data.ts`);
 
 const URL_REVIEW = "/api/admin/operator-requests";
-const PIN = "simulation-only-password";
+const PIN = "Simulation-only-1";
 const exp = () => Math.floor(Date.now() / 1000) + 3600;
 async function call(handler, path, uid, body) {
   const headers = { "content-type": "application/json" };
@@ -83,6 +83,7 @@ const revoke = (module, uid) => review({ module, uid, decision: "revoke" });
 const apply = (module, uid, level = "owner") =>
   call(access.POST, "/api/operator-access", uid, {
     action: "register", module, level, pin: PIN, name: `Person ${uid}`, detail: "Pilot area",
+    city: "Test city", email: `${uid}@example.com`, contact: "+54 223 555-0100", terms: true, consent: true,
   });
 const login = (module, uid, level = "owner") =>
   call(access.POST, "/api/operator-access", uid, { action: "login", module, level, pin: PIN, username: `@${uid}` });
@@ -150,12 +151,22 @@ if (ENV !== "pi_testnet") {
   for (const hidden of [secrets.salt, secrets.hash, PIN, "salt", "hash", "treasury"]) assert.ok(!raw.includes(hidden), hidden);
   assert.deepEqual(res.body.requests, [{
     module: "merchant", uid: "maria", username: "maria", level: "owner", name: "Person maria", detail: "Pilot area",
+    city: "Test city", email: "maria@example.com", contact: "+54 223 555-0100", termsAt: secrets.termsAt, termsVersion: secrets.termsVersion,
     status: "pending", submittedAt: secrets.submittedAt, actorId: null, reviewedAt: null, reviewedBy: null,
   }]);
   assert.deepEqual(res.body.links.map((link) => [link.module, link.actorId, link.username]).sort(), [
     ["merchant", "cornerrx", "shop"], ["rider", "rider-demo-002", "courier"],
   ]);
+  assert.ok(secrets.termsAt && secrets.termsVersion);
   ok("the list has the applicant's data and the current links, never a salt, hash, key or other shared state");
+  db.omnidrop_shared_state.push({ key: "operator_request:rider:before", value: {
+    uid: "before", username: "before", module: "rider", level: "owner", name: "Before", detail: "Test city, bike", salt: "00", hash: "00",
+    status: "pending", submittedAt: "2026-12-20T00:00:00.000Z",
+  }, updated_at: "2026-12-20T00:00:00.000Z" });
+  const older = (await list()).body.requests.find((request) => request.uid === "before");
+  assert.deepEqual([older.name, older.detail, older.email, older.contact, older.city, older.termsAt], ["Before", "Test city, bike", null, null, null, null]);
+  db.omnidrop_shared_state = db.omnidrop_shared_state.filter((row) => row.key !== "operator_request:rider:before");
+  ok("a sign-up from before the email, the phone and the city is still listed");
 
   // --- Approve ------------------------------------------------------------
   expect(await login("merchant", "maria"), 403, "access_denied");

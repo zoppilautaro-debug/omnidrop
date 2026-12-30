@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Dirección",
     "cityHint": "Ciudad activa",
     "ownerName": "Nombre del titular",
-    "contact": "Teléfono de contacto",
+    "contact": "Teléfono / WhatsApp",
+    "email": "Correo electrónico",
+    "city": "Ciudad de operación",
     "commissionTerms": "Leí y acepto el Acuerdo Marco de Comercio Adherido (versión {version}), incluida la comisión base de la plataforma de {percent}% por pedido entregado.",
     "merchantSignature": "Firma digital: escribí el nombre completo del titular",
     "merchantSignatureHint": "Debe coincidir con el nombre del titular. Se guarda con fecha, hora y la versión aceptada.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Alta enviada",
     "riderSentBody": "Tu documentación declarada y tu firma quedaron registradas y visibles en la ficha del repartidor en /admin, pendientes de verificación. Podés entrar en modo evaluación con el perfil Rider de demostración.",
     "enterEvaluation": "Entrar en modo evaluación",
+    "terms": "Leí y acepto los Términos y Condiciones y mi responsabilidad exclusiva.",
+    "duty": {
+      "merchant": "Cada comercio es el único responsable de sus habilitaciones, de sus impuestos y de la calidad de sus productos. OmniDrop es solo una plataforma intermediaria y, hasta donde la ley lo permite, no responde por ellos.",
+      "rider": "Cada rider es el único responsable de su vehículo, de su licencia y de su seguro. OmniDrop es solo una plataforma intermediaria y, hasta donde la ley lo permite, no responde por ellos."
+    },
+    "thanks": "¡Gracias por confiar en OmniDrop!",
+    "notYet": "Los pedidos reales todavía no están activos. Te vamos a avisar por correo o WhatsApp antes del lanzamiento operativo.",
+    "explore": "Explorar el panel mientras tanto",
     "vehicleRequirements": "Moto y Auto requieren licencia vigente y seguro de responsabilidad civil.",
     "licenseFile": "Licencia de conducir vigente (frente/dorso o PDF)",
     "insuranceFile": "Seguro de responsabilidad civil vigente y cédula/registro del vehículo",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Revisá tus datos y que tu acceso esté aprobado.",
     "about": "Entrá con tu acceso aprobado o pedí el alta con tu sesión de Pi. Nunca uses la frase de tu billetera.",
     "received": "Solicitud recibida. El equipo tiene que aprobarla y vincular tu cuenta.",
-    "newKey": "Creá una clave de al menos 12 caracteres que no uses en otro lado."
+    "newKey": "Creá una clave de al menos 8 caracteres, con una mayúscula y un número, que no uses en otro lado."
   },
   "emergency": {
     "all": "todas las emergencias",

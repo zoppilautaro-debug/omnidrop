@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adresse",
     "cityHint": "Aktiv by",
     "ownerName": "Eiers navn",
-    "contact": "Kontakttelefon",
+    "contact": "Telefon / WhatsApp",
+    "email": "E-post",
+    "city": "By der du jobber",
     "commissionTerms": "Jeg har lest og godtar Adherent Store-rammeavtalen (versjon {version}), inkludert basisplattformprovisjonen på {percent} % per levert ordre.",
     "merchantSignature": "Digital signatur: skriv inn eierens fulle navn",
     "merchantSignatureHint": "Det må samsvare med eiernavnet. Den lagres med dato, klokkeslett og den aksepterte versjonen.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Påmelding sendt",
     "riderSentBody": "Dine deklarerte dokumenter og signatur er registrert og synlig i leveringsbudfilen i /admin, i påvente av bekreftelse. Du kan gå inn i evalueringsmodus med profilen for demoleveringsbud.",
     "enterEvaluation": "Gå inn i evalueringsmodus",
+    "terms": "Jeg har lest og godtar Vilkår og betingelser og mitt eneansvar.",
+    "duty": {
+      "merchant": "Hver butikk er eneansvarlig for sine tillatelser, sine skatter og kvaliteten på sine produkter. OmniDrop er bare en formidlingsplattform og er, så langt loven tillater, ikke ansvarlig for dem.",
+      "rider": "Hvert bud er eneansvarlig for sitt kjøretøy, sitt førerkort og sin forsikring. OmniDrop er bare en formidlingsplattform og er, så langt loven tillater, ikke ansvarlig for dem."
+    },
+    "thanks": "Takk for at du stoler på OmniDrop!",
+    "notYet": "Ekte bestillinger er ikke aktive ennå. Vi gir deg beskjed på e-post eller WhatsApp før driftsstart.",
+    "explore": "Utforsk panelet imens",
     "vehicleRequirements": "Motorsykkel og bil krever gyldig lisens og ansvarsforsikring.",
     "licenseFile": "Gyldig førerkort (foran/bak eller PDF)",
     "insuranceFile": "Gyldig ansvarsforsikring og kjøretøyregistrering",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Sjekk opplysningene dine og at tilgangen din er godkjent.",
     "about": "Logg inn med den godkjente tilgangen din, eller be om den med Pi-økten din. Bruk aldri lommebokens hemmelige frase.",
     "received": "Forespørsel mottatt. Teamet må godkjenne den og knytte kontoen din.",
-    "newKey": "Lag en kode på minst 12 tegn som du ikke bruker noe annet sted."
+    "newKey": "Lag en kode på minst 8 tegn, med en stor bokstav og et tall, som du ikke bruker noe annet sted."
   },
   "emergency": {
     "all": "alle nødsituasjoner",

@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Osoite",
     "cityHint": "Aktiivinen kaupunki",
     "ownerName": "Omistajan nimi",
-    "contact": "Yhteyspuhelin",
+    "contact": "Puhelin / WhatsApp",
+    "email": "Sähköposti",
+    "city": "Kaupunki, jossa toimit",
     "commissionTerms": "Olen lukenut ja hyväksyn Adherent Store -puitesopimuksen (versio {version}), joka sisältää perusalustan palkkion {percent} % toimitettua tilausta kohti.",
     "merchantSignature": "Digitaalinen allekirjoitus: kirjoita omistajan koko nimi",
     "merchantSignatureHint": "Sen on vastattava omistajan nimeä. Se tallennetaan päivämäärän, kellonajan ja hyväksytyn version kanssa.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Ilmoittautuminen lähetetty",
     "riderSentBody": "Ilmoitetut asiakirjasi ja allekirjoituksesi tallennetaan ja näkyvät toimituskuriiritiedostossa /admin-kansiossa vahvistusta odottaessa. Voit siirtyä arviointitilaan demotoimituksen kuriiriprofiililla.",
     "enterEvaluation": "Siirry arviointitilaan",
+    "terms": "Olen lukenut ehdot ja hyväksyn ne sekä yksinomaisen vastuuni.",
+    "duty": {
+      "merchant": "Jokainen kauppa vastaa yksin luvistaan, veroistaan ja tuotteidensa laadusta. OmniDrop on vain välitysalusta eikä vastaa niistä lain sallimissa rajoissa.",
+      "rider": "Jokainen kuriiri vastaa yksin ajoneuvostaan, ajokortistaan ja vakuutuksestaan. OmniDrop on vain välitysalusta eikä vastaa niistä lain sallimissa rajoissa."
+    },
+    "thanks": "Kiitos, että luotat OmniDropiin!",
+    "notYet": "Oikeat tilaukset eivät ole vielä käytössä. Ilmoitamme sinulle sähköpostilla tai WhatsAppilla ennen toiminnan aloitusta.",
+    "explore": "Tutustu paneeliin sillä välin",
     "vehicleRequirements": "Moottoripyörä ja auto edellyttävät voimassa olevaa ajokorttia ja vastuuvakuutusta.",
     "licenseFile": "Voimassa oleva ajokortti (edessä/takana tai PDF)",
     "insuranceFile": "Voimassa oleva vastuuvakuutus ja ajoneuvon rekisteröinti",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Tarkista tietosi ja että pääsysi on hyväksytty.",
     "about": "Kirjaudu hyväksytyllä pääsyllä tai pyydä se Pi-istunnollasi. Älä koskaan käytä lompakkosi salaista lausetta.",
     "received": "Pyyntö vastaanotettu. Tiimin pitää hyväksyä se ja yhdistää tilisi.",
-    "newKey": "Luo vähintään 12 merkin salasana, jota et käytä muualla."
+    "newKey": "Luo vähintään 8 merkin salasana, jossa on iso kirjain ja numero ja jota et käytä muualla."
   },
   "emergency": {
     "all": "kaikki hätätilanteet",

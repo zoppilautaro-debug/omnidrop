@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Alamat",
     "cityHint": "Kota aktif",
     "ownerName": "Nama pemilik",
-    "contact": "Telepon kontak",
+    "contact": "Telepon / WhatsApp",
+    "email": "Email",
+    "city": "Kota tempat beroperasi",
     "commissionTerms": "Saya telah membaca dan menerima Perjanjian Kerangka Toko Adherent (versi {version}), termasuk komisi platform dasar sebesar {percent}% per pesanan yang dikirimkan.",
     "merchantSignature": "Tanda tangan digital: ketikkan nama lengkap pemilik",
     "merchantSignatureHint": "Itu harus sesuai dengan nama pemiliknya. Itu disimpan dengan tanggal, waktu dan versi yang diterima.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Pendaftaran terkirim",
     "riderSentBody": "Dokumen dan tanda tangan yang Anda nyatakan dicatat dan terlihat dalam file kurir pengiriman di /admin, menunggu verifikasi. Anda dapat masuk ke mode evaluasi dengan profil kurir pengiriman demo.",
     "enterEvaluation": "Masuk ke mode evaluasi",
+    "terms": "Saya telah membaca dan menyetujui Syarat dan Ketentuan serta tanggung jawab tunggal saya.",
+    "duty": {
+      "merchant": "Setiap toko bertanggung jawab sepenuhnya atas izin, pajak, dan kualitas produknya sendiri. OmniDrop hanya platform perantara dan, sejauh diizinkan hukum, tidak bertanggung jawab atas hal tersebut.",
+      "rider": "Setiap kurir bertanggung jawab sepenuhnya atas kendaraan, SIM, dan asuransinya sendiri. OmniDrop hanya platform perantara dan, sejauh diizinkan hukum, tidak bertanggung jawab atas hal tersebut."
+    },
+    "thanks": "Terima kasih telah memercayai OmniDrop!",
+    "notYet": "Pesanan sungguhan belum aktif. Kami akan memberi tahu Anda lewat email atau WhatsApp sebelum peluncuran operasional.",
+    "explore": "Jelajahi panel sementara itu",
     "vehicleRequirements": "Sepeda Motor dan Mobil memerlukan lisensi yang sah dan asuransi pertanggungjawaban.",
     "licenseFile": "Surat Izin Mengemudi yang masih berlaku (depan/belakang atau PDF)",
     "insuranceFile": "Asuransi tanggung jawab pihak ketiga dan registrasi kendaraan yang valid",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Periksa data Anda dan pastikan akses Anda sudah disetujui.",
     "about": "Masuk dengan akses yang disetujui, atau ajukan permintaan dengan sesi Pi Anda. Jangan pernah menggunakan frasa sandi dompet Anda.",
     "received": "Permintaan diterima. Tim harus menyetujuinya dan menautkan akun Anda.",
-    "newKey": "Buat kata sandi minimal 12 karakter yang tidak Anda pakai di tempat lain."
+    "newKey": "Buat kata sandi minimal 8 karakter, dengan satu huruf besar dan satu angka, yang tidak Anda pakai di tempat lain."
   },
   "emergency": {
     "all": "semua keadaan darurat",

@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Adres",
     "cityHint": "Aktywne miasto",
     "ownerName": "Imię właściciela",
-    "contact": "Telefon kontaktowy",
+    "contact": "Telefon / WhatsApp",
+    "email": "E-mail",
+    "city": "Miasto działalności",
     "commissionTerms": "Przeczytałem i akceptuję Umowę ramową sklepu Adherent (wersja {version}), obejmującą prowizję platformy bazowej w wysokości {percent}% za dostarczone zamówienie.",
     "merchantSignature": "Podpis cyfrowy: wpisz pełne imię i nazwisko właściciela",
     "merchantSignatureHint": "Musi pasować do nazwiska właściciela. Jest zapisywany z datą, godziną i zaakceptowaną wersją.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Rejestracja wysłana",
     "riderSentBody": "Zadeklarowane przez Ciebie dokumenty i podpis są rejestrowane i widoczne w pliku kuriera dostawczego w katalogu /admin, do czasu weryfikacji. Możesz przejść do trybu ewaluacyjnego za pomocą profilu kuriera z dostawą demonstracyjną.",
     "enterEvaluation": "Wejdź w tryb oceny",
+    "terms": "Przeczytałem(-am) i akceptuję Regulamin oraz moją wyłączną odpowiedzialność.",
+    "duty": {
+      "merchant": "Każdy sklep ponosi wyłączną odpowiedzialność za swoje zezwolenia, podatki i jakość swoich produktów. OmniDrop jest tylko platformą pośredniczącą i, w zakresie dozwolonym przez prawo, za nie nie odpowiada.",
+      "rider": "Każdy kurier ponosi wyłączną odpowiedzialność za swój pojazd, prawo jazdy i ubezpieczenie. OmniDrop jest tylko platformą pośredniczącą i, w zakresie dozwolonym przez prawo, za nie nie odpowiada."
+    },
+    "thanks": "Dziękujemy za zaufanie do OmniDrop!",
+    "notYet": "Prawdziwe zamówienia nie są jeszcze aktywne. Damy Ci znać e-mailem lub przez WhatsApp przed startem operacyjnym.",
+    "explore": "Tymczasem poznaj panel",
     "vehicleRequirements": "Motocykl i samochód wymagają ważnego prawa jazdy i ubezpieczenia od odpowiedzialności cywilnej.",
     "licenseFile": "Ważne prawo jazdy (przód/tył lub PDF)",
     "insuranceFile": "Ważne ubezpieczenie OC i rejestracja pojazdu",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Sprawdź swoje dane i czy twój dostęp jest zatwierdzony.",
     "about": "Zaloguj się z zatwierdzonym dostępem lub poproś o założenie konta przez sesję Pi. Nigdy nie używaj frazy odzyskiwania swojego portfela.",
     "received": "Wniosek przyjęty. Zespół musi go zatwierdzić i powiązać twoje konto.",
-    "newKey": "Utwórz hasło z co najmniej 12 znaków, którego nie używasz nigdzie indziej."
+    "newKey": "Utwórz hasło z co najmniej 8 znaków, z wielką literą i cyfrą, którego nie używasz nigdzie indziej."
   },
   "emergency": {
     "all": "wszystkie służby ratunkowe",

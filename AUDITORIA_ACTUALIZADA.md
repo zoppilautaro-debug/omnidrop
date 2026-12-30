@@ -183,8 +183,8 @@ Las simulaciones de `scripts/simulations/r03-payments.mjs:441-659` incluyen cier
 
 ### Altas de Comercio y Rider en Testnet
 
-1. La persona abre Comercio o Rider en el Piloto Testnet con su cuenta Pi, elige **Registrarme** y crea una clave de 12 caracteres o más. `POST /api/operator-access` guarda la solicitud como pendiente, con la clave derivada mediante scrypt.
-2. El Propietario ve el aviso en el Tablero de `/admin` y abre **Actores → Solicitudes de Operadores (Comercios y Riders)**. Cada solicitud muestra nombre, usuario Pi, rol pedido, detalle, fecha y estado.
+1. La persona abre Comercio o Rider en el Piloto Testnet con su cuenta Pi, elige **Registrarme**, deja nombre, correo, teléfono/WhatsApp y ciudad, crea una clave de 8 caracteres o más con una mayúscula y un número, y acepta los Términos y su responsabilidad exclusiva. `POST /api/operator-access` guarda la solicitud como pendiente, con la clave derivada mediante scrypt y la versión de los términos aceptada.
+2. El Propietario ve el aviso en el Tablero de `/admin` y abre **Actores → Solicitudes de Operadores (Comercios y Riders)**. Cada solicitud muestra nombre, usuario Pi, rol pedido, detalle, ciudad, correo, teléfono, fecha, términos aceptados y estado.
 3. Al aprobar, elige el comercio o rider. `POST /api/admin/operator-requests` marca `approved`, guarda `actorId` y actualiza `role` y `actor_id` en `omnidrop_users`. Al rechazar, marca `rejected` y no toca la cuenta.
 4. La persona ya puede ingresar con la clave que eligió.
 5. Para quitar un acceso, el Propietario abre **Con acceso hoy**, toca **Revocar acceso** y confirma. La cuenta vuelve a `customer` sin `actor_id` y la solicitud queda en `revoked`. A un rider también se le corta el turno, se le desvincula el teléfono y se liberan los pedidos que no retiró. **Volver a dar acceso** lo restituye con la misma clave.

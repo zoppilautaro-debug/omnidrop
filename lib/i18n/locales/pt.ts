@@ -2028,7 +2028,9 @@ const messages: TranslationMap = {
     "address": "Endereço",
     "cityHint": "Cidade ativa",
     "ownerName": "Nome do proprietário",
-    "contact": "Telefone de contato",
+    "contact": "Telefone / WhatsApp",
+    "email": "E-mail",
+    "city": "Cidade de operação",
     "commissionTerms": "Li e aceito o Acordo-Quadro da Loja Aderente (versão {version}), incluindo a comissão básica da plataforma de {percent}% por pedido entregue.",
     "merchantSignature": "Assinatura digital: digite o nome completo do proprietário",
     "merchantSignatureHint": "Deve corresponder ao nome do proprietário. É salvo com data, hora e a versão aceita.",
@@ -2067,6 +2069,14 @@ const messages: TranslationMap = {
     "riderSent": "Cadastro enviado",
     "riderSentBody": "Seus documentos declarados e assinatura são registrados e visíveis no arquivo do transportador de entrega em /admin, aguardando verificação. Você pode entrar no modo de avaliação com o perfil de entrega de demonstração.",
     "enterEvaluation": "Entrar no modo de avaliação",
+    "terms": "Li e aceito os Termos e Condições e minha responsabilidade exclusiva.",
+    "duty": {
+      "merchant": "Cada loja é a única responsável por suas licenças, seus impostos e pela qualidade de seus produtos. O OmniDrop é apenas uma plataforma intermediária e, até onde a lei permite, não responde por eles.",
+      "rider": "Cada entregador é o único responsável por seu veículo, sua habilitação e seu seguro. O OmniDrop é apenas uma plataforma intermediária e, até onde a lei permite, não responde por eles."
+    },
+    "thanks": "Obrigado por confiar no OmniDrop!",
+    "notYet": "Os pedidos reais ainda não estão ativos. Vamos avisar você por e-mail ou WhatsApp antes do lançamento operacional.",
+    "explore": "Explorar o painel enquanto isso",
     "vehicleRequirements": "Motocicleta e carro exigem licença válida e seguro de responsabilidade civil.",
     "licenseFile": "Carta de condução válida (frente/verso ou PDF)",
     "insuranceFile": "Seguro de responsabilidade civil válido e registro de veículo",
@@ -2514,7 +2524,7 @@ const messages: TranslationMap = {
     "checkAccess": "Revise seus dados e se o seu acesso está aprovado.",
     "about": "Entre com o seu acesso aprovado ou solicite o cadastro com a sua sessão do Pi. Nunca use a frase secreta da sua carteira.",
     "received": "Solicitação recebida. A equipe precisa aprová-la e vincular a sua conta.",
-    "newKey": "Crie uma senha de pelo menos 12 caracteres que você não use em outro lugar."
+    "newKey": "Crie uma senha de pelo menos 8 caracteres, com uma letra maiúscula e um número, que você não use em outro lugar."
   },
   "emergency": {
     "all": "todas as emergências",
