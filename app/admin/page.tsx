@@ -77,6 +77,17 @@ export default function AdminPage() {
     if (allowedViews && !allowedViews.includes(adminPreviewMode)) setAdminPreviewMode(allowedViews[0]);
   }, [allowedViews, adminPreviewMode, setAdminPreviewMode]);
 
+  const adjusting = serverCheck && allowedViews !== null && !allowedViews.includes(adminPreviewMode);
+  if (server.status === "checking" || adjusting) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center bg-background px-6">
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("ui.previewAccessScreen.checkingYourRoleOnTheServer")}
+        </p>
+      </main>
+    );
+  }
+
   if (mainnetCheck && server.status === "ready" && server.role === "admin") return <MainnetApplications />;
 
   // Mainnet has no operators yet: the gate offers the demo.
@@ -85,17 +96,6 @@ export default function AdminPage() {
       <PreviewAccessGate module="admin">
         <AdminDashboard />
       </PreviewAccessGate>
-    );
-  }
-
-  const adjusting = allowedViews !== null && !allowedViews.includes(adminPreviewMode);
-  if (serverCheck && (server.status === "checking" || adjusting)) {
-    return (
-      <main className="flex min-h-dvh items-center justify-center bg-background px-6">
-        <p role="status" className="text-sm text-muted-foreground">
-          {t("ui.previewAccessScreen.checkingYourRoleOnTheServer")}
-        </p>
-      </main>
     );
   }
 

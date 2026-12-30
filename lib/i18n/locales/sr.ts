@@ -959,7 +959,7 @@ const messages: TranslationMap = {
     }
   },
   "admin": {
-    "dashboardTitle": "Админ Дасхбоард",
+    "dashboardTitle": "Админ панел",
     "dashboardDescription": "Отворите сваку оперативну област са једног места.",
     "gmvToday": "ГМВ Тодаи",
     "sectionFinance": "Мотор прихода и провизија",
@@ -1747,7 +1747,7 @@ const messages: TranslationMap = {
       "2Link": "2. Линк",
       "downloadOmniDropRiderNowTapOnceAnd": "Преузмите OmniRider сада? Додирните једном и сачекајте неколико секунди.",
       "yesDownload": "Да, преузми",
-      "downloadStartedOpenOmnidropPiRiderApk": "⬇ Преузимање је почело. Отворите «омнидроп-пи-деливери цоуриер.апк» из Преузимања да бисте га инсталирали.",
+      "downloadStartedOpenOmnidropPiRiderApk": "⬇ Преузимање је почело. Отворите «omnidrop-pi-rider.apk» из Преузимања да бисте га инсталирали.",
       "didNotDownloadTryAgain": "Нисте преузели? Покушајте поново",
       "downloadOmniDropRiderAPK": "Преузми OmniRider (APK)",
       "openTheFileAndInstallItIf": "Отворите датотеку и инсталирајте је (ако телефон тражи, дозволите инсталирање апликација из овог извора).",

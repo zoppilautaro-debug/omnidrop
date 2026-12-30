@@ -1747,7 +1747,7 @@ const messages: TranslationMap = {
       "2Link": "2. 链接",
       "downloadOmniDropRiderNowTapOnceAnd": "立即下载OmniRider？点击一次并等待几秒钟。",
       "yesDownload": "是的，下载",
-      "downloadStartedOpenOmnidropPiRiderApk": "⬇️下载开始。从下载中打开“omnidrop-pi-delivery courier.apk”进行安装。",
+      "downloadStartedOpenOmnidropPiRiderApk": "⬇️下载开始。从下载中打开“omnidrop-pi-rider.apk”进行安装。",
       "didNotDownloadTryAgain": "没有下载？再试一次",
       "downloadOmniDropRiderAPK": "下载OmniRider(APK)",
       "openTheFileAndInstallItIf": "打开文件并安装它（如果手机询问，请允许从此来源安装应用）。",

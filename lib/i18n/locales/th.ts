@@ -1747,7 +1747,7 @@ const messages: TranslationMap = {
       "2Link": "2. ลิงค์",
       "downloadOmniDropRiderNowTapOnceAnd": "ดาวน์โหลด OmniRider ตอนนี้เลย? แตะหนึ่งครั้งแล้วรอสักครู่",
       "yesDownload": "ใช่ ดาวน์โหลด",
-      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ เริ่มดาวน์โหลดแล้ว เปิด «omnidrop-pi-delivery courier.apk» จากดาวน์โหลดเพื่อติดตั้ง",
+      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ เริ่มดาวน์โหลดแล้ว เปิด «omnidrop-pi-rider.apk» จากดาวน์โหลดเพื่อติดตั้ง",
       "didNotDownloadTryAgain": "ไม่ได้ดาวน์โหลด? ลองอีกครั้ง",
       "downloadOmniDropRiderAPK": "ดาวน์โหลด OmniRider ( APK )",
       "openTheFileAndInstallItIf": "เปิดไฟล์และติดตั้ง (หากโทรศัพท์ถาม ให้อนุญาตให้ติดตั้งแอปจากแหล่งนี้)",

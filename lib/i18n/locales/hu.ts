@@ -1747,7 +1747,7 @@ const messages: TranslationMap = {
       "2Link": "2. Link",
       "downloadOmniDropRiderNowTapOnceAnd": "Letöltés OmniRider most? Érintse meg egyszer, és várjon néhány másodpercet.",
       "yesDownload": "Igen, letöltés",
-      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ A letöltés elindult. A telepítéshez nyissa meg az «omnidrop-pi-delivery courier.apk» fájlt a Letöltések oldalon.",
+      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ A letöltés elindult. A telepítéshez nyissa meg az «omnidrop-pi-rider.apk» fájlt a Letöltések oldalon.",
       "didNotDownloadTryAgain": "Nem töltötte le? Próbáld újra",
       "downloadOmniDropRiderAPK": "Letöltés OmniRider (APK)",
       "openTheFileAndInstallItIf": "Nyissa meg a fájlt, és telepítse (ha a telefon kéri, engedélyezze az alkalmazások telepítését ebből a forrásból).",

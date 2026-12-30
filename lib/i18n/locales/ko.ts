@@ -1747,7 +1747,7 @@ const messages: TranslationMap = {
       "2Link": "2. 링크",
       "downloadOmniDropRiderNowTapOnceAnd": "지금 OmniRider를 다운로드하시겠습니까? 한 번 탭하고 몇 초간 기다립니다.",
       "yesDownload": "예, 다운로드합니다",
-      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ 다운로드가 시작되었습니다. 다운로드에서 «omnidrop-pi-delivery courier.apk»를 열어 설치하세요.",
+      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ 다운로드가 시작되었습니다. 다운로드에서 «omnidrop-pi-rider.apk»를 열어 설치하세요.",
       "didNotDownloadTryAgain": "다운로드하지 않았나요? 다시 시도하세요",
       "downloadOmniDropRiderAPK": "다운로드 OmniRider(APK)",
       "openTheFileAndInstallItIf": "파일을 열고 설치합니다(휴대폰에서 요청하면 이 소스에서 앱 설치를 허용합니다).",

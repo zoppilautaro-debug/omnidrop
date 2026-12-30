@@ -1747,7 +1747,7 @@ const messages: TranslationMap = {
       "2Link": "2. লিঙ্ক",
       "downloadOmniDropRiderNowTapOnceAnd": "এখন OmniRider ডাউনলোড করবেন? একবার আলতো চাপুন এবং কয়েক সেকেন্ড অপেক্ষা করুন।",
       "yesDownload": "হ্যাঁ, ডাউনলোড করুন",
-      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ ডাউনলোড শুরু হয়েছে। এটি ইনস্টল করতে ডাউনলোড থেকে «omnidrop-pi-delivery courier.apk» খুলুন।",
+      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ ডাউনলোড শুরু হয়েছে। এটি ইনস্টল করতে ডাউনলোড থেকে «omnidrop-pi-rider.apk» খুলুন।",
       "didNotDownloadTryAgain": "ডাউনলোড করেননি? আবার চেষ্টা করুন",
       "downloadOmniDropRiderAPK": "ডাউনলোড করুন OmniRider (APK)",
       "openTheFileAndInstallItIf": "ফাইলটি খুলুন এবং এটি ইনস্টল করুন (ফোন জিজ্ঞাসা করলে, এই উৎস থেকে অ্যাপ ইনস্টল করার অনুমতি দিন)।",

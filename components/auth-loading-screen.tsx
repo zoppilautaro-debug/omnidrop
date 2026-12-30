@@ -175,7 +175,7 @@ export function AuthLoadingScreen() {
               {idle
                 ? t("ui.authLoadingScreen.pilotInPiBrowser")
                 : hasError
-                  ? `${t("ui.authLoadingScreen.weCouldnTConnectToPi")}${blocked ? "" : ` ${t("ui.authLoadingScreen.pilotInPiBrowser")}`}`
+                  ? `${t("ui.authLoadingScreen.weCouldnTConnectToPi")}${blocked || piBrowser ? "" : ` ${t("ui.authLoadingScreen.pilotInPiBrowser")}`}`
                   : slow
                     ? t("ui.authLoadingScreen.connectingToPiIsTakingLongerThan")
                     : t("ui.authLoadingScreen.connectingToPi")}

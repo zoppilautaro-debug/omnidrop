@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { X } from "lucide-react";
+import Link from "next/link";
+import { ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useTranslation } from "@/lib/i18n";
@@ -450,5 +451,26 @@ export function AndroidAppCard() {
         {!previewMode && pilot && <LinkForm />}
       </div>
     </details>
+  );
+}
+
+/** Who sees the button. The Propietario is "admin" on the server; "owner" there is only the owner of a store. */
+const PANEL_ROLES = ["admin", "moderator"];
+
+/**
+ * Last in the customer profile, only for who works in /admin (the server decides there
+ * again): no address to type and, as the page does not load again, no second Pi sign-in.
+ */
+export function AdminPanelLink() {
+  const { t } = useTranslation();
+  const { previewMode } = usePiAuth();
+  // /admin stays in Pi Browser, out of the three apps.
+  const server = useServerRole(!previewMode && !isNativeApp());
+  if (server.status !== "ready" || !PANEL_ROLES.includes(server.role)) return null;
+  return (
+    <Link href="/admin" className={`${MAIN} gap-2`}>
+      <ShieldCheck aria-hidden size={20} className="shrink-0" />
+      {t("admin.dashboardTitle")}
+    </Link>
   );
 }

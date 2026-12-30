@@ -362,6 +362,27 @@ const navOf = (state) => state[nav.NAV_STATE_KEY];
   ok("leaving the Rider module (role switch) removes its entries: no stale Back elsewhere");
 }
 
+// 12b. A link to another page (My Profile -> /admin) during an order: that page is not left by itself.
+{
+  const b = fakeBrowser();
+  b.stack.start(false, "customer");
+  b.stack.setExitGuard(true);
+  b.tap(() => b.stack.reset("profile"));
+  b.tap(() => b.history.pushState(NEXT_STATE, "")); // Next.js opens it with its own fields only.
+  b.stack.stop();
+  b.runTimers();
+  b.flush();
+  assert.deepEqual(b.calls.go, []);
+  assert.equal(b.index, 3);
+  const back = fakeBrowser(b.entries, 2); // Android Back: the app is drawn again over its old entry.
+  back.stack.setExitGuard(true);
+  back.stack.start(false, "customer");
+  back.flush();
+  assert.deepEqual(back.screens(), []);
+  assert.equal(back.index, 1);
+  ok("My Profile -> /admin stays there, and Back returns to Home with its guard");
+}
+
 // 13. Going back never touches a shift, a delivery or the phone link.
 {
   const forbidden = /endShift|pauseShift|resumeShift|releaseOrder|openCompanionApp|shift\/stop|unlink|cancelDelivery|fetch\(/;

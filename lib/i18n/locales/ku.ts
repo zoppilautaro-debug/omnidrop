@@ -1747,7 +1747,7 @@ const messages: TranslationMap = {
       "2Link": "2. Girêdan",
       "downloadOmniDropRiderNowTapOnceAnd": "Niha dakêşin OmniRider? Carekê bikirtînin û çend saniyan bisekinin.",
       "yesDownload": "Erê, dakêşin",
-      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ Daxistin dest pê kir. Ji Daxistinê «omnidrop-pi-delivery courier.apk» vekin da ku wê saz bikin.",
+      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ Daxistin dest pê kir. Ji Daxistinê «omnidrop-pi-rider.apk» vekin da ku wê saz bikin.",
       "didNotDownloadTryAgain": "Daxistin nekiriye? Dîsa biceribîne",
       "downloadOmniDropRiderAPK": "Daxistin OmniRider (APK)",
       "openTheFileAndInstallItIf": "Pelê vekin û saz bikin (heke telefon bipirse, destûr bidin ku sepanên ji vê çavkaniyê saz bikin).",

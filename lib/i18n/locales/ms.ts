@@ -1747,7 +1747,7 @@ const messages: TranslationMap = {
       "2Link": "2. Pautan",
       "downloadOmniDropRiderNowTapOnceAnd": "Muat turun OmniRider sekarang? Ketik sekali dan tunggu beberapa saat.",
       "yesDownload": "Ya, muat turun",
-      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ Muat turun bermula. Buka «omnidrop-pi-delivery courier.apk» daripada Muat Turun untuk memasangnya.",
+      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ Muat turun bermula. Buka «omnidrop-pi-rider.apk» daripada Muat Turun untuk memasangnya.",
       "didNotDownloadTryAgain": "Tidak memuat turun? Cuba lagi",
       "downloadOmniDropRiderAPK": "Muat turun OmniRider (APK)",
       "openTheFileAndInstallItIf": "Buka fail dan pasangkannya (jika telefon bertanya, benarkan pemasangan apl daripada sumber ini).",

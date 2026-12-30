@@ -1747,7 +1747,7 @@ const messages: TranslationMap = {
       "2Link": "2. Saite",
       "downloadOmniDropRiderNowTapOnceAnd": "Download OmniRider now? Pieskarieties vienreiz un pagaidiet dažas sekundes.",
       "yesDownload": "Jā, lejupielādēt",
-      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ Lejupielāde sākta. Atveriet “omnidrop-pi-delivery courier.apk” sadaļā Lejupielādes, lai to instalētu.",
+      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ Lejupielāde sākta. Atveriet “omnidrop-pi-rider.apk” sadaļā Lejupielādes, lai to instalētu.",
       "didNotDownloadTryAgain": "Did not download? Mēģiniet vēlreiz",
       "downloadOmniDropRiderAPK": "Lejupielādēt OmniRider (APK)",
       "openTheFileAndInstallItIf": "Atveriet failu un instalējiet to (ja tālrunis to prasa, atļaujiet instalēt programmas no šī avota).",

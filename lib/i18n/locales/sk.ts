@@ -1747,7 +1747,7 @@ const messages: TranslationMap = {
       "2Link": "2. Odkaz",
       "downloadOmniDropRiderNowTapOnceAnd": "Stiahnuť OmniRider teraz? Klepnite raz a počkajte niekoľko sekúnd.",
       "yesDownload": "Áno, stiahnuť",
-      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ Sťahovanie začalo. Otvorte súbor «omnidrop-pi-delivery courier.apk» v časti Downloads a nainštalujte ho.",
+      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ Sťahovanie začalo. Otvorte súbor «omnidrop-pi-rider.apk» v časti Downloads a nainštalujte ho.",
       "didNotDownloadTryAgain": "Nestiahli ste? Skúste to znova",
       "downloadOmniDropRiderAPK": "Stiahnuť OmniRider (APK)",
       "openTheFileAndInstallItIf": "Otvorte súbor a nainštalujte ho (ak sa telefón opýta, povoľte inštaláciu aplikácií z tohto zdroja).",

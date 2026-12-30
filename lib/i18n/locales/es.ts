@@ -959,7 +959,7 @@ const messages: TranslationMap = {
     }
   },
   "admin": {
-    "dashboardTitle": "Tablero Admin",
+    "dashboardTitle": "Panel Admin",
     "dashboardDescription": "Accede a cada área operativa desde un solo lugar.",
     "gmvToday": "GMV Hoy",
     "sectionFinance": "Ingresos y Motor de Comisiones",
@@ -970,7 +970,7 @@ const messages: TranslationMap = {
     "sectionAuditDescription": "Pedidos, incidencias y revisión de promociones.",
     "sectionTeam": "Equipo Administrativo",
     "sectionTeamDescription": "Configura accesos de operadores.",
-    "backToDashboard": "Volver al Tablero Admin",
+    "backToDashboard": "Volver al Panel Admin",
     "supportOrderAudit": "Auditoría operativa de pedidos",
     "noOrders": "Todavía no hay pedidos para mostrar.",
     "approvePromo": "Aprobar",

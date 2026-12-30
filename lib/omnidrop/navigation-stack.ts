@@ -332,7 +332,8 @@ export function createNavigationStack(history: HistoryLike, timers: Timers) {
         waiting = false;
         queue = [];
         activated = false;
-        if (depth > 0) history.go(-depth);
+        // A link took the tab to another page (My Profile → /admin): a back here would leave that page.
+        if (depth > 0 && readEntries(history.state).length > 0) history.go(-depth);
         emit();
       }, 0);
     },

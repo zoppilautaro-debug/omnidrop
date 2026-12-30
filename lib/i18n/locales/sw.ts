@@ -1747,7 +1747,7 @@ const messages: TranslationMap = {
       "2Link": "2. Kiungo",
       "downloadOmniDropRiderNowTapOnceAnd": "Pakua OmniRider sasa? Gonga mara moja na kusubiri sekunde chache.",
       "yesDownload": "Ndiyo, pakua",
-      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ Upakuaji umeanza. Fungua «omnidrop-pi-delivery courier.apk» kutoka Vipakuliwa ili kusakinisha.",
+      "downloadStartedOpenOmnidropPiRiderApk": "⬇️ Upakuaji umeanza. Fungua «omnidrop-pi-rider.apk» kutoka Vipakuliwa ili kusakinisha.",
       "didNotDownloadTryAgain": "Je, haikupakua? Jaribu tena",
       "downloadOmniDropRiderAPK": "Pakua OmniRider (APK)",
       "openTheFileAndInstallItIf": "Fungua faili na uisakinishe (ikiwa simu itauliza, ruhusu kusakinisha programu kutoka chanzo hiki).",

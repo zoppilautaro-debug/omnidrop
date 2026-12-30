@@ -1,10 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useOmniNavigation } from "@/contexts/omnidrop-navigation-context";
 import { useTranslation } from "@/lib/i18n";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
+import { PILOT_URL } from "@/lib/system-config";
+import { LinkWithCopy } from "./mainnet-notice";
 
 type Module = "merchant" | "rider";
 type Status = "pending" | "approved" | "rejected";
@@ -154,9 +157,13 @@ export function MainnetApplications() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 bg-background px-4 py-6">
-      <a href="/" className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline">{t("legal.privacy.text1")}</a>
+      <Link href="/" className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline">{t("legal.privacy.text1")}</Link>
       <h1 className="text-xl font-bold">{t("operators.title")}</h1>
       <p className="rounded-xl bg-pi-gold-100 p-3 text-sm text-pi-violet-900">{t("mainnet.review")}</p>
+      {/* The pilot keeps its own applications. "_top": out of PiNet's frame, as in PilotLink. */}
+      <div>
+        <LinkWithCopy url={`${PILOT_URL}/admin`} label={`${t("admin.dashboardTitle")} · ${t("ui.appHeader.testnetPilot")}`} target="_top" />
+      </div>
       <Button type="button" variant="outline" disabled={busy} className="min-h-11 self-start" onClick={() => void reload()}>
         {t("operators.refresh")}
       </Button>

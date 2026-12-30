@@ -32,6 +32,7 @@ const en = await loaders.en();
 const base = flatten(en);
 check(translate({}, en, "nav.customer") === en.nav.customer, "English fallback");
 const placeholders = text => (text.match(/\{[\w.-]+\}/g) ?? []).sort().join("|");
+const fileNames = text => (text.match(/[\w-]+\.apk/g) ?? []).join("|");
 const brands = ["OmniDrop", "$OMNI", "Pi Network", "Pi Browser", "Test-Pi", "Testnet", "Mainnet", "Supabase", "Android", "OpenStreetMap"];
 const report = [];
 for (const id of ids) {
@@ -58,6 +59,7 @@ for (const id of ids) {
       placeholdersFailed++;
       problems.push(id + " placeholders " + key);
     }
+    check(fileNames(text) === fileNames(original), id + " file name " + key);
     check(!/�|[①-⑳]|ZXQ\d|Ã©|â€™/.test(text), id + " encoding " + key);
     for (const brand of brands) {
       check(!original.includes(brand) || text.includes(brand), id + " " + brand + " " + key);

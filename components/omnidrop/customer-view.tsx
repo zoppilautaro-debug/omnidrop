@@ -47,7 +47,7 @@ import { PINET_URL } from "@/lib/system-config";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
 import { formatKm, formatPi } from "@/lib/currency-context";
-import { AndroidAppBanner, AndroidAppCard } from "@/components/omnidrop/native-entry";
+import { AdminPanelLink, AndroidAppBanner, AndroidAppCard } from "@/components/omnidrop/native-entry";
 import { CustomerPreferences } from "@/components/omnidrop/customer-preferences";
 import { LanguageSelector } from "@/components/omnidrop/language-selector";
 import { NavigationPrompts } from "@/components/omnidrop/navigation-prompts";
@@ -1982,6 +1982,7 @@ export function CustomerView() {
             {t("customer.profile.storageError")}
           </p>
         )}
+        <AdminPanelLink />
       </section>
     );
   }
