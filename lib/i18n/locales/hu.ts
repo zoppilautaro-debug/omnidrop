@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Előzetes regisztráció. A rendelések és fizetések még nem elérhetők a Mainneten: jelentkezünk, amint igen.",
     "consent": "Az OmniDrop a Pi felhasználónevét és ezeket az adatokat csak a kérelem elbírálásához és kapcsolatfelvételhez őrzi. Kérheti a törlésüket.",
     "preapproved": "Előzetesen jóváhagyva. A Mainneten még nem értékesíthet és nem szállíthat: jelentkezünk.",
-    "review": "Mainnet-kérelmek. A jóváhagyás csak előzetes: nem ad szerepkört, értékesítést vagy fizetést."
+    "review": "Mainnet-kérelmek. Az üzlet jóváhagyása közzéteszi a katalógusban; a futáré csak előzetes. Nem ad értékesítést vagy fizetést."
   },
   "nativeApp": {
     "continue": "Folytatás a Pi Browserben",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Adja hozzá az üzletét",
       "promoBanner": "Takarítson meg még ma, ha Pi-vel fizet!",
       "pharmacyHint": "Gyógyszerek és testápolás",
-      "errandsHint": "Azt visszük, amire szüksége van"
+      "errandsHint": "Azt visszük, amire szüksége van",
+      "newStores": "Újak az OmniDropon"
     },
     "categories": {
       "restaurants": "Éttermek",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Felülvizsgálatra vár",
       "approved": "Jóváhagyva",
-      "rejected": "Elutasítva"
+      "rejected": "Elutasítva",
+      "draft": "Piszkozat"
     },
     "riderAuditTitle": "Működési incidens audit",
     "riderAuditDescription": "Gyorsjelentések a kereskedői és kézbesítési futár modulokból.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Üzemeltetői kérelmek (Kereskedők és Futárok)",
-    "intro": "A Testnet kísérleti programból, valódi Pi-fiókkal küldött regisztrációk. Jóváhagyás után a fiók az Ön által választott üzletet vagy futárt kezeli, és többé nem vásárol Ügyfélként.",
+    "intro": "A Testnet kísérleti programból, valódi Pi-fiókkal küldött regisztrációk. Az új üzlet a saját nevén jelenik meg; az alkalmazott vagy futár ahhoz kapcsolódik, akit Ön választ. Jóváhagyás után a fiók többé nem vásárol Ügyfélként.",
     "refresh": "Frissítés",
     "nonePending": "Nincs függőben lévő kérelem.",
     "withAccess": "Jelenleg van hozzáférése",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "A kezelendő üzlet",
     "rider": "A használandó futár",
     "choose": "Válasszon…",
+    "reason": "Indok (nem kötelező)",
+    "giveBack": "Visszaküldés javításra",
     "usedBy": "{users} használja",
     "noRiderLeft": "Nincs több szabad futár: a kísérleti program mind a(z) {count} futára már más fiókhoz tartozik.",
     "revoke": "Hozzáférés visszavonása",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Már átvett rendeléseket szállít ({orders}). Jobb megvárni, amíg kézbesíti őket.",
     "doneRejected": "{user} kérelmét elutasították.",
     "doneApproved": "{user} jóváhagyva és összekapcsolva ezzel: {name}. Mostantól beléphet a választott kulccsal.",
+    "donePublished": "{name} már látható az Ügyfelek katalógusában.",
+    "doneNoPoint": "{name} jóvá van hagyva. A katalógusban akkor jelenik meg, amikor megjelöli az ajtaját a térképen.",
     "doneRevoked": "{user} már nem fér hozzá ehhez: {name}.",
+    "doneGivenBack": "{name} javításra visszakerült hozzá: {user}.",
     "waiting": "Jóváhagyására váró regisztrációk: {count}",
     "closed": "A platform lezárta a hozzáférését ehhez a modulhoz.",
     "removed": "Eltávolítva",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Idősáv hozzáadása",
     "invalid": "Adjon meg legalább egy érvényes idősávot, átfedés nélkül.",
     "save": "Nyitvatartás mentése"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzéria",
+    "rotisserie": "Grill / elviteles étel",
+    "burger": "Burgerező",
+    "kiosk": "Vegyesbolt / kioszk",
+    "supermarket": "Szupermarket",
+    "greengrocer": "Zöldséges",
+    "bakery": "Pékség",
+    "coffee": "Kávézó",
+    "iceCream": "Fagylaltozó",
+    "pharmacy": "Gyógyszertár",
+    "other": "Egyéb"
+  },
+  "ownStore": {
+    "created": "Az üzlete elkészült, és ellenőrzés alatt áll. Töltse ki az adatait, és állítsa össze a menüt: az ügyfelek a jóváhagyás után látják.",
+    "open": "Üzletem beállítása",
+    "fix": "Javításra visszaküldtük. A módosítások mentése után újra ellenőrizzük.",
+    "noPoint": "Jóváhagyva. Jelölje meg az ajtaját a térképen, hogy megjelenjen a katalógusban.",
+    "live": "Közzétéve: az ügyfelek már látják a katalógusban.",
+    "rename": "Ha megváltoztatja a nevet, újra ellenőrizzük.",
+    "photo": "Fotó az üzletről vagy az engedélyről",
+    "photoNote": "Csak a kérelmét elbíráló csapat látja.",
+    "missing": "Nincs megadva",
+    "published": "Ha jóváhagyjuk, az ügyfelek a nevet, a kategóriát, a címet, a nyitvatartást és a menüt látják; az Ön e-mail-címét, telefonszámát és a fotót soha."
   },
   "location": {
     "live": "Élő",

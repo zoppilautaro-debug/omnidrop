@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Išankstinė registracija. Mainnet užsakymai ir mokėjimai dar neatidaryti: susisieksime, kai bus.",
     "consent": "OmniDrop saugo jūsų Pi naudotojo vardą ir šiuos duomenis tik paraiškai peržiūrėti ir susisiekti. Galite paprašyti juos ištrinti.",
     "preapproved": "Iš anksto patvirtinta. Mainnet dar negalite parduoti ar pristatyti: susisieksime.",
-    "review": "Mainnet paraiškos. Patvirtinimas tik pažymi jas kaip iš anksto patvirtintas: nesuteikia vaidmens, pardavimų ar mokėjimų."
+    "review": "Mainnet paraiškos. Patvirtinta parduotuvė paskelbiama kataloge; kurjeris tik pažymimas kaip iš anksto patvirtintas. Tai nesuteikia pardavimų ar mokėjimų."
   },
   "nativeApp": {
     "continue": "Tęsti Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Pridėkite savo parduotuvę",
       "promoBanner": "Sutaupykite šiandien mokėdami Pi!",
       "pharmacyHint": "Vaistai ir asmeninė priežiūra",
-      "errandsHint": "Vežame viską, ko jums reikia"
+      "errandsHint": "Vežame viską, ko jums reikia",
+      "newStores": "Nauja OmniDrop"
     },
     "categories": {
       "restaurants": "Restoranai",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Laukiama peržiūros",
       "approved": "Patvirtinta",
-      "rejected": "Atmesta"
+      "rejected": "Atmesta",
+      "draft": "Juodraštis"
     },
     "riderAuditTitle": "Operatyvinių incidentų auditas",
     "riderAuditDescription": "Greitos ataskaitos pateikiamos iš Prekybininko ir pristatymo kurjerio modulių.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Operatorių prašymai (Prekybininkai ir Kurjeriai)",
-    "intro": "Registracijos, išsiųstos iš Testnet bandomojo projekto su tikra Pi paskyra. Patvirtinta paskyra valdo jūsų pasirinktą parduotuvę arba kurjerį ir nebeperka kaip Klientas.",
+    "intro": "Registracijos, išsiųstos iš Testnet bandomojo projekto su tikra Pi paskyra. Nauja parduotuvė skelbiama savo pavadinimu; darbuotojas ar kurjeris susiejamas su tuo, kurį pasirinksite. Patvirtinta paskyra nebeperka kaip Klientas.",
     "refresh": "Atnaujinti",
     "nonePending": "Nėra laukiančių prašymų.",
     "withAccess": "Šiuo metu turi prieigą",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Parduotuvė, kurią valdys",
     "rider": "Kurjeris, kurį naudos",
     "choose": "Pasirinkite…",
+    "reason": "Priežastis (neprivaloma)",
+    "giveBack": "Grąžinti pataisyti",
     "usedBy": "naudoja {users}",
     "noRiderLeft": "Laisvų kurjerių neliko: visi {count} bandomojo projekto kurjeriai jau priklauso kitoms paskyroms.",
     "revoke": "Atšaukti prieigą",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Šiuo metu vežami jau paimti užsakymai ({orders}). Geriau palaukti, kol jie bus pristatyti.",
     "doneRejected": "{user} prašymas atmestas.",
     "doneApproved": "Paskyra {user} patvirtinta ir susieta su {name}. Dabar galima įeiti su pasirinktu raktu.",
+    "donePublished": "{name} jau rodoma Klientų kataloge.",
+    "doneNoPoint": "{name} patvirtinta. Ji atsiras kataloge, kai pažymės savo duris žemėlapyje.",
     "doneRevoked": "{user} nebeturi prieigos prie {name}.",
+    "doneGivenBack": "{name} grąžinta {user} pataisyti.",
     "waiting": "Registracijos, laukiančios jūsų patvirtinimo: {count}",
     "closed": "Platforma uždarė jūsų prieigą prie šio modulio.",
     "removed": "Pašalintas",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Pridėti laiko tarpsnį",
     "invalid": "Įveskite bent vieną tinkamą laiko tarpsnį be persidengimų.",
     "save": "Išsaugoti darbo laiką"
+  },
+  "storeTypes": {
+    "pizzeria": "Picerija",
+    "rotisserie": "Grilis / maistas išsinešti",
+    "burger": "Burgerinė",
+    "kiosk": "Maisto prekės / kioskas",
+    "supermarket": "Prekybos centras",
+    "greengrocer": "Vaisiai ir daržovės",
+    "bakery": "Kepykla",
+    "coffee": "Kavinė",
+    "iceCream": "Ledainė",
+    "pharmacy": "Vaistinė",
+    "other": "Kita"
+  },
+  "ownStore": {
+    "created": "Jūsų parduotuvė jau sukurta ir peržiūrima. Užpildykite duomenis ir sudarykite meniu: klientai ją matys, kai patvirtinsime.",
+    "open": "Sutvarkyti mano parduotuvę",
+    "fix": "Grąžinome ją pataisyti. Išsaugojus pakeitimus, ji vėl peržiūrima.",
+    "noPoint": "Patvirtinta. Pažymėkite savo duris žemėlapyje, kad atsirastumėte kataloge.",
+    "live": "Paskelbta: klientai ją jau mato kataloge.",
+    "rename": "Pakeitus pavadinimą, ji vėl peržiūrima.",
+    "photo": "Parduotuvės arba leidimo nuotrauka",
+    "photoNote": "Ją mato tik jūsų paraišką peržiūrinti komanda.",
+    "missing": "Neužpildyta",
+    "published": "Jei patvirtinsime, klientai matys pavadinimą, kategoriją, adresą, darbo laiką ir meniu; niekada jūsų el. pašto, telefono ar nuotraukos."
   },
   "location": {
     "live": "Gyvai",

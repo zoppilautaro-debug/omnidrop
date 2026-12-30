@@ -41,6 +41,19 @@ export function readSessionToken(): string | null {
   return memoryToken;
 }
 
+/** A call to the app's own API with this session: its status and its JSON answer. A POST when it has a body. */
+export async function callApi(path: string, body?: Record<string, unknown>) {
+  const response = await fetch(path, {
+    method: body ? "POST" : "GET",
+    headers: { ...(body && { "content-type": "application/json" }), ...sessionAuthHeaders() },
+    credentials: "same-origin",
+    cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
+    body: body && JSON.stringify(body),
+  });
+  return { status: response.status, data: await response.json() };
+}
+
 /** Headers for the app's own API: the Bearer copy of the session, when there is one. */
 export function sessionAuthHeaders(): Record<string, string> {
   const token = readSessionToken();

@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Předběžná registrace. Objednávky a platby v Mainnetu zatím nejsou otevřené: ozveme se vám, až budou.",
     "consent": "OmniDrop uchovává vaše uživatelské jméno Pi a tyto údaje jen k posouzení žádosti a ke kontaktu. Můžete požádat o jejich smazání.",
     "preapproved": "Předběžně schváleno. V Mainnetu zatím nemůžete prodávat ani doručovat: ozveme se vám.",
-    "review": "Žádosti pro Mainnet. Schválení je jen označí jako předběžně schválené: nedává roli, prodej ani platby."
+    "review": "Žádosti pro Mainnet. Schválení obchodu ho zveřejní v katalogu; schválení kurýra ho jen označí jako předběžně schváleného. Nedává prodej ani platby."
   },
   "nativeApp": {
     "continue": "Pokračovat v Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Přidejte svůj obchod",
       "promoBanner": "Ušetřete ještě dnes, když platíte pomocí Pi!",
       "pharmacyHint": "Léky a osobní péče",
-      "errandsHint": "Nosíme vše, co potřebujete"
+      "errandsHint": "Nosíme vše, co potřebujete",
+      "newStores": "Nové na OmniDrop"
     },
     "categories": {
       "restaurants": "Restaurace",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Čeká na kontrolu",
       "approved": "Schváleno",
-      "rejected": "Odmítnuto"
+      "rejected": "Odmítnuto",
+      "draft": "Koncept"
     },
     "riderAuditTitle": "Audit provozních incidentů",
     "riderAuditDescription": "Rychlé zprávy odeslané z modulů obchodníka a doručovacích kurýrů.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Žádosti operátorů (Obchodníci a Kurýři)",
-    "intro": "Registrace odeslané z pilotu Testnet se skutečným účtem Pi. Po schválení účet provozuje obchod nebo kurýra, kterého vyberete, a přestane nakupovat jako Zákazník.",
+    "intro": "Registrace odeslané z pilotu Testnet se skutečným účtem Pi. Nový obchod se zveřejní pod vlastním názvem; zaměstnanec nebo kurýr se propojí s tím, který vyberete. Po schválení účet přestane nakupovat jako Zákazník.",
     "refresh": "Obnovit",
     "nonePending": "Žádné čekající žádosti.",
     "withAccess": "Nyní s přístupem",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Obchod, který bude spravovat",
     "rider": "Kurýr, kterého bude používat",
     "choose": "Vyberte…",
+    "reason": "Důvod (nepovinné)",
+    "giveBack": "Vrátit k opravě",
     "usedBy": "používá {users}",
     "noRiderLeft": "Žádný volný kurýr už nezbývá: všech {count} z pilotu už patří jiným účtům.",
     "revoke": "Odebrat přístup",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Na cestě jsou už vyzvednuté objednávky ({orders}). Lepší je počkat, až budou doručeny.",
     "doneRejected": "Žádost uživatele {user} byla zamítnuta.",
     "doneApproved": "Účet {user} byl schválen a propojen s {name}. Nyní může vstoupit s klíčem, který si zvolil.",
+    "donePublished": "{name} je nyní v katalogu pro Zákazníky.",
+    "doneNoPoint": "{name} je schválen. V katalogu se objeví, až označí své dveře na mapě.",
     "doneRevoked": "{user} už nemá přístup k {name}.",
+    "doneGivenBack": "{name} se vrátil uživateli {user} k opravě.",
     "waiting": "Registrace čekající na vaše schválení: {count}",
     "closed": "Platforma uzavřela váš přístup k tomuto modulu.",
     "removed": "Odstraněno",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Přidat časový úsek",
     "invalid": "Zadejte alespoň jeden platný časový úsek bez překrývání.",
     "save": "Uložit otevírací dobu"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzerie",
+    "rotisserie": "Hotová jídla / gril",
+    "burger": "Burgery",
+    "kiosk": "Večerka / kiosek",
+    "supermarket": "Supermarket",
+    "greengrocer": "Ovoce a zelenina",
+    "bakery": "Pekárna",
+    "coffee": "Kavárna",
+    "iceCream": "Zmrzlinárna",
+    "pharmacy": "Lékárna",
+    "other": "Ostatní"
+  },
+  "ownStore": {
+    "created": "Váš obchod je vytvořen a čeká na kontrolu. Doplňte údaje a sestavte menu: zákazníci ho uvidí, až ho schválíme.",
+    "open": "Nastavit můj obchod",
+    "fix": "Vrátili jsme ho k opravě. Po uložení změn jde znovu ke kontrole.",
+    "noPoint": "Schváleno. Označte své dveře na mapě, aby se objevil v katalogu.",
+    "live": "Zveřejněno: zákazníci ho už vidí v katalogu.",
+    "rename": "Když změníte název, půjde znovu ke kontrole.",
+    "photo": "Fotka provozovny nebo povolení",
+    "photoNote": "Vidí ji jen tým, který posuzuje vaši žádost.",
+    "missing": "Nevyplněno",
+    "published": "Když ho schválíme, zákazníci uvidí název, kategorii, adresu, otevírací dobu a menu; nikdy váš e-mail, telefon ani fotku."
   },
   "location": {
     "live": "Živě",

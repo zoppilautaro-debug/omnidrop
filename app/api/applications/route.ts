@@ -1,5 +1,14 @@
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { isMainnetBlocked } from "@/lib/system-config";
+import { STORE_LIMITS, cleanText, isPublished, sameName, type OwnStoreStatus } from "@/lib/omnidrop/own-stores";
+import {
+  answered,
+  changeOwnStore,
+  ensureOwnStore,
+  isOwnSignup,
+  newStoreId,
+  readStoresForReview,
+} from "@/lib/omnidrop/own-stores-server";
 import { readSignup, signupContact } from "@/lib/omnidrop/signup";
 import {
   ID_PATTERN,
@@ -18,15 +27,18 @@ import {
 /**
  * /api/applications — early sign-up of stores and riders in Mainnet.
  *
- * It is only a list of people to contact. No answer here ever writes
- * omnidrop_users: a pre-approved application gives no role, panel, order or
- * payment, and R6 stays as it is. The Testnet pilot keeps its own sign-up
- * (/api/operator-access), under other keys.
+ * No answer here ever writes omnidrop_users: an approved application gives no role,
+ * order or payment, and R6 stays as it is. A rider is only someone to contact. A
+ * merchant gets its own store at once, in review, and fills it in (/api/stores);
+ * approving it shows it in the catalog of Mainnet, where nobody can buy yet. The
+ * Testnet pilot keeps its own sign-up (/api/operator-access), under other keys.
  *
  * GET              is it open for me, and my own applications.
  * GET ?review=1    every application; only the Propietario (role admin).
- * POST { action: "submit", module, name, detail, city, email, contact, terms: true, consent: true }
- * POST { action: "review", module, uid, decision: "approve" | "reject" }
+ * POST { action: "submit", module, name, detail, category, address, city, email, contact, terms: true, consent: true }
+ * POST { action: "review", module, uid, decision: "approve" | "reject" | "draft", name, note }
+ *      "draft" gives an own store back to be corrected; `note` says why. `name` is the one the
+ *      team read: if its merchant changed it meanwhile, it is not approved.
  *
  * Switch: the row "feature:mainnet_signup" of omnidrop_shared_state, read on
  * every call: { "mode": "off" | "test" | "on", "users": ["name"] }. "test"
@@ -56,11 +68,16 @@ async function isOpenFor(client: AdminClient, username: string): Promise<boolean
   return value.mode === "test" && Array.isArray(value.users) && value.users.some((user) => plainName(user) === plainName(username));
 }
 
+const DECISIONS = new Map<unknown, OwnStoreStatus>([["approve", "approved"], ["reject", "rejected"], ["draft", "draft"]]);
+const ANSWERS: readonly unknown[] = [...DECISIONS.values()];
+
 /** What the person sees of its own application, and the Propietario of each one. */
 function publicApplication(record: JsonRecord, review: boolean) {
+  // Approved when it was only a list of people: its store has not been reviewed yet.
+  const unseen = record.status === "approved" && isOwnSignup(record) && !record.actorId;
   return {
     module: record.module,
-    status: record.status === "approved" || record.status === "rejected" ? record.status : "pending",
+    status: ANSWERS.includes(record.status) && !unseen ? record.status : "pending",
     submittedAt: text(record.submittedAt),
     ...(review && {
       uid: record.uid,
@@ -98,10 +115,15 @@ export async function GET(request: Request) {
       .like("key", `${PREFIX}%`)
       .order("updated_at", { ascending: false })
       .limit(LIST_LIMIT);
-    if (error) return unavailable();
+    const storeOf = await readStoresForReview(client);
+    if (error || !storeOf) return unavailable();
     return reply(200, {
       ok: true,
-      applications: (data ?? []).flatMap(({ value }) => (isRecord(value) ? [publicApplication(value, true)] : [])),
+      applications: (data ?? []).flatMap(({ value }) => {
+        if (!isRecord(value)) return [];
+        const store = isOwnSignup(value) ? storeOf(value) : null;
+        return [{ ...publicApplication(value, true), store, ...(store && { status: store.status }) }];
+      }),
     });
   }
 
@@ -133,27 +155,43 @@ export async function POST(request: Request) {
     if (!(await isOpenFor(client, actor.username))) return reply(403, { ok: false, reason: "signup_closed" });
     const signup = readSignup(body);
     if (!signup) return reply(422, { ok: false, reason: "invalid_request" });
-    const value = { uid: actor.uid, username: actor.username, module, ...signup, status: "pending", submittedAt: now };
+    const actorId = module === "merchant" ? newStoreId() : null;
+    const value = {
+      uid: actor.uid, username: actor.username, module, ...signup, ...(actorId && { actorId }), status: "pending", submittedAt: now,
+    };
     // One per account and module: the key is unique, so two taps give one.
     const { error } = await client
       .from(TABLE)
       .insert({ key: keyOf(module, actor.uid), value, updated_at: now, updated_by: actor.label });
     if (error?.code === "23505") return reply(409, { ok: false, reason: "already_registered" });
     if (error) return unavailable();
+    // If this one fails, the store is made when it is opened.
+    if (actorId) await ensureOwnStore(client, actor.label, actor.uid);
     return reply(201, { ok: true, application: publicApplication(value, false) });
   }
 
   if (body.action === "review") {
     if (actor.role !== "admin") return reply(403, { ok: false, reason: "role_forbidden" });
     const uid = text(body.uid);
-    if (!uid || !ID_PATTERN.test(uid) || (body.decision !== "approve" && body.decision !== "reject")) {
+    const note = cleanText(body.note, 0, STORE_LIMITS.note);
+    const status = DECISIONS.get(body.decision);
+    if (!uid || !ID_PATTERN.test(uid) || !status || note === null || (status === "draft" && module !== "merchant")) {
       return reply(422, { ok: false, reason: "invalid_request" });
     }
+    const own = module === "merchant" ? await ensureOwnStore(client, actor.label, uid) : "none";
+    if (own === "unavailable") return unavailable();
+    if (status === "approved" && own !== "none" && typeof body.name === "string" && !sameName(body.name, own.store.name)) {
+      return reply(409, { ok: false, reason: "conflict" });
+    }
+    /** The answer, on its own store: closing it goes first and publishing it, last. */
+    const show = async () =>
+      own === "none" ||
+      typeof (await changeOwnStore(client, actor.label, own.id, (before) => before && answered(before, status, note))) !== "string";
+    if (status !== "approved" && !(await show())) return unavailable();
     const key = keyOf(module, uid);
     const found = await client.from(TABLE).select("value,updated_at").eq("key", key).maybeSingle();
     if (found.error) return unavailable();
     if (!found.data || !isRecord(found.data.value)) return reply(404, { ok: false, reason: "request_not_found" });
-    const status = body.decision === "approve" ? "approved" : "rejected";
     // Two reviews at the same moment never overwrite each other.
     const saved = await client
       .from(TABLE)
@@ -167,7 +205,9 @@ export async function POST(request: Request) {
       .select("key")
       .maybeSingle();
     if (saved.error) return unavailable();
-    return saved.data ? reply(200, { ok: true, status }) : reply(409, { ok: false, reason: "conflict" });
+    if (!saved.data) return reply(409, { ok: false, reason: "conflict" });
+    if (status === "approved" && !(await show())) return unavailable();
+    return reply(200, { ok: true, status, ...(own !== "none" && { published: isPublished({ ...own.store, status }) }) });
   }
   return reply(422, { ok: false, reason: "invalid_request" });
 }

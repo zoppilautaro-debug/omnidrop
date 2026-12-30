@@ -92,7 +92,6 @@ import {
   getDeliveryEstimate,
   readCoveredPoint,
   type Coordinates,
-  STORES,
   decodeItems,
   getProduct,
   getTrackingStage,
@@ -101,6 +100,7 @@ import {
   type Store,
 } from "@/lib/omnidrop/data";
 import { calculateOmniTokenRewards, calculateRiderFee } from "@/lib/omnidrop/financials";
+import { isStoreId } from "@/lib/omnidrop/own-stores";
 import { freeDeliveryMinimumPi, roundPi } from "@/lib/omnidrop/pricing";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 
@@ -299,10 +299,14 @@ function isHomeCategory(value: string): value is HomeCategory {
   return HOME_CATEGORIES.some((category) => category.id === value);
 }
 
-/** Translated names of the rubros a store sells in, for multi-rubro search. */
+/** Translated names of what a store is and of the rubros it sells in, for multi-rubro search. */
 function getStoreCategoryLabels(store: Store, t: (key: string) => string): string[] {
-  return store.categories.filter(isHomeCategory).map((category) => t(`customer.categories.${category}`));
+  const labels = store.categories.filter(isHomeCategory).map((category) => t(`customer.categories.${category}`));
+  return store.type ? [t(`storeTypes.${store.type}`), ...labels] : labels;
 }
+
+/** How many own stores Home shows at most. */
+const NEW_STORES = 4;
 
 function matchesSearch(
   store: Store,
@@ -331,7 +335,7 @@ function matchesSuperCategory(store: Store, category: SuperCategory): boolean {
   if (category === "supermarkets") return storeHasCategory(store, "supermarket");
   if (category === "fruits") return storeHasCategory(store, "greengrocer");
   if (category === "drinks") return storeHasCategory(store, "drinks");
-  return store.id === "cornerrx" || store.id === "sparkgear";
+  return store.id === "cornerrx" || store.id === "sparkgear" || store.type === "kiosk";
 }
 
 export function CustomerView() {
@@ -363,6 +367,8 @@ export function CustomerView() {
   const { t } = useTranslation();
   const { config, ready: configReady, isActorActive } = usePlatformConfig();
   const {
+    stores,
+    ownStores,
     products,
     promotions,
     getStoreDetails,
@@ -498,7 +504,7 @@ export function CustomerView() {
   const selectedPromotion = approvedPromotions.find(
     (promotion) => promotion.id === selectedPromotionId,
   ) ?? null;
-  const activeStores = STORES.flatMap((baseStore) => {
+  const activeStores = stores.flatMap((baseStore) => {
     const store = getStoreDetails(baseStore.id);
     return store && isActorActive(store.id) ? [store] : [];
   });
@@ -697,7 +703,7 @@ export function CustomerView() {
         setFavorites(
           parsed.filter(
             (id): id is string =>
-              typeof id === "string" && STORES.some((store) => store.id === id),
+              typeof id === "string" && isStoreId(id),
           ),
         );
       }
@@ -1324,10 +1330,12 @@ export function CustomerView() {
                   <span className="break-words text-base font-bold leading-tight text-pi-violet-900">{store.name}</span>
                   <span className="break-words text-sm text-muted-foreground">{storeTagline(store, t)}</span>
                   <span className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-pi-gold-100 px-2 py-0.5 text-pi-gold-700">
-                      <Star className="size-3.5 fill-current" aria-hidden="true" />
-                      {STORE_RATINGS[store.id] ?? "4.8"}
-                    </span>
+                    {STORE_RATINGS[store.id] && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-pi-gold-100 px-2 py-0.5 text-pi-gold-700">
+                        <Star className="size-3.5 fill-current" aria-hidden="true" />
+                        {STORE_RATINGS[store.id]}
+                      </span>
+                    )}
                     {delivery && (
                       <>
                         <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">
@@ -1358,6 +1366,41 @@ export function CustomerView() {
           );
         })}
       </ul>
+    );
+  }
+
+  /** The newest own stores of the merchants: they are in the categories too, among the rest. */
+  function renderNewStores() {
+    const since = (store: Store) => ownStores[store.id]?.since ?? 0;
+    const newest = activeStores.filter((store) => store.type).sort((a, b) => since(b) - since(a)).slice(0, NEW_STORES);
+    if (newest.length === 0) return null;
+    return (
+      <section aria-labelledby="customer-new-stores" className="flex flex-col gap-2">
+        <h2 id="customer-new-stores" className="text-lg font-extrabold leading-tight text-pi-violet-900">
+          {t("customer.home.newStores")}
+        </h2>
+        <ul className="flex flex-col gap-2">
+          {newest.map((store) => (
+            <li key={store.id}>
+              <button
+                type="button"
+                onClick={() => openStore(store)}
+                className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-3 text-start shadow-sm focus-visible:outline-2 focus-visible:outline-pi-violet-700"
+              >
+                <StoreIcon icon={store.icon} className="size-11 rounded-xl" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold leading-tight text-pi-violet-900 [overflow-wrap:anywhere]"><bdi>{store.name}</bdi></span>
+                  <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                    {t(`storeTypes.${store.type}`)}{store.tagline && <> · <bdi>{store.tagline}</bdi></>}
+                  </span>
+                  <StoreStatus storeId={store.id} />
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-muted-foreground rtl:-scale-x-100" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
     );
   }
 
@@ -2280,6 +2323,8 @@ export function CustomerView() {
               </div>
             </section>}
             </div>
+
+            {renderNewStores()}
 
             {/* Food categories with an even height: all five tiles share the
                 same row height (Helados is a thin panorama, not a giant

@@ -1,4 +1,6 @@
 import { isRecord, type AdminClient, type JsonRecord } from "@/app/api/orders/shared";
+import { isPublished } from "@/lib/omnidrop/own-stores";
+import { savedStores } from "@/lib/omnidrop/own-stores-server";
 import { withStandardHours, type Operations } from "@/lib/omnidrop/store-availability";
 import { isDemoLocalEnv } from "@/lib/system-config";
 
@@ -24,7 +26,10 @@ export async function readStoreOperations(client: AdminClient) {
     const hours = Object.fromEntries(fields.map(key => [key, operations[key] ?? {}])) as Pick<Operations, typeof fields[number]>;
     // The local demo has no hours, so it can be tried at any time.
     if (!isDemoLocalEnv()) hours.storeSchedules = withStandardHours(hours.storeSchedules);
-    return { platform, operations, actorStatuses, hours };
+    // An own store sells only while it is published: here it closes for the quote, the order and the payment.
+    const ownStores = savedStores(operations);
+    for (const [id, store] of ownStores) if (!isPublished(store)) actorStatuses[id] = false;
+    return { platform, operations, actorStatuses, hours, ownStores };
   } catch {
     return null;
   }

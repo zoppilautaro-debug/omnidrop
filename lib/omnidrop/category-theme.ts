@@ -7,18 +7,24 @@
  */
 import {
   Bike,
+  Candy,
   Coffee,
   CupSoda,
+  Drumstick,
   IceCreamCone,
   Leaf,
   PawPrint,
   Pill,
+  Pizza,
   Plug,
   Croissant,
+  Sandwich,
   ShoppingBasket,
+  Store,
   type LucideIcon,
 } from "lucide-react";
 import type { StoreIcon } from "@/lib/omnidrop/data";
+import { isOwnStoreId } from "@/lib/omnidrop/own-stores";
 
 export type CategoryThemeId =
   | "cafe"
@@ -42,7 +48,7 @@ export interface CategoryTheme {
   /** Thin accent border. */
   border: string;
   Icon: LucideIcon;
-  /** Real photo (Unsplash id, checked by eye); see getPhotoUrl. */
+  /** Real photo (Unsplash id, checked by eye); see getPhotoUrl. "": the gradient and the icon. */
   photo: string;
 }
 
@@ -131,18 +137,26 @@ export const CATEGORY_THEMES: Record<CategoryThemeId, CategoryTheme> = {
   },
 };
 
-/** Theme of a store from its icon. */
-export const STORE_ICON_THEME: Record<StoreIcon, CategoryThemeId> = {
-  grocery: "greengrocer",
-  pharmacy: "pharmacy",
-  bakery: "bakery",
-  pet: "pet",
-  gadget: "gadget",
-  icecream: "icecream",
+/** Theme of a store from its icon. The kinds without a tile of their own borrow the colors of a near one. */
+const STORE_THEMES: Record<StoreIcon, CategoryTheme> = {
+  grocery: CATEGORY_THEMES.greengrocer,
+  pharmacy: CATEGORY_THEMES.pharmacy,
+  bakery: CATEGORY_THEMES.bakery,
+  pet: CATEGORY_THEMES.pet,
+  gadget: CATEGORY_THEMES.gadget,
+  icecream: CATEGORY_THEMES.icecream,
+  coffee: CATEGORY_THEMES.cafe,
+  market: CATEGORY_THEMES.supermarket,
+  pizza: { ...CATEGORY_THEMES.bakery, Icon: Pizza, photo: "1513104890138-7c749659a591" },
+  burger: { ...CATEGORY_THEMES.bakery, Icon: Sandwich },
+  rotisserie: { ...CATEGORY_THEMES.bakery, Icon: Drumstick, photo: "1598103442097-8b74394b95c6" },
+  bread: { ...CATEGORY_THEMES.bakery, photo: "1555507036-ab1f4038808a" },
+  kiosk: { ...CATEGORY_THEMES.supermarket, Icon: Candy, photo: "1534723452862-4c874018d66d" },
+  other: { ...CATEGORY_THEMES.errands, Icon: Store, photo: "" },
 };
 
 export function getStoreTheme(icon: StoreIcon): CategoryTheme {
-  return CATEGORY_THEMES[STORE_ICON_THEME[icon]];
+  return STORE_THEMES[icon];
 }
 
 /**
@@ -193,8 +207,9 @@ export const PRODUCT_PHOTO: Record<string, string> = {
   "ic-4": "1501443762994-82bd5dace89a",
 };
 
+/** A real product of an own store never gets a photo of something else: without one, its icon. */
 export function getProductPhoto(productId: string, storeId: string, icon: StoreIcon): string {
-  return PRODUCT_PHOTO[productId] ?? getStoreCoverPhoto(storeId, icon);
+  return PRODUCT_PHOTO[productId] ?? (isOwnStoreId(storeId) ? "" : getStoreCoverPhoto(storeId, icon));
 }
 
 /** Photos for the Customer promo carousel (each one checked by eye). */

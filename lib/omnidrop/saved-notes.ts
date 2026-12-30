@@ -44,7 +44,8 @@ export function orderText(value: string | undefined, t: Translate): string {
 }
 
 /** The store's line: translated while it is the original one, as written by the store afterwards. */
-export function storeTagline(store: Pick<Store, "id" | "tagline">, t: Translate): string {
+export function storeTagline(store: Pick<Store, "id" | "tagline" | "type">, t: Translate): string {
+  if (store.type) return store.tagline || t(`storeTypes.${store.type}`);
   return store.tagline === getStore(store.id)?.tagline ? t(`customer.storeTaglines.${store.id}`) : store.tagline;
 }
 

@@ -19,6 +19,7 @@ import {
   type AdminClient,
   type PiUserRow,
 } from "../orders/shared";
+import { openStoreId } from "@/lib/omnidrop/own-stores-server";
 import { isDemoLocalEnv } from "@/lib/system-config";
 
 /**
@@ -30,7 +31,8 @@ import { isDemoLocalEnv } from "@/lib/system-config";
  *                         Bloque 6A-fix3: the answer also carries the same
  *                         signed value (sessionToken) for browsers that block
  *                         the cookie; the app sends it back as a Bearer header.
- * GET                     the active session's user (cookie or Bearer), or 401.
+ * GET                     the active session's user (cookie or Bearer), or 401, and the
+ *                         own store it can open (storeId), also before it is approved.
  * DELETE                  closes the session (clears the cookie). R10: with a
  *                         valid session it also closes every session of that
  *                         user on every device (session_valid_after = now).
@@ -179,7 +181,8 @@ export async function GET(request: Request) {
   if (!user) return reply(401, { ok: false, reason: "unknown_user" });
   if (user.verification_status === "suspended") return reply(403, { ok: false, reason: "suspended" });
   if (sessionRevoked(claims, user)) return reply(401, { ok: false, reason: "session_revoked" });
-  return reply(200, { ok: true, user: publicUser(user), expiresAt: claims.exp * 1000 });
+  const storeId = isDemoLocalEnv() ? null : await openStoreId(client, user.pi_uid);
+  return reply(200, { ok: true, user: { ...publicUser(user), storeId }, expiresAt: claims.exp * 1000 });
 }
 
 export async function DELETE(request: Request) {

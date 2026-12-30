@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Tidlig tilmelding. Ordrer og betalinger er endnu ikke åbne i Mainnet: vi kontakter dig, når de er.",
     "consent": "OmniDrop gemmer dit Pi-brugernavn og disse oplysninger kun for at behandle din ansøgning og kontakte dig. Du kan bede os om at slette dem.",
     "preapproved": "Forhåndsgodkendt. Du kan endnu ikke sælge eller levere i Mainnet: vi kontakter dig.",
-    "review": "Mainnet-ansøgninger. Godkendelse markerer dem kun som forhåndsgodkendt: det giver ingen rolle, salg eller betalinger."
+    "review": "Mainnet-ansøgninger. Når du godkender en butik, udgives den i kataloget; et bud markeres kun som forhåndsgodkendt. Det giver ingen salg eller betalinger."
   },
   "nativeApp": {
     "continue": "Fortsæt i Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Tilføj din butik",
       "promoBanner": "Spar i dag, når du betaler med Pi!",
       "pharmacyHint": "Medicin og personlig pleje",
-      "errandsHint": "Vi fører alt, hvad du har brug for"
+      "errandsHint": "Vi fører alt, hvad du har brug for",
+      "newStores": "Nye på OmniDrop"
     },
     "categories": {
       "restaurants": "Restauranter",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Afventer gennemgang",
       "approved": "Godkendt",
-      "rejected": "Afvist"
+      "rejected": "Afvist",
+      "draft": "Kladde"
     },
     "riderAuditTitle": "Operationel hændelse audit",
     "riderAuditDescription": "Hurtige rapporter indsendt fra Merchant- og leveringsbudmoduler.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Operatøranmodninger (Købmænd og Bude)",
-    "intro": "Tilmeldinger sendt fra Testnet-piloten med en rigtig Pi-konto. Når den er godkendt, driver kontoen den butik eller det bud, du vælger, og handler ikke længere som Kunde.",
+    "intro": "Tilmeldinger sendt fra Testnet-piloten med en rigtig Pi-konto. En ny butik udgives under sit eget navn; en medarbejder eller et bud knyttes til den, du vælger. Når den er godkendt, handler kontoen ikke længere som Kunde.",
     "refresh": "Opdater",
     "nonePending": "Der er ingen afventende anmodninger.",
     "withAccess": "Med adgang nu",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Butik, der skal drives",
     "rider": "Bud, der skal bruges",
     "choose": "Vælg…",
+    "reason": "Årsag (valgfri)",
+    "giveBack": "Send tilbage til rettelse",
     "usedBy": "bruges af {users}",
     "noRiderLeft": "Der er intet ledigt bud tilbage: alle {count} i piloten tilhører allerede andre konti.",
     "revoke": "Tilbagekald adgang",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Ordrer, der allerede er hentet, er på vej ({orders}). Det er bedst at vente, til de er leveret.",
     "doneRejected": "Anmodningen fra {user} blev afvist.",
     "doneApproved": "{user} blev godkendt og tilknyttet {name}. Nu kan vedkommende gå ind med den valgte nøgle.",
+    "donePublished": "{name} vises nu i kataloget for Kunder.",
+    "doneNoPoint": "{name} er godkendt. Den vises i kataloget, når den har markeret sin dør på kortet.",
     "doneRevoked": "{user} har ikke længere adgang til {name}.",
+    "doneGivenBack": "{name} er sendt tilbage til {user} til rettelse.",
     "waiting": "Tilmeldinger, der venter på din godkendelse: {count}",
     "closed": "Platformen har lukket din adgang til dette modul.",
     "removed": "Fjernet",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Tilføj tidsrum",
     "invalid": "Indtast mindst ét gyldigt tidsrum uden overlap.",
     "save": "Gem åbningstider"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzeria",
+    "rotisserie": "Grill / takeaway",
+    "burger": "Burgersted",
+    "kiosk": "Købmand / kiosk",
+    "supermarket": "Supermarked",
+    "greengrocer": "Grønthandler",
+    "bakery": "Bageri",
+    "coffee": "Café",
+    "iceCream": "Isbutik",
+    "pharmacy": "Apotek",
+    "other": "Andet"
+  },
+  "ownStore": {
+    "created": "Din butik er oprettet og under gennemgang. Udfyld oplysningerne, og lav menuen: kunderne ser den, når vi godkender den.",
+    "open": "Opsæt min butik",
+    "fix": "Vi har sendt den tilbage til rettelse. Når du gemmer ændringerne, bliver den gennemgået igen.",
+    "noPoint": "Godkendt. Markér din dør på kortet for at komme med i kataloget.",
+    "live": "Udgivet: kunderne kan allerede se den i kataloget.",
+    "rename": "Hvis du ændrer navnet, bliver den gennemgået igen.",
+    "photo": "Foto af butikken eller tilladelsen",
+    "photoNote": "Kun teamet, der behandler din ansøgning, ser det.",
+    "missing": "Ikke udfyldt",
+    "published": "Hvis vi godkender den, ser kunderne navn, kategori, adresse, åbningstider og menu; aldrig din e-mail, din telefon eller fotoet."
   },
   "location": {
     "live": "Live",

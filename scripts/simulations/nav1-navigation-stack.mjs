@@ -473,6 +473,11 @@ const navOf = (state) => state[nav.NAV_STATE_KEY];
   const owner = { role: "admin", lockedStoreId: null, lockedRiderId: "rider-demo-001" };
   assert.equal(access.stillApproved(owner, { role: "admin", actorId: null }), true);
   assert.equal(access.stillApproved(owner, { role: "customer", actorId: null }), false);
+  // Its own store, opened before the approval: it goes on when its role changes, and closes when the store does.
+  const own = { role: "customer", lockedStoreId: "own-12345678", lockedRiderId: null };
+  for (const role of ["customer", "merchant"]) assert.equal(access.stillApproved(own, { role, actorId: null, storeId: "own-12345678" }), true);
+  assert.equal(access.stillApproved(own, { role: "customer", actorId: null, storeId: null }), false);
+  assert.equal(access.stillApproved(own, { role: "customer", actorId: null, storeId: "own-87654321" }), false);
   ok("the Propietario's test access stays open without a link, only while it is admin");
 }
 

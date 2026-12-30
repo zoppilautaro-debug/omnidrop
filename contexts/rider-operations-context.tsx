@@ -16,7 +16,6 @@ import {
   bookedShiftEnd,
   hasBandBooking,
   SHIFT_WEEK_DAYS,
-  STORES,
   getBaseShiftCapacity,
   getShiftDemandLevel,
   getShiftSlotId,
@@ -24,6 +23,7 @@ import {
   type ShiftBandId,
   type ShiftDemandLevel,
 } from "@/lib/omnidrop/data";
+import { isStoreId } from "@/lib/omnidrop/own-stores";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { serverClockOffset } from "@/lib/omnidrop/location-freshness";
@@ -954,10 +954,10 @@ function parseOperations(serialized: string): RiderOperationsState {
           type !== "merchant_help") ||
         (type === "merchant_help" &&
           (typeof storeId !== "string" ||
-            !STORES.some((store) => store.id === storeId))) ||
+            !isStoreId(storeId))) ||
         (storeId !== undefined &&
           (typeof storeId !== "string" ||
-            !STORES.some((store) => store.id === storeId))) ||
+            !isStoreId(storeId))) ||
         typeof createdAt !== "number" ||
         !Number.isFinite(createdAt)
       ) {
@@ -2074,7 +2074,7 @@ export function RiderOperationsProvider({
 
   const reportMerchantIncident = useCallback(
     (storeId: string) => {
-      if (!STORES.some((store) => store.id === storeId)) {
+      if (!isStoreId(storeId)) {
         setStorageError("Selecciona un comercio válido para el reporte.");
         return false;
       }

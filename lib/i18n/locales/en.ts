@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Early registration. Orders and payments are not open in Mainnet yet: we will contact you when they are.",
     "consent": "OmniDrop keeps your Pi username and these details only to review your application and contact you. You can ask us to delete them.",
     "preapproved": "Pre-approved. You cannot sell or deliver in Mainnet yet: we will contact you.",
-    "review": "Mainnet applications. Approving one only marks it as pre-approved: it gives no role, sales or payments."
+    "review": "Mainnet applications. Approving a store publishes it in the catalog; approving a rider only marks it as pre-approved. It gives no sales or payments."
   },
   "nativeApp": {
     "continue": "Continue in Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Add your store",
       "promoBanner": "Save today when you pay with Pi!",
       "pharmacyHint": "Medicines and personal care",
-      "errandsHint": "We carry whatever you need"
+      "errandsHint": "We carry whatever you need",
+      "newStores": "New on OmniDrop"
     },
     "categories": {
       "restaurants": "Restaurants",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Pending review",
       "approved": "Approved",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "draft": "Draft"
     },
     "riderAuditTitle": "Operational incident audit",
     "riderAuditDescription": "Quick reports submitted from Merchant and Rider modules.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Operator requests (Merchants and Riders)",
-    "intro": "Sign-ups sent from the Testnet pilot with a real Pi account. Once approved, the account operates the store or rider you choose and stops shopping as a Customer.",
+    "intro": "Sign-ups sent from the Testnet pilot with a real Pi account. A new store is published under its own name; an employee or a rider is linked to the one you choose. Once approved, the account stops shopping as a Customer.",
     "refresh": "Refresh",
     "nonePending": "There are no pending requests.",
     "withAccess": "With access today",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Store they will manage",
     "rider": "Rider profile they will use",
     "choose": "Choose…",
+    "reason": "Reason (optional)",
+    "giveBack": "Send back for corrections",
     "usedBy": "used by {users}",
     "noRiderLeft": "There is no free rider left: the {count} of the pilot already belong to other accounts.",
     "revoke": "Revoke access",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "They are carrying orders already picked up ({orders}). It is better to wait until those are delivered.",
     "doneRejected": "The request of {user} was rejected.",
     "doneApproved": "{user} was approved and linked to {name}. They can now enter with the key they chose.",
+    "donePublished": "{name} now appears in the Customer catalog.",
+    "doneNoPoint": "{name} is approved. It will appear in the catalog once it marks its door on the map.",
     "doneRevoked": "{user} no longer has access to {name}.",
+    "doneGivenBack": "{name} went back to {user} for corrections.",
     "waiting": "Sign-ups waiting for your approval: {count}",
     "closed": "The platform closed your access to this module.",
     "removed": "Removed",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Add a time slot",
     "invalid": "Enter at least one valid time slot, with no overlaps.",
     "save": "Save hours"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzeria",
+    "rotisserie": "Rotisserie / takeaway",
+    "burger": "Burger place",
+    "kiosk": "Corner shop / kiosk",
+    "supermarket": "Supermarket",
+    "greengrocer": "Greengrocer",
+    "bakery": "Bakery",
+    "coffee": "Café",
+    "iceCream": "Ice cream shop",
+    "pharmacy": "Pharmacy",
+    "other": "Other"
+  },
+  "ownStore": {
+    "created": "Your store is already created and in review. Fill in its details and build the menu: customers will see it once we approve it.",
+    "open": "Set up my store",
+    "fix": "We sent it back for corrections. When you save the changes, it goes back to review.",
+    "noPoint": "Approved. Mark your door on the map to appear in the catalog.",
+    "live": "Published: customers can already see it in the catalog.",
+    "rename": "If you change the name, it goes back to review.",
+    "photo": "Photo of the store or its license",
+    "photoNote": "Only the team that reviews your request sees it.",
+    "missing": "Not provided",
+    "published": "If we approve it, customers see its name, category, address, hours and menu; never your email, your phone or the photo."
   },
   "location": {
     "live": "Live",

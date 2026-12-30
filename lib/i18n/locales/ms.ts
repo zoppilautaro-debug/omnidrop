@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Pendaftaran awal. Pesanan dan pembayaran belum dibuka di Mainnet: kami akan menghubungi anda apabila dibuka.",
     "consent": "OmniDrop menyimpan nama pengguna Pi anda dan butiran ini hanya untuk menyemak permohonan dan menghubungi anda. Anda boleh meminta kami memadamkannya.",
     "preapproved": "Pralulus. Anda belum boleh menjual atau menghantar di Mainnet: kami akan menghubungi anda.",
-    "review": "Permohonan Mainnet. Kelulusan hanya menandakannya sebagai pralulus: tiada peranan, jualan atau pembayaran diberikan."
+    "review": "Permohonan Mainnet. Meluluskan kedai menerbitkannya dalam katalog; penghantar hanya ditandakan sebagai pralulus. Tiada jualan atau pembayaran diberikan."
   },
   "nativeApp": {
     "continue": "Teruskan di Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Tambah kedai anda",
       "promoBanner": "Simpan hari ini apabila anda membayar dengan Pi!",
       "pharmacyHint": "Ubat-ubatan dan penjagaan diri",
-      "errandsHint": "Kami membawa apa sahaja yang anda perlukan"
+      "errandsHint": "Kami membawa apa sahaja yang anda perlukan",
+      "newStores": "Baharu di OmniDrop"
     },
     "categories": {
       "restaurants": "Restoran",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Semakan belum selesai",
       "approved": "Diluluskan",
-      "rejected": "Ditolak"
+      "rejected": "Ditolak",
+      "draft": "Draf"
     },
     "riderAuditTitle": "Audit insiden operasi",
     "riderAuditDescription": "Laporan pantas diserahkan daripada modul Pedagang dan kurier penghantaran.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Permohonan operator (Peniaga dan Penghantar)",
-    "intro": "Pendaftaran yang dihantar daripada perintis Testnet dengan akaun Pi sebenar. Selepas diluluskan, akaun itu mengendalikan kedai atau penghantar yang anda pilih dan tidak lagi membeli sebagai Pelanggan.",
+    "intro": "Pendaftaran yang dihantar daripada perintis Testnet dengan akaun Pi sebenar. Kedai baharu diterbitkan dengan namanya sendiri; pekerja atau penghantar dipautkan kepada pilihan anda. Selepas diluluskan, akaun itu tidak lagi membeli sebagai Pelanggan.",
     "refresh": "Muat semula",
     "nonePending": "Tiada permohonan yang menunggu.",
     "withAccess": "Ada akses hari ini",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Kedai yang akan diurus",
     "rider": "Penghantar yang akan digunakan",
     "choose": "Pilih…",
+    "reason": "Sebab (pilihan)",
+    "giveBack": "Pulangkan untuk dibetulkan",
     "usedBy": "digunakan oleh {users}",
     "noRiderLeft": "Tiada penghantar yang kosong: {count} penghantar perintis sudah menjadi milik akaun lain.",
     "revoke": "Tarik balik akses",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Sedang membawa pesanan yang sudah diambil ({orders}). Lebih baik tunggu sehingga dihantar.",
     "doneRejected": "Permohonan {user} telah ditolak.",
     "doneApproved": "{user} telah diluluskan dan dipautkan kepada {name}. Kini boleh masuk dengan kunci yang dipilih.",
+    "donePublished": "{name} kini muncul dalam katalog Pelanggan.",
+    "doneNoPoint": "{name} diluluskan. Ia akan muncul dalam katalog apabila menandakan pintunya pada peta.",
     "doneRevoked": "{user} tidak lagi mempunyai akses kepada {name}.",
+    "doneGivenBack": "{name} dipulangkan kepada {user} untuk dibetulkan.",
     "waiting": "Pendaftaran yang menunggu kelulusan anda: {count}",
     "closed": "Platform telah menutup akses anda kepada modul ini.",
     "removed": "Dikeluarkan",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Tambah sesi",
     "invalid": "Masukkan sekurang-kurangnya satu sesi yang sah, tanpa waktu bertindih.",
     "save": "Simpan waktu"
+  },
+  "storeTypes": {
+    "pizzeria": "Kedai piza",
+    "rotisserie": "Ayam panggang / lauk siap",
+    "burger": "Kedai burger",
+    "kiosk": "Kedai runcit / kiosk",
+    "supermarket": "Pasar raya",
+    "greengrocer": "Kedai sayur dan buah",
+    "bakery": "Kedai roti",
+    "coffee": "Kafe",
+    "iceCream": "Kedai aiskrim",
+    "pharmacy": "Farmasi",
+    "other": "Lain-lain"
+  },
+  "ownStore": {
+    "created": "Kedai anda sudah dicipta dan dalam semakan. Lengkapkan butirannya dan sediakan menu: pelanggan akan melihatnya apabila kami luluskan.",
+    "open": "Sediakan kedai saya",
+    "fix": "Kami pulangkan untuk dibetulkan. Apabila perubahan disimpan, ia disemak semula.",
+    "noPoint": "Diluluskan. Tandakan pintu anda pada peta untuk muncul dalam katalog.",
+    "live": "Diterbitkan: pelanggan sudah melihatnya dalam katalog.",
+    "rename": "Jika nama ditukar, ia disemak semula.",
+    "photo": "Foto kedai atau lesennya",
+    "photoNote": "Hanya pasukan yang menyemak permohonan anda melihatnya.",
+    "missing": "Belum diisi",
+    "published": "Jika diluluskan, pelanggan melihat nama, kategori, alamat, waktu operasi dan menunya; tidak sekali-kali e-mel, telefon anda atau foto itu."
   },
   "location": {
     "live": "Langsung",

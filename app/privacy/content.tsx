@@ -70,7 +70,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>{t("ui.previewAccessScreen.signUp")}:</strong>{" "}
-            {[t("signup.fullName"), t("signup.email"), t("signup.contact"), t("signup.city")].join(" · ")}. {t("mainnet.consent")}
+            {[t("signup.fullName"), t("signup.email"), t("signup.contact"), t("signup.city")].join(" · ")}. {t("mainnet.consent")} {t("ownStore.published")}
           </li>
         </ul>
       </LegalSection>

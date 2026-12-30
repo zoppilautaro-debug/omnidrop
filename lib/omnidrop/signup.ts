@@ -25,17 +25,31 @@ function field(value: unknown, min: number, max: number): string | null {
   return clean.length >= min && clean.length <= max ? clean : null;
 }
 
-/** What the server keeps of the form, or null when something is missing, wrong or not accepted. */
-export function readSignup(body: Record<string, unknown>) {
-  const name = field(body.name, 2, 100);
-  const detail = field(body.detail, 2, 160);
+/** How to reach the person, or null when something is missing or wrong. */
+export function readContact(body: Record<string, unknown>) {
   const city = field(body.city, 2, 80);
   const email = field(body.email, 6, 120);
   const contact = field(body.contact, 6, 40);
-  if (!name || !detail || !city || !email || !EMAIL.test(email) || !contact || !PHONE.test(contact)) return null;
-  if (body.consent !== true || body.terms !== true) return null;
+  return city && email && EMAIL.test(email) && contact && PHONE.test(contact) ? { city, email, contact } : null;
+}
+
+/**
+ * What the server keeps of the form, or null when something is missing, wrong or not accepted.
+ * `detail`: the vehicle of a rider, the store of a merchant. An own store also says what it
+ * sells and its address (lib/omnidrop/own-stores.ts reads them); they can be filled in later.
+ */
+export function readSignup(body: Record<string, unknown>) {
+  const name = field(body.name, 2, 100);
+  const detail = field(body.detail, 2, 160);
+  const reach = readContact(body);
+  if (!name || !detail || !reach || body.consent !== true || body.terms !== true) return null;
+  const category = field(body.category, 1, 40);
+  const address = field(body.address, 1, 160);
   const now = new Date().toISOString();
-  return { name, detail, city, email, contact, consentAt: now, termsAt: now, termsVersion: TERMS_VERSION };
+  return {
+    name, detail, ...(category && { category }), ...(address && { address }), ...reach,
+    consentAt: now, termsAt: now, termsVersion: TERMS_VERSION,
+  };
 }
 
 /** For /admin: how to reach the person and what it accepted. Null in the older sign-ups. */

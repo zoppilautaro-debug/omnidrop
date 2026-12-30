@@ -1,6 +1,8 @@
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { isTestnetEnv } from "@/lib/system-config";
 import { CLAIMABLE_STATUSES, DEMO_RIDERS, getStore } from "@/lib/omnidrop/data";
+import { STORE_LIMITS, cleanText, isOwnStoreId, isPublished, sameName, type OwnStoreStatus } from "@/lib/omnidrop/own-stores";
+import { answered, changeOwnStore, ensureOwnStore, isOwnSignup, readStoresForReview } from "@/lib/omnidrop/own-stores-server";
 import { signupContact } from "@/lib/omnidrop/signup";
 import {
   ID_PATTERN,
@@ -26,9 +28,9 @@ import {
  * /api/admin/operator-requests — Merchant and Rider sign-ups of the Testnet
  * pilot, as /api/operator-access stores them.
  *
- * GET   every request (never its salt or hash) and who is already linked to
- *       each store or rider.
- * POST  { module, uid, decision: "approve" | "reject" | "revoke", actorId }
+ * GET   every request (never its salt or hash), with all that the merchant
+ *       loaded of its own store, and who is already linked to each store or rider.
+ * POST  { module, uid, decision: "approve" | "reject" | "draft" | "revoke", actorId, name, note }
  *       approve: the request becomes "approved" with that actorId, and the
  *       account gets the role and actor_id in omnidrop_users (the login asks
  *       for both). A rejected or revoked request can still be approved: the
@@ -38,6 +40,10 @@ import {
  *       becomes "revoked". Every API reads the role on each call, so its
  *       orders and GPS close at once. A rider's phone is unlinked too, and its
  *       orders not picked up yet are free again for the others.
+ *       A merchant that signed up its own store is approved with that store, never
+ *       with `actorId`: the customers start to see it. `name` is the one the team read:
+ *       if its merchant changed it meanwhile, it is looked at again. "draft" gives it back to
+ *       be corrected, and `note` says why; rejecting and revoking take it out of sight.
  *
  * Only the Propietario (role admin, read fresh from the database on every
  * call) on Pi Testnet: assigning a role is never open to a moderator,
@@ -53,8 +59,8 @@ const PREFIX = "operator_request:";
 /** Newest first. The pilot has a handful of stores and up to RIDER_SLOTS riders. */
 const LIST_LIMIT = 500;
 
-const DECISIONS: readonly unknown[] = ["approve", "reject", "revoke"];
-const REVIEWED: readonly unknown[] = ["approved", "rejected", "revoked"];
+const DECISIONS: readonly unknown[] = ["approve", "reject", "draft", "revoke"];
+const REVIEWED: readonly unknown[] = ["approved", "rejected", "revoked", "draft"];
 
 type OperatorModule = "merchant" | "rider";
 type StoredRequest = JsonRecord & { module: OperatorModule; uid: string };
@@ -63,9 +69,11 @@ const isModule = (value: unknown): value is OperatorModule => value === "merchan
 const unavailable = (table: string) => reply(503, { ok: false, reason: "requests_unavailable", table });
 const refused = (reason: string, detail = {}) => reply(409, { ok: false, reason, ...detail });
 
-/** Same check as the operator login: a store or rider that exists in the app. */
-function targetExists(module: OperatorModule, id: string): boolean {
-  return module === "merchant" ? getStore(id) !== undefined : DEMO_RIDERS.some((rider) => rider.id === id);
+/** Same check as the operator login: a store or rider that exists. An employee may work in an own store. */
+async function targetExists(client: AdminClient, module: OperatorModule, id: string): Promise<boolean> {
+  if (module === "rider") return DEMO_RIDERS.some((rider) => rider.id === id);
+  if (!isOwnStoreId(id)) return getStore(id) !== undefined;
+  return typeof (await changeOwnStore(client, "", id, () => null)) !== "string";
 }
 
 async function openAsOwner(
@@ -171,12 +179,17 @@ export async function GET(request: Request) {
     .not("actor_id", "is", null)
     .limit(LIST_LIMIT);
   if (linked.error) return unavailable(USERS_TABLE);
+  const storeOf = await readStoresForReview(client);
+  if (!storeOf) return unavailable(TABLE);
 
   return reply(200, {
     ok: true,
     requests: (stored.data ?? []).flatMap((row) => {
       const record = readRequest(row.key, row.value);
-      return record ? [publicRequest(record)] : [];
+      if (!record) return [];
+      const own = isOwnSignup(record);
+      const store = own ? storeOf(record) : null;
+      return [{ ...publicRequest(record), own, store, ...(store && { status: store.status }) }];
     }),
     links: (linked.data ?? []).map((user) => ({
       module: user.role,
@@ -197,16 +210,26 @@ export async function POST(request: Request) {
   const module = body?.module;
   const uid = text(body?.uid);
   const decision = body?.decision;
-  if (!isModule(module) || !uid || !ID_PATTERN.test(uid) || !DECISIONS.includes(decision)) {
+  const note = cleanText(body?.note, 0, STORE_LIMITS.note);
+  if (!isModule(module) || !uid || !ID_PATTERN.test(uid) || !DECISIONS.includes(decision) || note === null) {
     return reply(422, { ok: false, reason: "invalid_request" });
   }
 
   const key = `${PREFIX}${module}:${uid}`;
   const found = await client.from(TABLE).select("value,updated_at").eq("key", key).maybeSingle();
   if (found.error) return unavailable(TABLE);
-  const record = readRequest(key, found.data?.value);
+  let record = readRequest(key, found.data?.value);
+  let savedAt = String(found.data?.updated_at);
+  // A merchant with its own store is reviewed by that store: what the customers see is what counts.
+  const own = isOwnSignup(record) ? await ensureOwnStore(client, actor.label, uid) : "none";
+  if (own === "unavailable") return unavailable(TABLE);
+  const store = own === "none" ? null : own;
+  if (store) {
+    record = readRequest(key, store.record);
+    savedAt = store.updatedAt;
+  }
 
-  const status = record && publicRequest(record).status;
+  const status = store ? store.store.status : record && publicRequest(record).status;
   const notFound = () => reply(404, { ok: false, reason: "request_not_found" });
   const review = { reviewedAt: new Date().toISOString(), reviewedBy: actor.username };
 
@@ -219,6 +242,11 @@ export async function POST(request: Request) {
       .eq("updated_at", from)
       .select("updated_at")
       .maybeSingle();
+
+  /** The answer, on the own store: closing it goes before anything else and publishing it, last. */
+  const show = async (next: OwnStoreStatus) =>
+    !store ||
+    typeof (await changeOwnStore(client, actor.label, store.id, (before) => before && answered(before, next, note))) !== "string";
 
   /** Takes this role away from the account, never another one. False if it could not be written. */
   const unlink = async () => {
@@ -235,7 +263,8 @@ export async function POST(request: Request) {
     if (failed) return unavailable(USERS_TABLE);
     const linked = user?.role === module;
     if (!linked && status !== "approved") return record ? refused("already_reviewed", { status }) : notFound();
-    const actorId = (linked && user?.actor_id) || text(record?.actorId);
+    const actorId = store?.id ?? ((linked && user?.actor_id) || text(record?.actorId));
+    if (!(await show("revoked"))) return unavailable(TABLE);
     // The account first: if something fails after this, its access is already closed and it can be revoked again.
     if (!(await unlink())) return unavailable(USERS_TABLE);
     if (module === "rider" && actorId && !(await freeOrders(client, actorId, actor.label))) {
@@ -243,7 +272,7 @@ export async function POST(request: Request) {
     }
     // An account linked by hand in the database, without a sign-up, has nothing else to change.
     if (record) {
-      const saved = await save({ ...record, ...review, status: "revoked", actorId }, found.data?.updated_at);
+      const saved = await save({ ...record, ...review, status: "revoked", actorId }, savedAt);
       if (saved.error) return unavailable(TABLE);
       if (!saved.data) return refused("conflict");
       // Once more, in case an approval finishing at this moment gave the role back.
@@ -253,15 +282,26 @@ export async function POST(request: Request) {
   }
   if (!record || !found.data) return notFound();
 
-  if (decision === "reject") {
-    if (status !== "pending") return refused("already_reviewed", { status });
-    const saved = await save({ ...record, ...review, status: "rejected" }, found.data.updated_at);
+  if (decision === "reject" || decision === "draft") {
+    if (decision === "draft" && !store) return reply(422, { ok: false, reason: "invalid_request" });
+    if (status !== "pending" && !(store && status === "draft")) return refused("already_reviewed", { status });
+    const next = decision === "draft" ? "draft" : "rejected";
+    if (!(await show(next))) return unavailable(TABLE);
+    if (store && next === "rejected") {
+      // It was approved once and went back to review with another name: it does not operate it any more.
+      const { user, failed } = await readPiUser(client, uid);
+      if (failed || (user?.actor_id === store.id && !(await unlink()))) return unavailable(USERS_TABLE);
+    }
+    const saved = await save({ ...record, ...review, status: next }, savedAt);
     if (saved.error) return unavailable(TABLE);
-    return saved.data ? reply(200, { ok: true, status: "rejected" }) : refused("conflict");
+    return saved.data ? reply(200, { ok: true, status: next }) : refused("conflict");
   }
 
-  const actorId = text(body?.actorId);
-  if (!actorId || !targetExists(module, actorId)) return reply(422, { ok: false, reason: "invalid_actor" });
+  if (store && typeof body?.name === "string" && !sameName(body.name, store.store.name)) return refused("conflict");
+  const actorId = store ? store.id : text(body?.actorId);
+  if (!actorId || (!store && !(await targetExists(client, module, actorId)))) {
+    return reply(422, { ok: false, reason: "invalid_actor" });
+  }
   // Approving again with the same store or rider only completes a link that was left halfway.
   if (status === "approved" && text(record.actorId) !== actorId) return refused("already_reviewed", { status });
 
@@ -300,7 +340,7 @@ export async function POST(request: Request) {
 
   // The request first: an approved request without its role opens nothing,
   // while a role without the approval would already pass the orders API.
-  const saved = await save({ ...record, ...review, status: "approved", actorId }, found.data.updated_at);
+  const saved = await save({ ...record, ...review, status: "approved", actorId }, savedAt);
   if (saved.error) return unavailable(TABLE);
   if (!saved.data) return refused("conflict");
   const linked = await client
@@ -323,5 +363,7 @@ export async function POST(request: Request) {
     await unlink();
     return now.error ? unavailable(TABLE) : refused("conflict");
   }
-  return reply(200, { ok: true, status: "approved", actorId });
+  if (!(await show("approved"))) return unavailable(TABLE);
+  // Approved without its door on the map: it appears by itself as soon as its merchant marks it.
+  return reply(200, { ok: true, status: "approved", actorId, ...(store && { published: isPublished({ ...store.store, status: "approved" }) }) });
 }

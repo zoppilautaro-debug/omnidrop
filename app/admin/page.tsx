@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { AppHeader } from "@/components/omnidrop/app-header";
 import { ControlTowerView } from "@/components/omnidrop/control-tower-view";
 import { OmnidropProvider } from "@/lib/omnidrop/store";
@@ -66,10 +67,11 @@ export default function AdminPage() {
   const { t } = useTranslation();
   const { adminPreviewMode, setAdminPreviewMode } = useSubAccounts();
   // Real Pi session on the Testnet deploy → the server decides.
-  const serverCheck = !previewMode && isTestnetEnv() && user !== null;
+  const serverCheck = !previewMode && isTestnetEnv();
   // Mainnet: only the Propietario, and only the early sign-ups.
-  const mainnetCheck = !previewMode && isMainnetBlocked() && user !== null;
-  const server = useServerRole(serverCheck || mainnetCheck);
+  const mainnetCheck = !previewMode && isMainnetBlocked();
+  const server = useServerRole((serverCheck || mainnetCheck) && user !== null);
+  const signingIn = (serverCheck || mainnetCheck) && user === null;
   const allowedViews = server.status === "ready" ? adminViewsFor(server.role) : null;
 
   // Start in the highest view the role allows, never in one above it.
@@ -78,7 +80,7 @@ export default function AdminPage() {
   }, [allowedViews, adminPreviewMode, setAdminPreviewMode]);
 
   const adjusting = serverCheck && allowedViews !== null && !allowedViews.includes(adminPreviewMode);
-  if (server.status === "checking" || adjusting) {
+  if (signingIn || server.status === "checking" || adjusting) {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-background px-6">
         <p role="status" className="text-sm text-muted-foreground">
@@ -88,9 +90,22 @@ export default function AdminPage() {
     );
   }
 
+  // The server did not say the role, after several tries: loading the page again signs in again.
+  if ((serverCheck || mainnetCheck) && server.status === "none") {
+    return (
+      <main className="flex min-h-dvh items-center justify-center bg-background px-6">
+        <div className="flex max-w-md flex-col items-center gap-3 text-center">
+          <h1 className="text-2xl font-bold">{t("admin.dashboardTitle")}</h1>
+          <p role="alert" className="text-sm text-muted-foreground">{t("common.loadFailed")}</p>
+          <Button type="button" className="min-h-11" onClick={() => window.location.reload()}>{t("ui.riderView.retry")}</Button>
+        </div>
+      </main>
+    );
+  }
+
   if (mainnetCheck && server.status === "ready" && server.role === "admin") return <MainnetApplications />;
 
-  // Mainnet has no operators yet: the gate offers the demo.
+  // Mainnet has no operators yet: the gate says so and offers the pilot and the demo.
   if (previewMode || isMainnetBlocked()) {
     return (
       <PreviewAccessGate module="admin">

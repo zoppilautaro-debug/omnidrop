@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Tidig registrering. Beställningar och betalningar är ännu inte öppna i Mainnet: vi kontaktar dig när de är det.",
     "consent": "OmniDrop sparar ditt Pi-användarnamn och dessa uppgifter bara för att granska din ansökan och kontakta dig. Du kan be oss radera dem.",
     "preapproved": "Förhandsgodkänd. Du kan ännu inte sälja eller leverera i Mainnet: vi kontaktar dig.",
-    "review": "Mainnet-ansökningar. Godkännande markerar dem bara som förhandsgodkända: det ger ingen roll, försäljning eller betalning."
+    "review": "Mainnet-ansökningar. När du godkänner en butik publiceras den i katalogen; ett bud markeras bara som förhandsgodkänt. Det ger ingen försäljning eller betalning."
   },
   "nativeApp": {
     "continue": "Fortsätt i Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Lägg till din butik",
       "promoBanner": "Spara idag när du betalar med Pi!",
       "pharmacyHint": "Mediciner och personlig omvårdnad",
-      "errandsHint": "Vi bär allt du behöver"
+      "errandsHint": "Vi bär allt du behöver",
+      "newStores": "Nytt på OmniDrop"
     },
     "categories": {
       "restaurants": "Restauranger",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Väntar på granskning",
       "approved": "Godkänd",
-      "rejected": "Avvisad"
+      "rejected": "Avvisad",
+      "draft": "Utkast"
     },
     "riderAuditTitle": "Driftsincidentrevision",
     "riderAuditDescription": "Snabbrapporter inlämnade från moduler för handlare och leveransbud.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Operatörsansökningar (Köpmän och Bud)",
-    "intro": "Registreringar som skickats från Testnet-piloten med ett riktigt Pi-konto. När kontot har godkänts sköter det butiken eller budet du väljer och handlar inte längre som Kund.",
+    "intro": "Registreringar som skickats från Testnet-piloten med ett riktigt Pi-konto. En ny butik publiceras med sitt eget namn; en anställd eller ett bud kopplas till den du väljer. När kontot har godkänts handlar det inte längre som Kund.",
     "refresh": "Uppdatera",
     "nonePending": "Det finns inga väntande ansökningar.",
     "withAccess": "Med åtkomst nu",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Butik att sköta",
     "rider": "Bud att använda",
     "choose": "Välj…",
+    "reason": "Orsak (valfritt)",
+    "giveBack": "Skicka tillbaka för rättning",
     "usedBy": "används av {users}",
     "noRiderLeft": "Det finns inget ledigt bud kvar: alla {count} i piloten tillhör redan andra konton.",
     "revoke": "Återkalla åtkomst",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Redan hämtade beställningar är på väg ({orders}). Det är bäst att vänta tills de har levererats.",
     "doneRejected": "Ansökan från {user} avslogs.",
     "doneApproved": "{user} godkändes och kopplades till {name}. Nu går det att gå in med den valda nyckeln.",
+    "donePublished": "{name} syns nu i katalogen för Kunder.",
+    "doneNoPoint": "{name} är godkänd. Den syns i katalogen när den har markerat sin dörr på kartan.",
     "doneRevoked": "{user} har inte längre åtkomst till {name}.",
+    "doneGivenBack": "{name} skickades tillbaka till {user} för rättning.",
     "waiting": "Registreringar som väntar på ditt godkännande: {count}",
     "closed": "Plattformen har stängt din åtkomst till den här modulen.",
     "removed": "Borttagen",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Lägg till tidsperiod",
     "invalid": "Ange minst en giltig tidsperiod, utan överlappande tider.",
     "save": "Spara öppettider"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzeria",
+    "rotisserie": "Grill / färdigmat",
+    "burger": "Hamburgerställe",
+    "kiosk": "Närbutik / kiosk",
+    "supermarket": "Stormarknad",
+    "greengrocer": "Frukt och grönt",
+    "bakery": "Bageri",
+    "coffee": "Kafé",
+    "iceCream": "Glassbar",
+    "pharmacy": "Apotek",
+    "other": "Övrigt"
+  },
+  "ownStore": {
+    "created": "Din butik är skapad och under granskning. Fyll i uppgifterna och gör menyn: kunderna ser den när vi godkänner den.",
+    "open": "Ställ in min butik",
+    "fix": "Vi skickade tillbaka den för rättning. När du sparar ändringarna granskas den igen.",
+    "noPoint": "Godkänd. Markera din dörr på kartan för att synas i katalogen.",
+    "live": "Publicerad: kunderna ser den redan i katalogen.",
+    "rename": "Om du ändrar namnet granskas den igen.",
+    "photo": "Foto på lokalen eller tillståndet",
+    "photoNote": "Bara teamet som granskar din ansökan ser det.",
+    "missing": "Inte ifyllt",
+    "published": "Om vi godkänner den ser kunderna namn, kategori, adress, öppettider och meny; aldrig din e-post, din telefon eller fotot."
   },
   "location": {
     "live": "Live",

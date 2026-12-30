@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Registre anticipat. A Mainnet encara no hi ha comandes ni pagaments: us contactarem quan s'activin.",
     "consent": "OmniDrop desa el vostre usuari de Pi i aquestes dades només per revisar la sol·licitud i contactar-vos. Podeu demanar que les esborrem.",
     "preapproved": "Preaprovada. Encara no podeu vendre ni repartir a Mainnet: us contactarem.",
-    "review": "Sol·licituds de Mainnet. Aprovar-ne una només la marca com a preaprovada: no dona rol, vendes ni pagaments."
+    "review": "Sol·licituds de Mainnet. Aprovar una botiga la publica al catàleg; aprovar un repartidor només el marca com a preaprovat. No dona vendes ni pagaments."
   },
   "nativeApp": {
     "continue": "Continua a Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Afegeix la teva botiga",
       "promoBanner": "Estalvieu avui quan pagueu amb Pi!",
       "pharmacyHint": "Medicaments i cura personal",
-      "errandsHint": "Portem el que necessitis"
+      "errandsHint": "Portem el que necessitis",
+      "newStores": "Nous a OmniDrop"
     },
     "categories": {
       "restaurants": "Restaurants",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Pendent de revisió",
       "approved": "Aprovat",
-      "rejected": "Rebutjat"
+      "rejected": "Rebutjat",
+      "draft": "Esborrany"
     },
     "riderAuditTitle": "Auditoria d'incidències operatives",
     "riderAuditDescription": "Informes ràpids enviats des dels mòduls de comerciant i missatgeria de lliurament.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Sol·licituds d'operadors (Comerciants i Repartidors)",
-    "intro": "Altes enviades des del pilot Testnet amb un compte Pi real. En aprovar-la, el compte passa a operar la botiga o el repartidor que triïs i deixa de comprar com a Client.",
+    "intro": "Altes enviades des del pilot Testnet amb un compte Pi real. Una botiga nova es publica amb el seu propi nom; un empleat o un repartidor queda vinculat al que triïs. En aprovar-la, el compte deixa de comprar com a Client.",
     "refresh": "Actualitza",
     "nonePending": "No hi ha sol·licituds pendents.",
     "withAccess": "Amb accés avui",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Botiga que gestionarà",
     "rider": "Repartidor que farà servir",
     "choose": "Tria…",
+    "reason": "Motiu (opcional)",
+    "giveBack": "Retornar per corregir",
     "usedBy": "utilitzat per {users}",
     "noRiderLeft": "No queda cap repartidor lliure: els {count} del pilot ja són d'altres comptes.",
     "revoke": "Revoca l'accés",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Porta comandes ja recollides ({orders}). És millor esperar que les lliuri.",
     "doneRejected": "La sol·licitud de {user} ha estat rebutjada.",
     "doneApproved": "{user} ha estat aprovat i vinculat a {name}. Ja pot entrar amb la clau que va triar.",
+    "donePublished": "{name} ja apareix al catàleg de Clients.",
+    "doneNoPoint": "{name} està aprovada. Apareixerà al catàleg quan marqui la seva porta al mapa.",
     "doneRevoked": "{user} ja no té accés a {name}.",
+    "doneGivenBack": "{name} ha tornat a {user} per corregir-la.",
     "waiting": "Altes que esperen la teva aprovació: {count}",
     "closed": "La plataforma ha tancat el teu accés a aquest mòdul.",
     "removed": "Donat de baixa",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Afegir franja",
     "invalid": "Introdueix almenys una franja vàlida, sense horaris superposats.",
     "save": "Desar horaris"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzeria",
+    "rotisserie": "Rostisseria",
+    "burger": "Hamburgueseria",
+    "kiosk": "Botiga de queviures / quiosc",
+    "supermarket": "Supermercat",
+    "greengrocer": "Fruiteria i verdureria",
+    "bakery": "Fleca",
+    "coffee": "Cafeteria",
+    "iceCream": "Gelateria",
+    "pharmacy": "Farmàcia",
+    "other": "Altres"
+  },
+  "ownStore": {
+    "created": "La vostra botiga ja està creada i en revisió. Completeu-ne les dades i prepareu el menú: els clients la veuran quan l'aprovem.",
+    "open": "Configurar la meva botiga",
+    "fix": "Us l'hem retornada per corregir-la. En desar els canvis, torna a revisió.",
+    "noPoint": "Aprovada. Marqueu la vostra porta al mapa per aparèixer al catàleg.",
+    "live": "Publicada: els clients ja la veuen al catàleg.",
+    "rename": "Si en canvieu el nom, torna a revisió.",
+    "photo": "Foto del local o de la llicència",
+    "photoNote": "Només la veu l'equip que revisa la vostra sol·licitud.",
+    "missing": "Sense dades",
+    "published": "Si l'aprovem, els clients en veuen el nom, la categoria, l'adreça, l'horari i el menú; mai el vostre correu, el telèfon ni la foto."
   },
   "location": {
     "live": "En directe",

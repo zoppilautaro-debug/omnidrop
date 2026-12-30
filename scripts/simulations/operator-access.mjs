@@ -87,16 +87,18 @@ for (const [module, level, actorId] of [
   assert.equal((await submit(uid, application)).status, 201);
   assert.equal((await submit(uid, application)).status, 409);
   const row = db.omnidrop_shared_state.find((item) => item.key === `operator_request:${module}:${uid}`).value;
-  assert.deepEqual([row.status, row.uid, row.username, row.actorId], ["pending", uid, uid, undefined]);
+  const ownStore = module === "merchant" && level === "owner";
+  assert.deepEqual([row.status, row.uid, row.username], ["pending", uid, uid]);
+  assert.match(String(row.actorId), ownStore ? /^own-[a-z0-9]{12}$/ : /^undefined$/);
   assert.ok(!JSON.stringify(row).includes(newPin));
   assert.deepEqual([row.name, row.detail, row.city, row.email, row.contact],
     [details.name, details.detail, details.city, details.email, details.contact]);
   assert.match(row.termsVersion, /^OD-ALTA-/);
   for (const at of [row.termsAt, row.consentAt]) assert.ok(Math.abs(Date.now() - Date.parse(at)) < 60_000);
   const credentials = { ...login, pin: newPin, module, level, username: "@" + uid };
-  assert.equal((await submit(uid, credentials)).status, 403);
+  assert.equal((await submit(uid, credentials)).status, ownStore ? 200 : 403);
   Object.assign(user, { role: module, actor_id: actorId });
-  assert.equal((await submit(uid, credentials)).status, 403);
+  if (!ownStore) assert.equal((await submit(uid, credentials)).status, 403);
   Object.assign(row, { status: "approved", actorId });
   assert.equal((await submit(uid, { ...credentials, pin: "wrong" })).status, 403);
   assert.equal((await submit(uid, { ...credentials, username: "@forged" })).status, 403);

@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Tidlig registrering. Bestillinger og betalinger er ennå ikke åpne i Mainnet: vi kontakter deg når de er det.",
     "consent": "OmniDrop lagrer Pi-brukernavnet ditt og disse opplysningene bare for å vurdere søknaden og kontakte deg. Du kan be oss slette dem.",
     "preapproved": "Forhåndsgodkjent. Du kan ennå ikke selge eller levere i Mainnet: vi kontakter deg.",
-    "review": "Mainnet-søknader. Godkjenning merker dem bare som forhåndsgodkjent: det gir ingen rolle, salg eller betalinger."
+    "review": "Mainnet-søknader. Når du godkjenner en butikk, publiseres den i katalogen; et bud merkes bare som forhåndsgodkjent. Det gir ingen salg eller betalinger."
   },
   "nativeApp": {
     "continue": "Fortsett i Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Legg til butikken din",
       "promoBanner": "Spar i dag når du betaler med Pi!",
       "pharmacyHint": "Medisiner og personlig pleie",
-      "errandsHint": "Vi fører det du trenger"
+      "errandsHint": "Vi fører det du trenger",
+      "newStores": "Nytt på OmniDrop"
     },
     "categories": {
       "restaurants": "Restauranter",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Venter på vurdering",
       "approved": "Godkjent",
-      "rejected": "Avvist"
+      "rejected": "Avvist",
+      "draft": "Utkast"
     },
     "riderAuditTitle": "Operasjonell hendelsesrevisjon",
     "riderAuditDescription": "Raske rapporter sendt inn fra selger- og leveringsbudmoduler.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Operatørforespørsler (Kjøpmenn og Bud)",
-    "intro": "Registreringer sendt fra Testnet-piloten med en ekte Pi-konto. Når kontoen er godkjent, driver den butikken eller budet du velger, og handler ikke lenger som Kunde.",
+    "intro": "Registreringer sendt fra Testnet-piloten med en ekte Pi-konto. En ny butikk publiseres med sitt eget navn; en ansatt eller et bud knyttes til den du velger. Når kontoen er godkjent, handler den ikke lenger som Kunde.",
     "refresh": "Oppdater",
     "nonePending": "Det er ingen ventende forespørsler.",
     "withAccess": "Med tilgang nå",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Butikk som skal drives",
     "rider": "Bud som skal brukes",
     "choose": "Velg…",
+    "reason": "Årsak (valgfritt)",
+    "giveBack": "Send tilbake til retting",
     "usedBy": "brukes av {users}",
     "noRiderLeft": "Det er ingen ledige bud igjen: alle {count} i piloten tilhører allerede andre kontoer.",
     "revoke": "Tilbakekall tilgang",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Bestillinger som allerede er hentet, er på vei ({orders}). Det er best å vente til de er levert.",
     "doneRejected": "Forespørselen fra {user} ble avslått.",
     "doneApproved": "{user} ble godkjent og koblet til {name}. Nå er det mulig å gå inn med den valgte nøkkelen.",
+    "donePublished": "{name} vises nå i katalogen for Kunder.",
+    "doneNoPoint": "{name} er godkjent. Den vises i katalogen når den har merket døren sin på kartet.",
     "doneRevoked": "{user} har ikke lenger tilgang til {name}.",
+    "doneGivenBack": "{name} ble sendt tilbake til {user} for retting.",
     "waiting": "Registreringer som venter på din godkjenning: {count}",
     "closed": "Plattformen har stengt tilgangen din til denne modulen.",
     "removed": "Fjernet",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Legg til tidsrom",
     "invalid": "Skriv inn minst ett gyldig tidsrom, uten overlappende tider.",
     "save": "Lagre åpningstider"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzeria",
+    "rotisserie": "Grill / ferdigmat",
+    "burger": "Burgersted",
+    "kiosk": "Nærbutikk / kiosk",
+    "supermarket": "Supermarked",
+    "greengrocer": "Frukt og grønt",
+    "bakery": "Bakeri",
+    "coffee": "Kafé",
+    "iceCream": "Iskrembutikk",
+    "pharmacy": "Apotek",
+    "other": "Annet"
+  },
+  "ownStore": {
+    "created": "Butikken din er opprettet og under vurdering. Fyll inn opplysningene og lag menyen: kundene ser den når vi godkjenner den.",
+    "open": "Sett opp butikken min",
+    "fix": "Vi sendte den tilbake til retting. Når du lagrer endringene, blir den vurdert på nytt.",
+    "noPoint": "Godkjent. Merk døren din på kartet for å vises i katalogen.",
+    "live": "Publisert: kundene ser den allerede i katalogen.",
+    "rename": "Hvis du endrer navnet, blir den vurdert på nytt.",
+    "photo": "Bilde av lokalet eller tillatelsen",
+    "photoNote": "Bare teamet som vurderer søknaden din, ser det.",
+    "missing": "Ikke fylt inn",
+    "published": "Hvis vi godkjenner den, ser kundene navn, kategori, adresse, åpningstider og meny; aldri e-posten din, telefonen din eller bildet."
   },
   "location": {
     "live": "Live",

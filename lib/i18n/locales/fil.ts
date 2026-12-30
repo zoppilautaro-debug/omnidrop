@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Maagang pagpaparehistro. Hindi pa bukas ang mga order at bayad sa Mainnet: kokontakin ka namin kapag bukas na.",
     "consent": "Itinatago ng OmniDrop ang iyong Pi username at mga detalyeng ito para lang suriin ang aplikasyon mo at kontakin ka. Maaari mong ipabura ang mga ito.",
     "preapproved": "Paunang naaprubahan. Hindi ka pa maaaring magbenta o maghatid sa Mainnet: kokontakin ka namin.",
-    "review": "Mga aplikasyon sa Mainnet. Ang pag-apruba ay paunang marka lang: walang ibinibigay na role, benta o bayad."
+    "review": "Mga aplikasyon sa Mainnet. Ang pag-apruba sa tindahan ay naglalathala nito sa catalog; sa tagahatid, paunang marka lang. Walang ibinibigay na benta o bayad."
   },
   "nativeApp": {
     "continue": "Magpatuloy sa Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Idagdag ang iyong tindahan",
       "promoBanner": "Makatipid ngayon kapag nagbayad ka gamit ang Pi!",
       "pharmacyHint": "Mga gamot at personal na pangangalaga",
-      "errandsHint": "Dala namin ang anumang kailangan mo"
+      "errandsHint": "Dala namin ang anumang kailangan mo",
+      "newStores": "Bago sa OmniDrop"
     },
     "categories": {
       "restaurants": "Mga restawran",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Nakabinbing pagsusuri",
       "approved": "Naaprubahan",
-      "rejected": "Tinanggihan"
+      "rejected": "Tinanggihan",
+      "draft": "Draft"
     },
     "riderAuditTitle": "Pag-audit ng insidente sa pagpapatakbo",
     "riderAuditDescription": "Mabilis na ulat na isinumite mula sa Merchant at mga module ng delivery courier.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Mga kahilingan ng operator (Mga Merchant at Tagahatid)",
-    "intro": "Mga pag-sign up mula sa Testnet pilot gamit ang totoong Pi account. Kapag naaprubahan, ang account ang magpapatakbo sa tindahan o tagahatid na pipiliin mo at hindi na mamimili bilang Customer.",
+    "intro": "Mga pag-sign up mula sa Testnet pilot gamit ang totoong Pi account. Ang bagong tindahan ay inilalathala sa sarili nitong pangalan; ang empleyado o tagahatid ay iniuugnay sa pipiliin mo. Kapag naaprubahan, hindi na mamimili ang account bilang Customer.",
     "refresh": "I-refresh",
     "nonePending": "Walang nakabinbing kahilingan.",
     "withAccess": "May access ngayon",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Tindahang pamamahalaan",
     "rider": "Tagahatid na gagamitin",
     "choose": "Pumili…",
+    "reason": "Dahilan (opsyonal)",
+    "giveBack": "Ibalik para itama",
     "usedBy": "ginagamit ni {users}",
     "noRiderLeft": "Wala nang libreng tagahatid: ang {count} ng pilot ay sa ibang account na.",
     "revoke": "Bawiin ang access",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "May dala siyang mga order na nakuha na ({orders}). Mas mabuting hintayin munang maihatid ang mga ito.",
     "doneRejected": "Tinanggihan ang kahilingan ni {user}.",
     "doneApproved": "Naaprubahan si {user} at na-link sa {name}. Puwede na siyang pumasok gamit ang key na pinili niya.",
+    "donePublished": "Lumalabas na ang {name} sa catalog ng mga Customer.",
+    "doneNoPoint": "Naaprubahan ang {name}. Lalabas ito sa catalog kapag namarkahan ang pinto nito sa mapa.",
     "doneRevoked": "Wala nang access si {user} sa {name}.",
+    "doneGivenBack": "Ibinalik ang {name} kay {user} para itama.",
     "waiting": "Mga pag-sign up na naghihintay ng pag-apruba mo: {count}",
     "closed": "Isinara ng platform ang access mo sa module na ito.",
     "removed": "Inalis",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Magdagdag ng time slot",
     "invalid": "Maglagay ng kahit isang wastong time slot, na walang nagsasapawan.",
     "save": "I-save ang oras"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzeria",
+    "rotisserie": "Litsunan / lutong ulam",
+    "burger": "Burger shop",
+    "kiosk": "Sari-sari store / kiosk",
+    "supermarket": "Supermarket",
+    "greengrocer": "Gulayan at prutasan",
+    "bakery": "Panaderya",
+    "coffee": "Kapihan",
+    "iceCream": "Sorbetesan",
+    "pharmacy": "Botika",
+    "other": "Iba pa"
+  },
+  "ownStore": {
+    "created": "Nagawa na ang tindahan mo at sinusuri pa. Kumpletuhin ang mga detalye at ayusin ang menu: makikita ito ng mga customer kapag naaprubahan namin.",
+    "open": "Ayusin ang aking tindahan",
+    "fix": "Ibinalik namin ito para itama. Kapag na-save mo ang mga pagbabago, susuriin itong muli.",
+    "noPoint": "Naaprubahan. Markahan ang pinto mo sa mapa para lumabas sa catalog.",
+    "live": "Naka-publish: nakikita na ito ng mga customer sa catalog.",
+    "rename": "Kapag binago mo ang pangalan, susuriin itong muli.",
+    "photo": "Larawan ng tindahan o permit",
+    "photoNote": "Ang team lang na sumusuri sa aplikasyon mo ang nakakakita nito.",
+    "missing": "Hindi pa nailagay",
+    "published": "Kapag inaprubahan namin, makikita ng mga customer ang pangalan, kategorya, address, oras at menu; hindi kailanman ang email, telepono mo o ang larawan."
   },
   "location": {
     "live": "Live",

@@ -6,6 +6,7 @@ import { useTranslation } from "@/lib/i18n";
 import { formatLocale } from "@/lib/i18n/languages";
 import { persistPreference } from "@/lib/i18n/resolve";
 import { isNativeApp, nativeRole, piBrowserLink } from "@/lib/omnidrop/native-app";
+import { STORE_LIMITS, STORE_TYPES, type OwnStoreStatus, type StoreType } from "@/lib/omnidrop/own-stores";
 import { EMAIL_PATTERN, PHONE_PATTERN, type signupContact } from "@/lib/omnidrop/signup";
 import { cn } from "@/lib/utils";
 import { GOLD_BUTTON } from "./evaluator-guide";
@@ -16,10 +17,46 @@ type Module = "merchant" | "rider";
 export const SIGNUP_INPUT = "w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2.5";
 export const SIGNUP_LABEL = "flex flex-col gap-1.5 text-sm font-medium";
 /** The card is narrower than the entry screen, whose gold button this is. */
-const GO = cn(GOLD_BUTTON, "text-base leading-tight");
+const GO = cn(GOLD_BUTTON, "text-base leading-tight [overflow-wrap:anywhere]");
 
-/** Who it is and how to reach them. */
-export function SignupFields({ module }: { module: Module }) {
+/** How a sign-up or an own store goes: the same for its owner and for the team. */
+export function ReviewBadge({ status, className }: { status: OwnStoreStatus; className?: string }) {
+  const { t } = useTranslation();
+  const tone =
+    status === "approved"
+      ? "bg-pi-violet-100 text-pi-violet-700"
+      : status === "pending" || status === "draft"
+        ? "bg-pi-gold-100 text-pi-gold-700"
+        : "bg-destructive/10 text-destructive";
+  return (
+    <span className={cn("inline-flex max-w-full shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold", tone, className)}>
+      {t(status === "revoked" ? "operators.revoked" : `admin.promoStatus.${status}`)}
+    </span>
+  );
+}
+
+/** What a store is. Without `value` the form keeps it, and it starts with nothing chosen. */
+export function StoreTypeSelect({ value, onChange }: { value?: StoreType; onChange?: (type: StoreType) => void }) {
+  const { t } = useTranslation();
+  return (
+    <label className={SIGNUP_LABEL}>{t("signup.category")}
+      <select
+        name="category"
+        required
+        {...(onChange
+          ? { value, onChange: (event) => onChange(event.target.value as StoreType) }
+          : { defaultValue: "" })}
+        className={cn(SIGNUP_INPUT, "min-h-11")}
+      >
+        {!onChange && <option value="" disabled>{t("operators.choose")}</option>}
+        {STORE_TYPES.map((type) => <option key={type} value={type}>{t(`storeTypes.${type}`)}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/** Who it is and how to reach them. `owner`: a merchant, who signs up a store of its own. */
+export function SignupFields({ module, owner = module === "merchant" }: { module: Module; owner?: boolean }) {
   const { t } = useTranslation();
   const field = (label: string, props: ComponentProps<"input">) => (
     <label className={SIGNUP_LABEL}>{label}
@@ -28,8 +65,14 @@ export function SignupFields({ module }: { module: Module }) {
   );
   return (
     <>
-      {field(t("signup.fullName"), { name: "name", minLength: 2, maxLength: 100, autoComplete: "name" })}
-      {field(module === "merchant" ? t("operators.storeAndAddress") : t("signup.vehicle"), { name: "detail", minLength: 2, maxLength: 160 })}
+      {field(t(owner ? "signup.ownerName" : "signup.fullName"), { name: "name", minLength: 2, maxLength: 100, autoComplete: "name" })}
+      {owner ? (
+        <Fragment key="own">
+          {field(t("signup.storeName"), { name: "detail", minLength: 2, maxLength: STORE_LIMITS.name })}
+          <StoreTypeSelect />
+          {field(t("signup.address"), { name: "address", minLength: 4, maxLength: STORE_LIMITS.address, autoComplete: "street-address" })}
+        </Fragment>
+      ) : field(t(module === "merchant" ? "operators.storeAndAddress" : "signup.vehicle"), { name: "detail", minLength: 2, maxLength: 160 })}
       {field(t("signup.email"), { name: "email", type: "email", dir: "ltr", maxLength: 120, pattern: EMAIL_PATTERN, autoComplete: "email" })}
       {field(t("signup.contact"), { name: "contact", type: "tel", dir: "ltr", maxLength: 40, pattern: PHONE_PATTERN, autoComplete: "tel", placeholder: "+54 9 223 …" })}
       {field(t("signup.city"), { name: "city", minLength: 2, maxLength: 80, autoComplete: "address-level2" })}
@@ -43,7 +86,7 @@ function Accept({ name, path, link, children }: { name: string; path: string; li
   return (
     <label className="flex items-start gap-2 text-xs">
       <input name={name} type="checkbox" required className="mt-0.5 size-5 shrink-0 accent-pi-violet-700" />
-      <span>
+      <span className="min-w-0 [overflow-wrap:anywhere]">
         {children}{" "}
         <a href={native ? piBrowserLink(path) : path} target={native ? undefined : "_blank"} rel="noopener noreferrer" className="font-semibold underline">{link}</a>
       </span>
@@ -62,9 +105,13 @@ export function SignupTerms({ module }: { module: Module }) {
 }
 
 /** What these details are for. The demo has none: they stay in the browser. */
-export function SignupConsent() {
+export function SignupConsent({ owner }: { owner: boolean }) {
   const { t } = useTranslation();
-  return <Accept name="consent" path="/privacy" link={t("legal.privacy.text2")}>{t("mainnet.consent")}</Accept>;
+  return (
+    <Accept name="consent" path="/privacy" link={t("legal.privacy.text2")}>
+      {t("mainnet.consent")}{owner && ` ${t("ownStore.published")}`}
+    </Accept>
+  );
 }
 
 /** The form as /api/operator-access and /api/applications read it. */
@@ -74,10 +121,13 @@ export const signupBody = (form: FormData) => ({
 
 /**
  * Sent: thanks, what comes next and, meanwhile, that panel with sample data. The demo gives
- * its own way in (`onEnter`); a real sign-up opens the demo by its address. The customer app
- * has no panels: above this card it offers the app of that one.
+ * its own way in (`onEnter`); a real sign-up opens the demo by its address, and whoever has a
+ * store of its own goes to set it up (`onStore`). The customer app has no panels: above this
+ * card it offers the app of that one.
  */
-export function SignupWelcome({ module, text, onEnter }: { module: Module; text: string; onEnter?: () => void }) {
+export function SignupWelcome({ module, text, onEnter, onStore }: {
+  module: Module; text: string; onEnter?: () => void; onStore?: () => void;
+}) {
   const { locale, t } = useTranslation();
   const card = useRef<HTMLDivElement>(null);
   // The button that sent it was at the end of a long form. In braces: new browsers return a promise here.
@@ -93,17 +143,29 @@ export function SignupWelcome({ module, text, onEnter }: { module: Module; text:
       {onEnter ? (
         <button type="button" onClick={onEnter} className={GO}>{t("signup.enterEvaluation")}</button>
       ) : nativeRole() !== "customer" && (
-        // The demo keeps this language, so it is not asked again inside.
-        <a href={`/${module}?demo=${module}`} onClick={() => persistPreference(undefined, locale)} className={GO}>
-          {t("signup.explore")}
-          <ChevronRight className="size-5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
-        </a>
+        <>
+          {onStore && (
+            <button type="button" onClick={onStore} className={GO}>
+              {t("ownStore.open")}
+              <ChevronRight className="size-5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+            </button>
+          )}
+          {/* The demo keeps this language, so it is not asked again inside. */}
+          <a href={`/${module}?demo=${module}`} onClick={() => persistPreference(undefined, locale)}
+            className={onStore ? "relative flex min-h-11 items-center font-semibold underline underline-offset-4" : GO}>
+            {t("signup.explore")}
+            {!onStore && <ChevronRight className="size-5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />}
+          </a>
+        </>
       )}
     </div>
   );
 }
 
-/** What the team reads of a sign-up, as rows of a <dl>. The older ones have no email, city nor acceptance. */
+/**
+ * What the team reads of a sign-up, as rows of a <dl>. The older ones have no email, city nor
+ * acceptance. `detail` is empty for an own store, which has its own card (store-review.tsx).
+ */
 export function SignupRows({ module, detail, submittedAt, city, email, contact, termsAt, termsVersion }: {
   module: Module; detail: string; submittedAt: string | null;
 } & Partial<ReturnType<typeof signupContact>>) {

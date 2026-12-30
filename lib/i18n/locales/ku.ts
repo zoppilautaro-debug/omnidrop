@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Qeydkirina pêşwext. Ferman û dravdan hîn li Mainnetê vebûyî nînin: gava vebin em ê bi we re têkilî daynin.",
     "consent": "OmniDrop navê we yê bikarhêner ê Pi û van agahiyan tenê ji bo nirxandina serlêdana we û têkiliyê diparêze. Hûn dikarin bixwazin ku em wan jê bibin.",
     "preapproved": "Pêş-pejirandî. Hûn hîn nikarin li Mainnetê bifiroşin an radest bikin: em ê bi we re têkilî daynin.",
-    "review": "Serlêdanên Mainnet. Pejirandin wan tenê wekî pêş-pejirandî nîşan dike: rol, firotin an dravdan nade."
+    "review": "Serlêdanên Mainnet. Pejirandina dikanê wê di katalogê de diweşîne; pejirandina kuryeyê tenê pêş-pejirandin e. Firotin an dravdan nade."
   },
   "nativeApp": {
     "continue": "Di Pi Browser de bidomîne",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Dikana xwe zêde bikin",
       "promoBanner": "Dema ku hûn bi Pi-ê didin îro hilînin!",
       "pharmacyHint": "Derman û lênêrîna kesane",
-      "errandsHint": "Em her tiştê ku hûn hewce ne hildigirin"
+      "errandsHint": "Em her tiştê ku hûn hewce ne hildigirin",
+      "newStores": "Nû li OmniDrop"
     },
     "categories": {
       "restaurants": "Restaurants",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Li benda lêkolînê",
       "approved": "Pejirandî",
-      "rejected": "Redkirî"
+      "rejected": "Redkirî",
+      "draft": "Reşnivîs"
     },
     "riderAuditTitle": "Kontrola bûyera operasyonê",
     "riderAuditDescription": "Raporên bilez ji modulên Merchant û radestkirinê hatine şandin.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Daxwazên operatoran (Firoşkar û Kurye)",
-    "intro": "Tomarkirinên ku ji pîlota Testnet bi hesabeke Pi ya rastîn hatine şandin. Piştî pejirandinê, ew hesab dikan an kuryeyê ku tu hildibijêrî bi rê ve dibe û êdî wek Mişterî nakire.",
+    "intro": "Tomarkirinên ku ji pîlota Testnet bi hesabeke Pi ya rastîn hatine şandin. Dikana nû bi navê xwe tê weşandin; karmend an kurye bi ya ku tu hildibijêrî ve tê girêdan. Piştî pejirandinê, hesab êdî wek Mişterî nakire.",
     "refresh": "Nû bike",
     "nonePending": "Daxwazên li bendê tune ne.",
     "withAccess": "Îro gihîştina wan heye",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Dikana ku wê bi rê ve bibe",
     "rider": "Kuryeyê ku wê bi kar bîne",
     "choose": "Hilbijêre…",
+    "reason": "Sedem (vebijarkî)",
+    "giveBack": "Ji bo rastkirinê vegerîne",
     "usedBy": "ji aliyê {users} ve tê bikaranîn",
     "noRiderLeft": "Kuryeyekî vala nema: her {count} yên pîlotê jixwe yên hesabên din in.",
     "revoke": "Gihîştinê betal bike",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Fermanên ku jixwe hatine girtin dibe ({orders}). Çêtir e ku tu li benda gihandina wan bimînî.",
     "doneRejected": "Daxwaza {user} hat redkirin.",
     "doneApproved": "{user} hat pejirandin û bi {name} ve hat girêdan. Niha dikare bi mifteya ku hilbijartiye bikeve.",
+    "donePublished": "{name} niha di kataloga Mişteriyan de xuya dibe.",
+    "doneNoPoint": "{name} hat pejirandin. Dema deriyê xwe li ser nexşeyê nîşan bike, dê di katalogê de xuya bibe.",
     "doneRevoked": "Gihîştina {user} bo {name} êdî tune ye.",
+    "doneGivenBack": "{name} ji bo rastkirinê vegeriya {user}.",
     "waiting": "Tomarkirinên ku li benda pejirandina te ne: {count}",
     "closed": "Platformê gihîştina te ya vê modulê girt.",
     "removed": "Hat derxistin",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Beşa demê zêde bike",
     "invalid": "Bi kêmanî beşek demê ya derbasdar bêyî li hev ketin têkevin.",
     "save": "Demjimêran tomar bike"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzaxane",
+    "rotisserie": "Grill / xwarina amade",
+    "burger": "Burgerxane",
+    "kiosk": "Dikana taxê / kiosk",
+    "supermarket": "Supermarket",
+    "greengrocer": "Fêkî û sebze",
+    "bakery": "Nanpêjxane",
+    "coffee": "Qehwexane",
+    "iceCream": "Dikana qeşayê",
+    "pharmacy": "Dermanxane",
+    "other": "Yên din"
+  },
+  "ownStore": {
+    "created": "Dikana we hat afirandin û di nirxandinê de ye. Agahiyên wê temam bikin û menuyê amade bikin: dema em pejirînin, mişterî wê bibînin.",
+    "open": "Dikana min saz bike",
+    "fix": "Me ew ji bo rastkirinê vegerand. Dema hûn guhertinan tomar bikin, dîsa tê nirxandin.",
+    "noPoint": "Hat pejirandin. Ji bo ku di katalogê de xuya bibe, deriyê xwe li ser nexşeyê nîşan bikin.",
+    "live": "Hat weşandin: mişterî jixwe wê di katalogê de dibînin.",
+    "rename": "Ger hûn navî biguherînin, dîsa tê nirxandin.",
+    "photo": "Wêneya dikanê an destûrnameyê",
+    "photoNote": "Tenê tîma ku serlêdana we dinirxîne wê dibîne.",
+    "missing": "Nehatiye dagirtin",
+    "published": "Ger em pejirînin, mişterî nav, kategorî, navnîşan, demjimêr û menuyê dibînin; qet ne e-name, telefona we an wêneyê."
   },
   "location": {
     "live": "Zindî",

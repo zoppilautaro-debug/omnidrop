@@ -28,9 +28,9 @@ A customer buys from a nearby store or asks for an errand. The store prepares th
 | Module | For | Main features |
 |---|---|---|
 | **Customer** | Neighbors | Stores and products, cart, delivery point confirmed on the map, Pi payment, order tracking in four stages with the rider on the map after pickup, chat with the rider, errands between two addresses |
-| **Merchant** | Local stores (owner and counter) | Order board, preparation times, pauses and opening hours, catalog and promotions, pickup code |
+| **Merchant** | Local stores (owner and counter) | Own store from the sign-up, shown to customers once it is approved, order board, preparation times, pauses and opening hours, catalog and promotions, pickup code |
 | **Rider** | Couriers | Shifts, available orders, route map, earnings; the OmniRider app for Android keeps GPS and the order alarm working with the screen off |
-| **Admin** (`/admin`) | OmniDrop team (owner and support) | Operator approval and revocation, fees and platform settings, promotions, order and system monitoring |
+| **Admin** (`/admin`) | OmniDrop team (owner and support) | Review of each new store and rider, access revocation, fees and platform settings, promotions, order and system monitoring |
 
 The interface is available in 51 languages, including right-to-left scripts. Prices are shown in local currency next to their amount in Pi, and the exchange rate is locked for each order.
 
@@ -114,6 +114,7 @@ How they work with Pi Browser (v1.5.0):
 - **Orders:** each role can change only its own part of an order. During a delivery, customers, stores and riders cannot change the address, the phone or another person's events.
 - **Riders:** a paused, suspended or off-shift rider cannot take orders. No shift lasts more than 8 hours.
 - **Privacy:** a rider sees an approximate area until taking the order. The customer sees the rider's position only after pickup.
+- **Stores:** a new store stays hidden until the owner of OmniDrop approves it. The email, the phone and the photo of its merchant never reach the customers.
 - **Custody:** pickup and delivery codes are limited to five attempts and checked on the server.
 - **Secrets:** keys live only in the environment variables of the server. Operator passwords are stored as scrypt hashes.
 
@@ -155,4 +156,5 @@ The simulations run the real API routes against an in-memory database and a simu
 - The split between store, rider and platform is a calculation. OmniDrop does not offer escrow or automatic settlement, and refunds are processed by hand.
 - Distances are measured in a straight line, not along the streets, so arrival times are estimates.
 - Customers and stores do not receive notifications while the app is closed.
+- Product photos added by a store stay on the phone that added them.
 - The Android apps are distributed as APK files, outside Google Play. There is no iPhone version.

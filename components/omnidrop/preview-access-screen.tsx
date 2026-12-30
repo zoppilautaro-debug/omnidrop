@@ -19,6 +19,7 @@ import { OmniBackButton } from "./omni-back-button";
 import { AccessApp, AccessChoices, useAccessScreen } from "./access-choices";
 import { MainnetSignup } from "./mainnet-signup";
 import { PilotLink } from "./mainnet-notice";
+import { MyStoreCard } from "./own-store";
 import { OtherEntry, TestnetAccess } from "./testnet-access";
 
 /** Demo-only access PIN: shown and accepted only in Pi preview mode (browser demo). */
@@ -34,7 +35,13 @@ function moduleIcon(module: PreviewModule) {
   return ShieldCheck;
 }
 
-export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
+export function PreviewAccessScreen({ module, closed = false, onStore }: {
+  module: PreviewModule;
+  /** Mainnet: its store was open and the team closed it. */
+  closed?: boolean;
+  /** Mainnet: opens the panel of the store this account signed up. */
+  onStore?: (storeId: string) => void;
+}) {
   const {
     merchantEmployeeUsername,
     adminSupportUsername,
@@ -45,7 +52,7 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
   const { t } = useTranslation();
   // Demo mode = Pi preview mode. Outside it there is no demo PIN and no bypass:
   // operational access needs a role assigned and verified by the platform.
-  const { previewMode } = usePiAuth();
+  const { previewMode, user } = usePiAuth();
   // Mainnet, signed in with Pi: no operators yet, each module is explored in the demo.
   const mainnetExploring = isMainnetBlocked() && !previewMode;
   // Merchant and Rider: "Ingresar" (demo quick access) or "Registrarme"
@@ -163,6 +170,9 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
         {!mainnetExploring && (
           <p className="mb-5 text-sm text-muted-foreground">{t("previewAccess.description")}</p>
         )}
+        {closed && (
+          <p role="alert" className="mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{t("operators.closed")}</p>
+        )}
 
         {canRegister && (
           <div
@@ -189,12 +199,19 @@ export function PreviewAccessScreen({ module }: { module: PreviewModule }) {
           </div>
         )}
 
+        {onStore && (accessScreen === null || accessScreen === "login") && <MyStoreCard closed={closed} onOpen={onStore} />}
         {mainnetExploring ? (
           module !== "admin" && accessScreen === null ? <AccessChoices module={module} />
           : module !== "admin" && accessScreen === "app" ? <AccessApp module={module} />
-          : module !== "admin" && accessScreen === "register" ? <MainnetSignup module={module} closed={pilot} />
+          : module !== "admin" && accessScreen === "register" ? <MainnetSignup module={module} closed={pilot} onStore={onStore} />
           : (
             <>
+              {/* /admin with an account that is not the Propietario's: which one it is, and why it stops here. */}
+              {module === "admin" && (
+                <p role="status" className="mb-5 rounded-xl bg-pi-gold-100 p-3 text-sm text-pi-violet-900">
+                  <bdi className="font-semibold">@{user?.username}</bdi> · {t("operators.errors.forbidden")}
+                </p>
+              )}
               {pilot}
               <OtherEntry title="Demo Local" text={t("ui.authLoadingScreen.freeAccess")}
                 href={`/${module}?demo=1`} action={t("ui.authLoadingScreen.openDemo")} />
@@ -356,7 +373,8 @@ function AccessNavigation({ module, children }: { module: PreviewModule; childre
   );
 }
 
-function TestnetGate({ module, children }: { module: "merchant" | "rider"; children: ReactNode }) {
+/** The pilot asks for the key of the account. In Mainnet a merchant opens only the store it signed up. */
+function OperatorGate({ module, children }: { module: "merchant" | "rider"; children: ReactNode }) {
   const { user } = usePiAuth();
   const [access, setAccess] = useState<OperatorAccess | null>(() =>
     recallOperator(workStorage(), user?.uid, module, Date.now(), isNativeApp() ? APP_ACCESS_MAX_AGE_MS : undefined),
@@ -384,22 +402,27 @@ function TestnetGate({ module, children }: { module: "merchant" | "rider"; child
     };
   }, [access, module]);
   if (!access) {
+    const onAccess = (granted: OperatorAccess) => {
+      rememberOperator(workStorage(), user?.uid, module, {
+        verified: true,
+        role: granted.role,
+        employee: granted.employee === true,
+        lockedStoreId: granted.lockedStoreId,
+        lockedRiderId: granted.lockedRiderId,
+      });
+      setAccess(granted);
+    };
     return (
       <AccessNavigation module={module}>
-        <TestnetAccess
-          module={module}
-          closed={closed}
-          onAccess={(granted) => {
-            rememberOperator(workStorage(), user?.uid, module, {
-              verified: true,
-              role: granted.role,
-              employee: granted.employee === true,
-              lockedStoreId: granted.lockedStoreId,
-              lockedRiderId: granted.lockedRiderId,
-            });
-            setAccess(granted);
-          }}
-        />
+        {isTestnetEnv() ? (
+          <TestnetAccess module={module} closed={closed} onAccess={onAccess} />
+        ) : (
+          <PreviewAccessScreen
+            module={module}
+            closed={closed}
+            onStore={(lockedStoreId) => onAccess({ verified: true, role: null, lockedStoreId, lockedRiderId: null })}
+          />
+        )}
       </AccessNavigation>
     );
   }
@@ -415,8 +438,9 @@ export function PreviewAccessGate({
 }) {
   const { previewMode, user } = usePiAuth();
   const { previewAccess } = useSubAccounts();
-  if (!previewMode && isTestnetEnv() && module !== "admin") {
-    return <TestnetGate key={`${user?.uid}:${module}`} module={module}>{children}</TestnetGate>;
+  const onServer = isTestnetEnv() ? module !== "admin" : isMainnetBlocked() && module === "merchant";
+  if (!previewMode && onServer && module !== "admin") {
+    return <OperatorGate key={`${user?.uid}:${module}`} module={module}>{children}</OperatorGate>;
   }
 
   // Real Pi session (no demo mode): no operational panel until roles are

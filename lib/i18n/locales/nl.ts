@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Vroege registratie. Bestellingen en betalingen zijn nog niet open op Mainnet: we nemen contact met u op zodra dat zo is.",
     "consent": "OmniDrop bewaart uw Pi-gebruikersnaam en deze gegevens alleen om uw aanvraag te beoordelen en contact op te nemen. U kunt vragen ze te verwijderen.",
     "preapproved": "Vooraf goedgekeurd. U kunt nog niet verkopen of bezorgen op Mainnet: we nemen contact met u op.",
-    "review": "Mainnet-aanvragen. Goedkeuren markeert ze alleen als vooraf goedgekeurd: het geeft geen rol, verkoop of betalingen."
+    "review": "Mainnet-aanvragen. Een goedgekeurde winkel wordt in de catalogus gepubliceerd; een koerier wordt alleen als vooraf goedgekeurd gemarkeerd. Het geeft geen verkoop of betalingen."
   },
   "nativeApp": {
     "continue": "Verder in Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Voeg uw winkel toe",
       "promoBanner": "Bespaar vandaag nog als u met Pi betaalt!",
       "pharmacyHint": "Geneesmiddelen en persoonlijke verzorging",
-      "errandsHint": "Wij vervoeren wat u nodig heeft"
+      "errandsHint": "Wij vervoeren wat u nodig heeft",
+      "newStores": "Nieuw op OmniDrop"
     },
     "categories": {
       "restaurants": "Restaurants",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "In afwachting van beoordeling",
       "approved": "Goedgekeurd",
-      "rejected": "Afgewezen"
+      "rejected": "Afgewezen",
+      "draft": "Concept"
     },
     "riderAuditTitle": "Operationele incidentaudit",
     "riderAuditDescription": "Snelle rapporten ingediend vanuit de modules Merchant en bezorgkoeriers.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Aanvragen van operators (Winkeliers en Koeriers)",
-    "intro": "Aanmeldingen uit de Testnet-pilot met een echt Pi-account. Na goedkeuring beheert het account de winkel of koerier die je kiest en winkelt het niet meer als Klant.",
+    "intro": "Aanmeldingen uit de Testnet-pilot met een echt Pi-account. Een nieuwe winkel wordt onder zijn eigen naam gepubliceerd; een medewerker of koerier wordt gekoppeld aan degene die je kiest. Na goedkeuring winkelt het account niet meer als Klant.",
     "refresh": "Vernieuwen",
     "nonePending": "Er zijn geen openstaande aanvragen.",
     "withAccess": "Vandaag met toegang",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Winkel die wordt beheerd",
     "rider": "Koerier die wordt gebruikt",
     "choose": "Kies…",
+    "reason": "Reden (optioneel)",
+    "giveBack": "Terugsturen om te corrigeren",
     "usedBy": "gebruikt door {users}",
     "noRiderLeft": "Er is geen koerier meer vrij: de {count} van de pilot horen al bij andere accounts.",
     "revoke": "Toegang intrekken",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Er zijn al opgehaalde bestellingen onderweg ({orders}). Wacht liever tot die zijn bezorgd.",
     "doneRejected": "De aanvraag van {user} is afgewezen.",
     "doneApproved": "{user} is goedgekeurd en gekoppeld aan {name}. Inloggen kan nu met de zelfgekozen sleutel.",
+    "donePublished": "{name} staat nu in de catalogus voor Klanten.",
+    "doneNoPoint": "{name} is goedgekeurd. De winkel verschijnt in de catalogus zodra de deur op de kaart is gemarkeerd.",
     "doneRevoked": "{user} heeft geen toegang meer tot {name}.",
+    "doneGivenBack": "{name} is teruggestuurd naar {user} om te corrigeren.",
     "waiting": "Aanmeldingen die op je goedkeuring wachten: {count}",
     "closed": "Het platform heeft je toegang tot deze module gesloten.",
     "removed": "Verwijderd",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Tijdvak toevoegen",
     "invalid": "Voer minstens één geldig tijdvak in, zonder overlappende tijden.",
     "save": "Openingstijden opslaan"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzeria",
+    "rotisserie": "Grill / afhaalmaaltijden",
+    "burger": "Burgerzaak",
+    "kiosk": "Buurtwinkel / kiosk",
+    "supermarket": "Supermarkt",
+    "greengrocer": "Groenteboer",
+    "bakery": "Bakkerij",
+    "coffee": "Café",
+    "iceCream": "IJssalon",
+    "pharmacy": "Apotheek",
+    "other": "Overig"
+  },
+  "ownStore": {
+    "created": "Uw winkel is aangemaakt en wordt beoordeeld. Vul de gegevens aan en stel de menukaart samen: klanten zien hem zodra wij hem goedkeuren.",
+    "open": "Mijn winkel instellen",
+    "fix": "We hebben hem teruggestuurd om te corrigeren. Als u de wijzigingen opslaat, wordt hij opnieuw beoordeeld.",
+    "noPoint": "Goedgekeurd. Markeer uw deur op de kaart om in de catalogus te verschijnen.",
+    "live": "Gepubliceerd: klanten zien hem al in de catalogus.",
+    "rename": "Als u de naam wijzigt, wordt hij opnieuw beoordeeld.",
+    "photo": "Foto van de zaak of de vergunning",
+    "photoNote": "Alleen het team dat uw aanvraag beoordeelt, ziet deze.",
+    "missing": "Niet ingevuld",
+    "published": "Als wij hem goedkeuren, zien klanten naam, categorie, adres, openingstijden en menukaart; nooit uw e-mail, uw telefoon of de foto."
   },
   "location": {
     "live": "Live",

@@ -36,7 +36,7 @@ import {
   type DialCode,
   type DocumentTypeId,
 } from "@/lib/omnidrop/cities";
-import type { StoreCategoryId } from "@/lib/omnidrop/data";
+import { isStoreType, STORE_TYPES, type StoreType } from "@/lib/omnidrop/own-stores";
 import { isEmail } from "@/lib/omnidrop/signup";
 import { SignupTerms, SignupWelcome } from "./signup-parts";
 
@@ -55,7 +55,7 @@ export type OnboardingStatus = "pending" | "approved" | "rejected";
 export interface MerchantApplication {
   id: string;
   storeName: string;
-  category: StoreCategoryId;
+  category: StoreType;
   address: string;
   city: string;
   ownerName: string;
@@ -113,15 +113,6 @@ interface OnboardingState {
 
 const EMPTY_STATE: OnboardingState = { merchants: [], riders: [] };
 
-const STORE_CATEGORIES: StoreCategoryId[] = [
-  "supermarket",
-  "greengrocer",
-  "bakery",
-  "coffee",
-  "iceCream",
-  "drinks",
-  "pharmacy",
-];
 const VEHICLES: RiderVehicle[] = ["bike", "motorcycle", "car"];
 const STATUSES: OnboardingStatus[] = ["pending", "approved", "rejected"];
 
@@ -149,12 +140,14 @@ function isReview(record: Record<string, unknown>): boolean {
 function parseState(serialized: string): OnboardingState {
   const parsed: unknown = JSON.parse(serialized);
   if (!isRecord(parsed)) return EMPTY_STATE;
-  const merchants = (Array.isArray(parsed.merchants) ? parsed.merchants : []).filter(
-    (item): item is MerchantApplication =>
+  const merchants = (Array.isArray(parsed.merchants) ? parsed.merchants : [])
+    // The kiosks signed up before the list of real kinds of store.
+    .map((item) => (isRecord(item) && item.category === "drinks" ? { ...item, category: "kiosk" } : item))
+    .filter((item): item is MerchantApplication =>
       isRecord(item) &&
       isText(item.id) &&
       isText(item.storeName) &&
-      STORE_CATEGORIES.includes(item.category as StoreCategoryId) &&
+      isStoreType(item.category) &&
       isText(item.address) &&
       isText(item.city) &&
       isText(item.ownerName) &&
@@ -1075,7 +1068,7 @@ function MerchantOnboardingForm({
   const { ready, isUsernameTaken, submitMerchant } = useOnboardingApplications();
   const { setHold } = useOmniNavigation();
   const [storeName, setStoreName] = useState("");
-  const [category, setCategory] = useState<StoreCategoryId>("bakery");
+  const [category, setCategory] = useState<StoreType | "">("");
   const [address, setAddress] = useState("");
   const [ownerName, setOwnerName] = useState("");
   const [piUsername, setPiUsername] = useState("");
@@ -1093,6 +1086,7 @@ function MerchantOnboardingForm({
     const username = normalizeUsername(piUsername);
     if (
       [storeName, address, ownerName, email, contact].some((value) => value.trim().length < 2) ||
+      !category ||
       !acceptedTerms ||
       !new FormData(event.currentTarget).has("terms")
     ) {
@@ -1162,11 +1156,12 @@ function MerchantOnboardingForm({
         <select
           className={INPUT_CLASS}
           value={category}
-          onChange={(event) => setCategory(event.target.value as StoreCategoryId)}
+          onChange={(event) => setCategory(event.target.value as StoreType)}
         >
-          {STORE_CATEGORIES.map((id) => (
+          <option value="" disabled>{t("operators.choose")}</option>
+          {STORE_TYPES.map((id) => (
             <option key={id} value={id}>
-              {t(`customer.categories.${id}`)}
+              {t(`storeTypes.${id}`)}
             </option>
           ))}
         </select>

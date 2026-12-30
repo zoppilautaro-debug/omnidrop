@@ -60,7 +60,8 @@ const MAX_ITEMS = 60;
 async function loadPricingContext(client: AdminClient, now: number): Promise<PricingContext | null> {
   const shared = await readStoreOperations(client);
   if (!shared) return null;
-  const { platform, operations, actorStatuses, hours } = shared;
+  const { platform, operations, actorStatuses, hours, ownStores } = shared;
+  const placeOf = (storeId: string) => getStore(storeId)?.coordinates ?? ownStores.get(storeId)?.coordinates;
 
   const config: PricingConfig = { ...DEFAULT_PRICING_CONFIG };
   for (const field of Object.keys(DEFAULT_PRICING_CONFIG) as (keyof PricingConfig)[]) {
@@ -77,7 +78,7 @@ async function loadPricingContext(client: AdminClient, now: number): Promise<Pri
       typeof product.price === "number" &&
       Number.isFinite(product.price) &&
       product.price >= 0 &&
-      getStore(product.storeId) !== undefined,
+      placeOf(product.storeId) !== undefined,
   );
   const records = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value.filter(isRecord) as T[]) : []);
   const dictionary = <T,>(value: unknown): Record<string, T> => (isRecord(value) ? (value as Record<string, T>) : {});
@@ -93,7 +94,7 @@ async function loadPricingContext(client: AdminClient, now: number): Promise<Pri
     placementRequests: records<PlacementRequest>(operations.placementRequests),
     ...hours,
     actorStatuses,
-    storeCoordinates: (storeId) => getStore(storeId)?.coordinates,
+    storeCoordinates: placeOf,
     now,
   };
 }

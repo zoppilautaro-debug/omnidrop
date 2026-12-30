@@ -15,11 +15,13 @@ import {
   STORES,
   getStore,
   readCoveredPoint,
+  setOwnStores,
   type Coordinates,
   type Product,
   type Store,
 } from "@/lib/omnidrop/data";
 import { PLACEMENT_OFFER_PROMOTION_PREFIX } from "@/lib/omnidrop/pricing";
+import { isOwnStoreId, isPublished, isStoreId, readOwnStore, STORE_LIMITS, toStore, type OwnStore } from "@/lib/omnidrop/own-stores";
 import { availabilityFor, changeHours, validSchedule, withStandardHours, type Hours, type Availability, type HoursAction } from "@/lib/omnidrop/store-availability";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { isMainnetBlocked } from "@/lib/system-config";
@@ -231,6 +233,8 @@ function validProductImage(value: unknown): value is string {
 }
 
 interface MerchantOperationsState extends Hours {
+  /** The ones merchants signed up, as this session may read them. Only the server writes them. */
+  ownStores: Record<string, OwnStore>;
   customProducts: Product[];
   /** Products taken off the menu (kept so past orders still show their names). */
   removedProductIds: string[];
@@ -256,6 +260,12 @@ function isPauseActive(pause: StorePause | undefined, now: number): pause is Sto
 interface MerchantOperationsContextValue {
   ready: boolean;
   storageError: boolean;
+  /** The stores of the catalog: the sample ones and, out of the demo, the own ones already published. */
+  stores: Store[];
+  /** Every own store this session may read, published or not. */
+  ownStores: Record<string, OwnStore>;
+  /** Shows at once what the server has just saved of an own store. */
+  applyOwnStore: (storeId: string, store: OwnStore) => void;
   products: Product[];
   promotions: MerchantPromotion[];
   getStoreDetails: (storeId: string) => (Store & { pickupPoint?: Coordinates }) | undefined;
@@ -330,6 +340,7 @@ interface MerchantOperationsContextValue {
 }
 
 const EMPTY_STATE: MerchantOperationsState = {
+  ownStores: {},
   customProducts: [],
   removedProductIds: [],
   productImages: {},
@@ -372,7 +383,7 @@ function parseState(serialized: string): MerchantOperationsState {
         typeof id !== "string" ||
         !id.startsWith("custom-") ||
         typeof storeId !== "string" ||
-        !STORES.some((store) => store.id === storeId) ||
+        !isStoreId(storeId) ||
         !validText(name, 80) ||
         !validText(unit, 30) ||
         typeof price !== "number" ||
@@ -421,7 +432,7 @@ function parseState(serialized: string): MerchantOperationsState {
       if (
         typeof id !== "string" ||
         typeof storeId !== "string" ||
-        !STORES.some((store) => store.id === storeId) ||
+        !isStoreId(storeId) ||
         !validText(title, 80) ||
         (kind !== "discount" && kind !== "free_delivery") ||
         typeof createdAt !== "number" ||
@@ -464,7 +475,7 @@ function parseState(serialized: string): MerchantOperationsState {
   if (parsed.storeDetails !== undefined) {
     if (!isRecord(parsed.storeDetails)) throw new Error("Store details are invalid.");
     for (const [storeId, rawDetails] of Object.entries(parsed.storeDetails)) {
-      if (!STORES.some((store) => store.id === storeId) || !isRecord(rawDetails)) {
+      if (!isStoreId(storeId) || !isRecord(rawDetails)) {
         throw new Error(`Store details are invalid: ${storeId}`);
       }
       const details: StoreDetails = {};
@@ -488,7 +499,7 @@ function parseState(serialized: string): MerchantOperationsState {
   if (isRecord(parsed.storePauses)) {
     const now = Date.now();
     for (const [storeId, rawPause] of Object.entries(parsed.storePauses)) {
-      if (!STORES.some((store) => store.id === storeId) || !isRecord(rawPause)) continue;
+      if (!isStoreId(storeId) || !isRecord(rawPause)) continue;
       const { since, until } = rawPause;
       if (typeof since !== "number" || !Number.isFinite(since)) continue;
       if (until !== null && (typeof until !== "number" || !Number.isFinite(until))) continue;
@@ -501,7 +512,7 @@ function parseState(serialized: string): MerchantOperationsState {
   const storeClosures: Record<string, number> = {};
   if (isRecord(parsed.storeClosures)) {
     for (const [storeId, since] of Object.entries(parsed.storeClosures)) {
-      if (STORES.some((store) => store.id === storeId) && typeof since === "number" && Number.isFinite(since)) {
+      if (isStoreId(storeId) && typeof since === "number" && Number.isFinite(since)) {
         storeClosures[storeId] = since;
       }
     }
@@ -536,7 +547,7 @@ function parseState(serialized: string): MerchantOperationsState {
       if (
         typeof id !== "string" ||
         typeof storeId !== "string" ||
-        !STORES.some((store) => store.id === storeId) ||
+        !isStoreId(storeId) ||
         !PLACEMENT_DAYS.includes(days as PlacementDays) ||
         (paymentPreference !== "pi" && paymentPreference !== "omni") ||
         typeof createdAt !== "number" ||
@@ -594,7 +605,17 @@ function parseState(serialized: string): MerchantOperationsState {
     }
   }
 
+  // Lenient too: a broken own store is left out and never takes the others with it.
+  const ownStores: Record<string, OwnStore> = {};
+  if (isRecord(parsed.ownStores)) {
+    for (const [storeId, raw] of Object.entries(parsed.ownStores)) {
+      const store = isOwnStoreId(storeId) ? readOwnStore(raw) : null;
+      if (store) ownStores[storeId] = store;
+    }
+  }
+
   return {
+    ownStores,
     customProducts,
     removedProductIds,
     productImages,
@@ -643,12 +664,26 @@ function withDemoPromotions(state: MerchantOperationsState): MerchantOperationsS
   };
 }
 
+/** The demo and a real session share what this browser keeps: the demo only knows the sample stores. */
+function withoutOwnStores(state: MerchantOperationsState): MerchantOperationsState {
+  const sample = ({ storeId }: { storeId: string }) => !isOwnStoreId(storeId);
+  return {
+    ...state,
+    ownStores: {},
+    customProducts: state.customProducts.filter(sample),
+    promotions: state.promotions.filter(sample),
+    placementRequests: state.placementRequests.filter(sample),
+  };
+}
+
 export function MerchantOperationsProvider({
   children,
 }: {
   children: ReactNode;
 }) {
-  const [state, setState] = useState(EMPTY_STATE);
+  const { previewMode } = usePiAuth();
+  const [saved, setState] = useState(EMPTY_STATE);
+  const state = useMemo(() => (previewMode ? withoutOwnStores(saved) : saved), [previewMode, saved]);
   const [ready, setReady] = useState(false);
   const [canPersist, setCanPersist] = useState(false);
   const [storageError, setStorageError] = useState(false);
@@ -671,13 +706,13 @@ export function MerchantOperationsProvider({
   useEffect(() => {
     if (!ready || !canPersist) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
       setStorageError(false);
     } catch (error) {
       console.error("Could not save merchant operations:", error);
       setStorageError(true);
     }
-  }, [canPersist, ready, state]);
+  }, [canPersist, ready, saved]);
 
   useEffect(() => {
     function syncStoredState(event: StorageEvent) {
@@ -722,12 +757,25 @@ export function MerchantOperationsProvider({
     [state.customProducts],
   );
 
+  const stores = useMemo(() => {
+    const own = Object.entries(state.ownStores);
+    // getStore() finds them from this same render on, in every screen below.
+    setOwnStores(own.map(([id, store]) => toStore(id, store)));
+    return [...STORES, ...own.flatMap(([id, store]) => (isPublished(store) ? [toStore(id, store)] : []))];
+  }, [state.ownStores]);
+
+  const applyOwnStore = useCallback(
+    (storeId: string, store: OwnStore) =>
+      setState((current) => ({ ...current, ownStores: { ...current.ownStores, [storeId]: store } })),
+    [],
+  );
+
   const getStoreDetails = useCallback(
     (storeId: string) => {
       const store = getStore(storeId);
       return store ? { ...store, ...state.storeDetails[storeId] } : undefined;
     },
-    [state.storeDetails],
+    [state.storeDetails, stores],
   );
 
   const isProductRemoved = useCallback(
@@ -766,8 +814,15 @@ export function MerchantOperationsProvider({
       const name = input.name.trim();
       const unit = input.unit.trim();
       if (!ready) throw new Error("Merchant data is still loading.");
-      if (!STORES.some((store) => store.id === input.storeId)) {
+      if (!getStore(input.storeId)) {
         throw new Error("The selected store is invalid.");
+      }
+      // The server keeps no more than these: a new one would disappear by itself.
+      if (
+        isOwnStoreId(input.storeId) &&
+        state.customProducts.filter((product) => product.storeId === input.storeId).length >= STORE_LIMITS.products
+      ) {
+        throw new Error("The menu of this store is full.");
       }
       if (!validText(name, 80) || !validText(unit, 30)) {
         throw new Error("Product name or unit is invalid.");
@@ -792,7 +847,7 @@ export function MerchantOperationsProvider({
       }));
       return product;
     },
-    [ready],
+    [ready, state.customProducts],
   );
 
   const setProductInStock = useCallback(
@@ -812,7 +867,7 @@ export function MerchantOperationsProvider({
     (input: Omit<MerchantPromotion, "id" | "createdAt" | "approval">) => {
       const title = input.title.trim();
       if (!ready) throw new Error("Merchant data is still loading.");
-      if (!STORES.some((store) => store.id === input.storeId) || !validText(title, 80)) {
+      if (!getStore(input.storeId) || !validText(title, 80)) {
         throw new Error("Promotion details are invalid.");
       }
       if (
@@ -887,7 +942,6 @@ export function MerchantOperationsProvider({
     [],
   );
 
-  const { previewMode } = usePiAuth();
   // Mainnet: the sample promotions are not real offers.
   const noSamples = isMainnetBlocked() && !previewMode;
   const getApprovedPromotions = useCallback(
@@ -1256,6 +1310,9 @@ export function MerchantOperationsProvider({
     () => ({
       ready,
       storageError,
+      stores,
+      ownStores: state.ownStores,
+      applyOwnStore,
       products,
       promotions: state.promotions,
       getStoreDetails,
@@ -1291,6 +1348,8 @@ export function MerchantOperationsProvider({
       getLivePlacements,
       getLivePlacementStoreIds,
       resetMerchantDemoState,
+      stores,
+      applyOwnStore,
       state,
       availability,
       updateHours,

@@ -70,6 +70,7 @@ import {
 } from "@/contexts/merchant-operations-context";
 import { useOmniNavigation, usePageScroll } from "@/contexts/omnidrop-navigation-context";
 import { usePiAuth } from "@/contexts/pi-auth-context";
+import { OwnStoreForm, OwnStoreNotice, useOwnStore } from "./own-store";
 import { StoreHoursEditor, StoreHoursPanel } from "./store-hours";
 import { FoodPhoto } from "@/components/omnidrop/store-menu";
 import { getProductPhoto, getStoreTheme } from "@/lib/omnidrop/category-theme";
@@ -96,11 +97,18 @@ import {
   type Store as StoreModel,
 } from "@/lib/omnidrop/data";
 import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
+import { isOwnStoreId } from "@/lib/omnidrop/own-stores";
+import { shrinkPhoto } from "@/lib/omnidrop/photo";
 import { PeriodAnalyticsPanel, buildPeriodAnalytics } from "@/components/omnidrop/control-tower-view";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import { armAlertSoundUnlock, useAlertSound, useNewItemAlert } from "@/lib/omnidrop/sound";
+import { isMainnetBlocked } from "@/lib/system-config";
 
 type MerchantTab = "orders" | "menu" | "promos" | "dashboard" | "store";
+
+/** The photos of the products stay in this browser: small, so a whole menu fits. */
+const PRODUCT_PHOTO_SIDE = 400;
+const PRODUCT_PHOTO_MAX_CHARS = 80_000;
 
 const MERCHANT_TABS: {
   id: MerchantTab;
@@ -678,6 +686,9 @@ export function MerchantView() {
   // Free store switching is a demo feature (the jury tries several stores). A
   // real session shows only its own store; an admin opens one by its code.
   const canSwitchStore = previewMode && !lockedStoreId;
+  // The store this merchant signed up (/api/stores); its employees only work in it.
+  const isOwnStore = isOwnStoreId(storeId);
+  const ownStore = useOwnStore(storeId, isOwnStore && !employee);
   const openCodeStore = (id: string) => {
     try {
       window.sessionStorage.setItem(CODE_STORE_KEY, id);
@@ -771,7 +782,8 @@ export function MerchantView() {
     const store = getStoreDetails(baseStore.id);
     return store ? [store] : [];
   });
-  const activeStore = getStoreDetails(storeId) ?? stores[0];
+  // An own store is never shown as another one while it loads.
+  const activeStore = getStoreDetails(storeId) ?? (isOwnStore ? undefined : stores[0]);
   const inStoreOrders = useMemo(
     () => orders
       .filter((order) => order.storeId === storeId)
@@ -967,32 +979,18 @@ export function MerchantView() {
     }
   }
 
-  /** Reads a photo and keeps a square-ish JPEG of at most 400 px (small enough for local storage). */
-  function loadProductImage(file: File | undefined) {
+  async function loadProductImage(file: File | undefined) {
     setProductImageError(null);
     if (!file) return;
     if (!file.type.startsWith("image/")) {
       setProductImageError(t("ui.merchantView.chooseAnImageFile"));
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const image = new Image();
-      image.onload = () => {
-        const scale = Math.min(1, 400 / Math.max(image.width, image.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(image.width * scale));
-        canvas.height = Math.max(1, Math.round(image.height * scale));
-        const context = canvas.getContext("2d");
-        if (!context) return;
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        setProductImage(canvas.toDataURL("image/jpeg", 0.82));
-      };
-      image.onerror = () =>
-        setProductImageError(t("ui.merchantView.theImageCouldNotBeRead"));
-      image.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
+    try {
+      setProductImage(await shrinkPhoto(file, PRODUCT_PHOTO_SIDE, PRODUCT_PHOTO_MAX_CHARS));
+    } catch {
+      setProductImageError(t("ui.merchantView.theImageCouldNotBeRead"));
+    }
   }
 
   function submitPromotion(event: FormEvent<HTMLFormElement>) {
@@ -1036,6 +1034,11 @@ export function MerchantView() {
 
   /** The pin is saved as soon as it is confirmed: it does not wait for the form's button. */
   function savePickupPoint(pickupPoint: Coordinates) {
+    if (isOwnStore) {
+      ownStore.change({ coordinates: pickupPoint });
+      void ownStore.save({ coordinates: pickupPoint });
+      return nav.close("store/map");
+    }
     try {
       updateStoreDetails(storeId, { pickupPoint });
       setStoreSaved(true);
@@ -1161,7 +1164,7 @@ export function MerchantView() {
   if (codeAccess && !codeStoreId) return <StoreCodeAccess onOpen={openCodeStore} />;
 
   if (!activeStore) {
-    return <p role="status" className="py-12 text-center text-muted-foreground">{t("merchant.noStores")}</p>;
+    return <p role="status" className="py-12 text-center text-muted-foreground">{t(isOwnStore ? "common.wait" : "merchant.noStores")}</p>;
   }
 
   return (
@@ -1182,7 +1185,7 @@ export function MerchantView() {
               }}
               className="min-h-11 min-w-0 flex-1 bg-transparent text-base font-semibold text-foreground outline-none disabled:opacity-100"
             >
-              {(canSwitchStore ? stores : stores.filter((store) => store.id === storeId)).map((store) => {
+              {(canSwitchStore ? stores : [activeStore]).map((store) => {
                 const pending = newOrderCountByStore[store.id] ?? 0;
                 return (
                   <option key={store.id} value={store.id}>
@@ -1328,6 +1331,14 @@ export function MerchantView() {
         </div>
       )}
 
+      {!page && !counter && isOwnStore && (tab === "dashboard" || tab === "store") && (
+        <OwnStoreNotice
+          storeId={storeId}
+          photo={ownStore.photo}
+          onOpen={(target) => (target === "store/hours" ? nav.open(target) : nav.reset(target))}
+        />
+      )}
+
       {page === "orders/detail" && (
         <section className="flex flex-col gap-4">
           <SectionHeader title={`${t("merchant.orderNumber")} #${detailOrderId ?? ""}`} />
@@ -1394,7 +1405,7 @@ export function MerchantView() {
                     type="file"
                     accept="image/*"
                     aria-label={t("ui.merchantView.uploadProductPhoto")}
-                    onChange={(event) => loadProductImage(event.target.files?.[0])}
+                    onChange={(event) => void loadProductImage(event.target.files?.[0])}
                     className="w-full text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-pi-violet-700 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
                   />
                   <input
@@ -2057,8 +2068,9 @@ export function MerchantView() {
 
             {/* Featured Placement (optional advertising). Admin approves it in
                 /admin; then the store is listed first in Customer until the
-                end date. DEMO: nothing is charged. */}
-            {merchantView === "owner" && (() => {
+                end date. DEMO: nothing is charged. In Mainnet there are no
+                payments yet, so nobody is offered to pay for it. */}
+            {merchantView === "owner" && (previewMode || !isMainnetBlocked()) && (() => {
               const featuredUntil = getPlacementFeaturedUntil(storeId);
               const storeRequests = placementRequests.filter((request) => request.storeId === storeId);
               const pendingRequest = storeRequests.find((request) => request.approval === "pending");
@@ -2704,6 +2716,7 @@ export function MerchantView() {
       {tab === "store" && !page && (
         <section className="flex flex-col gap-4">
           <SectionHeader title={t("merchant.storeTabTitle")} description={t("merchant.storeTabDescription")} />
+          {isOwnStore ? <OwnStoreForm storeId={storeId} state={ownStore} onMap={() => nav.open("store/map")} /> : (
           <form onSubmit={saveStoreDetails} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
             <h3 className="font-bold">{t("merchant.storeDetails")}</h3>
             <label className="flex flex-col gap-1 text-sm font-medium">
@@ -2775,6 +2788,7 @@ export function MerchantView() {
               {t("merchant.saveStoreDetails")}
             </Button>
           </form>
+          )}
           <ul className="overflow-hidden rounded-2xl border border-border bg-card">
             {(
               [
@@ -2810,8 +2824,8 @@ export function MerchantView() {
             <SheetTitle className="min-w-0 text-pi-violet-700">{t("customer.point.mark")}</SheetTitle>
           </SheetHeader>
           <LocationPicker
-            address={storeForm.address.trim()}
-            initial={activeStore?.pickupPoint ?? activeStore?.coordinates ?? null}
+            address={(isOwnStore ? ownStore.form?.address ?? "" : storeForm.address).trim()}
+            initial={isOwnStore ? ownStore.form?.coordinates ?? null : activeStore?.pickupPoint ?? activeStore?.coordinates ?? null}
             onConfirm={savePickupPoint}
           />
         </SheetContent>

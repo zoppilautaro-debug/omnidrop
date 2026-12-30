@@ -13,6 +13,7 @@ import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { isStrongKey } from "@/lib/omnidrop/signup";
 import { AccessApp, AccessChoices, useAccessScreen } from "./access-choices";
 import { OmniBackButton } from "./omni-back-button";
+import { MyStoreCard } from "./own-store";
 import type { OperatorAccess } from "./preview-access-screen";
 import { SIGNUP_INPUT, SIGNUP_LABEL, signupBody, SignupConsent, SignupFields, SignupTerms, SignupWelcome } from "./signup-parts";
 
@@ -57,6 +58,9 @@ export function TestnetAccess({ module, closed, onAccess }: {
     else if (signupOnly && opened.current) setRole("customer");
   }, [register, signupOnly, setRole]);
   const [employee, setEmployee] = useState(false);
+  const owner = merchant && !employee;
+  /** Just signed up: its own store is already there, waiting for its approval. */
+  const [created, setCreated] = useState<OperatorAccess | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [strong, setStrong] = useState(false);
@@ -85,13 +89,15 @@ export function TestnetAccess({ module, closed, onAccess }: {
         if (res.status >= 500) throw new Error();
         return setError(t(register ? "pilotAccess.checkRequest" : "pilotAccess.checkAccess"));
       }
+      const access = { verified: true, role: data.role, employee: data.level === "employee",
+        lockedStoreId: merchant ? data.actorId : null, lockedRiderId: merchant ? null : data.actorId };
       if (register && data.status === "pending") {
         nav.setHold("register", null);
+        setCreated(data.actorId ? access : null);
         return setSent(true);
       }
       if (!user || data.uid !== user.uid || data.module !== module || !data.actorId) throw new Error();
-      onAccess({ verified: true, role: data.role, employee: data.level === "employee",
-        lockedStoreId: merchant ? data.actorId : null, lockedRiderId: merchant ? null : data.actorId });
+      onAccess(access);
     } catch {
       setError(t("common.notConfirmed"));
     } finally {
@@ -123,10 +129,12 @@ export function TestnetAccess({ module, closed, onAccess }: {
             </a>
           </div>
         )}
+        {merchant && !sent && screen !== "app" && <MyStoreCard closed={closed} />}
         {signupOnly && !register ? null : screen === null ? <AccessChoices module={module} />
         : screen === "app" ? <AccessApp module={module} />
         : register && sent ? (
-          <SignupWelcome module={module} text={t("pilotAccess.received")} />
+          <SignupWelcome module={module} text={t(created ? "ownStore.created" : "pilotAccess.received")}
+            onStore={created ? () => onAccess(created) : undefined} />
         ) : (
           <form key={String(register)} onSubmit={submit} className="flex flex-col gap-4"
             onInput={() => { setError(""); if (register) nav.setHold("register", "ask"); }}>
@@ -142,14 +150,14 @@ export function TestnetAccess({ module, closed, onAccess }: {
               <input className={SIGNUP_INPUT} name="username" required autoComplete="username" placeholder="@username" dir="ltr"
                 readOnly={register} defaultValue={register ? "@" + (user?.username ?? "").replace(/^@/, "") : ""} />
             </label>
-            {register && <SignupFields module={module} />}
+            {register && <SignupFields module={module} owner={owner} />}
             <label className={SIGNUP_LABEL}>{t("previewAccess.pin")}
               <input name="pin" className={SIGNUP_INPUT} required type="password" maxLength={128}
                 autoComplete={register ? "new-password" : "current-password"}
                 onChange={(e) => setStrong(isStrongKey(e.target.value))} />
               {register && <span className={strong ? "text-xs font-semibold text-primary" : "text-xs"}>{strong && "✓ "}{t("pilotAccess.newKey")}</span>}
             </label>
-            {register && <><SignupTerms module={module} /><SignupConsent /></>}
+            {register && <><SignupTerms module={module} /><SignupConsent owner={owner} /></>}
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <Button type="submit" disabled={busy || !user}><LockKeyhole className="size-4" />
               {busy ? "…" : t(register ? "signup.sendMerchant" : "previewAccess.enter")}

@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Đăng ký sớm. Mainnet chưa mở đặt hàng và thanh toán: chúng tôi sẽ liên hệ khi mở.",
     "consent": "OmniDrop chỉ lưu tên người dùng Pi và các thông tin này để xét đơn và liên hệ với bạn. Bạn có thể yêu cầu xóa.",
     "preapproved": "Đã duyệt sơ bộ. Bạn chưa thể bán hoặc giao hàng trên Mainnet: chúng tôi sẽ liên hệ.",
-    "review": "Đơn đăng ký Mainnet. Phê duyệt chỉ đánh dấu là duyệt sơ bộ: không cấp vai trò, bán hàng hay thanh toán."
+    "review": "Đơn đăng ký Mainnet. Phê duyệt cửa hàng sẽ đăng lên danh mục; người giao hàng chỉ được duyệt sơ bộ. Không cấp bán hàng hay thanh toán."
   },
   "nativeApp": {
     "continue": "Tiếp tục trong Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Thêm cửa hàng của bạn",
       "promoBanner": "Hãy tiết kiệm ngay hôm nay khi bạn thanh toán bằng Pi!",
       "pharmacyHint": "Thuốc và chăm sóc cá nhân",
-      "errandsHint": "Chúng tôi mang theo bất cứ thứ gì bạn cần"
+      "errandsHint": "Chúng tôi mang theo bất cứ thứ gì bạn cần",
+      "newStores": "Mới trên OmniDrop"
     },
     "categories": {
       "restaurants": "Nhà hàng",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Đang chờ xem xét",
       "approved": "Đã được phê duyệt",
-      "rejected": "Bị từ chối"
+      "rejected": "Bị từ chối",
+      "draft": "Bản nháp"
     },
     "riderAuditTitle": "Kiểm toán sự cố vận hành",
     "riderAuditDescription": "Báo cáo nhanh được gửi từ mô-đun chuyển phát nhanh Người bán và giao hàng.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Yêu cầu của người vận hành (Người bán và Người giao hàng)",
-    "intro": "Đơn đăng ký gửi từ bản thử nghiệm Testnet bằng tài khoản Pi thật. Khi được phê duyệt, tài khoản sẽ vận hành cửa hàng hoặc người giao hàng bạn chọn và không còn mua hàng với tư cách Khách hàng.",
+    "intro": "Đơn đăng ký gửi từ bản thử nghiệm Testnet bằng tài khoản Pi thật. Cửa hàng mới được đăng bằng chính tên của mình; nhân viên hoặc người giao hàng được liên kết với nơi bạn chọn. Khi được phê duyệt, tài khoản không còn mua hàng với tư cách Khách hàng.",
     "refresh": "Làm mới",
     "nonePending": "Không có yêu cầu nào đang chờ.",
     "withAccess": "Đang có quyền truy cập",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Cửa hàng sẽ quản lý",
     "rider": "Người giao hàng sẽ dùng",
     "choose": "Chọn…",
+    "reason": "Lý do (không bắt buộc)",
+    "giveBack": "Trả lại để sửa",
     "usedBy": "đã được {users} sử dụng",
     "noRiderLeft": "Không còn người giao hàng trống: cả {count} của bản thử nghiệm đã thuộc về tài khoản khác.",
     "revoke": "Thu hồi quyền truy cập",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Đang giao các đơn đã lấy ({orders}). Tốt hơn nên chờ đến khi giao xong.",
     "doneRejected": "Yêu cầu của {user} đã bị từ chối.",
     "doneApproved": "{user} đã được phê duyệt và liên kết với {name}. Bây giờ có thể vào bằng khóa đã chọn.",
+    "donePublished": "{name} đã xuất hiện trong danh mục của Khách hàng.",
+    "doneNoPoint": "{name} đã được phê duyệt. Cửa hàng sẽ xuất hiện trong danh mục khi đánh dấu cửa trên bản đồ.",
     "doneRevoked": "{user} không còn quyền truy cập {name}.",
+    "doneGivenBack": "{name} đã được trả lại cho {user} để sửa.",
     "waiting": "Đơn đăng ký đang chờ bạn phê duyệt: {count}",
     "closed": "Nền tảng đã đóng quyền truy cập của bạn vào mô-đun này.",
     "removed": "Đã gỡ bỏ",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Thêm khung giờ",
     "invalid": "Nhập ít nhất một khung giờ hợp lệ, không trùng nhau.",
     "save": "Lưu giờ mở cửa"
+  },
+  "storeTypes": {
+    "pizzeria": "Tiệm pizza",
+    "rotisserie": "Đồ nướng / đồ ăn sẵn",
+    "burger": "Tiệm burger",
+    "kiosk": "Tạp hóa / ki-ốt",
+    "supermarket": "Siêu thị",
+    "greengrocer": "Cửa hàng rau quả",
+    "bakery": "Tiệm bánh",
+    "coffee": "Quán cà phê",
+    "iceCream": "Tiệm kem",
+    "pharmacy": "Hiệu thuốc",
+    "other": "Khác"
+  },
+  "ownStore": {
+    "created": "Cửa hàng của bạn đã được tạo và đang được xem xét. Hãy điền thông tin và lập thực đơn: khách hàng sẽ thấy khi chúng tôi phê duyệt.",
+    "open": "Thiết lập cửa hàng của tôi",
+    "fix": "Chúng tôi đã trả lại để bạn sửa. Khi lưu thay đổi, cửa hàng sẽ được xem xét lại.",
+    "noPoint": "Đã phê duyệt. Đánh dấu cửa của bạn trên bản đồ để xuất hiện trong danh mục.",
+    "live": "Đã đăng: khách hàng đã thấy trong danh mục.",
+    "rename": "Nếu đổi tên, cửa hàng sẽ được xem xét lại.",
+    "photo": "Ảnh cửa hàng hoặc giấy phép",
+    "photoNote": "Chỉ nhóm xét đơn của bạn mới thấy ảnh này.",
+    "missing": "Chưa điền",
+    "published": "Nếu được duyệt, khách hàng thấy tên, loại, địa chỉ, giờ mở cửa và thực đơn; không bao giờ thấy email, điện thoại của bạn hay ảnh này."
   },
   "location": {
     "live": "Trực tiếp",

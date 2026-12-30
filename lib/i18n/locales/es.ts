@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Registro anticipado. En Mainnet todavía no hay pedidos ni pagos: te vamos a contactar cuando se habiliten.",
     "consent": "OmniDrop guarda tu usuario de Pi y estos datos solo para revisar tu solicitud y contactarte. Podés pedir que los borremos.",
     "preapproved": "Preaprobada. Todavía no podés vender ni repartir en Mainnet: te vamos a contactar.",
-    "review": "Solicitudes de Mainnet. Aprobar una solo la marca como preaprobada: no da rol, ventas ni pagos."
+    "review": "Solicitudes de Mainnet. Aprobar un comercio lo publica en el catálogo; aprobar un rider solo lo marca como preaprobado. No da ventas ni pagos."
   },
   "nativeApp": {
     "continue": "Continuar en Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Agregá tu comercio",
       "promoBanner": "¡Ahorrá hoy pagando con Pi!",
       "pharmacyHint": "Medicamentos y cuidado personal",
-      "errandsHint": "Llevamos lo que necesites"
+      "errandsHint": "Llevamos lo que necesites",
+      "newStores": "Nuevos en OmniDrop"
     },
     "categories": {
       "restaurants": "Restaurantes",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Pendiente de revisión",
       "approved": "Aprobada",
-      "rejected": "Rechazada"
+      "rejected": "Rechazada",
+      "draft": "Borrador"
     },
     "riderAuditTitle": "Auditoría de incidencias operativas",
     "riderAuditDescription": "Reportes rápidos enviados desde los módulos Comercio y Rider.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Solicitudes de Operadores (Comercios y Riders)",
-    "intro": "Altas pedidas en el Piloto Testnet con una cuenta Pi real. Al aprobar, esa cuenta pasa a operar el comercio o rider que elijas y deja de comprar como Cliente.",
+    "intro": "Altas pedidas en el Piloto Testnet con una cuenta Pi real. Un comercio nuevo se publica con su propio nombre; un empleado o un rider queda vinculado al que elijas. Al aprobarla, la cuenta deja de comprar como Cliente.",
     "refresh": "Actualizar",
     "nonePending": "No hay solicitudes pendientes.",
     "withAccess": "Con acceso hoy",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Comercio que va a manejar",
     "rider": "Rider que va a usar",
     "choose": "Elegí…",
+    "reason": "Motivo (opcional)",
+    "giveBack": "Devolver para corregir",
     "usedBy": "usado por {users}",
     "noRiderLeft": "No queda un rider libre: los {count} del piloto ya son de otras cuentas.",
     "revoke": "Revocar acceso",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Lleva pedidos ya retirados ({orders}). Conviene esperar a que los entregue.",
     "doneRejected": "La solicitud de {user} quedó rechazada.",
     "doneApproved": "{user} quedó aprobada y vinculada a {name}. Ya puede entrar con la clave que eligió.",
+    "donePublished": "{name} ya aparece en el catálogo de Clientes.",
+    "doneNoPoint": "{name} está aprobado. Va a aparecer en el catálogo cuando marque su puerta en el mapa.",
     "doneRevoked": "{user} ya no tiene acceso a {name}.",
+    "doneGivenBack": "{name} volvió a {user} para corregir.",
     "waiting": "Altas que esperan tu aprobación: {count}",
     "closed": "La plataforma cerró tu acceso a este módulo.",
     "removed": "Dado de baja",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Agregar franja",
     "invalid": "Ingresá al menos una franja válida, sin horarios superpuestos.",
     "save": "Guardar horarios"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzería",
+    "rotisserie": "Rotisería",
+    "burger": "Hamburguesería",
+    "kiosk": "Almacén / Kiosco",
+    "supermarket": "Supermercado",
+    "greengrocer": "Verdulería",
+    "bakery": "Panadería",
+    "coffee": "Cafetería",
+    "iceCream": "Heladería",
+    "pharmacy": "Farmacia",
+    "other": "Otros"
+  },
+  "ownStore": {
+    "created": "Tu comercio ya está creado y en revisión. Completá sus datos y armá el menú: los clientes lo van a ver cuando lo aprobemos.",
+    "open": "Configurar mi comercio",
+    "fix": "Te lo devolvimos para corregir. Al guardar los cambios, vuelve a revisión.",
+    "noPoint": "Aprobado. Marcá tu puerta en el mapa para aparecer en el catálogo.",
+    "live": "Publicado: los clientes ya lo ven en el catálogo.",
+    "rename": "Si cambiás el nombre, vuelve a revisión.",
+    "photo": "Foto del local o habilitación",
+    "photoNote": "La ve solo el equipo que revisa tu solicitud.",
+    "missing": "Sin cargar",
+    "published": "Si lo aprobamos, los clientes ven su nombre, categoría, dirección, horarios y menú; nunca tu correo, tu teléfono ni la foto."
   },
   "location": {
     "live": "En vivo",

@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Înregistrare anticipată. Comenzile și plățile nu sunt încă deschise în Mainnet: vă vom contacta când vor fi.",
     "consent": "OmniDrop păstrează numele dvs. de utilizator Pi și aceste date doar pentru a analiza cererea și a vă contacta. Puteți cere ștergerea lor.",
     "preapproved": "Preaprobată. Încă nu puteți vinde sau livra în Mainnet: vă vom contacta.",
-    "review": "Cereri Mainnet. Aprobarea le marchează doar ca preaprobate: nu oferă rol, vânzări sau plăți."
+    "review": "Cereri Mainnet. Aprobarea unui magazin îl publică în catalog; un curier este doar marcat ca preaprobat. Nu oferă vânzări sau plăți."
   },
   "nativeApp": {
     "continue": "Continuați în Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Adăugați magazinul dvs",
       "promoBanner": "Economisiți astăzi când plătiți cu Pi!",
       "pharmacyHint": "Medicamente și îngrijire personală",
-      "errandsHint": "Purtam tot ce ai nevoie"
+      "errandsHint": "Purtam tot ce ai nevoie",
+      "newStores": "Noutăți pe OmniDrop"
     },
     "categories": {
       "restaurants": "Restaurante",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "În așteptarea examinării",
       "approved": "Aprobat",
-      "rejected": "Respins"
+      "rejected": "Respins",
+      "draft": "Ciornă"
     },
     "riderAuditTitle": "Auditul incidentului operațional",
     "riderAuditDescription": "Rapoarte rapide trimise de la comerciant și module de curierat de livrare.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Cereri ale operatorilor (Comercianți și Curieri)",
-    "intro": "Înscrieri trimise din pilotul Testnet cu un cont Pi real. După aprobare, contul administrează magazinul sau curierul ales de dvs. și nu mai cumpără în calitate de Client.",
+    "intro": "Înscrieri trimise din pilotul Testnet cu un cont Pi real. Un magazin nou este publicat cu numele lui; un angajat sau un curier este asociat celui ales de dvs. După aprobare, contul nu mai cumpără în calitate de Client.",
     "refresh": "Actualizați",
     "nonePending": "Nu există cereri în așteptare.",
     "withAccess": "Cu acces acum",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Magazinul de administrat",
     "rider": "Curierul de folosit",
     "choose": "Alegeți…",
+    "reason": "Motiv (opțional)",
+    "giveBack": "Returnează pentru corectare",
     "usedBy": "folosit de {users}",
     "noRiderLeft": "Nu a mai rămas niciun curier liber: toți cei {count} din pilot aparțin deja altor conturi.",
     "revoke": "Revocați accesul",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Sunt pe drum comenzi deja ridicate ({orders}). Este mai bine să așteptați până sunt livrate.",
     "doneRejected": "Cererea lui {user} a fost respinsă.",
     "doneApproved": "{user} a fost aprobat și asociat cu {name}. Acum poate intra cu cheia aleasă.",
+    "donePublished": "{name} apare acum în catalogul Clienților.",
+    "doneNoPoint": "{name} este aprobat. Va apărea în catalog când își marchează ușa pe hartă.",
     "doneRevoked": "{user} nu mai are acces la {name}.",
+    "doneGivenBack": "{name} a fost returnat către {user} pentru corectare.",
     "waiting": "Înscrieri care așteaptă aprobarea dvs.: {count}",
     "closed": "Platforma v-a închis accesul la acest modul.",
     "removed": "Eliminat",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Adăugați interval",
     "invalid": "Introduceți cel puțin un interval valid, fără ore suprapuse.",
     "save": "Salvați orarul"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzerie",
+    "rotisserie": "Rotiserie / mâncare la pachet",
+    "burger": "Burgerie",
+    "kiosk": "Magazin alimentar / chioșc",
+    "supermarket": "Supermarket",
+    "greengrocer": "Legume și fructe",
+    "bakery": "Brutărie",
+    "coffee": "Cafenea",
+    "iceCream": "Gelaterie",
+    "pharmacy": "Farmacie",
+    "other": "Altele"
+  },
+  "ownStore": {
+    "created": "Magazinul dvs. este creat și în verificare. Completați datele și alcătuiți meniul: clienții îl vor vedea după ce îl aprobăm.",
+    "open": "Configurează magazinul meu",
+    "fix": "Vi l-am returnat pentru corectare. După ce salvați modificările, revine la verificare.",
+    "noPoint": "Aprobat. Marcați ușa dvs. pe hartă pentru a apărea în catalog.",
+    "live": "Publicat: clienții îl văd deja în catalog.",
+    "rename": "Dacă schimbați numele, revine la verificare.",
+    "photo": "Fotografia localului sau a autorizației",
+    "photoNote": "O vede doar echipa care analizează cererea dvs.",
+    "missing": "Necompletat",
+    "published": "Dacă îl aprobăm, clienții văd numele, categoria, adresa, programul și meniul; niciodată e-mailul, telefonul dvs. sau fotografia."
   },
   "location": {
     "live": "Live",

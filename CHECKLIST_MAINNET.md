@@ -247,7 +247,8 @@ HOR-1 almacena `storeSchedules`, `storeOpeningStates` y `storeOpeningMetrics` en
 | Bienvenida con `pi_mainnet` | Solo ofrece la demo simulada. No carga el SDK de Pi ni inicia sesión |
 | `/api/device-link` fuera de Testnet | `403`, sin código ni sesión para la app Android |
 | `/api/operator-access` y `/api/admin/operator-requests` fuera de Testnet | `403`, sin registrar, aprobar ni revocar operadores |
-| `/api/applications` (registro anticipado) | Solo en Mainnet. Apagado sin la fila `feature:mainnet_signup` en `omnidrop_shared_state`. Aprobar no da rol, panel, pedidos ni pagos |
+| `/api/applications` (registro anticipado) | Solo en Mainnet. Apagado sin la fila `feature:mainnet_signup` en `omnidrop_shared_state`. Aprobar un comercio lo publica en el catálogo de Mainnet y aprobar un rider solo lo marca como preaprobado: ninguno da rol, pedidos ni pagos |
+| `/api/stores` (comercio propio) | Solo con sesión Pi y sobre el comercio que dio de alta esa cuenta. Guardar nunca publica. La foto de respaldo la leen su dueño y el Propietario |
 | POST `/api/orders` en Mainnet | `403 mainnet_blocked` cuando se alcanza la guarda de R6 con sesión válida |
 | `/api/pi/approve` y `/api/pi/complete` fuera de Testnet | `403 payments_disabled` al alcanzar `openPaymentRequest` |
 | Aprobación con red diferente de Pi Testnet | La ruta conserva la comprobación de red |

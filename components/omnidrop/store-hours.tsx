@@ -6,10 +6,19 @@ import { useOmniNavigation } from "@/contexts/omnidrop-navigation-context";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useTranslation } from "@/lib/i18n";
+import { isPublished } from "@/lib/omnidrop/own-stores";
 import { eligibleWindows, STORE_ZONE, validSchedule, type HoursAction, type Schedule, type Slot } from "@/lib/omnidrop/store-availability";
+import { isMainnetBlocked } from "@/lib/system-config";
+
+/** The own store of a merchant takes orders once it is approved, and none in Mainnet, where the payments are closed. */
+function useTakesOrders(storeId: string): boolean {
+  const own = useMerchantOperations().ownStores[storeId];
+  return own === undefined || (isPublished(own) && !isMainnetBlocked());
+}
 
 export function StoreStatus({ storeId, merchant = false }: { storeId: string; merchant?: boolean }) {
   const { availability } = useMerchantOperations();
+  const takesOrders = useTakesOrders(storeId);
   const { isActorActive } = usePlatformConfig();
   const { t, locale } = useTranslation();
   const a = availability(storeId, isActorActive(storeId));
@@ -23,7 +32,7 @@ export function StoreStatus({ storeId, merchant = false }: { storeId: string; me
     case "open":
       dot = "bg-emerald-500";
       label = t("ui.merchantView.open");
-      if (merchant) label += " · " + t("storeHours.takingOrders");
+      if (merchant && takesOrders) label += " · " + t("storeHours.takingOrders");
       if (a.nextClosingAt) label += " · " + t("storeHours.closesAt", { time: time(a.nextClosingAt) });
       break;
     case "high_demand":
@@ -98,20 +107,21 @@ export function StoreHoursPanel({ storeId, owner, preview, onEditHours }: {
   const { busy, failed, send } = useHoursAction(storeId, preview);
   const saved = hours.storeSchedules[storeId];
   const a = availability(storeId, isActorActive(storeId));
+  const timeToOpen = useTakesOrders(storeId) && a.status === "awaiting_confirmation";
   const paused = a.status === "paused" || a.status === "high_demand";
   const outside = saved?.enabled && !a.currentStart;
   const metrics = hours.storeOpeningMetrics[storeId];
   const count = eligibleWindows(saved, metrics, Date.now());
 
   return (
-    <details open={a.status === "awaiting_confirmation"} className="group">
+    <details open={timeToOpen} className="group">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-2xl bg-white/10 px-3.5 pb-1.5 pt-0.5 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-pi-gold-400 [&::-webkit-details-marker]:hidden">
         <span className="sr-only">{t("ui.merchantView.storeStatus")}</span>
         <span role="status" className="min-w-0 flex-1"><StoreStatus storeId={storeId} merchant /></span>
         <ChevronDown className="mt-1 size-5 shrink-0 text-pi-gold-400 transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>
       <div className="mt-2 space-y-3 rounded-2xl bg-card p-3 text-foreground">
-      {a.status === "awaiting_confirmation" && (
+      {timeToOpen && (
         <p role="alert" className="rounded-xl bg-amber-100 p-3 text-sm text-amber-950">
           🔔 {t("storeHours.timeToOpen")}
         </p>

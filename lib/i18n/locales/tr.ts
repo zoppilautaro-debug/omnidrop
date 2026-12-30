@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Erken kayıt. Mainnet'te sipariş ve ödemeler henüz açık değil: açıldığında sizinle iletişime geçeceğiz.",
     "consent": "OmniDrop, Pi kullanıcı adınızı ve bu bilgileri yalnızca başvurunuzu incelemek ve sizinle iletişim kurmak için saklar. Silinmesini isteyebilirsiniz.",
     "preapproved": "Ön onay verildi. Mainnet'te henüz satış veya teslimat yapamazsınız: sizinle iletişime geçeceğiz.",
-    "review": "Mainnet başvuruları. Onay yalnızca ön onay olarak işaretler: rol, satış veya ödeme yetkisi vermez."
+    "review": "Mainnet başvuruları. Bir mağazayı onaylamak onu katalogda yayınlar; kurye yalnızca ön onaylı olarak işaretlenir. Satış veya ödeme yetkisi vermez."
   },
   "nativeApp": {
     "continue": "Pi Browser'da devam et",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Mağazanızı ekleyin",
       "promoBanner": "Pi ile ödeme yaparken bugün tasarruf edin!",
       "pharmacyHint": "İlaçlar ve kişisel bakım",
-      "errandsHint": "İhtiyacınız olan her şeyi taşıyoruz"
+      "errandsHint": "İhtiyacınız olan her şeyi taşıyoruz",
+      "newStores": "OmniDrop'ta yeni"
     },
     "categories": {
       "restaurants": "Restoranlar",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "İnceleme bekleniyor",
       "approved": "Onaylandı",
-      "rejected": "Reddedildi"
+      "rejected": "Reddedildi",
+      "draft": "Taslak"
     },
     "riderAuditTitle": "Operasyonel olay denetimi",
     "riderAuditDescription": "Satıcı ve teslimat kurye modüllerinden gönderilen hızlı raporlar.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Operatör başvuruları (Satıcılar ve Kuryeler)",
-    "intro": "Testnet pilotundan gerçek bir Pi hesabıyla gönderilen kayıtlar. Onaylandığında hesap, seçtiğin mağazayı veya kuryeyi işletir ve artık Müşteri olarak alışveriş yapmaz.",
+    "intro": "Testnet pilotundan gerçek bir Pi hesabıyla gönderilen kayıtlar. Yeni bir mağaza kendi adıyla yayınlanır; çalışan veya kurye, seçtiğine bağlanır. Onaylandığında hesap artık Müşteri olarak alışveriş yapmaz.",
     "refresh": "Yenile",
     "nonePending": "Bekleyen başvuru yok.",
     "withAccess": "Bugün erişimi olanlar",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Yöneteceği mağaza",
     "rider": "Kullanacağı kurye",
     "choose": "Seç…",
+    "reason": "Neden (isteğe bağlı)",
+    "giveBack": "Düzeltme için geri gönder",
     "usedBy": "{users} kullanıyor",
     "noRiderLeft": "Boş kurye kalmadı: pilottaki {count} kuryenin hepsi başka hesaplara ait.",
     "revoke": "Erişimi iptal et",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Teslim aldığı siparişleri taşıyor ({orders}). Bunlar teslim edilene kadar beklemek daha iyi olur.",
     "doneRejected": "{user} başvurusu reddedildi.",
     "doneApproved": "{user} onaylandı ve {name} ile bağlandı. Artık seçtiği anahtarla girebilir.",
+    "donePublished": "{name} artık Müşteri kataloğunda görünüyor.",
+    "doneNoPoint": "{name} onaylandı. Kapısını haritada işaretleyince katalogda görünecek.",
     "doneRevoked": "{user} artık {name} erişimine sahip değil.",
+    "doneGivenBack": "{name} düzeltme için {user} hesabına geri gönderildi.",
     "waiting": "Onayını bekleyen kayıtlar: {count}",
     "closed": "Platform bu modüle erişimini kapattı.",
     "removed": "Kaldırıldı",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Zaman dilimi ekle",
     "invalid": "Çakışmayan en az bir geçerli zaman dilimi girin.",
     "save": "Saatleri kaydet"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzacı",
+    "rotisserie": "Izgara / hazır yemek",
+    "burger": "Burgerci",
+    "kiosk": "Bakkal / büfe",
+    "supermarket": "Süpermarket",
+    "greengrocer": "Manav",
+    "bakery": "Fırın",
+    "coffee": "Kafe",
+    "iceCream": "Dondurmacı",
+    "pharmacy": "Eczane",
+    "other": "Diğer"
+  },
+  "ownStore": {
+    "created": "Mağazanız oluşturuldu ve inceleniyor. Bilgilerini tamamlayın ve menüyü hazırlayın: onayladığımızda müşteriler görecek.",
+    "open": "Mağazamı ayarla",
+    "fix": "Düzeltmeniz için geri gönderdik. Değişiklikleri kaydedince yeniden incelenir.",
+    "noPoint": "Onaylandı. Katalogda görünmek için kapınızı haritada işaretleyin.",
+    "live": "Yayında: müşteriler katalogda görüyor.",
+    "rename": "Adı değiştirirseniz yeniden incelenir.",
+    "photo": "Mağazanın veya ruhsatın fotoğrafı",
+    "photoNote": "Yalnızca başvurunuzu inceleyen ekip görür.",
+    "missing": "Girilmedi",
+    "published": "Onaylarsak müşteriler adını, kategorisini, adresini, saatlerini ve menüsünü görür; e-postanızı, telefonunuzu veya fotoğrafı asla görmez."
   },
   "location": {
     "live": "Canlı",

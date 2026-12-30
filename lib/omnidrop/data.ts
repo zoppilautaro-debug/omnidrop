@@ -1,3 +1,4 @@
+import type { StoreType } from "@/lib/omnidrop/own-stores";
 import type { Slot } from "@/lib/omnidrop/store-availability";
 import {
   ACTIVE_CITY,
@@ -13,7 +14,22 @@ export type OrderStatus =
   | "delivered"
   | "cancelled";
 
-export type StoreIcon = "grocery" | "pharmacy" | "bakery" | "pet" | "gadget" | "icecream";
+export type StoreIcon =
+  | "grocery"
+  | "pharmacy"
+  | "bakery"
+  | "pet"
+  | "gadget"
+  | "icecream"
+  // Only the own stores of the merchants (lib/omnidrop/own-stores.ts).
+  | "pizza"
+  | "burger"
+  | "rotisserie"
+  | "bread"
+  | "coffee"
+  | "kiosk"
+  | "market"
+  | "other";
 
 /**
  * Rubros a store can belong to (multi-rubro): the same store is reachable from
@@ -45,6 +61,8 @@ export interface Coordinates {
 export interface Store {
   id: string;
   name: string;
+  /** What it sells, only in the own store of a merchant (lib/omnidrop/own-stores.ts). */
+  type?: StoreType;
   category: string;
   tagline: string;
   eta: string;
@@ -521,8 +539,18 @@ export function getProduct(
     : products.find((product) => product.id === id);
 }
 
+/**
+ * The own stores this device knows, so every screen finds any store by its id.
+ * MerchantOperationsProvider keeps them. Never on the server, where all the
+ * accounts share the memory: there it reads them from the database.
+ */
+let ownStores: ReadonlyMap<string, Store> = new Map();
+export function setOwnStores(stores: readonly Store[]): void {
+  if (typeof window !== "undefined") ownStores = new Map(stores.map((store) => [store.id, store]));
+}
+
 export function getStore(id: string): Store | undefined {
-  return STORE_INDEX.get(id);
+  return STORE_INDEX.get(id) ?? ownStores.get(id);
 }
 
 /**

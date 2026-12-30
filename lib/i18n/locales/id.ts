@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Pendaftaran awal. Pesanan dan pembayaran belum dibuka di Mainnet: kami akan menghubungi Anda saat dibuka.",
     "consent": "OmniDrop menyimpan nama pengguna Pi dan data ini hanya untuk meninjau pengajuan dan menghubungi Anda. Anda dapat meminta kami menghapusnya.",
     "preapproved": "Disetujui awal. Anda belum dapat berjualan atau mengantar di Mainnet: kami akan menghubungi Anda.",
-    "review": "Pengajuan Mainnet. Persetujuan hanya menandainya sebagai disetujui awal: tidak memberi peran, penjualan, atau pembayaran."
+    "review": "Pengajuan Mainnet. Menyetujui toko akan memublikasikannya di katalog; menyetujui kurir hanya persetujuan awal. Tidak memberi penjualan atau pembayaran."
   },
   "nativeApp": {
     "continue": "Lanjutkan di Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Tambahkan toko Anda",
       "promoBanner": "Hemat hari ini jika Anda membayar dengan Pi!",
       "pharmacyHint": "Obat-obatan dan perawatan pribadi",
-      "errandsHint": "Kami membawa apa pun yang Anda butuhkan"
+      "errandsHint": "Kami membawa apa pun yang Anda butuhkan",
+      "newStores": "Baru di OmniDrop"
     },
     "categories": {
       "restaurants": "Restoran",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Menunggu peninjauan",
       "approved": "Disetujui",
-      "rejected": "Ditolak"
+      "rejected": "Ditolak",
+      "draft": "Draf"
     },
     "riderAuditTitle": "Audit insiden operasional",
     "riderAuditDescription": "Laporan cepat dikirimkan dari modul Merchant dan kurir pengiriman.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Permohonan operator (Pedagang dan Kurir)",
-    "intro": "Pendaftaran yang dikirim dari uji coba Testnet dengan akun Pi asli. Setelah disetujui, akun tersebut mengelola toko atau kurir yang Anda pilih dan tidak lagi berbelanja sebagai Pelanggan.",
+    "intro": "Pendaftaran yang dikirim dari uji coba Testnet dengan akun Pi asli. Toko baru dipublikasikan dengan namanya sendiri; karyawan atau kurir ditautkan ke yang Anda pilih. Setelah disetujui, akun tidak lagi berbelanja sebagai Pelanggan.",
     "refresh": "Muat ulang",
     "nonePending": "Tidak ada permohonan yang menunggu.",
     "withAccess": "Punya akses saat ini",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Toko yang akan dikelola",
     "rider": "Kurir yang akan digunakan",
     "choose": "Pilih…",
+    "reason": "Alasan (opsional)",
+    "giveBack": "Kembalikan untuk diperbaiki",
     "usedBy": "dipakai oleh {users}",
     "noRiderLeft": "Tidak ada kurir yang tersisa: {count} kurir uji coba sudah menjadi milik akun lain.",
     "revoke": "Cabut akses",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Sedang mengantar pesanan yang sudah diambil ({orders}). Sebaiknya tunggu sampai diantarkan.",
     "doneRejected": "Permohonan {user} ditolak.",
     "doneApproved": "{user} disetujui dan dihubungkan ke {name}. Sekarang bisa masuk dengan kunci yang dipilihnya.",
+    "donePublished": "{name} kini tampil di katalog Pelanggan.",
+    "doneNoPoint": "{name} disetujui. Toko ini akan tampil di katalog setelah menandai pintunya di peta.",
     "doneRevoked": "{user} tidak lagi punya akses ke {name}.",
+    "doneGivenBack": "{name} dikembalikan ke {user} untuk diperbaiki.",
     "waiting": "Pendaftaran yang menunggu persetujuan Anda: {count}",
     "closed": "Platform telah menutup akses Anda ke modul ini.",
     "removed": "Dihapus",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Tambah sesi",
     "invalid": "Masukkan minimal satu sesi yang valid, tanpa jam yang tumpang tindih.",
     "save": "Simpan jam"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzeria",
+    "rotisserie": "Ayam panggang / masakan jadi",
+    "burger": "Kedai burger",
+    "kiosk": "Toko kelontong / kios",
+    "supermarket": "Supermarket",
+    "greengrocer": "Toko sayur dan buah",
+    "bakery": "Toko roti",
+    "coffee": "Kafe",
+    "iceCream": "Kedai es krim",
+    "pharmacy": "Apotek",
+    "other": "Lainnya"
+  },
+  "ownStore": {
+    "created": "Toko Anda sudah dibuat dan sedang ditinjau. Lengkapi datanya dan susun menunya: pelanggan akan melihatnya setelah kami setujui.",
+    "open": "Atur toko saya",
+    "fix": "Kami kembalikan untuk diperbaiki. Setelah perubahan disimpan, toko ditinjau lagi.",
+    "noPoint": "Disetujui. Tandai pintu Anda di peta agar tampil di katalog.",
+    "live": "Dipublikasikan: pelanggan sudah melihatnya di katalog.",
+    "rename": "Jika nama diubah, toko ditinjau lagi.",
+    "photo": "Foto toko atau izin usahanya",
+    "photoNote": "Hanya tim yang meninjau pengajuan Anda yang melihatnya.",
+    "missing": "Belum diisi",
+    "published": "Jika disetujui, pelanggan melihat nama, kategori, alamat, jam buka, dan menunya; tidak pernah email, telepon Anda, atau fotonya."
   },
   "location": {
     "live": "Langsung",

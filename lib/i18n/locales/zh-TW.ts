@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "提前登記。Mainnet 尚未開放訂單和付款：開放時我們會與您聯絡。",
     "consent": "OmniDrop 僅為審核申請及與您聯絡而保存您的 Pi 使用者名稱和這些資料。您可以要求我們刪除。",
     "preapproved": "已初步核准。您尚不能在 Mainnet 銷售或配送：我們會與您聯絡。",
-    "review": "Mainnet 申請。核准僅標記為初步核准：不會授予角色、銷售或付款權限。"
+    "review": "Mainnet 申請。核准商店會將其發布到目錄；外送員僅標記為初步核准。不會授予銷售或付款權限。"
   },
   "nativeApp": {
     "continue": "在 Pi Browser 中繼續",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "添加您的商店",
       "promoBanner": "今天使用Pi付款即可享有優惠！",
       "pharmacyHint": "藥物和個人護理",
-      "errandsHint": "我們為您提供您所需的一切"
+      "errandsHint": "我們為您提供您所需的一切",
+      "newStores": "OmniDrop 新店"
     },
     "categories": {
       "restaurants": "餐廳",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "待審核",
       "approved": "已批准",
-      "rejected": "被拒絕"
+      "rejected": "被拒絕",
+      "draft": "草稿"
     },
     "riderAuditTitle": "營運事故審計",
     "riderAuditDescription": "从商家和快递模块提交的快速报告。",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "營運者申請（商家和外送員）",
-    "intro": "使用真實 Pi 帳戶從 Testnet 試點送出的註冊申請。核准後，該帳戶將營運您選擇的商店或外送員，並不再以客戶身分購物。",
+    "intro": "使用真實 Pi 帳戶從 Testnet 試點送出的註冊申請。新商店以自己的名稱發布；員工或外送員將連結到您選擇的對象。核准後，該帳戶不再以客戶身分購物。",
     "refresh": "重新整理",
     "nonePending": "沒有待處理的申請。",
     "withAccess": "目前有權限",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "將要管理的商店",
     "rider": "將要使用的外送員",
     "choose": "請選擇…",
+    "reason": "原因（選填）",
+    "giveBack": "退回修改",
     "usedBy": "已由 {users} 使用",
     "noRiderLeft": "沒有空閒的外送員了：試點的 {count} 個外送員都已屬於其他帳戶。",
     "revoke": "撤銷權限",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "該外送員正在配送已取貨的訂單（{orders}）。最好等這些訂單送達後再操作。",
     "doneRejected": "{user} 的申請已被拒絕。",
     "doneApproved": "{user} 已獲核准並連結至 {name}。現在可以使用其選擇的金鑰進入。",
+    "donePublished": "{name} 已出現在客戶目錄中。",
+    "doneNoPoint": "{name} 已核准。在地圖上標記店門後將出現在目錄中。",
     "doneRevoked": "{user} 不再擁有 {name} 的權限。",
+    "doneGivenBack": "{name} 已退回給 {user} 修改。",
     "waiting": "等待您核准的註冊申請：{count}",
     "closed": "平台已關閉您對此模組的存取權限。",
     "removed": "已移除",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "新增時段",
     "invalid": "請至少輸入一個有效時段，且時段不能重疊。",
     "save": "儲存營業時間"
+  },
+  "storeTypes": {
+    "pizzeria": "披薩店",
+    "rotisserie": "燒烤／熟食店",
+    "burger": "漢堡店",
+    "kiosk": "雜貨店／小賣部",
+    "supermarket": "超市",
+    "greengrocer": "蔬果店",
+    "bakery": "麵包店",
+    "coffee": "咖啡廳",
+    "iceCream": "冰淇淋店",
+    "pharmacy": "藥局",
+    "other": "其他"
+  },
+  "ownStore": {
+    "created": "您的商店已建立，正在審核。請填寫資料並編輯菜單：我們核准後客戶就能看到。",
+    "open": "設定我的商店",
+    "fix": "已退回給您修改。儲存變更後將重新審核。",
+    "noPoint": "已核准。在地圖上標記您的店門，即可出現在目錄中。",
+    "live": "已發布：客戶已能在目錄中看到。",
+    "rename": "變更店名後將重新審核。",
+    "photo": "店面或營業許可照片",
+    "photoNote": "只有審核您申請的團隊能看到。",
+    "missing": "未填寫",
+    "published": "核准後，客戶會看到店名、類別、地址、營業時間和菜單；絕不會看到您的電子郵件、電話或照片。"
   },
   "location": {
     "live": "即時",

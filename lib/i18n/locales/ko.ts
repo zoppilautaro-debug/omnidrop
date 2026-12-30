@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "사전 등록입니다. Mainnet에서는 아직 주문과 결제를 할 수 없습니다. 열리면 연락드리겠습니다.",
     "consent": "OmniDrop은 Pi 사용자 이름과 이 정보를 신청 검토와 연락을 위해서만 보관합니다. 삭제를 요청할 수 있습니다.",
     "preapproved": "사전 승인되었습니다. 아직 Mainnet에서 판매하거나 배달할 수 없습니다. 연락드리겠습니다.",
-    "review": "Mainnet 신청입니다. 승인은 사전 승인 표시일 뿐이며 역할, 판매, 결제 권한을 주지 않습니다."
+    "review": "Mainnet 신청입니다. 매장을 승인하면 카탈로그에 게시되고, 배달원은 사전 승인으로만 표시됩니다. 판매나 결제 권한은 주지 않습니다."
   },
   "nativeApp": {
     "continue": "Pi Browser에서 계속",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "내 매장 등록하기",
       "promoBanner": "오늘 Pi로 결제하고 아끼세요!",
       "pharmacyHint": "의약품과 생활 건강용품",
-      "errandsHint": "필요한 것을 대신 전달해요"
+      "errandsHint": "필요한 것을 대신 전달해요",
+      "newStores": "OmniDrop 신규 매장"
     },
     "categories": {
       "restaurants": "음식점",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "검토 대기",
       "approved": "승인됨",
-      "rejected": "거절됨"
+      "rejected": "거절됨",
+      "draft": "초안"
     },
     "riderAuditTitle": "운영 이슈 감사",
     "riderAuditDescription": "매장과 라이더 모듈에서 보낸 빠른 신고.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "운영자 신청 (매장 및 배달원)",
-    "intro": "실제 Pi 계정으로 Testnet 파일럿에서 보낸 가입 신청입니다. 승인하면 해당 계정은 선택한 매장이나 배달원을 운영하고 더 이상 고객으로 구매하지 않습니다.",
+    "intro": "실제 Pi 계정으로 Testnet 파일럿에서 보낸 가입 신청입니다. 새 매장은 자체 이름으로 게시되고, 직원이나 배달원은 선택한 대상에 연결됩니다. 승인하면 해당 계정은 더 이상 고객으로 구매하지 않습니다.",
     "refresh": "새로고침",
     "nonePending": "대기 중인 신청이 없습니다.",
     "withAccess": "현재 접근 가능",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "관리할 매장",
     "rider": "사용할 배달원",
     "choose": "선택…",
+    "reason": "사유(선택)",
+    "giveBack": "수정하도록 돌려보내기",
     "usedBy": "{users} 사용",
     "noRiderLeft": "남은 배달원 자리가 없습니다. 파일럿의 {count}개 자리가 이미 다른 계정에 배정되었습니다.",
     "revoke": "접근 권한 취소",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "이미 픽업한 주문을 배달 중입니다({orders}). 배달이 끝날 때까지 기다리는 것이 좋습니다.",
     "doneRejected": "{user} 님의 신청이 거절되었습니다.",
     "doneApproved": "{user} 님이 승인되어 {name}에 연결되었습니다. 이제 직접 정한 키로 들어올 수 있습니다.",
+    "donePublished": "{name} 매장이 이제 고객 카탈로그에 표시됩니다.",
+    "doneNoPoint": "{name} 매장이 승인되었습니다. 지도에 출입문을 표시하면 카탈로그에 나타납니다.",
     "doneRevoked": "{user} 님은 더 이상 {name}에 접근할 수 없습니다.",
+    "doneGivenBack": "{name} 매장을 수정하도록 {user} 님에게 돌려보냈습니다.",
     "waiting": "승인을 기다리는 가입 신청: {count}",
     "closed": "플랫폼에서 이 모듈에 대한 접근 권한을 종료했습니다.",
     "removed": "해지됨",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "시간대 추가",
     "invalid": "겹치지 않는 유효한 시간대를 하나 이상 입력하세요.",
     "save": "영업시간 저장"
+  },
+  "storeTypes": {
+    "pizzeria": "피자 가게",
+    "rotisserie": "그릴·반찬",
+    "burger": "햄버거 가게",
+    "kiosk": "식료품점·매점",
+    "supermarket": "슈퍼마켓",
+    "greengrocer": "청과점",
+    "bakery": "베이커리",
+    "coffee": "카페",
+    "iceCream": "아이스크림 가게",
+    "pharmacy": "약국",
+    "other": "기타"
+  },
+  "ownStore": {
+    "created": "매장이 생성되어 검토 중입니다. 정보를 입력하고 메뉴를 만드세요. 승인되면 고객에게 표시됩니다.",
+    "open": "내 매장 설정",
+    "fix": "수정이 필요해 돌려드렸습니다. 변경 사항을 저장하면 다시 검토됩니다.",
+    "noPoint": "승인되었습니다. 지도에 출입문 위치를 표시하면 카탈로그에 나타납니다.",
+    "live": "게시됨: 고객이 카탈로그에서 볼 수 있습니다.",
+    "rename": "이름을 바꾸면 다시 검토됩니다.",
+    "photo": "매장 또는 영업 허가증 사진",
+    "photoNote": "신청을 검토하는 팀만 볼 수 있습니다.",
+    "missing": "미입력",
+    "published": "승인되면 고객은 이름, 카테고리, 주소, 영업시간, 메뉴를 봅니다. 이메일, 전화번호, 사진은 절대 보이지 않습니다."
   },
   "location": {
     "live": "실시간",

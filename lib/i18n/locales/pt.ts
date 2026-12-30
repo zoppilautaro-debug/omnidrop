@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Cadastro antecipado. Pedidos e pagamentos ainda não estão abertos na Mainnet: entraremos em contato quando estiverem.",
     "consent": "O OmniDrop guarda seu usuário Pi e estes dados só para analisar sua solicitação e entrar em contato. Você pode pedir que os apaguemos.",
     "preapproved": "Pré-aprovada. Você ainda não pode vender nem entregar na Mainnet: entraremos em contato.",
-    "review": "Solicitações da Mainnet. Aprovar apenas marca como pré-aprovada: não dá função, vendas nem pagamentos."
+    "review": "Solicitações da Mainnet. Aprovar uma loja a publica no catálogo; aprovar um entregador só o marca como pré-aprovado. Não dá vendas nem pagamentos."
   },
   "nativeApp": {
     "continue": "Continuar no Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Adicione sua loja",
       "promoBanner": "Economize hoje ao pagar com Pi!",
       "pharmacyHint": "Medicamentos e cuidados pessoais",
-      "errandsHint": "Levamos o que você precisar"
+      "errandsHint": "Levamos o que você precisar",
+      "newStores": "Novidades no OmniDrop"
     },
     "categories": {
       "restaurants": "Restaurantes",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Revisão pendente",
       "approved": "Aprovado",
-      "rejected": "Rejeitado"
+      "rejected": "Rejeitado",
+      "draft": "Rascunho"
     },
     "riderAuditTitle": "Auditoria de incidente operacional",
     "riderAuditDescription": "Relatórios rápidos enviados pelos módulos de comerciante e entregador.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Pedidos de operadores (Comerciantes e Entregadores)",
-    "intro": "Cadastros enviados no piloto Testnet com uma conta Pi real. Ao aprovar, a conta passa a operar a loja ou o entregador que você escolher e deixa de comprar como Cliente.",
+    "intro": "Cadastros enviados no piloto Testnet com uma conta Pi real. Uma loja nova é publicada com o próprio nome; um funcionário ou entregador fica vinculado ao que você escolher. Ao aprovar, a conta deixa de comprar como Cliente.",
     "refresh": "Atualizar",
     "nonePending": "Não há pedidos pendentes.",
     "withAccess": "Com acesso hoje",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Loja que vai administrar",
     "rider": "Entregador que vai usar",
     "choose": "Escolha…",
+    "reason": "Motivo (opcional)",
+    "giveBack": "Devolver para correção",
     "usedBy": "usado por {users}",
     "noRiderLeft": "Não resta nenhum entregador livre: os {count} do piloto já pertencem a outras contas.",
     "revoke": "Revogar acesso",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Está levando pedidos já retirados ({orders}). É melhor esperar até que sejam entregues.",
     "doneRejected": "O pedido de {user} foi rejeitado.",
     "doneApproved": "{user} foi aprovado e vinculado a {name}. Já pode entrar com a chave que escolheu.",
+    "donePublished": "{name} já aparece no catálogo de Clientes.",
+    "doneNoPoint": "{name} está aprovada. Vai aparecer no catálogo quando marcar sua porta no mapa.",
     "doneRevoked": "{user} não tem mais acesso a {name}.",
+    "doneGivenBack": "{name} voltou para {user} corrigir.",
     "waiting": "Cadastros aguardando sua aprovação: {count}",
     "closed": "A plataforma encerrou seu acesso a este módulo.",
     "removed": "Removido",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Adicionar faixa",
     "invalid": "Informe ao menos uma faixa válida, sem horários sobrepostos.",
     "save": "Salvar horários"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzaria",
+    "rotisserie": "Rotisseria",
+    "burger": "Hamburgueria",
+    "kiosk": "Mercearia / Banca",
+    "supermarket": "Supermercado",
+    "greengrocer": "Hortifrúti",
+    "bakery": "Padaria",
+    "coffee": "Cafeteria",
+    "iceCream": "Sorveteria",
+    "pharmacy": "Farmácia",
+    "other": "Outros"
+  },
+  "ownStore": {
+    "created": "Sua loja já foi criada e está em revisão. Complete os dados e monte o cardápio: os clientes vão vê-la quando a aprovarmos.",
+    "open": "Configurar minha loja",
+    "fix": "Devolvemos para você corrigir. Ao salvar as mudanças, ela volta para revisão.",
+    "noPoint": "Aprovada. Marque sua porta no mapa para aparecer no catálogo.",
+    "live": "Publicada: os clientes já a veem no catálogo.",
+    "rename": "Se você mudar o nome, ela volta para revisão.",
+    "photo": "Foto da loja ou do alvará",
+    "photoNote": "Só a equipe que analisa sua solicitação a vê.",
+    "missing": "Não informado",
+    "published": "Se a aprovarmos, os clientes veem nome, categoria, endereço, horários e cardápio; nunca seu e-mail, seu telefone nem a foto."
   },
   "location": {
     "live": "Ao vivo",

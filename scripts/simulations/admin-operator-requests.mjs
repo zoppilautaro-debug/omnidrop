@@ -80,12 +80,14 @@ const review = (body, uid = reviewer) => call(requests.POST, URL_REVIEW, uid, bo
 const approve = (module, uid, actorId) => review({ module, uid, decision: "approve", actorId });
 const reject = (module, uid) => review({ module, uid, decision: "reject" });
 const revoke = (module, uid) => review({ module, uid, decision: "revoke" });
-const apply = (module, uid, level = "owner") =>
+/** The merchants here work in a store that already exists: an owner has its own one (own-stores.mjs). */
+const levelOf = (module) => (module === "merchant" ? "employee" : "owner");
+const apply = (module, uid, level = levelOf(module)) =>
   call(access.POST, "/api/operator-access", uid, {
     action: "register", module, level, pin: PIN, name: `Person ${uid}`, detail: "Pilot area",
     city: "Test city", email: `${uid}@example.com`, contact: "+54 223 555-0100", terms: true, consent: true,
   });
-const login = (module, uid, level = "owner") =>
+const login = (module, uid, level = levelOf(module)) =>
   call(access.POST, "/api/operator-access", uid, { action: "login", module, level, pin: PIN, username: `@${uid}` });
 
 function account(uid, role = "customer", actor_id = null) {
@@ -150,9 +152,9 @@ if (ENV !== "pi_testnet") {
   const raw = JSON.stringify(res.body);
   for (const hidden of [secrets.salt, secrets.hash, PIN, "salt", "hash", "treasury"]) assert.ok(!raw.includes(hidden), hidden);
   assert.deepEqual(res.body.requests, [{
-    module: "merchant", uid: "maria", username: "maria", level: "owner", name: "Person maria", detail: "Pilot area",
+    module: "merchant", uid: "maria", username: "maria", level: "employee", name: "Person maria", detail: "Pilot area",
     city: "Test city", email: "maria@example.com", contact: "+54 223 555-0100", termsAt: secrets.termsAt, termsVersion: secrets.termsVersion,
-    status: "pending", submittedAt: secrets.submittedAt, actorId: null, reviewedAt: null, reviewedBy: null,
+    status: "pending", submittedAt: secrets.submittedAt, actorId: null, reviewedAt: null, reviewedBy: null, own: false, store: null,
   }]);
   assert.deepEqual(res.body.links.map((link) => [link.module, link.actorId, link.username]).sort(), [
     ["merchant", "cornerrx", "shop"], ["rider", "rider-demo-002", "courier"],
@@ -201,7 +203,7 @@ if (ENV !== "pi_testnet") {
   ok("an approved request is not moved to another store nor rejected; repeating the same approval is harmless");
 
   account("nico");
-  await apply("merchant", "nico", "employee");
+  await apply("merchant", "nico");
   assert.equal((await approve("merchant", "nico", "greenleaf")).status, 200);
   assert.equal((await login("merchant", "nico", "employee")).body.level, "employee");
   expect(await login("merchant", "nico", "owner"), 403, "access_denied");
@@ -286,6 +288,21 @@ if (ENV !== "pi_testnet") {
     approved ? ["approved", "merchant"] : ["rejected", "customer"],
   );
   ok("approve and reject at the same moment: one wins and the account matches it");
+
+  // An owner approved with a sample store before own stores existed keeps it.
+  const early = account("early", "merchant", "sparkgear");
+  db.omnidrop_shared_state.push({ key: "operator_request:merchant:early", updated_at: "2026-12-20T00:00:00.000Z", value: {
+    ...secrets, uid: "early", username: "early", level: "owner", status: "approved", actorId: "sparkgear",
+  } });
+  assert.equal((await login("merchant", "early", "owner")).body.actorId, "sparkgear");
+  const kept = (await list()).body.requests.find((request) => request.uid === "early");
+  assert.deepEqual([kept.own, kept.store, kept.actorId, kept.status], [false, null, "sparkgear", "approved"]);
+  assert.equal((await revoke("merchant", "early")).status, 200);
+  assert.deepEqual([early.role, early.actor_id], ["customer", null]);
+  expect(await approve("merchant", "early"), 422, "invalid_actor");
+  assert.equal((await approve("merchant", "early", "sparkgear")).status, 200);
+  assert.equal((await login("merchant", "early", "owner")).status, 200);
+  ok("an owner linked to a sample store from before keeps working, and is closed and opened as always");
 
   // --- Revoke -------------------------------------------------------------
   account("third", "admin");

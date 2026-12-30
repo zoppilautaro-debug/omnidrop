@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Usajili wa mapema. Oda na malipo bado hayajafunguliwa kwenye Mainnet: tutawasiliana nawe yatakapofunguliwa.",
     "consent": "OmniDrop huhifadhi jina lako la mtumiaji la Pi na maelezo haya ili tu kukagua ombi lako na kuwasiliana nawe. Unaweza kuomba tuyafute.",
     "preapproved": "Imeidhinishwa awali. Bado huwezi kuuza au kusafirisha kwenye Mainnet: tutawasiliana nawe.",
-    "review": "Maombi ya Mainnet. Kuidhinisha huonyesha tu idhini ya awali: hakutoi jukumu, mauzo wala malipo."
+    "review": "Maombi ya Mainnet. Kuidhinisha duka hulichapisha kwenye katalogi; msafirishaji huwekewa tu alama ya idhini ya awali. Hakutoi mauzo wala malipo."
   },
   "nativeApp": {
     "continue": "Endelea katika Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Ongeza duka lako",
       "promoBanner": "Okoa leo unapolipa kwa Pi!",
       "pharmacyHint": "Dawa na utunzaji wa kibinafsi",
-      "errandsHint": "Tunabeba chochote unachohitaji"
+      "errandsHint": "Tunabeba chochote unachohitaji",
+      "newStores": "Mpya kwenye OmniDrop"
     },
     "categories": {
       "restaurants": "Mikahawa",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Inasubiri ukaguzi",
       "approved": "Imeidhinishwa",
-      "rejected": "Imekataliwa"
+      "rejected": "Imekataliwa",
+      "draft": "Rasimu"
     },
     "riderAuditTitle": "Ukaguzi wa matukio ya uendeshaji",
     "riderAuditDescription": "Ripoti za haraka zinazowasilishwa kutoka kwa Muuzaji na moduli za usafirishaji wa barua pepe.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Maombi ya waendeshaji (Wafanyabiashara na Wasafirishaji)",
-    "intro": "Usajili uliotumwa kutoka jaribio la Testnet kwa akaunti halisi ya Pi. Ukiidhinishwa, akaunti hiyo itaendesha duka au msafirishaji utakayechagua na haitanunua tena kama Mteja.",
+    "intro": "Usajili uliotumwa kutoka jaribio la Testnet kwa akaunti halisi ya Pi. Duka jipya huchapishwa kwa jina lake; mfanyakazi au msafirishaji huunganishwa na utakayechagua. Ikiidhinishwa, akaunti haitanunua tena kama Mteja.",
     "refresh": "Onyesha upya",
     "nonePending": "Hakuna maombi yanayosubiri.",
     "withAccess": "Wana ufikiaji leo",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Duka litakalosimamiwa",
     "rider": "Msafirishaji atakayetumiwa",
     "choose": "Chagua…",
+    "reason": "Sababu (si lazima)",
+    "giveBack": "Rudisha lirekebishwe",
     "usedBy": "inatumiwa na {users}",
     "noRiderLeft": "Hakuna msafirishaji aliye huru: wote {count} wa jaribio tayari ni wa akaunti nyingine.",
     "revoke": "Batilisha ufikiaji",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Anabeba maagizo ambayo tayari yamechukuliwa ({orders}). Ni bora kusubiri hadi yafikishwe.",
     "doneRejected": "Ombi la {user} limekataliwa.",
     "doneApproved": "{user} ameidhinishwa na kuunganishwa na {name}. Sasa anaweza kuingia kwa ufunguo aliouchagua.",
+    "donePublished": "{name} sasa linaonekana kwenye katalogi ya Wateja.",
+    "doneNoPoint": "{name} limeidhinishwa. Litaonekana kwenye katalogi likiweka alama ya mlango wake kwenye ramani.",
     "doneRevoked": "{user} hana tena ufikiaji wa {name}.",
+    "doneGivenBack": "{name} limerudishwa kwa {user} lirekebishwe.",
     "waiting": "Usajili unaosubiri idhini yako: {count}",
     "closed": "Jukwaa limefunga ufikiaji wako wa moduli hii.",
     "removed": "Imeondolewa",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Ongeza kipindi",
     "invalid": "Weka angalau kipindi kimoja sahihi, bila saa zinazopishana.",
     "save": "Hifadhi saa"
+  },
+  "storeTypes": {
+    "pizzeria": "Duka la piza",
+    "rotisserie": "Chakula tayari / choma",
+    "burger": "Duka la baga",
+    "kiosk": "Duka la rejareja / kioski",
+    "supermarket": "Duka kubwa",
+    "greengrocer": "Mboga na matunda",
+    "bakery": "Duka la mikate",
+    "coffee": "Mkahawa",
+    "iceCream": "Duka la aiskrimu",
+    "pharmacy": "Duka la dawa",
+    "other": "Nyingine"
+  },
+  "ownStore": {
+    "created": "Duka lako limeundwa na linakaguliwa. Jaza maelezo yake na uandae menyu: wateja wataliona tukiliidhinisha.",
+    "open": "Sanidi duka langu",
+    "fix": "Tumekurudishia ulirekebishe. Ukihifadhi mabadiliko, linakaguliwa tena.",
+    "noPoint": "Limeidhinishwa. Weka alama ya mlango wako kwenye ramani ili lionekane kwenye katalogi.",
+    "live": "Limechapishwa: wateja tayari wanaliona kwenye katalogi.",
+    "rename": "Ukibadilisha jina, linakaguliwa tena.",
+    "photo": "Picha ya duka au leseni yake",
+    "photoNote": "Timu inayokagua ombi lako pekee ndiyo huiona.",
+    "missing": "Haijajazwa",
+    "published": "Tukiliidhinisha, wateja wataona jina, aina, anwani, saa na menyu; kamwe si barua pepe yako, simu yako wala picha."
   },
   "location": {
     "live": "Moja kwa moja",

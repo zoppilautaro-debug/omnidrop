@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Ennakkorekisteröinti. Tilaukset ja maksut eivät ole vielä auki Mainnetissä: otamme yhteyttä, kun ne avautuvat.",
     "consent": "OmniDrop säilyttää Pi-käyttäjänimesi ja nämä tiedot vain hakemuksen käsittelyä ja yhteydenottoa varten. Voit pyytää niiden poistamista.",
     "preapproved": "Esihyväksytty. Et voi vielä myydä tai toimittaa Mainnetissä: otamme yhteyttä.",
-    "review": "Mainnet-hakemukset. Hyväksyntä merkitsee ne vain esihyväksytyiksi: se ei anna roolia, myyntiä eikä maksuja."
+    "review": "Mainnet-hakemukset. Kaupan hyväksyntä julkaisee sen luettelossa; lähetti merkitään vain esihyväksytyksi. Se ei anna myyntiä eikä maksuja."
   },
   "nativeApp": {
     "continue": "Jatka Pi Browserissa",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Lisää kauppasi",
       "promoBanner": "Säästä tänään, kun maksat Pi:llä!",
       "pharmacyHint": "Lääkkeet ja henkilökohtainen hoito",
-      "errandsHint": "Kuljetamme mitä tarvitset"
+      "errandsHint": "Kuljetamme mitä tarvitset",
+      "newStores": "Uutta OmniDropissa"
     },
     "categories": {
       "restaurants": "Ravintolat",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Odottaa tarkistusta",
       "approved": "Hyväksytty",
-      "rejected": "Hylätty"
+      "rejected": "Hylätty",
+      "draft": "Luonnos"
     },
     "riderAuditTitle": "Toimintahäiriöiden auditointi",
     "riderAuditDescription": "Nopeat raportit lähetetään kauppias- ja toimituskuriirimoduuleista.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Operaattorihakemukset (Kauppiaat ja Lähetit)",
-    "intro": "Testnet-pilotista oikealla Pi-tilillä lähetetyt rekisteröinnit. Hyväksynnän jälkeen tili hoitaa valitsemaasi kauppaa tai lähettiä eikä enää osta Asiakkaana.",
+    "intro": "Testnet-pilotista oikealla Pi-tilillä lähetetyt rekisteröinnit. Uusi kauppa julkaistaan omalla nimellään; työntekijä tai lähetti liitetään valitsemaasi. Hyväksynnän jälkeen tili ei enää osta Asiakkaana.",
     "refresh": "Päivitä",
     "nonePending": "Ei odottavia hakemuksia.",
     "withAccess": "Käyttöoikeus voimassa nyt",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Hoidettava kauppa",
     "rider": "Käytettävä lähetti",
     "choose": "Valitse…",
+    "reason": "Syy (valinnainen)",
+    "giveBack": "Palauta korjattavaksi",
     "usedBy": "käytössä: {users}",
     "noRiderLeft": "Vapaita lähettejä ei ole jäljellä: pilotin kaikki {count} kuuluvat jo muille tileille.",
     "revoke": "Peruuta käyttöoikeus",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Kuljetettavana on jo noudettuja tilauksia ({orders}). On parempi odottaa, että ne on toimitettu.",
     "doneRejected": "Käyttäjän {user} hakemus hylättiin.",
     "doneApproved": "{user} hyväksyttiin ja yhdistettiin kohteeseen {name}. Nyt sisään pääsee itse valitulla avaimella.",
+    "donePublished": "{name} näkyy nyt Asiakkaiden luettelossa.",
+    "doneNoPoint": "{name} on hyväksytty. Se näkyy luettelossa, kun se merkitsee ovensa kartalle.",
     "doneRevoked": "Käyttäjällä {user} ei ole enää pääsyä kohteeseen {name}.",
+    "doneGivenBack": "{name} palautettiin käyttäjälle {user} korjattavaksi.",
     "waiting": "Hyväksyntääsi odottavat rekisteröinnit: {count}",
     "closed": "Alusta sulki pääsysi tähän moduuliin.",
     "removed": "Poistettu",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Lisää ajanjakso",
     "invalid": "Anna vähintään yksi kelvollinen ajanjakso, jossa ei ole päällekkäisiä aikoja.",
     "save": "Tallenna aukioloajat"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzeria",
+    "rotisserie": "Grilli / noutoruoka",
+    "burger": "Burgeriravintola",
+    "kiosk": "Lähikauppa / kioski",
+    "supermarket": "Supermarket",
+    "greengrocer": "Hedelmät ja vihannekset",
+    "bakery": "Leipomo",
+    "coffee": "Kahvila",
+    "iceCream": "Jäätelöbaari",
+    "pharmacy": "Apteekki",
+    "other": "Muu"
+  },
+  "ownStore": {
+    "created": "Kauppasi on luotu ja tarkistettavana. Täydennä tiedot ja kokoa menu: asiakkaat näkevät sen, kun hyväksymme sen.",
+    "open": "Määritä kauppani",
+    "fix": "Palautimme sen korjattavaksi. Kun tallennat muutokset, se tarkistetaan uudelleen.",
+    "noPoint": "Hyväksytty. Merkitse ovesi kartalle, niin kauppa näkyy luettelossa.",
+    "live": "Julkaistu: asiakkaat näkevät sen jo luettelossa.",
+    "rename": "Jos vaihdat nimen, se tarkistetaan uudelleen.",
+    "photo": "Kuva kaupasta tai luvasta",
+    "photoNote": "Sen näkee vain hakemuksesi käsittelevä tiimi.",
+    "missing": "Ei täytetty",
+    "published": "Jos hyväksymme sen, asiakkaat näkevät nimen, luokan, osoitteen, aukioloajat ja menun; eivät koskaan sähköpostiasi, puhelintasi tai kuvaa."
   },
   "location": {
     "live": "Reaaliaikainen",

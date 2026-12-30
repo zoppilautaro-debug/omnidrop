@@ -67,8 +67,10 @@ export function forgetOperator(store: SessionStore | null, module: "merchant" | 
 /** Whether the account still has on the server the access its open screen was given. */
 export function stillApproved(
   access: Pick<ApprovedOperator, "role" | "lockedStoreId" | "lockedRiderId">,
-  server: { role: string; actorId: string | null },
+  server: { role: string; actorId: string | null; storeId?: string | null },
 ): boolean {
+  // Its own store opens from the sign-up on: the approval that comes later changes its role, not its access.
+  if (server.storeId && server.storeId === access.lockedStoreId) return true;
   if (server.role !== access.role) return false;
   // The Propietario's own test access opens any store or rider without being linked to it.
   return server.role === "admin" || server.actorId === (access.lockedStoreId ?? access.lockedRiderId);

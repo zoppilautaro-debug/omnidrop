@@ -1,4 +1,5 @@
 import { PILOT_STORE_HOURS } from "@/lib/omnidrop/data";
+import { isOwnStoreId } from "@/lib/omnidrop/own-stores";
 
 // The only city currently accepting delivery quotes is Mar del Plata.
 // Its civil time is UTC-03 year-round. Never use the customer's device zone.
@@ -104,7 +105,10 @@ export function resolveStoreAvailability(input: Input): Availability {
   result.currentStart = current?.start ?? null;
   result.nextClosingAt = current?.end ?? null;
   result.nextOpeningAt = slots.find(w => w.start > now)?.start ?? null;
-  if (closure !== undefined) return { ...status("closed"), nextOpeningAt: null };
+  // An own store starts closed: it takes orders once its merchant opens it or saves its hours.
+  if (closure !== undefined || (isOwnStoreId(input.storeId) && !schedule && !state)) {
+    return { ...status("closed"), nextOpeningAt: null };
+  }
   if (state?.closedUntil && now < state.closedUntil) return status("closed");
   if (pause && (pause.until === null || pause.until > now)) {
     result.resumesAt = pause.until;

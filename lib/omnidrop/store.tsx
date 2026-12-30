@@ -3650,7 +3650,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         }
         if (
           input.storeId &&
-          !STORES.some((store) => store.id === input.storeId)
+          !getStore(input.storeId)
         ) {
           return { ok: false, message: "Select a valid store for this ticket." };
         }
@@ -3801,7 +3801,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       },
       adjustMerchantOmni: (storeId, delta, reason) => {
         const normalizedReason = reason.trim();
-        if (!STORES.some((store) => store.id === storeId)) {
+        if (!getStore(storeId)) {
           return { ok: false, message: "Select a valid store." };
         }
         if (!Number.isInteger(delta) || delta === 0 || !normalizedReason) {
@@ -3968,9 +3968,8 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
       redeemOmniTokens: ({ roleKey, amount, rewardType, label }) => {
         const normalizedRoleKey = roleKey.trim();
         const normalizedLabel = label.trim();
-        const validMerchant = STORES.some(
-          (store) => normalizedRoleKey === `merchant_${store.id}`,
-        );
+        const validMerchant =
+          normalizedRoleKey.startsWith("merchant_") && getStore(normalizedRoleKey.slice("merchant_".length)) !== undefined;
         const validRider = DEMO_RIDERS.some(
           (rider) => normalizedRoleKey === `rider_${rider.id}`,
         );

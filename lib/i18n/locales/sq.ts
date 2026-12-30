@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Regjistrim i hershëm. Porositë dhe pagesat nuk janë hapur ende në Mainnet: do t'ju kontaktojmë kur të hapen.",
     "consent": "OmniDrop ruan emrin tuaj të përdoruesit Pi dhe këto të dhëna vetëm për të shqyrtuar kërkesën dhe për t'ju kontaktuar. Mund të kërkoni t'i fshijmë.",
     "preapproved": "E paramiratuar. Ende nuk mund të shisni ose të dorëzoni në Mainnet: do t'ju kontaktojmë.",
-    "review": "Kërkesa për Mainnet. Miratimi vetëm i shënon si të paramiratuara: nuk jep rol, shitje ose pagesa."
+    "review": "Kërkesa për Mainnet. Miratimi i një dyqani e publikon në katalog; korrieri vetëm shënohet si i paramiratuar. Nuk jep shitje ose pagesa."
   },
   "nativeApp": {
     "continue": "Vazhdo në Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Shtoni dyqanin tuaj",
       "promoBanner": "Kurseni sot kur paguani me Pi!",
       "pharmacyHint": "Ilaçet dhe kujdesi personal",
-      "errandsHint": "Ne mbajmë gjithçka që ju nevojitet"
+      "errandsHint": "Ne mbajmë gjithçka që ju nevojitet",
+      "newStores": "Të reja në OmniDrop"
     },
     "categories": {
       "restaurants": "Restorante",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Në pritje të shqyrtimit",
       "approved": "Miratuar",
-      "rejected": "Refuzuar"
+      "rejected": "Refuzuar",
+      "draft": "Draft"
     },
     "riderAuditTitle": "Auditimi i incidentit operativ",
     "riderAuditDescription": "Raporte të shpejta të dorëzuara nga Tregtarët dhe modulet e korrierëve të dërgesave.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Kërkesat e operatorëve (Tregtarë dhe Korrierë)",
-    "intro": "Regjistrime të dërguara nga piloti Testnet me një llogari të vërtetë Pi. Pas miratimit, llogaria drejton dyqanin ose korrierin që zgjidhni dhe nuk blen më si Klient.",
+    "intro": "Regjistrime të dërguara nga piloti Testnet me një llogari të vërtetë Pi. Një dyqan i ri publikohet me emrin e vet; një punonjës ose korrier lidhet me atë që zgjidhni. Pas miratimit, llogaria nuk blen më si Klient.",
     "refresh": "Rifresko",
     "nonePending": "Nuk ka kërkesa në pritje.",
     "withAccess": "Me qasje tani",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Dyqani që do të drejtojë",
     "rider": "Korrieri që do të përdorë",
     "choose": "Zgjidhni…",
+    "reason": "Arsyeja (opsionale)",
+    "giveBack": "Kthe për korrigjim",
     "usedBy": "përdoret nga {users}",
     "noRiderLeft": "Nuk ka mbetur asnjë korrier i lirë: të {count} të pilotit u përkasin tashmë llogarive të tjera.",
     "revoke": "Revoko qasjen",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Po transporton porosi të marra tashmë ({orders}). Është më mirë të prisni derisa të dorëzohen.",
     "doneRejected": "Kërkesa e {user} u refuzua.",
     "doneApproved": "{user} u miratua dhe u lidh me {name}. Tani mund të hyjë me çelësin që zgjodhi.",
+    "donePublished": "{name} shfaqet tani në katalogun e Klientëve.",
+    "doneNoPoint": "{name} u miratua. Do të shfaqet në katalog kur të shënojë derën e vet në hartë.",
     "doneRevoked": "{user} nuk ka më qasje në {name}.",
+    "doneGivenBack": "{name} iu kthye {user} për korrigjim.",
     "waiting": "Regjistrime që presin miratimin tuaj: {count}",
     "closed": "Platforma e mbylli qasjen tuaj në këtë modul.",
     "removed": "I hequr",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Shto interval",
     "invalid": "Futni të paktën një interval të vlefshëm, pa orare që mbivendosen.",
     "save": "Ruaj orarin"
+  },
+  "storeTypes": {
+    "pizzeria": "Piceri",
+    "rotisserie": "Zgarë / ushqim i gatshëm",
+    "burger": "Burger",
+    "kiosk": "Ushqimore / kioskë",
+    "supermarket": "Supermarket",
+    "greengrocer": "Fruta-perime",
+    "bakery": "Furrë buke",
+    "coffee": "Kafene",
+    "iceCream": "Akullore",
+    "pharmacy": "Farmaci",
+    "other": "Të tjera"
+  },
+  "ownStore": {
+    "created": "Dyqani juaj u krijua dhe është në shqyrtim. Plotësoni të dhënat dhe ndërtoni menunë: klientët do ta shohin kur ta miratojmë.",
+    "open": "Konfiguro dyqanin tim",
+    "fix": "Jua kthyem për ta korrigjuar. Kur t'i ruani ndryshimet, kthehet në shqyrtim.",
+    "noPoint": "U miratua. Shënoni derën tuaj në hartë që të shfaqet në katalog.",
+    "live": "U publikua: klientët tashmë e shohin në katalog.",
+    "rename": "Nëse ndryshoni emrin, kthehet në shqyrtim.",
+    "photo": "Foto e dyqanit ose e lejes",
+    "photoNote": "E sheh vetëm ekipi që shqyrton kërkesën tuaj.",
+    "missing": "Pa plotësuar",
+    "published": "Nëse e miratojmë, klientët shohin emrin, kategorinë, adresën, orarin dhe menunë; kurrë emailin, telefonin tuaj apo foton."
   },
   "location": {
     "live": "Drejtpërdrejt",

@@ -21,7 +21,7 @@ OmniDrop π es una plataforma móvil de delivery y mandados para la comunidad Pi
 - `faf2eff` retira el cartel de portada y restringe el tracking visible al cliente a sus pedidos `ready` con rider asignado y `picked_up = true`. El trayecto al comercio es privado. La guía de Cierre-D ya no debe describirse como portada vigente.
 - `8cf2a72` corrige H-HOR-02 en HOR-E: confirma la cancelación en Pi antes de eliminar borradores y conserva la recuperación de pagos aprobados o firmados. Verificado en código con Pi y Supabase simulados.
 - `fcfc05b` y `05ef829` añaden el registro y el ingreso de Comercio y Rider con cuenta Pi, validados en servidor. `09c3194` y `1545de5` ordenan el Atrás en los tres roles. `d16fb5a` compacta la cabecera.
-- **Altas y revocaciones en `/admin`.** El Propietario aprueba, rechaza o revoca el acceso de Comercio y Rider desde Actores, sin editar tablas. Aprobar vincula la cuenta a un comercio o a uno de los 20 riders del piloto. Revocar la devuelve a Cliente y libera los pedidos que el rider no retiró. Las claves y sus hashes nunca llegan al navegador.
+- **Altas y revocaciones en `/admin`.** El Propietario aprueba, rechaza o revoca el acceso de Comercio y Rider desde Actores, sin editar tablas. Un comercio nuevo existe desde el alta, en revisión: su dueño lo configura y al aprobarlo se publica con su propio nombre. Un empleado se vincula a un comercio y un rider a uno de los 20 del piloto. Revocar la devuelve a Cliente y libera los pedidos que el rider no retiró. Las claves y sus hashes nunca llegan al navegador.
 - **Desglose por pedido en `/admin`.** Reparto calculado con `lib/omnidrop/financials.ts`, control de que las partes sumen el total y conciliación con `paymentId`, `txid` y estado del pago. Es información contable, no una liquidación.
 - **Historial completo de pedidos.** El servidor entrega los pedidos antiguos por páginas. El Rider los carga en Pagos y ganancias, y el Propietario en la auditoría de pedidos.
 - **Dos entradas sin confusión.** Demo Local, de acceso libre a los tres roles, y Piloto Testnet, con cuenta Pi y altas aprobadas. La demo quedó aislada: ya no puede escribir en la configuración compartida del piloto aunque haya una sesión Pi abierta en el navegador.
@@ -103,6 +103,7 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 | Bienvenida y accesos | `components/auth-loading-screen.tsx`, `components/omnidrop/testnet-access.tsx`, `components/omnidrop/preview-access-screen.tsx`, `components/omnidrop/evaluator-guide.tsx` |
 | Sesión de la app Android | `app/api/device-link/`, `lib/omnidrop/device-link.ts` y `components/omnidrop/native-entry.tsx` |
 | Altas de operadores | `app/api/operator-access/`, `app/api/admin/operator-requests/` y la sección Actores de `control-tower-view.tsx` |
+| Comercios propios | `lib/omnidrop/own-stores.ts`, `lib/omnidrop/own-stores-server.ts`, `app/api/stores/`, `components/omnidrop/own-store.tsx` y `store-review.tsx` en la misma carpeta |
 | Navegación y Atrás | `contexts/omnidrop-navigation-context.tsx`, `lib/omnidrop/navigation-stack.ts` |
 | Núcleo cliente | `lib/omnidrop/store.tsx`, `components/omnidrop/omnidrop-app.tsx` |
 | Experiencia de compra | `components/omnidrop/customer-view.tsx`, `store-menu.tsx`, `cart-sheet.tsx` en la misma carpeta |

@@ -181,12 +181,12 @@ Las simulaciones de `scripts/simulations/r03-payments.mjs:441-659` incluyen cier
 
 ## 7. Operadores, desglose contable, historial y privacidad del seguimiento
 
-### Altas de Comercio y Rider en Testnet
+### Altas de Comercio y Rider
 
-1. La persona abre Comercio o Rider en el Piloto Testnet con su cuenta Pi, elige **Registrarme**, deja nombre, correo, teléfono/WhatsApp y ciudad, crea una clave de 8 caracteres o más con una mayúscula y un número, y acepta los Términos y su responsabilidad exclusiva. `POST /api/operator-access` guarda la solicitud como pendiente, con la clave derivada mediante scrypt y la versión de los términos aceptada.
-2. El Propietario ve el aviso en el Tablero de `/admin` y abre **Actores → Solicitudes de Operadores (Comercios y Riders)**. Cada solicitud muestra nombre, usuario Pi, rol pedido, detalle, ciudad, correo, teléfono, fecha, términos aceptados y estado.
-3. Al aprobar, elige el comercio o rider. `POST /api/admin/operator-requests` marca `approved`, guarda `actorId` y actualiza `role` y `actor_id` en `omnidrop_users`. Al rechazar, marca `rejected` y no toca la cuenta.
-4. La persona ya puede ingresar con la clave que eligió.
+1. La persona abre Comercio o Rider en el Piloto Testnet con su cuenta Pi, elige **Registrarme**, deja nombre, correo, teléfono/WhatsApp y ciudad, crea una clave de 8 caracteres o más con una mayúscula y un número, y acepta los Términos y su responsabilidad exclusiva. El titular de un comercio deja además el nombre de su local, la categoría y la dirección. `POST /api/operator-access` guarda la solicitud como pendiente, con la clave derivada mediante scrypt y la versión de los términos aceptada.
+2. El comercio de un titular se crea en ese momento, **en revisión**. Su dueño entra enseguida con su clave y carga datos, puerta en el mapa, horarios, menú y una foto del local o de la habilitación. Los clientes no lo ven y la cuenta sigue comprando como Cliente. Un empleado o un rider esperan la aprobación.
+3. El Propietario ve el aviso en el Tablero de `/admin` y abre **Actores → Solicitudes de Operadores (Comercios y Riders)**. Cada solicitud muestra nombre, usuario Pi, rol pedido, ciudad, correo, teléfono, fecha, términos aceptados y estado. La de un comercio propio muestra todo lo que cargó su dueño y qué le falta.
+4. **Aprobar y publicar** pone el comercio en el catálogo con su propio nombre, sin elegir uno de los seis de muestra. Si todavía no marcó su puerta en el mapa, aparece solo cuando la marque. **Rechazar** acepta un motivo y también permite **Devolver para corregir**: al guardar los cambios, vuelve a revisión. Un empleado o un rider se vincula al comercio o al rider que elija el Propietario. `POST /api/admin/operator-requests` guarda `actorId` y actualiza `role` y `actor_id` en `omnidrop_users`.
 5. Para quitar un acceso, el Propietario abre **Con acceso hoy**, toca **Revocar acceso** y confirma. La cuenta vuelve a `customer` sin `actor_id` y la solicitud queda en `revoked`. A un rider también se le corta el turno, se le desvincula el teléfono y se liberan los pedidos que no retiró. **Volver a dar acceso** lo restituye con la misma clave.
 
 Controles de `app/api/admin/operator-requests/route.ts`:
@@ -206,6 +206,17 @@ Controles de `app/api/admin/operator-requests/route.ts`:
 - El teléfono de una cuenta revocada conserva la copia de los pedidos que ya había recibido.
 - La aprobación y la revocación se probaron con Supabase simulado. Falta ensayarlas en Testnet con cuentas reales.
 
+### Comercios propios
+
+Las reglas están en `lib/omnidrop/own-stores.ts` y `lib/omnidrop/own-stores-server.ts`; la ruta de cada dueño es `/api/stores`. No hay tablas nuevas: todo se guarda en `omnidrop_shared_state`.
+
+- El estado, el dueño y los datos del local los escribe solo el servidor. Un dueño cambia únicamente su comercio, y un equipo de `/admin` con una página vieja abierta no puede borrarle el menú.
+- Un cliente recibe solo los comercios aprobados y con su puerta marcada: nombre, categoría, dirección, descripción, horarios y menú. El correo, el teléfono y la foto no salen de ahí. La foto la leen su dueño y el Propietario.
+- Arranca cerrado: recibe pedidos cuando su dueño lo abre o guarda sus horarios. El servidor cotiza desde su menú y su puerta.
+- Si un comercio aprobado cambia de nombre, vuelve a revisión y deja de verse hasta la nueva aprobación. Si lo cambia mientras el equipo mira su ficha, la aprobación se frena y la ficha se actualiza.
+- El piloto y Mainnet comparten la base, pero cada uno muestra y aprueba solo los suyos. En Mainnet se entra al panel sin clave, solo con la cuenta Pi que lo dio de alta, y R6 sigue bloqueando pedidos y pagos.
+- Límites: hasta 80 productos por comercio, las fotos de los productos quedan en el teléfono que las cargó y no se envía ningún aviso automático por correo ni WhatsApp.
+
 ### Desglose contable por pedido
 
 En `/admin`, **Auditoría → Auditoría de pedidos (desglose)** muestra el reparto calculado por `lib/omnidrop/financials.ts` sobre los importes guardados con cada pedido: total pagado por el cliente, parte del comercio, parte del repartidor, comisión, subsidio de envío, comisión neta de OmniDrop, descuento y bono. Avisa si las partes no suman el total.
@@ -222,7 +233,7 @@ La conciliación con Pi muestra estado del pago, red, `paymentId`, `txid` e impo
 
 ### Demo Local y Piloto Testnet
 
-La bienvenida se abre en el idioma del teléfono, o en el que la persona eligió antes, y lo deja cambiar arriba de todo. Presenta dos entradas separadas, a la vista en la primera pantalla. **Demo Local** es de acceso libre a Cliente, Comercio y Rider con saldo simulado. **Piloto Testnet** usa la cuenta Pi, y Comercio y Rider requieren un alta aprobada. Cada pantalla de acceso nombra su entorno y ofrece la puerta al otro. `/?demo=1` abre la demo directamente. En un build `pi_mainnet` se puede entrar con la cuenta Pi para explorar tiendas, carrito y mandados. Al pagar aparece un aviso con enlace al piloto y no se crea ningún pedido. Comercio, Rider y Admin se recorren en la demo. R6 sigue bloqueando pedidos y pagos en el servidor.
+La bienvenida se abre en el idioma del teléfono, o en el que la persona eligió antes, y lo deja cambiar arriba de todo. Presenta dos entradas separadas, a la vista en la primera pantalla. **Demo Local** es de acceso libre a Cliente, Comercio y Rider con saldo simulado. **Piloto Testnet** usa la cuenta Pi, y Comercio y Rider requieren un alta aprobada. Cada pantalla de acceso nombra su entorno y ofrece la puerta al otro. `/?demo=1` abre la demo directamente. En un build `pi_mainnet` se puede entrar con la cuenta Pi para explorar tiendas, carrito y mandados. Al pagar aparece un aviso con enlace al piloto y no se crea ningún pedido. Quien da de alta un comercio abre ahí mismo su panel, y el Propietario revisa las altas en `/admin`. Rider se recorre en la demo. R6 sigue bloqueando pedidos y pagos en el servidor.
 
 Debajo de las dos entradas hay una guía para evaluadores en el idioma activo: tres pasos que recorren Cliente, Comercio, Rider y Admin. Cada pantalla de acceso de la demo repite su parte. Los nombres de los botones salen del mismo catálogo que los botones (`components/omnidrop/evaluator-guide.tsx`). La demo ya no vuelve a preguntar el idioma. La pregunta aparte (`components/omnidrop/language-welcome.tsx`) queda para quien entra directo con su cuenta Pi.
 

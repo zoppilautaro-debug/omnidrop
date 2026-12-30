@@ -2,6 +2,9 @@ import { changeHours, type HoursAction, type Operations } from "@/lib/omnidrop/s
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { isRecord, isStaff, readBody, reply, resolveActor, type Actor, type JsonRecord } from "@/app/api/orders/shared";
 import { DEMO_PROMOTIONS, PRODUCTS, getStore } from "@/lib/omnidrop/data";
+import { STORE_LIMITS, cleanText, isOwnStoreId, readProduct } from "@/lib/omnidrop/own-stores";
+import { OWN_STORES_MAX_CHARS, operatedStore, readableStores } from "@/lib/omnidrop/own-stores-server";
+import { PLACEMENT_OFFER_PROMOTION_PREFIX } from "@/lib/omnidrop/pricing";
 import { isDemoLocalEnv } from "@/lib/system-config";
 
 /**
@@ -24,6 +27,9 @@ import { isDemoLocalEnv } from "@/lib/system-config";
  * R5: a merchant only changes its own store (the rest is kept as stored) and
  * never the review of a promotion or placement (only admin and moderator).
  * R5: reading is filtered by role (see forReader).
+ * Own stores (lib/omnidrop/own-stores-server.ts): the section `ownStores` is only read
+ * here. While it waits for its approval, the account that signed one up changes its menu,
+ * stock, promotions and hours as a merchant does, and nobody else reads any of it.
  */
 
 export const dynamic = "force-dynamic";
@@ -113,15 +119,12 @@ function sectionsError(key: SharedKey, sections: JsonRecord): string | null {
   return null;
 }
 
-function mayWrite(actor: Actor, key: SharedKey, sections: JsonRecord): boolean {
-  if (actor.kind === "demo_sync") return true;
-  if (actor.role === "admin") return true;
+/** The team changes every store; a merchant, only `storeId`, the one it operates. */
+function mayWrite(actor: Actor, key: SharedKey, sections: JsonRecord, storeId: string | null): boolean {
+  if (actor.kind === "demo_sync" || actor.role === "admin") return true;
   if (key === "platform_config") return false;
   if (actor.role === "moderator") return true;
-  if (actor.role === "merchant") {
-    return Boolean(actor.actorId) && Object.keys(sections).every((name) => MERCHANT_ROLE_SECTIONS.has(name));
-  }
-  return false;
+  return storeId !== null && Object.keys(sections).every((name) => MERCHANT_ROLE_SECTIONS.has(name));
 }
 
 /** R5: fields of a placement request only admin and moderator set. */
@@ -131,6 +134,62 @@ const DEMO_PROMOTION_IDS = new Set(DEMO_PROMOTIONS.map((promotion) => promotion.
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 const dict = (value: unknown): JsonRecord => (isRecord(value) ? value : {});
+const inOwnStore = (item: unknown) => isRecord(item) && isOwnStoreId(item.storeId);
+
+/** As every device reads a promotion (same fields and order), or null: a wrong one would stop them all. */
+function readPromotion(raw: unknown, storeId: string): JsonRecord | null {
+  const { id, title, kind, discountPercent, createdAt, targetProductId, targetProductName } = dict(raw);
+  const clean = cleanText(title, 1, 80);
+  const percent = typeof discountPercent === "number" && discountPercent >= 1 && discountPercent <= 90 ? discountPercent : null;
+  if (typeof id !== "string" || id.length > 80 || !clean || typeof createdAt !== "number" || !Number.isFinite(createdAt)) return null;
+  if (kind !== "free_delivery" && (kind !== "discount" || percent === null)) return null;
+  const target = kind === "discount" ? cleanText(targetProductId, 1, 80) : null;
+  const targetName = target ? cleanText(targetProductName, 1, 120) : null;
+  return {
+    id, storeId, title: clean, kind,
+    ...(kind === "discount" && { discountPercent: percent }),
+    ...(target && { targetProductId: target, ...(targetName && { targetProductName: targetName }) }),
+    createdAt,
+  };
+}
+
+/**
+ * What the team sends, without touching the own stores: their merchants write them, and a
+ * device of the team that has not read them yet would erase them. Of their promotions and
+ * placements it only takes the review, and the offer an approved placement brings along.
+ */
+function teamSections(stored: JsonRecord, sections: JsonRecord): JsonRecord {
+  const ownProducts = new Set(list(stored.customProducts).filter(inOwnStore).map((product) => (product as JsonRecord).id));
+  const pick = (value: unknown, own: boolean) =>
+    Object.entries(dict(value)).filter(([id]) => (isOwnStoreId(id) || ownProducts.has(id)) === own);
+  const out: JsonRecord = { ...sections };
+  for (const [name, value] of Object.entries(sections)) {
+    if (name === "customProducts") {
+      out[name] = [...list(value).filter((item) => !inOwnStore(item)), ...list(stored[name]).filter(inOwnStore)];
+    } else if (name === "removedProductIds") {
+      out[name] = [
+        ...list(value).filter((id) => !ownProducts.has(id)),
+        ...list(stored[name]).filter((id) => ownProducts.has(id)),
+      ];
+    } else if (["stockStatus", "storeDetails", "storePauses", "storeClosures"].includes(name)) {
+      out[name] = Object.fromEntries([...pick(value, false), ...pick(stored[name], true)]);
+    } else if (name === "promotions" || name === "placementRequests") {
+      const sent = new Map(list(value).filter(isRecord).map((item) => [item.id, item]));
+      const before = list(stored[name]).filter(isRecord);
+      const fields = name === "promotions" ? ["approval"] : [...PLACEMENT_REVIEW, "offer"];
+      const kept = new Set(before.filter(inOwnStore).map((item) => item.id));
+      out[name] = [
+        ...[...sent.values()].filter((item) =>
+          inOwnStore(item) ? !kept.has(item.id) && String(item.id).startsWith(PLACEMENT_OFFER_PROMOTION_PREFIX) : true),
+        ...before.filter(inOwnStore).map((item) => {
+          const review = sent.get(item.id);
+          return review ? { ...item, ...Object.fromEntries(fields.filter((field) => field in review).map((field) => [field, review[field]])) } : item;
+        }),
+      ];
+    }
+  }
+  return out;
+}
 
 /**
  * R5: what a merchant sends, reduced to its own store. Other stores' entries
@@ -139,20 +198,25 @@ const dict = (value: unknown): JsonRecord => (isRecord(value) ? value : {});
  */
 function ownStoreSections(storeId: string, stored: JsonRecord, sections: JsonRecord): JsonRecord {
   const own = (item: unknown) => isRecord(item) && item.storeId === storeId;
+  // Anyone can sign up an own store: it has a limit, and its details go through /api/stores.
+  const limited = isOwnStoreId(storeId);
   const storedProducts = list(stored.customProducts).filter(isRecord);
   const otherIds = new Set([
     ...PRODUCTS.filter((product) => product.storeId !== storeId).map((product) => product.id),
     ...storedProducts.filter((product) => !own(product)).map((product) => String(product.id)),
   ]);
-  const sentProducts = list(sections.customProducts).filter(
-    (product) => own(product) && !otherIds.has(String((product as JsonRecord).id)),
-  );
+  const sentIds = new Set<string>();
+  const sentProducts = list(sections.customProducts)
+    .flatMap((raw) => {
+      const product = own(raw) ? readProduct(raw, storeId) : null;
+      if (!product || otherIds.has(product.id) || sentIds.has(product.id)) return [];
+      sentIds.add(product.id);
+      return [product];
+    })
+    .slice(0, limited ? STORE_LIMITS.products : undefined);
   const productStore = new Map<string, unknown>([
     ...PRODUCTS.map((product): [string, unknown] => [product.id, product.storeId]),
-    ...[...storedProducts, ...(sentProducts as JsonRecord[])].map((product): [string, unknown] => [
-      String(product.id),
-      product.storeId,
-    ]),
+    ...[...storedProducts, ...sentProducts].map((product): [string, unknown] => [String(product.id), product.storeId]),
   ]);
   const isOwnProduct = (id: unknown) => typeof id === "string" && productStore.get(id) === storeId;
   const reviewed = (name: string, item: unknown): JsonRecord => {
@@ -194,6 +258,7 @@ function ownStoreSections(storeId: string, stored: JsonRecord, sections: JsonRec
         ...Object.fromEntries(Object.entries(dict(value)).filter(([id]) => isOwnProduct(id))),
       };
     } else if (name === "storeDetails" || name === "storePauses" || name === "storeClosures") {
+      if (limited) continue;
       const { [storeId]: _mine, ...others } = dict(stored[name]);
       const sent = dict(value);
       out[name] = storeId in sent ? { ...others, [storeId]: sent[storeId] } : others;
@@ -203,46 +268,76 @@ function ownStoreSections(storeId: string, stored: JsonRecord, sections: JsonRec
       out[name] = [
         ...others,
         ...list(value)
-          .filter((item) => own(item) && !taken.has((item as JsonRecord).id))
-          .map((item) => reviewed(name, item)),
+          .flatMap((raw) => {
+            const item = !own(raw) ? null : name === "promotions" ? readPromotion(raw, storeId) : (raw as JsonRecord);
+            return item && !taken.has(item.id) ? [reviewed(name, item)] : [];
+          })
+          .slice(0, limited ? STORE_LIMITS.promotions : undefined),
       ];
     }
   }
   return out;
 }
 
+/** The shared value with only the own stores this caller reads: of the rest, not even that they exist. */
+function withReadableStores(actor: Actor, value: JsonRecord): JsonRecord {
+  const ownStores = readableStores(actor, value);
+  const hidden = (id: unknown) => isOwnStoreId(id) && !(id in ownStores);
+  const products = new Set(
+    list(value.customProducts).flatMap((item) => (isRecord(item) && hidden(item.storeId) ? [item.id] : [])),
+  );
+  return {
+    ...Object.fromEntries(
+      Object.entries(value).map(([name, section]) => [
+        name,
+        Array.isArray(section)
+          ? section.filter((item) => (isRecord(item) ? !hidden(item.storeId) : !products.has(item)))
+          : isRecord(section)
+            ? Object.fromEntries(Object.entries(section).filter(([id]) => !hidden(id) && !products.has(id)))
+            : section,
+      ]),
+    ),
+    ownStores,
+  };
+}
+
 /**
  * R5: what each caller reads. Admin: everything. Others: no treasury.
  * Outside staff: suspensions only of stores and of the caller itself;
  * promotions of other stores only approved; placement requests of other
- * stores without the rejected ones and the rejection notes.
+ * stores without the rejected ones and the rejection notes; nothing at all of
+ * an own store that is not published.
  */
 function forReader(actor: Actor, key: SharedKey, value: JsonRecord): JsonRecord {
-  if (actor.kind === "demo_sync" || actor.role === "admin") return value;
-  const result: JsonRecord = { ...value };
+  const readable: JsonRecord = key === "platform_config" ? value : withReadableStores(actor, value);
+  if (actor.kind === "demo_sync" || actor.role === "admin") return readable;
+  const result: JsonRecord = { ...readable };
   if (key === "platform_config") {
     for (const field of TREASURY_FIELDS) delete result[field];
     if (!isStaff(actor) && isRecord(value.actorStatuses)) {
       result.actorStatuses = Object.fromEntries(
-        Object.entries(value.actorStatuses).filter(([id]) => getStore(id) !== undefined || id === actor.actorId),
+        Object.entries(value.actorStatuses).filter(
+          ([id]) => getStore(id) !== undefined || isOwnStoreId(id) || id === actor.actorId,
+        ),
       );
     }
     return result;
   }
+  const operated = operatedStore(actor, value);
   if (result.storeOpeningMetrics) {
-    const id = actor.role === "merchant" && actor.actorId;
+    const id = operated;
     const metrics = dict(result.storeOpeningMetrics);
     result.storeOpeningMetrics = id && metrics[id] ? { [id]: metrics[id] } : {};
   }
   if (isStaff(actor)) return result;
-  const mine = (item: JsonRecord) => Boolean(actor.actorId) && item.storeId === actor.actorId;
-  if (Array.isArray(value.promotions)) {
-    result.promotions = value.promotions.filter(
+  const mine = (item: JsonRecord) => operated !== null && item.storeId === operated;
+  if (Array.isArray(result.promotions)) {
+    result.promotions = result.promotions.filter(
       (item) => isRecord(item) && (mine(item) || item.approval === "approved"),
     );
   }
-  if (Array.isArray(value.placementRequests)) {
-    result.placementRequests = value.placementRequests
+  if (Array.isArray(result.placementRequests)) {
+    result.placementRequests = result.placementRequests
       .filter((item): item is JsonRecord => isRecord(item) && (mine(item) || item.approval !== "rejected"))
       .map((item) => {
         if (mine(item)) return item;
@@ -292,7 +387,6 @@ export async function PATCH(request: Request) {
   if (!isRecord(sections)) return reply(422, { ok: false, reason: "invalid_sections" });
   const invalid = sectionsError(key, sections);
   if (invalid) return reply(422, { ok: false, reason: invalid });
-  if (!mayWrite(actor, key, sections)) return reply(403, { ok: false, reason: "role_forbidden" });
 
   // Merge per section with compare-and-set, so two devices changing different
   // sections at the same moment do not erase each other.
@@ -304,22 +398,28 @@ export async function PATCH(request: Request) {
       .maybeSingle();
     if (current.error) return reply(503, { ok: false, reason: "shared_state_unavailable", table: TABLE });
     const row = current.data as SharedRow | null;
-    // R5: a merchant changes only its own store.
-    const merchant = actor.kind === "pi" && actor.role === "merchant";
+    // R5: a merchant changes only the store it operates.
+    const storeId = operatedStore(actor, row?.value ?? {});
+    if (!mayWrite(actor, key, sections, storeId)) return reply(403, { ok: false, reason: "role_forbidden" });
+    const team = actor.kind === "demo_sync" || actor.role === "admin" || actor.role === "moderator";
     let written: JsonRecord;
     if ("hoursAction" in sections) {
       const action = dict(sections.hoursAction);
       const id = action.storeId;
-      if (Object.keys(sections).length !== 1 || typeof id !== "string" || !getStore(id)) {
+      const exists = typeof id === "string" && (getStore(id) !== undefined || id in readableStores(actor, row?.value ?? {}));
+      if (Object.keys(sections).length !== 1 || typeof id !== "string" || !exists) {
         return reply(422, { ok: false, reason: "invalid_store" });
       }
-      if (merchant && actor.actorId !== id) return reply(403, { ok: false, reason: "role_forbidden" });
+      if (!team && storeId !== id) return reply(403, { ok: false, reason: "role_forbidden" });
       const changed = changeHours((row?.value ?? {}) as Operations, id, action as HoursAction, Date.now(), !isDemoLocalEnv());
       if (!changed) return reply(422, { ok: false, reason: "invalid_hours" });
       written = changed;
-    } else written = merchant ? ownStoreSections(actor.actorId as string, row?.value ?? {}, sections) : sections;
+    } else if (key === "platform_config") written = sections;
+    else if (team) written = teamSections(row?.value ?? {}, sections);
+    else written = ownStoreSections(storeId as string, row?.value ?? {}, sections);
     const value = { ...(row?.value ?? {}), ...written };
-    if (JSON.stringify(value).length > MAX_VALUE_CHARS) return reply(413, { ok: false, reason: "state_too_large" });
+    const max = !team && isOwnStoreId(storeId) ? OWN_STORES_MAX_CHARS : MAX_VALUE_CHARS;
+    if (JSON.stringify(value).length > max) return reply(413, { ok: false, reason: "state_too_large" });
     const now = new Date().toISOString();
 
     if (!row) {

@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "事前登録です。Mainnetでの注文と支払いはまだ開始されていません。開始時にご連絡します。",
     "consent": "OmniDropはPiユーザー名とこれらの情報を、申請の確認とご連絡のためだけに保管します。削除を依頼できます。",
     "preapproved": "事前承認済みです。Mainnetでの販売や配達はまだできません。後日ご連絡します。",
-    "review": "Mainnetの申請です。承認しても事前承認の印が付くだけで、役割・販売・支払いは有効になりません。"
+    "review": "Mainnetの申請です。店舗を承認するとカタログに公開され、配達員は事前承認の印が付くだけです。販売や支払いは有効になりません。"
   },
   "nativeApp": {
     "continue": "Pi Browserで続ける",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "ストアを追加する",
       "promoBanner": "Piでお支払いいただくと今がお得です！",
       "pharmacyHint": "薬とパーソナルケア",
-      "errandsHint": "必要なものは何でも運びます"
+      "errandsHint": "必要なものは何でも運びます",
+      "newStores": "OmniDropの新着店舗"
     },
     "categories": {
       "restaurants": "レストラン",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "審査待ち",
       "approved": "承認済み",
-      "rejected": "拒否されました"
+      "rejected": "拒否されました",
+      "draft": "下書き"
     },
     "riderAuditTitle": "運用上のインシデント監査",
     "riderAuditDescription": "販売者および配送業者モジュールから送信されるクイック レポート。",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "運営者の申請（加盟店と配達員）",
-    "intro": "本物の Pi アカウントで Testnet パイロットから送られた登録申請です。承認すると、そのアカウントは選択した店舗または配達員を担当し、お客様としての買い物はできなくなります。",
+    "intro": "本物の Pi アカウントで Testnet パイロットから送られた登録申請です。新しいお店は自分の店名で公開され、従業員や配達員は選択した相手に紐づきます。承認すると、そのアカウントはお客様としての買い物ができなくなります。",
     "refresh": "更新",
     "nonePending": "保留中の申請はありません。",
     "withAccess": "現在アクセス可能",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "担当する店舗",
     "rider": "使用する配達員",
     "choose": "選択…",
+    "reason": "理由（任意）",
+    "giveBack": "修正のため戻す",
     "usedBy": "{users} が使用",
     "noRiderLeft": "空いている配達員がありません。パイロットの {count} 人分はすでに他のアカウントのものです。",
     "revoke": "アクセスを取り消す",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "すでに受け取った注文を配達中です（{orders}）。配達が終わるまで待つことをおすすめします。",
     "doneRejected": "{user} の申請は拒否されました。",
     "doneApproved": "{user} は承認され、{name} にリンクされました。自分で決めたキーで入れるようになりました。",
+    "donePublished": "{name}がお客様のカタログに表示されました。",
+    "doneNoPoint": "{name}は承認済みです。地図で入口を指定するとカタログに表示されます。",
     "doneRevoked": "{user} は {name} にアクセスできなくなりました。",
+    "doneGivenBack": "{name}を修正のため{user}に戻しました。",
     "waiting": "承認待ちの登録申請：{count}",
     "closed": "プラットフォームがこのモジュールへのアクセスを終了しました。",
     "removed": "登録解除済み",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "時間帯を追加",
     "invalid": "有効な時間帯を一つ以上入力してください（時間が重ならないように）。",
     "save": "営業時間を保存"
+  },
+  "storeTypes": {
+    "pizzeria": "ピザ店",
+    "rotisserie": "惣菜・グリル",
+    "burger": "ハンバーガー店",
+    "kiosk": "食料品店・売店",
+    "supermarket": "スーパーマーケット",
+    "greengrocer": "八百屋",
+    "bakery": "ベーカリー",
+    "coffee": "カフェ",
+    "iceCream": "アイスクリーム店",
+    "pharmacy": "薬局",
+    "other": "その他"
+  },
+  "ownStore": {
+    "created": "お店は作成済みで、現在審査中です。情報を入力してメニューを作りましょう。承認されるとお客様に表示されます。",
+    "open": "お店を設定する",
+    "fix": "修正のためお戻ししました。変更を保存すると、再び審査に入ります。",
+    "noPoint": "承認されました。地図で入口の位置を指定すると、カタログに表示されます。",
+    "live": "公開中：お客様はカタログで見られます。",
+    "rename": "店名を変えると、再び審査に入ります。",
+    "photo": "店舗または営業許可の写真",
+    "photoNote": "申請を審査するチームだけが見ます。",
+    "missing": "未入力",
+    "published": "承認されると、店名・カテゴリ・住所・営業時間・メニューがお客様に表示されます。メール、電話番号、写真は表示されません。"
   },
   "location": {
     "live": "ライブ",

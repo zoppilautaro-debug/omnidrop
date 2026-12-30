@@ -95,7 +95,6 @@ import { formatLocale, weekdayInitials, weekdayName } from "@/lib/i18n/languages
 import {
   formatFileSize,
   useOnboardingApplications,
-  type OnboardingStatus,
   type RiderApplication,
   maskedDocumentText,
 } from "@/components/omnidrop/role-onboarding-form";
@@ -114,7 +113,8 @@ import { usePiAuth } from "@/contexts/pi-auth-context";
 import { actorName, cancelledNotice, savedNote } from "@/lib/omnidrop/saved-notes";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import type { signupContact } from "@/lib/omnidrop/signup";
-import { SignupRows } from "@/components/omnidrop/signup-parts";
+import { ReviewBadge, SignupRows } from "@/components/omnidrop/signup-parts";
+import { StoreDecisions, StoreReview, type ReviewedStore, type StoreDecision } from "@/components/omnidrop/store-review";
 
 /**
  * Demo mode = Pi preview mode (browser demo). Only then do simulated bases
@@ -955,7 +955,7 @@ function MerchantDetail({
             label={t("ui.riderView.zone")}
             value={zone ? getRiderZoneName(zone) : t("tower.outsideZones")}
           />
-          <DetailRow label={t("signup.category")} value={t(`customer.categories.${store.categories[0]}`)} />
+          <DetailRow label={t("signup.category")} value={t(store.type ? `storeTypes.${store.type}` : `customer.categories.${store.categories[0]}`)} />
           <DetailRow
             label={t("ui.riderStatusSheet.status")}
             value={
@@ -4344,21 +4344,6 @@ function MetricCard({
   );
 }
 
-function OnboardingStatusBadge({ status }: { status: OperatorRequest["status"] }) {
-  const { t } = useTranslation();
-  const tone =
-    status === "approved"
-      ? "bg-pi-violet-100 text-pi-violet-700"
-      : status === "pending"
-        ? "bg-pi-gold-100 text-pi-gold-700"
-        : "bg-destructive/10 text-destructive";
-  return (
-    <span className={`inline-flex max-w-full shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>
-      {t(status === "revoked" ? "operators.revoked" : `admin.promoStatus.${status}`)}
-    </span>
-  );
-}
-
 /**
  * Sign-up requests from the Merchant and Rider access screens (demo, stored
  * in this browser). Owner and Lead Moderator approve or reject; Support only
@@ -4417,10 +4402,10 @@ function OnboardingRequests({
                     <span className="truncate">{application.storeName}</span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {t("nav.merchant")} · {t(`customer.categories.${application.category}`)}
+                    {t("nav.merchant")} · {t(`storeTypes.${application.category}`)}
                   </p>
                 </div>
-                <OnboardingStatusBadge status={application.status} />
+                <ReviewBadge status={application.status} />
               </div>
               <dl className="mt-2 grid grid-cols-[fit-content(45%)_1fr] gap-x-3 gap-y-1 text-xs">
                 <dt className="text-muted-foreground">{t("previewAccess.ownerAccount")}</dt>
@@ -4503,7 +4488,7 @@ function OnboardingRequests({
                     {t("nav.rider")} · {t(`rider.vehicles.${application.vehicle}`)} · <bdi dir="ltr">{application.piUsername}</bdi>
                   </p>
                 </div>
-                <OnboardingStatusBadge status={application.status} />
+                <ReviewBadge status={application.status} />
               </div>
               {application.email && (
                 <p className="mt-2 text-xs [overflow-wrap:anywhere]">
@@ -4560,11 +4545,15 @@ interface OperatorRequest extends Partial<ReturnType<typeof signupContact>> {
   level: "owner" | "employee";
   name: string;
   detail: string;
-  status: OnboardingStatus | "revoked";
+  status: ReviewedStore["status"];
   submittedAt: string | null;
   actorId: string | null;
   reviewedAt: string | null;
   reviewedBy: string | null;
+  /** A merchant with a store of its own: nothing to choose, it is published with its name. */
+  own: boolean;
+  /** Null for an employee, a rider and a merchant linked to a sample store. */
+  store: ReviewedStore | null;
 }
 
 /** An account that operates a store or a rider today. */
@@ -4618,10 +4607,11 @@ function useOperatorRequests(enabled: boolean, section: AdminSection) {
 }
 
 /**
- * Merchant and Rider accounts of the Testnet pilot: the Propietario links each
- * sign-up to a store or rider of the app and approves it, rejects it, or takes
- * the access away later. The server checks the role and every rule again; the
- * lists always show what it has, also after a failure or a lost answer.
+ * Merchant and Rider accounts of the Testnet pilot. A new store is reviewed with
+ * everything its merchant loaded and published, given back or rejected; an employee
+ * or a rider is linked to a store or rider of the app. The access can be taken away
+ * later. The server checks the role and every rule again; the lists always show what
+ * it has, also after a failure or a lost answer.
  */
 function OperatorRequests({
   data,
@@ -4630,7 +4620,7 @@ function OperatorRequests({
 }: ReturnType<typeof useOperatorRequests>) {
   const { t, locale } = useTranslation();
   const { orders } = useOmnidrop();
-  const { getStoreDetails } = useMerchantOperations();
+  const { getStoreDetails, stores } = useMerchantOperations();
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [revoking, setRevoking] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -4644,11 +4634,16 @@ function OperatorRequests({
   const pending = requests
     .filter((request) => request.status === "pending")
     .sort((a, b) => time(a.submittedAt) - time(b.submittedAt));
+  // Given back to its merchant: nothing to answer until it saves it again.
+  const givenBack = requests.filter((request) => request.status === "draft");
+  const waiting = (item: Pick<OperatorRequest, "module" | "uid">) =>
+    [...pending, ...givenBack].some((request) => request.uid === item.uid && request.module === item.module);
   const reviewed = requests
-    .filter((request) => request.status !== "pending" && !linkOf(request))
+    .filter((request) => !waiting(request) && !linkOf(request))
     .sort((a, b) => time(b.reviewedAt) - time(a.reviewedAt));
   // The accounts that can operate today, also one linked by hand without a sign-up.
   const operating = [...links]
+    .filter((link) => !waiting(link))
     .sort((a, b) => a.module.localeCompare(b.module) || a.actorId.localeCompare(b.actorId))
     .map((link): OperatorRequest => ({
       level: "owner",
@@ -4657,6 +4652,8 @@ function OperatorRequests({
       submittedAt: null,
       reviewedAt: null,
       reviewedBy: null,
+      own: false,
+      store: null,
       ...requests.find((item) => item.uid === link.uid && item.module === link.module),
       ...link,
       status: "approved",
@@ -4664,7 +4661,7 @@ function OperatorRequests({
 
   const targetName = (module: OperatorModule, id: string) =>
     module === "merchant"
-      ? getStoreDetails(id)?.name ?? id
+      ? requests.find((item) => item.store?.id === id)?.store?.name ?? getStoreDetails(id)?.name ?? id
       : DEMO_RIDERS.find((rider) => rider.id === id)?.name ?? id;
   const usersOf = (module: OperatorModule, id: string, exceptUid: string) => {
     // A rider keeps its slot after a revocation, with its history: the server gives it to nobody else.
@@ -4675,7 +4672,7 @@ function OperatorRequests({
     return [...new Set(names)].join(", ");
   };
 
-  async function review(request: OperatorRequest, decision: "approve" | "reject" | "revoke", actorId = "") {
+  async function review(request: OperatorRequest, decision: StoreDecision | "revoke", actorId = "", note = "") {
     setBusy(`${request.module}:${request.uid}`);
     setNotice(null);
     let ok = false;
@@ -4687,13 +4684,17 @@ function OperatorRequests({
         headers: { "content-type": "application/json", ...sessionAuthHeaders() },
         credentials: "same-origin",
         cache: "no-store",
-        body: JSON.stringify({ module: request.module, uid: request.uid, decision, actorId }),
+        body: JSON.stringify({ module: request.module, uid: request.uid, decision, actorId, name: request.store?.name, note }),
       });
       const answer = await response.json();
       ok = response.ok && answer.ok === true;
-      const done = { approve: "doneApproved", reject: "doneRejected", revoke: "doneRevoked" }[decision];
+      const done = {
+        approve: !request.own ? "doneApproved" : answer.published ? "donePublished" : "doneNoPoint",
+        reject: "doneRejected", draft: "doneGivenBack", revoke: "doneRevoked",
+      }[decision];
+      const name = request.store?.name ?? targetName(request.module, actorId);
       text = ok
-        ? t(`operators.${done}`, { user: `@${request.username}`, name: targetName(request.module, actorId) })
+        ? t(`operators.${done}`, { user: `@${request.username}`, name })
         : t(`operators.errors.${OPERATOR_REVIEW_PROBLEMS[answer.reason] ?? "notSaved"}`);
     } catch {
       // The text above.
@@ -4721,14 +4722,14 @@ function OperatorRequests({
         </Button>
       );
     }
-    const name = targetName(module, actorId);
+    const name = request.store?.name ?? targetName(module, actorId);
     const carrying = module === "rider"
       ? orders.filter((order) => order.status === "ready" && order.pickedUp && order.riderId === actorId)
       : [];
     return (
       <div className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-xs">
         <p className="font-semibold">{t("operators.revokeAsk", { user: `@${request.username}`, name })}</p>
-        <p>{t(module === "rider" ? "operators.revokeRider" : "operators.revokeStore", { name })}</p>
+        {!request.own && <p>{t(module === "rider" ? "operators.revokeRider" : "operators.revokeStore", { name })}</p>}
         {carrying.length > 0 && (
           <p role="alert" className="font-semibold text-destructive">
             {t("operators.revokeCarrying", { orders: carrying.map((order) => order.id).join(", ") })}
@@ -4766,7 +4767,7 @@ function OperatorRequests({
     const own = status === "approved" || (status === "revoked" && !merchant) ? request.actorId : null;
     const options = own
       ? []
-      : (merchant ? STORES : DEMO_RIDERS).map(({ id }) => ({
+      : (merchant ? stores : DEMO_RIDERS).map(({ id }) => ({
           id,
           name: targetName(request.module, id),
           users: usersOf(request.module, id, request.uid),
@@ -4843,8 +4844,9 @@ function OperatorRequests({
     const merchant = request.module === "merchant";
     const Icon = merchant ? Building2 : Bike;
     return (
-      <li key={key} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
-        <div className="flex items-start justify-between gap-2">
+      // With its status: an answered card starts again, without the reason written before.
+      <li key={`${key}:${request.status}`} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-sm font-semibold">
               <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -4852,10 +4854,11 @@ function OperatorRequests({
             </p>
             <p className="break-all text-xs text-muted-foreground"><bdi>@{request.username}</bdi></p>
           </div>
-          <OnboardingStatusBadge status={request.status} />
+          <ReviewBadge status={request.status} />
         </div>
+        {request.store && <StoreReview uid={request.uid} store={request.store} />}
         <dl className="grid grid-cols-[fit-content(45%)_1fr] gap-x-3 gap-y-1 text-xs [&>dt]:text-muted-foreground">
-          {request.actorId && (
+          {request.actorId && !request.own && (
             <>
               <dt>{t("operators.linkedTo")}</dt>
               <dd className="font-semibold">{targetName(request.module, request.actorId)}</dd>
@@ -4867,7 +4870,7 @@ function OperatorRequests({
               ? `${t("nav.merchant")} · ${t(request.level === "employee" ? "previewAccess.employeeAccount" : "previewAccess.ownerAccount")}`
               : t("nav.rider")}
           </dd>
-          <SignupRows {...request} />
+          <SignupRows {...request} detail={request.store ? "" : request.detail} />
           {request.reviewedAt && (
             <>
               <dt>{t("operators.reviewedBy")}</dt>
@@ -4877,7 +4880,13 @@ function OperatorRequests({
             </>
           )}
         </dl>
-        {!linked && renderApprove(request, key)}
+        {request.own ? request.status !== "approved" && (
+          <StoreDecisions
+            status={request.status}
+            busy={busy !== null}
+            onDecide={(decision, note) => void review(request, decision, "", note)}
+          />
+        ) : !linked && renderApprove(request, key)}
         {(linked || request.status === "approved") && renderRevoke(request, key)}
       </li>
     );
@@ -4934,6 +4943,7 @@ function OperatorRequests({
       ) : (
         <ul className="flex flex-col gap-2">{pending.map((request) => renderRequest(request, false))}</ul>
       )}
+      {group("admin.promoStatus.draft", givenBack, false)}
       {group("operators.withAccess", operating, true)}
       {group("operators.withoutAccess", reviewed, false)}
     </section>
@@ -5412,7 +5422,7 @@ function RiderOnboardingFile({ application }: { application: RiderApplication })
   return (
     <DetailBlock title={t("ui.controlTowerView.registrationAndOperatingContract")}>
       <div className="mb-2 flex justify-end">
-        <OnboardingStatusBadge status={application.status} />
+        <ReviewBadge status={application.status} />
       </div>
       <dl className="divide-y divide-border">
         <DetailRow label={t("signup.fullName")} value={application.fullName} />
@@ -5477,6 +5487,8 @@ export function ControlTowerView({
   const {
     products,
     promotions,
+    stores,
+    ownStores,
     getStoreDetails,
     ready: merchantOperationsReady,
     setPromotionApproval,
@@ -5582,8 +5594,10 @@ export function ControlTowerView({
   // Demo mode only: simulated bases (analytics, fleet, audit logs) add to real data.
   const demo = useDemoMode();
   const demoBadgeCount = (count: number) => (demo ? Math.max(count, 6) : count);
+  // Also the own stores that are closed today: what they sold still counts.
+  const storeIds = [...STORES.map((store) => store.id), ...Object.keys(ownStores)];
   const todayTotals = buildPeriodAnalytics({
-    storeIds: STORES.map((store) => store.id),
+    storeIds,
     orders,
     period: "today",
     commissionPercent: config.platformCommissionPercent,
@@ -5726,7 +5740,7 @@ export function ControlTowerView({
     ...(operatorRequests.data?.links ?? []).map((link) => link.actorId),
   ]);
   const actors: SupportActor[] = [
-    ...STORES.flatMap((baseStore) => {
+    ...stores.flatMap((baseStore) => {
       const store = getStoreDetails(baseStore.id);
       return store ? [{
         id: store.id,
@@ -5917,7 +5931,7 @@ export function ControlTowerView({
           {!isSupportRole && (
           <PeriodAnalyticsPanel
             title={t("ui.controlTowerView.platformAnalytics")}
-            storeIds={STORES.map((store) => store.id)}
+            storeIds={storeIds}
             orders={orders}
             getFinancials={getFinancials}
             commissionPercent={config.platformCommissionPercent}
@@ -6405,7 +6419,7 @@ export function ControlTowerView({
                   {riderApplication && (
                     <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                       {t("ui.controlTowerView.registrationAndAuthorization")}
-                      <OnboardingStatusBadge status={riderApplication.status} />
+                      <ReviewBadge status={riderApplication.status} />
                     </span>
                   )}
                   <span className="mt-1 block text-[11px] font-semibold text-primary">

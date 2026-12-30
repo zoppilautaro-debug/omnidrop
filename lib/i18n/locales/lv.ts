@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Agrīna reģistrācija. Pasūtījumi un maksājumi Mainnet vēl nav atvērti: sazināsimies, kad būs.",
     "consent": "OmniDrop glabā jūsu Pi lietotājvārdu un šos datus tikai pieteikuma izskatīšanai un saziņai. Varat lūgt tos dzēst.",
     "preapproved": "Iepriekš apstiprināts. Mainnet vēl nevarat pārdot vai piegādāt: sazināsimies ar jums.",
-    "review": "Mainnet pieteikumi. Apstiprināšana tikai atzīmē tos kā iepriekš apstiprinātus: tā nedod lomu, pārdošanu vai maksājumus."
+    "review": "Mainnet pieteikumi. Veikala apstiprināšana to publicē katalogā; kurjers tiek tikai atzīmēts kā iepriekš apstiprināts. Tas nedod pārdošanu vai maksājumus."
   },
   "nativeApp": {
     "continue": "Turpināt Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Pievienojiet savu veikalu",
       "promoBanner": "Ietaupiet šodien, maksājot ar Pi!",
       "pharmacyHint": "Zāles un personīgā aprūpe",
-      "errandsHint": "Mēs pārvadājam visu, kas jums nepieciešams"
+      "errandsHint": "Mēs pārvadājam visu, kas jums nepieciešams",
+      "newStores": "Jaunumi OmniDrop"
     },
     "categories": {
       "restaurants": "Restorāni",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Gaida pārskatīšanu",
       "approved": "Apstiprināts",
-      "rejected": "Noraidīts"
+      "rejected": "Noraidīts",
+      "draft": "Melnraksts"
     },
     "riderAuditTitle": "Operatīvo incidentu audits",
     "riderAuditDescription": "Ātrās atskaites, kas iesniegtas no Tirgotāja un piegādes kurjera moduļiem.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Operatoru pieteikumi (Tirgotāji un Kurjeri)",
-    "intro": "Reģistrācijas, kas nosūtītas no Testnet izmēģinājuma ar īstu Pi kontu. Pēc apstiprināšanas konts pārvalda jūsu izvēlēto veikalu vai kurjeru un vairs neiepērkas kā Klients.",
+    "intro": "Reģistrācijas, kas nosūtītas no Testnet izmēģinājuma ar īstu Pi kontu. Jauns veikals tiek publicēts ar savu nosaukumu; darbinieks vai kurjers tiek piesaistīts tam, kuru izvēlaties. Pēc apstiprināšanas konts vairs neiepērkas kā Klients.",
     "refresh": "Atsvaidzināt",
     "nonePending": "Nav neizskatītu pieteikumu.",
     "withAccess": "Pašlaik ar piekļuvi",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Veikals, ko pārvaldīs",
     "rider": "Kurjers, ko izmantos",
     "choose": "Izvēlieties…",
+    "reason": "Iemesls (nav obligāts)",
+    "giveBack": "Atdot labošanai",
     "usedBy": "izmanto {users}",
     "noRiderLeft": "Nav palicis neviens brīvs kurjers: visi {count} no izmēģinājuma jau pieder citiem kontiem.",
     "revoke": "Atsaukt piekļuvi",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Ceļā ir jau paņemti pasūtījumi ({orders}). Labāk pagaidīt, līdz tie tiks piegādāti.",
     "doneRejected": "Lietotāja {user} pieteikums tika noraidīts.",
     "doneApproved": "{user} ir apstiprināts un saistīts ar {name}. Tagad var ieiet ar izvēlēto atslēgu.",
+    "donePublished": "{name} tagad ir redzams Klientu katalogā.",
+    "doneNoPoint": "{name} ir apstiprināts. Tas parādīsies katalogā, kad atzīmēs savas durvis kartē.",
     "doneRevoked": "Lietotājam {user} vairs nav piekļuves: {name}.",
+    "doneGivenBack": "{name} atdots lietotājam {user} labošanai.",
     "waiting": "Reģistrācijas, kas gaida jūsu apstiprinājumu: {count}",
     "closed": "Platforma slēdza jūsu piekļuvi šim modulim.",
     "removed": "Noņemts",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Pievienot laika posmu",
     "invalid": "Ievadiet vismaz vienu derīgu laika posmu bez pārklājumiem.",
     "save": "Saglabāt darba laiku"
+  },
+  "storeTypes": {
+    "pizzeria": "Picērija",
+    "rotisserie": "Grils / līdzņemami ēdieni",
+    "burger": "Burgeru ēstuve",
+    "kiosk": "Pārtikas veikals / kiosks",
+    "supermarket": "Lielveikals",
+    "greengrocer": "Augļi un dārzeņi",
+    "bakery": "Maiznīca",
+    "coffee": "Kafejnīca",
+    "iceCream": "Saldējuma kafejnīca",
+    "pharmacy": "Aptieka",
+    "other": "Cits"
+  },
+  "ownStore": {
+    "created": "Jūsu veikals jau ir izveidots un tiek izskatīts. Aizpildiet datus un izveidojiet ēdienkarti: klienti to redzēs, kad mēs to apstiprināsim.",
+    "open": "Iestatīt manu veikalu",
+    "fix": "Mēs to atdevām labošanai. Kad saglabāsiet izmaiņas, tas atkal tiks izskatīts.",
+    "noPoint": "Apstiprināts. Atzīmējiet savas durvis kartē, lai parādītos katalogā.",
+    "live": "Publicēts: klienti to jau redz katalogā.",
+    "rename": "Ja mainīsiet nosaukumu, tas atkal tiks izskatīts.",
+    "photo": "Veikala vai atļaujas foto",
+    "photoNote": "To redz tikai komanda, kas izskata jūsu pieteikumu.",
+    "missing": "Nav aizpildīts",
+    "published": "Ja mēs to apstiprināsim, klienti redzēs nosaukumu, kategoriju, adresi, darba laiku un ēdienkarti; nekad jūsu e-pastu, tālruni vai foto."
   },
   "location": {
     "live": "Tiešraide",

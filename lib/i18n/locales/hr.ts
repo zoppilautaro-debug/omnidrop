@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Rana registracija. Narudžbe i plaćanja još nisu otvoreni u Mainnetu: javit ćemo vam se kad budu.",
     "consent": "OmniDrop čuva vaše Pi korisničko ime i ove podatke samo radi pregleda zahtjeva i kontakta. Možete zatražiti njihovo brisanje.",
     "preapproved": "Prethodno odobreno. Još ne možete prodavati ni dostavljati u Mainnetu: javit ćemo vam se.",
-    "review": "Zahtjevi za Mainnet. Odobrenje ih samo označava kao prethodno odobrene: ne daje ulogu, prodaju ni plaćanja."
+    "review": "Zahtjevi za Mainnet. Odobrenje trgovine objavljuje je u katalogu; odobrenje dostavljača samo ga označava kao prethodno odobrenog. Ne daje prodaju ni plaćanja."
   },
   "nativeApp": {
     "continue": "Nastavi u Pi Browseru",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Dodajte svoju trgovinu",
       "promoBanner": "Uštedite danas uz plaćanje pomoću Pi!",
       "pharmacyHint": "Lijekovi i osobna njega",
-      "errandsHint": "Nosimo sve što vam treba"
+      "errandsHint": "Nosimo sve što vam treba",
+      "newStores": "Novo na OmniDropu"
     },
     "categories": {
       "restaurants": "Restorani",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Čeka pregled",
       "approved": "Odobreno",
-      "rejected": "Odbijen"
+      "rejected": "Odbijen",
+      "draft": "Skica"
     },
     "riderAuditTitle": "Revizija operativnih incidenata",
     "riderAuditDescription": "Brza izvješća podnesena iz modula trgovca i kurira za dostavu.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Zahtjevi operatera (Trgovci i Dostavljači)",
-    "intro": "Prijave poslane iz pilota Testnet s pravim Pi računom. Nakon odobrenja račun vodi trgovinu ili dostavljača kojeg odaberete i više ne kupuje kao Kupac.",
+    "intro": "Prijave poslane iz pilota Testnet s pravim Pi računom. Nova trgovina objavljuje se pod vlastitim nazivom; zaposlenik ili dostavljač povezuje se s onim kojeg odaberete. Nakon odobrenja račun više ne kupuje kao Kupac.",
     "refresh": "Osvježi",
     "nonePending": "Nema zahtjeva na čekanju.",
     "withAccess": "Trenutačno s pristupom",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Trgovina kojom će upravljati",
     "rider": "Dostavljač kojeg će koristiti",
     "choose": "Odaberite…",
+    "reason": "Razlog (neobavezno)",
+    "giveBack": "Vrati na ispravak",
     "usedBy": "koristi {users}",
     "noRiderLeft": "Nema više slobodnih dostavljača: svih {count} iz pilota već pripada drugim računima.",
     "revoke": "Opozovi pristup",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "U tijeku je dostava već preuzetih narudžbi ({orders}). Bolje je pričekati da budu isporučene.",
     "doneRejected": "Zahtjev korisnika {user} je odbijen.",
     "doneApproved": "Račun {user} je odobren i povezan s {name}. Sada može ući ključem koji je odabrao.",
+    "donePublished": "{name} se sada vidi u katalogu za Kupce.",
+    "doneNoPoint": "{name} je odobrena. Pojavit će se u katalogu kad označi svoja vrata na karti.",
     "doneRevoked": "{user} više nema pristup za {name}.",
+    "doneGivenBack": "{name} je vraćena korisniku {user} na ispravak.",
     "waiting": "Prijave koje čekaju vaše odobrenje: {count}",
     "closed": "Platforma je zatvorila vaš pristup ovom modulu.",
     "removed": "Uklonjeno",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Dodaj razdoblje",
     "invalid": "Unesite barem jedno važeće razdoblje, bez preklapanja.",
     "save": "Spremi radno vrijeme"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzerija",
+    "rotisserie": "Pečenjarnica / gotova jela",
+    "burger": "Burger bar",
+    "kiosk": "Trgovina mješovitom robom / kiosk",
+    "supermarket": "Supermarket",
+    "greengrocer": "Voće i povrće",
+    "bakery": "Pekara",
+    "coffee": "Kafić",
+    "iceCream": "Slastičarnica sladoleda",
+    "pharmacy": "Ljekarna",
+    "other": "Ostalo"
+  },
+  "ownStore": {
+    "created": "Vaša trgovina je izrađena i u pregledu. Dopunite podatke i složite jelovnik: kupci će je vidjeti kad je odobrimo.",
+    "open": "Postavi moju trgovinu",
+    "fix": "Vratili smo je na ispravak. Kad spremite promjene, ponovno ide na pregled.",
+    "noPoint": "Odobreno. Označite svoja vrata na karti da se pojavite u katalogu.",
+    "live": "Objavljeno: kupci je već vide u katalogu.",
+    "rename": "Ako promijenite naziv, ponovno ide na pregled.",
+    "photo": "Fotografija lokala ili dozvole",
+    "photoNote": "Vidi je samo tim koji pregledava vaš zahtjev.",
+    "missing": "Nije uneseno",
+    "published": "Ako je odobrimo, kupci vide naziv, kategoriju, adresu, radno vrijeme i jelovnik; nikad vašu e-poštu, telefon ni fotografiju."
   },
   "location": {
     "live": "Uživo",

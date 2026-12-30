@@ -36,6 +36,7 @@ export function FoodPhoto({
   className = "",
   iconClassName = "size-8",
 }: {
+  /** "": none, the gradient and the icon. */
   photo: string;
   /** Direct image (e.g. the merchant's own product photo); overrides `photo`. */
   src?: string;
@@ -52,7 +53,7 @@ export function FoodPhoto({
       <span className={`absolute inset-0 flex items-center justify-center ${theme.ink}`}>
         <Icon className={iconClassName} />
       </span>
-      {!failed && (
+      {!failed && (src || photo) && (
         // eslint-disable-next-line @next/next/no-img-element -- external CDN photo with fallback
         <img
           src={src ?? getPhotoUrl(photo, width, height)}

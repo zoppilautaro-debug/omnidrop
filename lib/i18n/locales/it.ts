@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Registrazione anticipata. Ordini e pagamenti non sono ancora aperti su Mainnet: ti contatteremo quando lo saranno.",
     "consent": "OmniDrop conserva il tuo nome utente Pi e questi dati solo per esaminare la richiesta e contattarti. Puoi chiederci di cancellarli.",
     "preapproved": "Preapprovata. Non puoi ancora vendere o consegnare su Mainnet: ti contatteremo.",
-    "review": "Richieste Mainnet. Approvarne una la segna solo come preapprovata: non dà ruolo, vendite o pagamenti."
+    "review": "Richieste Mainnet. Approvare un negozio lo pubblica nel catalogo; approvare un corriere lo segna solo come preapprovato. Non dà vendite né pagamenti."
   },
   "nativeApp": {
     "continue": "Continua in Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Aggiungi il tuo negozio",
       "promoBanner": "Risparmia oggi pagando con Pi!",
       "pharmacyHint": "Farmaci e cura della persona",
-      "errandsHint": "Portiamo tutto ciò di cui hai bisogno"
+      "errandsHint": "Portiamo tutto ciò di cui hai bisogno",
+      "newStores": "Novità su OmniDrop"
     },
     "categories": {
       "restaurants": "Ristoranti",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "In attesa di revisione",
       "approved": "Approvato",
-      "rejected": "Rifiutato"
+      "rejected": "Rifiutato",
+      "draft": "Bozza"
     },
     "riderAuditTitle": "Audit degli incidenti operativi",
     "riderAuditDescription": "Rapporti rapidi inviati dai moduli del Commerciante e del corriere di consegna.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Richieste degli operatori (Commercianti e Corrieri)",
-    "intro": "Registrazioni inviate dal pilota Testnet con un vero account Pi. Una volta approvato, l'account gestisce il negozio o il corriere che scegli e smette di acquistare come Cliente.",
+    "intro": "Registrazioni inviate dal pilota Testnet con un vero account Pi. Un nuovo negozio viene pubblicato con il proprio nome; un dipendente o un corriere viene collegato a quello che scegli. Una volta approvato, l'account smette di acquistare come Cliente.",
     "refresh": "Aggiorna",
     "nonePending": "Non ci sono richieste in sospeso.",
     "withAccess": "Con accesso oggi",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Negozio da gestire",
     "rider": "Corriere da usare",
     "choose": "Scegli…",
+    "reason": "Motivo (facoltativo)",
+    "giveBack": "Restituisci per correggere",
     "usedBy": "usato da {users}",
     "noRiderLeft": "Non è rimasto nessun corriere libero: i {count} del pilota appartengono già ad altri account.",
     "revoke": "Revoca l'accesso",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Sta trasportando ordini già ritirati ({orders}). È meglio aspettare che vengano consegnati.",
     "doneRejected": "La richiesta di {user} è stata rifiutata.",
     "doneApproved": "{user} è stato approvato e collegato a {name}. Ora può entrare con la chiave che ha scelto.",
+    "donePublished": "{name} ora appare nel catalogo dei Clienti.",
+    "doneNoPoint": "{name} è approvato. Apparirà nel catalogo quando segnerà la sua porta sulla mappa.",
     "doneRevoked": "{user} non ha più accesso a {name}.",
+    "doneGivenBack": "{name} è tornato a {user} per le correzioni.",
     "waiting": "Registrazioni in attesa della tua approvazione: {count}",
     "closed": "La piattaforma ha chiuso il tuo accesso a questo modulo.",
     "removed": "Rimosso",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Aggiungi fascia oraria",
     "invalid": "Inserisci almeno una fascia oraria valida, senza orari sovrapposti.",
     "save": "Salva orari"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzeria",
+    "rotisserie": "Rosticceria",
+    "burger": "Hamburgeria",
+    "kiosk": "Alimentari / edicola",
+    "supermarket": "Supermercato",
+    "greengrocer": "Fruttivendolo",
+    "bakery": "Panetteria",
+    "coffee": "Caffetteria",
+    "iceCream": "Gelateria",
+    "pharmacy": "Farmacia",
+    "other": "Altro"
+  },
+  "ownStore": {
+    "created": "Il tuo negozio è già creato e in revisione. Completa i dati e prepara il menù: i clienti lo vedranno quando lo approveremo.",
+    "open": "Configura il mio negozio",
+    "fix": "Te lo abbiamo restituito per correggerlo. Quando salvi le modifiche, torna in revisione.",
+    "noPoint": "Approvato. Segna la tua porta sulla mappa per apparire nel catalogo.",
+    "live": "Pubblicato: i clienti lo vedono già nel catalogo.",
+    "rename": "Se cambi il nome, torna in revisione.",
+    "photo": "Foto del locale o della licenza",
+    "photoNote": "La vede solo il team che esamina la tua richiesta.",
+    "missing": "Non inserito",
+    "published": "Se lo approviamo, i clienti vedono nome, categoria, indirizzo, orari e menù; mai la tua email, il tuo telefono o la foto."
   },
   "location": {
     "live": "In diretta",

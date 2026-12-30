@@ -45,8 +45,9 @@ function readEntry(value: unknown): RemoteEntry | null {
   return { value: value.value, updatedAt: value.updatedAt };
 }
 
-// Opening actions are atomic on the server. Never push stale snapshots or client scores.
-const hoursFields = new Set(["storePauses", "storeClosures", "storeSchedules", "storeOpeningStates", "storeOpeningMetrics"]);
+// Opening actions are atomic on the server, and own stores are saved through /api/stores.
+// Never push stale snapshots or client scores.
+const serverSections = new Set(["storePauses", "storeClosures", "storeSchedules", "storeOpeningStates", "storeOpeningMetrics", "ownStores"]);
 
 export async function sendHoursAction(storeId: string, action: HoursAction, preview: boolean) {
   const token = readCloudSyncToken();
@@ -60,8 +61,13 @@ export async function sendHoursAction(storeId: string, action: HoursAction, prev
   if (!response.ok) throw new Error("hours_update_failed");
   const entry = readEntry((await response.json()).merchant_operations);
   if (!entry) throw new Error("hours_update_failed");
-  return Object.fromEntries(Object.entries(entry.value).filter(([name]) => hoursFields.has(name)));
+  return Object.fromEntries(Object.entries(entry.value).filter(([name]) => serverSections.has(name)));
 }
+
+/** The database gives the fields of an object back in its own order: two versions are compared by content. */
+const canonical = (value: unknown) =>
+  JSON.stringify(value, (_name, item: unknown) =>
+    isRecord(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1))) : item);
 
 export function useSharedStateSync(
   key: SharedStateKey,
@@ -75,7 +81,9 @@ export function useSharedStateSync(
   applyRef.current = applyRemote;
   const kick = useRef<(() => void) | null>(null);
   const signature = JSON.stringify(sections);
-  const { previewMode } = usePiAuth();
+  const { previewMode, user } = usePiAuth();
+  // Before the sign-in the server refuses: as soon as there is an account it asks at once.
+  const uid = user?.uid;
 
   useEffect(() => {
     if (!ready) return;
@@ -123,7 +131,7 @@ export function useSharedStateSync(
         if (!response.ok || !data?.state || stopped) return;
         const remote = readEntry(data.state[key]);
         const local = sectionsRef.current;
-        const localJson = new Map(Object.entries(local).map(([name, value]) => [name, JSON.stringify(value)]));
+        const localJson = new Map(Object.entries(local).map(([name, value]) => [name, canonical(value)]));
         const updates: SharedSections = {};
         const pending: SharedSections = {};
 
@@ -132,10 +140,10 @@ export function useSharedStateSync(
           agreed = new Map();
           for (const [name, json] of localJson) {
             if (remote && name in remote.value) {
-              const remoteJson = JSON.stringify(remote.value[name]);
+              const remoteJson = canonical(remote.value[name]);
               agreed.set(name, remoteJson);
               if (remoteJson !== json) updates[name] = remote.value[name];
-            } else if (!hoursFields.has(name)) {
+            } else if (!serverSections.has(name)) {
               pending[name] = local[name];
             }
           }
@@ -144,9 +152,9 @@ export function useSharedStateSync(
             const base = agreed.get(name);
             const changedHere = json !== base;
             const remoteHas = remote !== null && name in remote.value;
-            const remoteJson = remoteHas ? JSON.stringify(remote?.value[name]) : undefined;
+            const remoteJson = remoteHas ? canonical(remote?.value[name]) : undefined;
             const changedThere = remoteHas && remoteJson !== base;
-            if (changedHere && !hoursFields.has(name)) pending[name] = local[name];
+            if (changedHere && !serverSections.has(name)) pending[name] = local[name];
             else if (changedThere && remoteJson !== undefined) {
               updates[name] = remote?.value[name];
               agreed.set(name, remoteJson);
@@ -160,7 +168,7 @@ export function useSharedStateSync(
           if (pushed.status >= 500 || pushed.status === 401 || pushed.status === 429) return; // resent on the next round
           if (pushed.ok || pushed.status === 403 || pushed.status === 422 || pushed.status === 413) {
             // Sent, or refused for this caller: stop resending the same version.
-            for (const name of Object.keys(pending)) agreed.set(name, JSON.stringify(pending[name]));
+            for (const name of Object.keys(pending)) agreed.set(name, canonical(pending[name]));
           }
         }
         answered = true;
@@ -183,7 +191,7 @@ export function useSharedStateSync(
       kick.current = null;
       if (timer) clearTimeout(timer);
     };
-  }, [key, ready, previewMode]);
+  }, [key, ready, previewMode, uid]);
 
   // Push soon after a local change of a shared section.
   useEffect(() => {

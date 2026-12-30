@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Wczesna rejestracja. Zamówienia i płatności w Mainnet nie są jeszcze dostępne: skontaktujemy się, gdy będą.",
     "consent": "OmniDrop przechowuje Twoją nazwę użytkownika Pi i te dane tylko w celu rozpatrzenia zgłoszenia i kontaktu. Możesz poprosić o ich usunięcie.",
     "preapproved": "Wstępnie zatwierdzone. Nie możesz jeszcze sprzedawać ani dostarczać w Mainnet: skontaktujemy się.",
-    "review": "Zgłoszenia Mainnet. Zatwierdzenie oznacza je tylko jako wstępnie zatwierdzone: nie daje roli, sprzedaży ani płatności."
+    "review": "Zgłoszenia Mainnet. Zatwierdzenie sklepu publikuje go w katalogu; kurier jest tylko oznaczany jako wstępnie zatwierdzony. Nie daje to sprzedaży ani płatności."
   },
   "nativeApp": {
     "continue": "Kontynuuj w Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Dodaj swój sklep",
       "promoBanner": "Oszczędź już dziś, płacąc Pi!",
       "pharmacyHint": "Leki i higiena osobista",
-      "errandsHint": "Przewieziemy wszystko, czego potrzebujesz"
+      "errandsHint": "Przewieziemy wszystko, czego potrzebujesz",
+      "newStores": "Nowe w OmniDrop"
     },
     "categories": {
       "restaurants": "Restauracje",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Oczekuje na sprawdzenie",
       "approved": "Zatwierdzone",
-      "rejected": "Odrzucony"
+      "rejected": "Odrzucony",
+      "draft": "Szkic"
     },
     "riderAuditTitle": "Audyt incydentów operacyjnych",
     "riderAuditDescription": "Szybkie raporty przesyłane z modułów handlowych i kurierskich.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Wnioski operatorów (Kupcy i Kurierzy)",
-    "intro": "Rejestracje wysłane z pilotażu Testnet z prawdziwego konta Pi. Po zatwierdzeniu konto obsługuje wybrany przez Ciebie sklep lub kuriera i nie robi już zakupów jako Klient.",
+    "intro": "Rejestracje wysłane z pilotażu Testnet z prawdziwego konta Pi. Nowy sklep jest publikowany pod własną nazwą; pracownik lub kurier zostaje powiązany z tym, którego wybierzesz. Po zatwierdzeniu konto nie robi już zakupów jako Klient.",
     "refresh": "Odśwież",
     "nonePending": "Brak oczekujących wniosków.",
     "withAccess": "Obecnie z dostępem",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Sklep do prowadzenia",
     "rider": "Kurier do użycia",
     "choose": "Wybierz…",
+    "reason": "Powód (opcjonalnie)",
+    "giveBack": "Zwróć do poprawy",
     "usedBy": "używane przez: {users}",
     "noRiderLeft": "Nie ma już wolnego kuriera: wszyscy z pilotażu ({count}) są już przypisani do innych kont.",
     "revoke": "Cofnij dostęp",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "W drodze są już odebrane zamówienia ({orders}). Lepiej poczekać, aż zostaną dostarczone.",
     "doneRejected": "Wniosek {user} został odrzucony.",
     "doneApproved": "Konto {user} zostało zatwierdzone i powiązane z {name}. Można już wejść za pomocą wybranego klucza.",
+    "donePublished": "{name} jest już widoczny w katalogu Klientów.",
+    "doneNoPoint": "{name} jest zatwierdzony. Pojawi się w katalogu, gdy zaznaczy swoje drzwi na mapie.",
     "doneRevoked": "{user} nie ma już dostępu do {name}.",
+    "doneGivenBack": "{name} wrócił do {user} do poprawy.",
     "waiting": "Rejestracje czekające na Twoje zatwierdzenie: {count}",
     "closed": "Platforma zamknęła Twój dostęp do tego modułu.",
     "removed": "Usunięty",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Dodaj przedział",
     "invalid": "Wpisz co najmniej jeden poprawny przedział, bez nakładających się godzin.",
     "save": "Zapisz godziny"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzeria",
+    "rotisserie": "Rożen / dania na wynos",
+    "burger": "Burgerownia",
+    "kiosk": "Sklep spożywczy / kiosk",
+    "supermarket": "Supermarket",
+    "greengrocer": "Warzywniak",
+    "bakery": "Piekarnia",
+    "coffee": "Kawiarnia",
+    "iceCream": "Lodziarnia",
+    "pharmacy": "Apteka",
+    "other": "Inne"
+  },
+  "ownStore": {
+    "created": "Twój sklep jest już utworzony i w trakcie weryfikacji. Uzupełnij dane i ułóż menu: klienci zobaczą go, gdy go zatwierdzimy.",
+    "open": "Skonfiguruj mój sklep",
+    "fix": "Zwróciliśmy go do poprawy. Po zapisaniu zmian znów trafi do weryfikacji.",
+    "noPoint": "Zatwierdzony. Zaznacz swoje drzwi na mapie, aby pojawić się w katalogu.",
+    "live": "Opublikowany: klienci już widzą go w katalogu.",
+    "rename": "Jeśli zmienisz nazwę, znów trafi do weryfikacji.",
+    "photo": "Zdjęcie lokalu lub zezwolenia",
+    "photoNote": "Widzi je tylko zespół, który rozpatruje Twoje zgłoszenie.",
+    "missing": "Nie podano",
+    "published": "Jeśli go zatwierdzimy, klienci zobaczą nazwę, kategorię, adres, godziny i menu; nigdy Twojego e-maila, telefonu ani zdjęcia."
   },
   "location": {
     "live": "Na żywo",

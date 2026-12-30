@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Inscription anticipée. Les commandes et les paiements ne sont pas encore ouverts sur Mainnet : nous vous contacterons.",
     "consent": "OmniDrop conserve votre nom d'utilisateur Pi et ces données uniquement pour examiner votre demande et vous contacter. Vous pouvez demander leur suppression.",
     "preapproved": "Préapprouvée. Vous ne pouvez pas encore vendre ni livrer sur Mainnet : nous vous contacterons.",
-    "review": "Demandes Mainnet. En approuver une la marque seulement comme préapprouvée : cela ne donne ni rôle, ni ventes, ni paiements."
+    "review": "Demandes Mainnet. Approuver une boutique la publie dans le catalogue ; approuver un livreur le marque seulement comme préapprouvé. Cela ne donne ni ventes ni paiements."
   },
   "nativeApp": {
     "continue": "Continuer dans Pi Browser",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Ajoutez votre boutique",
       "promoBanner": "Économisez aujourd'hui en payant avec Pi !",
       "pharmacyHint": "Médicaments et soins personnels",
-      "errandsHint": "Nous transportons tout ce dont vous avez besoin"
+      "errandsHint": "Nous transportons tout ce dont vous avez besoin",
+      "newStores": "Nouveautés sur OmniDrop"
     },
     "categories": {
       "restaurants": "Restaurants",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "En attente d'examen",
       "approved": "Approuvé",
-      "rejected": "Rejeté"
+      "rejected": "Rejeté",
+      "draft": "Brouillon"
     },
     "riderAuditTitle": "Audit des incidents opérationnels",
     "riderAuditDescription": "Rapports rapides soumis à partir des modules Marchand et Courrier de livraison.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Demandes d'opérateurs (Marchands et Livreurs)",
-    "intro": "Inscriptions envoyées depuis le pilote Testnet avec un vrai compte Pi. Une fois approuvé, le compte gère la boutique ou le livreur que vous choisissez et n'achète plus en tant que Client.",
+    "intro": "Inscriptions envoyées depuis le pilote Testnet avec un vrai compte Pi. Une nouvelle boutique est publiée sous son propre nom ; un employé ou un livreur est lié à celui que vous choisissez. Une fois approuvé, le compte n'achète plus en tant que Client.",
     "refresh": "Actualiser",
     "nonePending": "Aucune demande en attente.",
     "withAccess": "Avec accès aujourd'hui",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Boutique à gérer",
     "rider": "Livreur à utiliser",
     "choose": "Choisir…",
+    "reason": "Motif (facultatif)",
+    "giveBack": "Renvoyer pour correction",
     "usedBy": "utilisé par {users}",
     "noRiderLeft": "Il ne reste aucun livreur libre : les {count} du pilote appartiennent déjà à d'autres comptes.",
     "revoke": "Révoquer l'accès",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Des commandes déjà récupérées sont en cours de livraison ({orders}). Mieux vaut attendre qu'elles soient livrées.",
     "doneRejected": "La demande de {user} a été rejetée.",
     "doneApproved": "{user} a été approuvé et lié à {name}. L'accès est désormais possible avec la clé choisie.",
+    "donePublished": "{name} apparaît maintenant dans le catalogue des Clients.",
+    "doneNoPoint": "{name} est approuvée. Elle apparaîtra dans le catalogue quand elle marquera sa porte sur la carte.",
     "doneRevoked": "{user} n'a plus accès à {name}.",
+    "doneGivenBack": "{name} a été renvoyée à {user} pour correction.",
     "waiting": "Inscriptions en attente de votre approbation : {count}",
     "closed": "La plateforme a fermé votre accès à ce module.",
     "removed": "Retiré",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Ajouter une plage",
     "invalid": "Saisissez au moins une plage valide, sans chevauchement d'horaires.",
     "save": "Enregistrer les horaires"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzeria",
+    "rotisserie": "Rôtisserie / plats à emporter",
+    "burger": "Burger",
+    "kiosk": "Épicerie / kiosque",
+    "supermarket": "Supermarché",
+    "greengrocer": "Primeur",
+    "bakery": "Boulangerie",
+    "coffee": "Café",
+    "iceCream": "Glacier",
+    "pharmacy": "Pharmacie",
+    "other": "Autre"
+  },
+  "ownStore": {
+    "created": "Votre boutique est créée et en cours d'examen. Complétez ses informations et composez le menu : les clients la verront dès que nous l'approuverons.",
+    "open": "Configurer ma boutique",
+    "fix": "Nous vous l'avons renvoyée pour correction. Dès que vous enregistrez les changements, elle repasse à l'examen.",
+    "noPoint": "Approuvée. Marquez votre porte sur la carte pour apparaître dans le catalogue.",
+    "live": "Publiée : les clients la voient déjà dans le catalogue.",
+    "rename": "Si vous changez le nom, elle repasse à l'examen.",
+    "photo": "Photo du local ou de l'autorisation",
+    "photoNote": "Seule l'équipe qui examine votre demande la voit.",
+    "missing": "Non renseigné",
+    "published": "Si nous l'approuvons, les clients voient son nom, sa catégorie, son adresse, ses horaires et son menu ; jamais votre e-mail, votre téléphone ni la photo."
   },
   "location": {
     "live": "En direct",

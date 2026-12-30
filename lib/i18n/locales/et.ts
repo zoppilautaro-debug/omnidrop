@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Varajane registreerimine. Tellimused ja maksed pole Mainnetis veel avatud: võtame teiega ühendust, kui need avanevad.",
     "consent": "OmniDrop hoiab teie Pi kasutajanime ja neid andmeid ainult taotluse läbivaatamiseks ja teiega ühenduse võtmiseks. Võite paluda need kustutada.",
     "preapproved": "Eelkinnitatud. Te ei saa Mainnetis veel müüa ega tarnida: võtame teiega ühendust.",
-    "review": "Mainneti taotlused. Kinnitamine märgib need ainult eelkinnitatuks: see ei anna rolli, müüki ega makseid."
+    "review": "Mainneti taotlused. Poe kinnitamine avaldab selle kataloogis; kulleri kinnitamine märgib ta ainult eelkinnitatuks. See ei anna müüki ega makseid."
   },
   "nativeApp": {
     "continue": "Jätka Pi Browseris",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Lisage oma pood",
       "promoBanner": "Säästke juba täna, kui maksate Pi-ga!",
       "pharmacyHint": "Ravimid ja isiklik hooldus",
-      "errandsHint": "Me kanname kõike, mida vajate"
+      "errandsHint": "Me kanname kõike, mida vajate",
+      "newStores": "Uued OmniDropis"
     },
     "categories": {
       "restaurants": "Restoranid",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Ülevaatuse ootel",
       "approved": "Kinnitatud",
-      "rejected": "Tagasi lükatud"
+      "rejected": "Tagasi lükatud",
+      "draft": "Mustand"
     },
     "riderAuditTitle": "Operatsiooniintsidentide audit",
     "riderAuditDescription": "Kaupmehe ja kohaletoimetaja kulleri moodulitest saadetud kiiraruanded.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Operaatorite taotlused (Kaupmehed ja Kullerid)",
-    "intro": "Testneti piloodist päris Pi kontoga saadetud registreerimised. Pärast kinnitamist haldab konto teie valitud poodi või kullerit ega osta enam Kliendina.",
+    "intro": "Testneti piloodist päris Pi kontoga saadetud registreerimised. Uus pood avaldatakse oma nimega; töötaja või kuller seotakse sellega, kelle valite. Pärast kinnitamist ei osta konto enam Kliendina.",
     "refresh": "Värskenda",
     "nonePending": "Ootel taotlusi pole.",
     "withAccess": "Praegu juurdepääsuga",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Hallatav pood",
     "rider": "Kasutatav kuller",
     "choose": "Valige…",
+    "reason": "Põhjus (valikuline)",
+    "giveBack": "Saada parandamiseks tagasi",
     "usedBy": "kasutab {users}",
     "noRiderLeft": "Vaba kullerit pole enam: piloodi kõik {count} kuuluvad juba teistele kontodele.",
     "revoke": "Tühista juurdepääs",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Teel on juba peale võetud tellimused ({orders}). Parem on oodata, kuni need on kohale toimetatud.",
     "doneRejected": "Kasutaja {user} taotlus lükati tagasi.",
     "doneApproved": "{user} on kinnitatud ja seotud: {name}. Nüüd saab siseneda enda valitud võtmega.",
+    "donePublished": "{name} on nüüd Klientide kataloogis.",
+    "doneNoPoint": "{name} on kinnitatud. See ilmub kataloogi, kui märgib kaardil oma ukse.",
     "doneRevoked": "Kasutajal {user} pole enam juurdepääsu: {name}.",
+    "doneGivenBack": "{name} läks parandamiseks tagasi kasutajale {user}.",
     "waiting": "Teie kinnitust ootavad registreerimised: {count}",
     "closed": "Platvorm sulges teie juurdepääsu sellele moodulile.",
     "removed": "Eemaldatud",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Lisa ajavahemik",
     "invalid": "Sisestage vähemalt üks kehtiv ajavahemik, mis ei kattu teistega.",
     "save": "Salvesta lahtiolekuajad"
+  },
+  "storeTypes": {
+    "pizzeria": "Pitsakoht",
+    "rotisserie": "Grill / kaasamüük",
+    "burger": "Burgerikoht",
+    "kiosk": "Toidupood / kiosk",
+    "supermarket": "Supermarket",
+    "greengrocer": "Juur- ja puuvili",
+    "bakery": "Pagariäri",
+    "coffee": "Kohvik",
+    "iceCream": "Jäätisekohvik",
+    "pharmacy": "Apteek",
+    "other": "Muu"
+  },
+  "ownStore": {
+    "created": "Teie pood on loodud ja ülevaatamisel. Täitke andmed ja koostage menüü: kliendid näevad seda, kui oleme selle kinnitanud.",
+    "open": "Seadista minu pood",
+    "fix": "Saatsime selle parandamiseks tagasi. Kui salvestate muudatused, läheb see uuesti ülevaatusele.",
+    "noPoint": "Kinnitatud. Märkige kaardil oma uks, et kataloogis nähtav olla.",
+    "live": "Avaldatud: kliendid näevad seda juba kataloogis.",
+    "rename": "Kui muudate nime, läheb see uuesti ülevaatusele.",
+    "photo": "Foto poest või tegevusloast",
+    "photoNote": "Seda näeb ainult teie taotlust läbivaatav meeskond.",
+    "missing": "Sisestamata",
+    "published": "Kui selle kinnitame, näevad kliendid nime, kategooriat, aadressi, lahtiolekuaegu ja menüüd; mitte kunagi teie e-posti, telefoni ega fotot."
   },
   "location": {
     "live": "Reaalajas",

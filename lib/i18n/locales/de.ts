@@ -71,7 +71,7 @@ const messages: TranslationMap = {
     "early": "Vorabregistrierung. Bestellungen und Zahlungen sind im Mainnet noch nicht möglich: Wir melden uns, sobald es so weit ist.",
     "consent": "OmniDrop speichert Ihren Pi-Benutzernamen und diese Angaben nur, um Ihren Antrag zu prüfen und Sie zu kontaktieren. Sie können die Löschung verlangen.",
     "preapproved": "Vorab genehmigt. Sie können im Mainnet noch nicht verkaufen oder liefern: Wir melden uns.",
-    "review": "Mainnet-Anträge. Eine Genehmigung gilt nur vorab: Sie gibt keine Rolle, Verkäufe oder Zahlungen."
+    "review": "Mainnet-Anträge. Ein genehmigtes Geschäft wird im Katalog veröffentlicht; ein Kurier gilt nur als vorab genehmigt. Das gibt keine Verkäufe oder Zahlungen."
   },
   "nativeApp": {
     "continue": "In Pi Browser fortfahren",
@@ -127,7 +127,8 @@ const messages: TranslationMap = {
       "joinMerchant": "Fügen Sie Ihren Shop hinzu",
       "promoBanner": "Sparen Sie noch heute, wenn Sie mit Pi bezahlen!",
       "pharmacyHint": "Medikamente und Körperpflege",
-      "errandsHint": "Wir führen alles, was Sie brauchen"
+      "errandsHint": "Wir führen alles, was Sie brauchen",
+      "newStores": "Neu bei OmniDrop"
     },
     "categories": {
       "restaurants": "Restaurants",
@@ -979,7 +980,8 @@ const messages: TranslationMap = {
     "promoStatus": {
       "pending": "Ausstehende Überprüfung",
       "approved": "Genehmigt",
-      "rejected": "Abgelehnt"
+      "rejected": "Abgelehnt",
+      "draft": "Entwurf"
     },
     "riderAuditTitle": "Prüfung von Betriebsvorfällen",
     "riderAuditDescription": "Schnelle Berichte, die von Händler- und Lieferkuriermodulen übermittelt werden.",
@@ -2108,7 +2110,7 @@ const messages: TranslationMap = {
   },
   "operators": {
     "title": "Betreiberanträge (Händler und Kuriere)",
-    "intro": "Registrierungen aus dem Testnet-Pilotprojekt mit einem echten Pi-Konto. Nach der Genehmigung betreibt das Konto das Geschäft oder den Kurier deiner Wahl und kauft nicht mehr als Kunde ein.",
+    "intro": "Registrierungen aus dem Testnet-Pilotprojekt mit einem echten Pi-Konto. Ein neues Geschäft wird unter seinem eigenen Namen veröffentlicht; Angestellte und Kuriere werden mit dem verknüpft, den du wählst. Nach der Genehmigung kauft das Konto nicht mehr als Kunde ein.",
     "refresh": "Aktualisieren",
     "nonePending": "Es gibt keine offenen Anträge.",
     "withAccess": "Heute mit Zugang",
@@ -2125,6 +2127,8 @@ const messages: TranslationMap = {
     "store": "Geschäft, das betreut wird",
     "rider": "Kurier, der genutzt wird",
     "choose": "Auswählen…",
+    "reason": "Grund (optional)",
+    "giveBack": "Zur Korrektur zurückgeben",
     "usedBy": "genutzt von {users}",
     "noRiderLeft": "Es ist kein Kurier mehr frei: Alle {count} des Pilotprojekts gehören bereits zu anderen Konten.",
     "revoke": "Zugang widerrufen",
@@ -2134,7 +2138,10 @@ const messages: TranslationMap = {
     "revokeCarrying": "Bereits abgeholte Bestellungen sind unterwegs ({orders}). Warte besser, bis sie zugestellt sind.",
     "doneRejected": "Der Antrag von {user} wurde abgelehnt.",
     "doneApproved": "{user} wurde genehmigt und mit {name} verknüpft. Der Zugang ist jetzt mit dem selbst gewählten Schlüssel möglich.",
+    "donePublished": "{name} erscheint jetzt im Kundenkatalog.",
+    "doneNoPoint": "{name} ist genehmigt. Es erscheint im Katalog, sobald es seine Tür auf der Karte markiert.",
     "doneRevoked": "{user} hat keinen Zugang mehr zu {name}.",
+    "doneGivenBack": "{name} ging zur Korrektur an {user} zurück.",
     "waiting": "Registrierungen, die auf deine Genehmigung warten: {count}",
     "closed": "Die Plattform hat deinen Zugang zu diesem Modul geschlossen.",
     "removed": "Entfernt",
@@ -2509,6 +2516,31 @@ const messages: TranslationMap = {
     "addSlot": "Zeitfenster hinzufügen",
     "invalid": "Geben Sie mindestens ein gültiges Zeitfenster ohne Überschneidungen ein.",
     "save": "Zeiten speichern"
+  },
+  "storeTypes": {
+    "pizzeria": "Pizzeria",
+    "rotisserie": "Grill / Imbiss",
+    "burger": "Burgerladen",
+    "kiosk": "Tante-Emma-Laden / Kiosk",
+    "supermarket": "Supermarkt",
+    "greengrocer": "Obst und Gemüse",
+    "bakery": "Bäckerei",
+    "coffee": "Café",
+    "iceCream": "Eisdiele",
+    "pharmacy": "Apotheke",
+    "other": "Sonstiges"
+  },
+  "ownStore": {
+    "created": "Ihr Geschäft ist angelegt und wird geprüft. Ergänzen Sie die Angaben und stellen Sie das Menü zusammen: Kunden sehen es, sobald wir es genehmigen.",
+    "open": "Mein Geschäft einrichten",
+    "fix": "Wir haben es zur Korrektur zurückgegeben. Wenn Sie die Änderungen speichern, wird es erneut geprüft.",
+    "noPoint": "Genehmigt. Markieren Sie Ihre Tür auf der Karte, um im Katalog zu erscheinen.",
+    "live": "Veröffentlicht: Kunden sehen es bereits im Katalog.",
+    "rename": "Wenn Sie den Namen ändern, wird es erneut geprüft.",
+    "photo": "Foto des Geschäfts oder der Genehmigung",
+    "photoNote": "Nur das Team, das Ihren Antrag prüft, sieht es.",
+    "missing": "Nicht angegeben",
+    "published": "Wenn wir es genehmigen, sehen Kunden Name, Kategorie, Adresse, Öffnungszeiten und Menü; niemals Ihre E-Mail, Ihr Telefon oder das Foto."
   },
   "location": {
     "live": "Live",
