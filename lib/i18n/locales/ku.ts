@@ -78,6 +78,8 @@ const messages: TranslationMap = {
     "gps": "GPS û şift",
     "optional": "Sepana vebijarkî: tu dikarî li vir bikaranîna OmniDrop bidomînî. Telefona te dê destûra sazkirinê bixwaze.",
     "download": "{app} dakêşe",
+    "apkGuide": "Pelên Min → Daxistin vekin û ji bo sazkirinê li pelê .apk bixin.",
+    "openChrome": "Di Chrome de veke",
     "linkTitle": "Hesabê xwe yê Pi girê bide",
     "linkAbout": "Carekê di Pi Browser de bipejirîne û OmniDrop li vir bi hesabê xwe bi kar bîne.",
     "linkSteps": "OmniDrop di Pi Browser de veke û vê kodê binivîse. 5 deqeyan derbasdar e û tenê carekê dixebite.",

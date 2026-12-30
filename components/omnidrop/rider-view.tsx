@@ -762,6 +762,7 @@ export function RiderView() {
     return (
       <button
         type="button"
+        data-apk={COMPANION_APK_URL}
         disabled={disabled}
         onClick={() => {
           if (disabled || Date.now() < downloadUntil.current) return;

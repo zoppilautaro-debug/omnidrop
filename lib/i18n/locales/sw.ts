@@ -78,6 +78,8 @@ const messages: TranslationMap = {
     "gps": "GPS na zamu",
     "optional": "Programu ya hiari: unaweza kuendelea kutumia OmniDrop hapa. Simu yako itakuomba uruhusu usakinishaji.",
     "download": "Pakua {app}",
+    "apkGuide": "Fungua Faili Zangu → Vipakuliwa kisha uguse faili ya .apk ili kuisakinisha.",
+    "openChrome": "Fungua katika Chrome",
     "linkTitle": "Unganisha akaunti yako ya Pi",
     "linkAbout": "Thibitisha mara moja katika Pi Browser na utumie OmniDrop hapa kwa akaunti yako.",
     "linkSteps": "Fungua OmniDrop katika Pi Browser na uweke msimbo huu. Hudumu dakika 5 na hutumika mara moja.",

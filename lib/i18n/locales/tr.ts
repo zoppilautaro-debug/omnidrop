@@ -78,6 +78,8 @@ const messages: TranslationMap = {
     "gps": "GPS ve vardiya",
     "optional": "İsteğe bağlı uygulama: OmniDrop'u burada kullanmaya devam edebilirsiniz. Telefonunuz yüklemeye izin vermenizi isteyecek.",
     "download": "{app} uygulamasını indir",
+    "apkGuide": "Dosyalarım → İndirilenler bölümünü açın ve yüklemek için .apk dosyasına dokunun.",
+    "openChrome": "Chrome'da aç",
     "linkTitle": "Pi hesabınızı bağlayın",
     "linkAbout": "Pi Browser'da bir kez onaylayın ve OmniDrop'u burada hesabınızla kullanın.",
     "linkSteps": "OmniDrop'u Pi Browser'da açın ve bu kodu girin. 5 dakika geçerlidir ve bir kez kullanılır.",

@@ -78,6 +78,8 @@ const messages: TranslationMap = {
     "gps": "GPS i torn",
     "optional": "App opcional: podeu continuar fent servir OmniDrop aquí. El telèfon us demanarà que autoritzeu la instal·lació.",
     "download": "Baixar {app}",
+    "apkGuide": "Obriu Els meus fitxers → Baixades i toqueu el fitxer .apk per instal·lar-lo.",
+    "openChrome": "Obrir a Chrome",
     "linkTitle": "Vincula el teu compte Pi",
     "linkAbout": "Confirmeu-ho un sol cop a Pi Browser i feu servir OmniDrop aquí amb el vostre compte.",
     "linkSteps": "Obriu OmniDrop a Pi Browser i escriviu aquest codi. Dura 5 minuts i serveix un sol cop.",

@@ -78,6 +78,8 @@ const messages: TranslationMap = {
     "gps": "GPS i zmiana",
     "optional": "Aplikacja opcjonalna: możesz dalej korzystać z OmniDrop tutaj. Telefon poprosi o zgodę na instalację.",
     "download": "Pobierz {app}",
+    "apkGuide": "Otwórz Moje pliki → Pobrane i dotknij pliku .apk, aby go zainstalować.",
+    "openChrome": "Otwórz w Chrome",
     "linkTitle": "Połącz konto Pi",
     "linkAbout": "Potwierdź raz w Pi Browser i korzystaj z OmniDrop tutaj na swoim koncie.",
     "linkSteps": "Otwórz OmniDrop w Pi Browser i wpisz ten kod. Jest ważny 5 minut i działa tylko raz.",

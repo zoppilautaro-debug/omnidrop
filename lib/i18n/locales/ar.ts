@@ -78,6 +78,8 @@ const messages: TranslationMap = {
     "gps": "GPS والوردية",
     "optional": "تطبيق اختياري: يمكنك مواصلة استخدام OmniDrop هنا. سيطلب منك هاتفك السماح بالتثبيت.",
     "download": "تنزيل {app}",
+    "apkGuide": "افتح ملفاتي ← التنزيلات واضغط على ملف ‎.apk لتثبيته.",
+    "openChrome": "فتح في Chrome",
     "linkTitle": "ربط حسابك في Pi",
     "linkAbout": "أكّد مرة واحدة في Pi Browser واستخدم OmniDrop هنا بحسابك.",
     "linkSteps": "افتح OmniDrop في Pi Browser وأدخل هذا الرمز. يصلح لمدة 5 دقائق ولمرة واحدة.",

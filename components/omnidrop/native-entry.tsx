@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useTranslation } from "@/lib/i18n";
 import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
 import { useBrandReady } from "@/lib/omnidrop/brand-cover";
@@ -15,9 +17,10 @@ import {
   type LinkAnswer,
   type PendingLink,
 } from "@/lib/omnidrop/device-link";
-import { isNativeApp, linkedAddress, linksInOneTap, nativeRole, NATIVE_GPS, openApp, piBrowserLink } from "@/lib/omnidrop/native-app";
+import { inPiBrowser, isNativeApp, linkedAddress, linksInOneTap, nativeRole, NATIVE_GPS, openApp, openInChrome, piBrowserLink } from "@/lib/omnidrop/native-app";
 import { useServerRole } from "@/lib/omnidrop/server-role";
 import { isTestnetEnv } from "@/lib/system-config";
+import { useNavigationWindow } from "@/contexts/omnidrop-navigation-context";
 import { SESSION_CHECK, usePiAuth } from "@/contexts/pi-auth-context";
 
 const CARD = "space-y-3 rounded-2xl border bg-card p-4 text-sm shadow-sm";
@@ -322,6 +325,45 @@ export function LinkFromApp({ children }: { children: ReactNode }) {
       <img src="/logo-omnidrop.png" alt="" width={80} height={80} className="size-20 rounded-2xl" />
       {CODE_IN_LINK.test(code) ? <LinkQuestion code={code} onClose={close} /> : <LinkTyped onClose={close} />}
     </main>
+  );
+}
+
+/**
+ * Pi Browser on Android downloads an .apk but never opens its installer. With a tap on any download of the three
+ * apps (a link to the file, or `data-apk` on a button): where the file is, and the same file in Chrome.
+ */
+export function ApkGuide() {
+  const { t } = useTranslation();
+  const [url, setUrl] = useState("");
+  // Like the header's menus: Android Back closes it, and nothing under it moves.
+  const [open, setOpen] = useNavigationWindow("header/apk");
+  useEffect(() => {
+    if (!inPiBrowser() || !/Android/i.test(navigator.userAgent)) return;
+    const onTap = ({ target }: MouseEvent) => {
+      const link = target instanceof Element ? target.closest<HTMLElement>('a[href$=".apk"], [data-apk]') : null;
+      if (!link) return;
+      setUrl(link.dataset.apk ?? (link as HTMLAnchorElement).href);
+      setOpen(true);
+    };
+    // Before the download starts: the history does not change while it is on its way.
+    document.addEventListener("click", onTap, true);
+    return () => document.removeEventListener("click", onTap, true);
+  }, []);
+  const app = Object.values(ANDROID_APPS).find((each) => each.url === url);
+  if (!app) return null;
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent showCloseButton={false} className="gap-3 rounded-2xl p-4">
+        <div className="flex items-center justify-between gap-2">
+          <DialogTitle className="min-w-0 [overflow-wrap:anywhere]">{t("nativeApp.download", { app: app.name })}</DialogTitle>
+          <DialogClose aria-label={t("picker.close")} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-secondary">
+            <X aria-hidden size={20} />
+          </DialogClose>
+        </div>
+        <DialogDescription className="rounded-xl bg-pi-violet-100 p-3 text-base font-medium text-pi-violet-900">{t("nativeApp.apkGuide")}</DialogDescription>
+        <button type="button" onClick={() => openInChrome(app.url)} className={LINK}>{t("nativeApp.openChrome")}</button>
+      </DialogContent>
+    </Dialog>
   );
 }
 

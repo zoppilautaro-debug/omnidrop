@@ -82,6 +82,18 @@ export function openApp(address: string): void {
   }
 }
 
+/**
+ * From Pi Browser on Android: an address in Chrome. If a moment later this page is still in front, "intent:" was
+ * not understood here: then Chrome's own scheme, opened like those of our apps.
+ */
+export function openInChrome(url: string): void {
+  openApp(`${url.replace("https:", "intent:")}#Intent;scheme=https;package=com.android.chrome;end`);
+  const second = window.setTimeout(() => openApp(`googlechrome://navigate?url=${url}`), 1_500);
+  const opened = () => window.clearTimeout(second);
+  window.addEventListener("blur", opened, { once: true });
+  document.addEventListener("visibilitychange", opened, { once: true });
+}
+
 /** In the address of Pi Browser: it comes from the app to pay ("/?handoff=1"). */
 export const HANDOFF_PARAM = "handoff";
 
