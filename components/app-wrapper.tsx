@@ -40,6 +40,10 @@ export function AppWrapper({ children }: { children: ReactNode }) {
   if (pathname !== null && PUBLIC_ROUTES.has(pathname.replace(/\/$/, ""))) {
     return <I18nProvider>{children}</I18nProvider>;
   }
+  // The download of the apps, for anyone: in Pi Browser it needs Pi's SDK to leave it, but no screen waits for the sign-in.
+  if (pathname?.replace(/\/$/, "") === "/install") {
+    return <PiAuthProvider><I18nProvider>{children}</I18nProvider></PiAuthProvider>;
+  }
   return (
     <PiAuthProvider>
       <I18nProvider>

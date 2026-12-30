@@ -7,7 +7,7 @@ import { AppHeader } from "@/components/omnidrop/app-header";
 import { CustomerView } from "@/components/omnidrop/customer-view";
 import { LanguageWelcome } from "@/components/omnidrop/language-welcome";
 import { MerchantView } from "@/components/omnidrop/merchant-view";
-import { ApkGuide } from "@/components/omnidrop/native-entry";
+import { InstallGuide } from "@/components/omnidrop/app-install";
 import { RiderView } from "@/components/omnidrop/rider-view";
 import { ControlTowerView } from "@/components/omnidrop/control-tower-view";
 import { PreviewAccessGate } from "@/components/omnidrop/preview-access-screen";
@@ -71,7 +71,7 @@ function Shell({ initialRole }: { initialRole?: "merchant" | "rider" }) {
           )
         )}
       </main>
-      <ApkGuide />
+      <InstallGuide />
     </div>
   );
 }

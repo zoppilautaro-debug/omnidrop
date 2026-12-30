@@ -82,16 +82,39 @@ export function openApp(address: string): void {
   }
 }
 
+/** Pi Browser on Android keeps an .apk to itself and never opens its installer: the phone's browser has to download it. */
+export const needsSystemBrowser = () => inPiBrowser() && /Android/i.test(navigator.userAgent);
+
 /**
- * From Pi Browser on Android: an address in Chrome. If a moment later this page is still in front, "intent:" was
- * not understood here: then Chrome's own scheme, opened like those of our apps.
+ * Opens an address out of Pi Browser, in the browser of the phone. First Pi's own way (its SDK), which PiNet does not
+ * have; then Android's, to Chrome, and Chrome's own scheme. False: this page is still in front, nothing took it.
  */
-export function openInChrome(url: string): void {
-  openApp(`${url.replace("https:", "intent:")}#Intent;scheme=https;package=com.android.chrome;end`);
-  const second = window.setTimeout(() => openApp(`googlechrome://navigate?url=${url}`), 1_500);
-  const opened = () => window.clearTimeout(second);
-  window.addEventListener("blur", opened, { once: true });
-  document.addEventListener("visibilitychange", opened, { once: true });
+export async function openInSystemBrowser(url: string): Promise<boolean> {
+  let left = false;
+  const onLeave = () => { left = true; };
+  window.addEventListener("blur", onLeave);
+  document.addEventListener("visibilitychange", onLeave);
+  const hasLeft = async (ms: number) => {
+    for (let waited = 0; !left && waited < ms; waited += 100) await new Promise((done) => window.setTimeout(done, 100));
+    return left;
+  };
+  try {
+    const pi = (window as { Pi?: { openUrlInSystemBrowser?: (url: string) => Promise<void> } }).Pi;
+    if (pi?.openUrlInSystemBrowser) {
+      let answer: boolean | undefined;
+      // In an async function: the SDK also throws when it was never started, as in the demo.
+      void (async () => pi.openUrlInSystemBrowser?.(url))().then(() => { answer = true; }, () => { answer = false; });
+      for (let waited = 0; answer === undefined && !left && waited < 3_000; waited += 100) await hasLeft(100);
+      if (answer || left) return true;
+    }
+    openApp(`${url.replace(/^https?:/, "intent:")}#Intent;scheme=https;package=com.android.chrome;end`);
+    if (await hasLeft(1_500)) return true;
+    openApp(`googlechrome://navigate?url=${encodeURIComponent(url)}`);
+    return await hasLeft(2_000);
+  } finally {
+    window.removeEventListener("blur", onLeave);
+    document.removeEventListener("visibilitychange", onLeave);
+  }
 }
 
 /** In the address of Pi Browser: it comes from the app to pay ("/?handoff=1"). */

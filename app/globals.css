@@ -207,7 +207,13 @@
   left: 0.25rem;
 }
 
+@keyframes install-bar {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
 @theme inline {
+  --animate-install-bar: install-bar 1.4s ease-in-out infinite;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --color-background: var(--background);

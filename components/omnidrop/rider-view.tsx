@@ -102,7 +102,7 @@ import { formatKm, formatPi } from "@/lib/currency-context";
 import { formatLocale, weekdayInitials, weekdayName } from "@/lib/i18n/languages";
 import { NativeGpsLink } from "@/components/omnidrop/native-entry";
 import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
-import { isNativeApp } from "@/lib/omnidrop/native-app";
+import { isNativeApp, needsSystemBrowser } from "@/lib/omnidrop/native-app";
 import { COMPANION_APK_URL, riderApkAction, riderApkLabel } from "@/lib/i18n/rider-apk";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
@@ -768,7 +768,8 @@ export function RiderView() {
           if (disabled || Date.now() < downloadUntil.current) return;
           downloadUntil.current = Date.now() + 10_000;
           setDownloading(true);
-          window.open(COMPANION_APK_URL, "_blank", "noopener,noreferrer");
+          // There, InstallGuide takes this same tap to the phone's browser (data-apk).
+          if (!needsSystemBrowser()) window.open(COMPANION_APK_URL, "_blank", "noopener,noreferrer");
           if (guided) setDownloadStep("started");
         }}
         className={`min-h-11 rounded-lg border px-3 py-2 text-center text-sm font-semibold disabled:cursor-not-allowed disabled:border-stone-300 disabled:bg-stone-100 disabled:text-stone-500 ${guided ? "bg-pi-violet-700 text-white" : "border-pi-violet-700 bg-white text-pi-violet-900"}`}
@@ -3965,7 +3966,7 @@ export function RiderView() {
               ) : downloadStep === "started" ? (
                 <div className="flex flex-col gap-1">
                   <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm font-semibold text-green-900">
-                    {t("ui.riderView.downloadStartedOpenOmnidropPiRiderApk")}
+                    {t("nativeApp.installTapOpen")}
                   </p>
                   <button
                     type="button"
@@ -3986,7 +3987,7 @@ export function RiderView() {
               )}
               <ul className="list-disc space-y-1 pl-5 text-xs">
                 <li>
-                  {t("ui.riderView.openTheFileAndInstallItIf")}
+                  {t("nativeApp.installAllow")}
                 </li>
                 <li>
                   {t("ui.riderView.openOmniDropRiderAndAcceptThe4")}
