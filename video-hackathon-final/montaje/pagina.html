@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><title>OmniDrop · montaje</title>
+<style>body{margin:0;background:#06201a}canvas{display:block;width:100vw}</style><canvas id="k" width="1920" height="1080"></canvas>
+<script type="module">
+// Dibuja cada módulo cuadro por cuadro y lo codifica con la placa de la PC. La abre exportar.mjs; no hace falta tocarla.
+import { FPS, H, IMG, VID, W, pintar, tope } from "./motor.mjs";
+import { ESCENAS, EXTRAS, TOMAS } from "./escenas.mjs";
+const lienzo = document.getElementById("k"), c = lienzo.getContext("2d", { alpha: false }), { modulos, subs, videos } = await (await fetch("/datos.json")).json();
+document.fonts.add(await new FontFace("Geist", "url(capturas/geist.woff2)", { weight: "100 900" }).load());
+const mapa = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error("falta " + u); return createImageBitmap(await r.blob()); };
+let cargado;
+async function cargar(m) {
+  if (cargado === m) return; cargado = m; for (const k in IMG) { IMG[k].close(); delete IMG[k]; } for (const k in VID) { for (const b of VID[k].mapa.values()) b?.close?.(); delete VID[k]; }
+  const nombres = new Set(EXTRAS[m] ?? []);
+  for (const [id, q] of Object.entries(TOMAS)) if (id.replace(/[a-z]$/, "") === m) { if (videos[id]) VID[id] = { ...videos[id], mapa: new Map(), pedido: new Map() }; for (const [, n] of q.cuadros ?? []) nombres.add(n); }
+  if (m === "M7") nombres.add("t3-4-on-the-way");
+  await Promise.all([...nombres].map(async (n) => (IMG[n] = await mapa("capturas/" + n + (n === "logo" ? ".png" : ".jpg")))));
+}
+/** Los cuadros de los videos del fundador que hacen falta ahora, y los próximos. */
+async function preparar(t) {
+  for (const [id, v] of Object.entries(VID)) { const i = tope(Math.floor((t - TOMAS[id].en) * FPS + 0.01), 0, v.n - 1);
+    for (let k = i; k <= Math.min(v.n - 1, i + 8); k++) if (!v.pedido.has(k)) v.pedido.set(k, mapa(`/cuadros/${id}/${k + 1}`)); for (const k of v.pedido.keys()) if (k < i - 2) { v.pedido.get(k).then((b) => b.close()); v.pedido.delete(k); v.mapa.delete(k); }
+    v.mapa.set(i, (v.ultimo = await v.pedido.get(i))); }
+}
+async function dibujar(m, t) { const i = modulos.findIndex((x) => x.id === m), x = modulos[i], p = x.pausa ?? 0; await cargar(m); await preparar(t - p); pintar(c, x.empieza + t, t, x.dura, (u) => ESCENAS[m](u - p, p), subs, { primero: !i, ultimo: i === modulos.length - 1 }); }
+window.foto = async (T) => { const x = modulos.findLast((y) => y.empieza <= T + 1e-6); await dibujar(x.id, T - x.empieza); return new Promise((r) => lienzo.toBlob(async (b) => r(await fetch("/foto/" + T.toFixed(2), { method: "POST", body: b }).then(() => x.id)), "image/jpeg", 0.92)); };
+window.exportar = async (m) => {
+  const x = modulos.find((y) => y.id === m), a = Math.round(x.empieza * FPS), z = Math.round((x.empieza + x.dura) * FPS), partes = []; let falla;
+  const cfg = { codec: "avc1.640028", width: W, height: H, bitrate: 10e6, bitrateMode: "variable", framerate: FPS, latencyMode: "quality", hardwareAcceleration: "prefer-hardware", avc: { format: "annexb" } }; if (!(await VideoEncoder.isConfigSupported(cfg)).supported) cfg.hardwareAcceleration = "no-preference";
+  const v = new VideoEncoder({ output: (q) => { const b = new Uint8Array(q.byteLength); q.copyTo(b); partes.push(b); }, error: (e) => (falla = e) }); v.configure(cfg); const inicio = performance.now();
+  for (let f = a; f < z; f++) { await dibujar(m, f / FPS - x.empieza); const q = new VideoFrame(lienzo, { timestamp: Math.round(((f - a) * 1e6) / FPS), duration: Math.round(1e6 / FPS) }); v.encode(q, { keyFrame: (f - a) % 60 === 0 }); q.close(); if (falla) throw falla; while (v.encodeQueueSize > 5) await new Promise((r) => setTimeout(r, 1)); }
+  await v.flush(); v.close(); if (falla) throw falla; await fetch("/salida/" + m, { method: "POST", body: new Blob(partes) }); return `${z - a} cuadros en ${((performance.now() - inicio) / 1000).toFixed(1)} s (${cfg.hardwareAcceleration === "prefer-hardware" ? "con la placa" : "sin la placa"})`;
+};
+window.listo = true;
+</script></html>

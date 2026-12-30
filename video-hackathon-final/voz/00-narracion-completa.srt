@@ -1,0 +1,186 @@
+﻿1
+00:00:02,056 --> 00:00:05,578
+This phone is locked, and
+it just rang for a delivery.
+
+2
+00:00:06,003 --> 00:00:08,301
+A browser tab would have gone quiet.
+
+3
+00:00:08,753 --> 00:00:13,245
+One order is three people:
+a store with its hands full,
+
+4
+00:00:13,421 --> 00:00:16,836
+a rider with the phone in a
+pocket, a customer waiting.
+
+5
+00:00:17,274 --> 00:00:19,280
+One screen can't serve them all.
+
+6
+00:00:20,149 --> 00:00:25,998
+So OmniDrop, neighborhood delivery on
+Pi, is three apps with one checkout.
+
+7
+00:00:26,410 --> 00:00:32,737
+OmniDrop for customers, OmniStore for
+local stores, OmniRider for riders.
+
+8
+00:00:33,149 --> 00:00:37,442
+Pi Browser is the center:
+every account starts there,
+
+9
+00:00:37,657 --> 00:00:39,796
+and every payment happens there.
+
+10
+00:00:41,013 --> 00:00:44,968
+It opens on PiNet, in fifty-one languages.
+
+11
+00:00:50,280 --> 00:00:54,972
+Anyone can try all four roles in a
+guided demo, with nothing to install.
+
+12
+00:00:55,411 --> 00:00:58,307
+In Pi Browser, you sign
+in with your Pi account.
+
+13
+00:00:59,516 --> 00:01:05,338
+An app connects in two taps: one in the
+app, and one in Pi Browser to say yes.
+
+14
+00:01:05,750 --> 00:01:09,763
+You're back, signed in, and the
+app never sees your Pi wallet.
+
+15
+00:01:10,973 --> 00:01:13,630
+Now a real order on our Testnet pilot.
+
+16
+00:01:14,655 --> 00:01:17,950
+The price in Pi is guaranteed
+for fifteen minutes.
+
+17
+00:01:19,276 --> 00:01:24,991
+To pay, Pi Browser opens one screen:
+this purchase and nothing else.
+
+18
+00:01:25,417 --> 00:01:27,183
+You approve it in your Pi wallet.
+
+19
+00:01:27,908 --> 00:01:30,033
+Our server confirms it with Pi,
+
+20
+00:01:31,362 --> 00:01:33,181
+and only then does the store see it.
+
+21
+00:01:34,866 --> 00:01:37,230
+OmniStore keeps the counter screen on.
+
+22
+00:01:37,683 --> 00:01:41,164
+The store sets its own time,
+and the customer sees it.
+
+23
+00:01:41,589 --> 00:01:46,042
+The moment it accepts, OmniRider
+rings, even with the phone locked.
+
+24
+00:01:48,459 --> 00:01:49,401
+Ready.
+
+25
+00:01:49,441 --> 00:01:52,802
+A QR and a four-digit code
+appear at the counter.
+
+26
+00:01:53,241 --> 00:01:56,417
+The rider enters the
+code, and the trip begins.
+
+27
+00:01:56,856 --> 00:01:58,701
+The phone goes back in the pocket,
+
+28
+00:01:58,757 --> 00:02:04,055
+OmniRider keeps sending GPS, and
+the customer follows it live.
+
+29
+00:02:06,763 --> 00:02:08,768
+At the door, a second code.
+
+30
+00:02:09,194 --> 00:02:14,164
+The customer says it, the rider enters
+it, and the order closes for everyone.
+
+31
+00:02:15,793 --> 00:02:17,878
+The fourth layer is Admin.
+
+32
+00:02:18,277 --> 00:02:21,359
+A new store signs up, and
+its full file lands here:
+
+33
+00:02:21,721 --> 00:02:25,149
+name, category, address, and map point.
+
+34
+00:02:25,588 --> 00:02:28,963
+The team approves it, and
+it goes live in the catalog.
+
+35
+00:02:29,402 --> 00:02:32,766
+From the same panel, they
+manage stores and riders,
+
+36
+00:02:32,806 --> 00:02:34,546
+and watch the network live.
+
+37
+00:02:34,971 --> 00:02:39,147
+And every order can be audited: the
+payment on the Pi Testnet blockchain,
+
+38
+00:02:39,187 --> 00:02:43,453
+its transaction hash, the pickup
+code, and the delivery PIN.
+
+39
+00:02:45,549 --> 00:02:48,725
+One order, three phones, one checkout.
+
+40
+00:02:49,137 --> 00:02:52,073
+Open OmniDrop in Pi Browser and try it.
+
+41
+00:02:52,512 --> 00:02:54,650
+The tour takes under two minutes.

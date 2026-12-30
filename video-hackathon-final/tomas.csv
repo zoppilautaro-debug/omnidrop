@@ -1,0 +1,43 @@
+﻿toma;entra en;dura (s);se graba con;qué se ve;clip;desde (segundo del clip);velocidad
+M1a;0:00.0;6,0;cámara;El teléfono bloqueado que suena;B2-suena-bloqueado.mp4;;1
+M1b;0:11.3;6,4;cámara;Manos ocupadas en el mostrador;B1-mostrador.mp4;;1
+M1c;0:13.2;4,5;cámara;El teléfono va al bolsillo;B3-al-bolsillo.mp4;;1
+M1d;0:15.4;2,3;cámara;Alguien espera en la puerta;B4-puerta.mp4;;1
+M2a;0:26.0;14,6;teléfono;OmniDrop en el Inicio;T1c-pedido.mp4;;1
+M2b;0:28.3;12,3;teléfono;OmniStore sin pedidos;T2a-mostrador.mp4;;1
+M2c;0:30.7;9,9;teléfono;OmniRider en el mapa;T3a-retiro.mp4;;1
+M3a;0:41.8;9,5;computadora;La portada en PiNet y la lista de los 51 idiomas;P1-pinet.mp4;;1
+M3b;0:51.0;4,4;computadora;La demo con los cuatro roles;P1-pinet.mp4;;1
+M3c;0:55.2;3,9;teléfono;Pi Browser con tu usuario arriba;T1a-entrada-pi.mp4;;1
+M4a;1:00.3;2,5;teléfono;Primer toque: Connect your Pi account;T1b-vinculacion.mp4;;1
+M4b;1:02.7;3,0;teléfono;Segundo toque en Pi Browser: Yes, confirm;T1b-vinculacion.mp4;;1
+M4c;1:05.6;5,0;teléfono;De vuelta en la app, con la sesión iniciada;T1b-vinculacion.mp4;;1
+M5a;1:11.7;3,3;teléfono;La compra: rubro, local y productos;T1c-pedido.mp4;;1
+M5b;1:15.0;5,5;teléfono;El carrito, el precio garantizado y Pay;T1c-pedido.mp4;;1
+M5c;1:20.4;5,2;teléfono;La pantalla de Pi Browser que solo muestra la compra;T1c-pedido.mp4;;1
+M5d;1:25.6;5,8;teléfono;La billetera Pi aprueba el pago;T1c-pedido.mp4;;1
+M5e;1:31.3;3,3;teléfono;Purchase paid y el seguimiento;T1c-pedido.mp4;;1
+M5f;1:31.6;3,0;teléfono;OmniStore recibe el pedido;T2a-mostrador.mp4;;1
+M6a;1:35.6;12,5;teléfono;OmniStore elige 5 minutos y acepta;T2a-mostrador.mp4;;1
+M6b;1:39.5;2,9;teléfono;El cliente ve la hora de entrega;T1c-pedido.mp4;;1
+M6c;1:42.2;2,8;cámara;El teléfono bloqueado que suena, otra vez;B2-suena-bloqueado.mp4;;1
+M6d;1:44.8;3,3;teléfono;La oferta con distancia y ganancia, y Accept;T3a-retiro.mp4;;1
+M7a;1:49.1;6,6;teléfono;El QR y el código de retiro en OmniStore;T2a-mostrador.mp4;;1
+M7b;1:52.9;4,0;teléfono;El rider escribe el código y confirma el retiro;T3a-retiro.mp4;;1
+M7c;1:56.6;7,6;cámara;El teléfono vuelve al bolsillo y empieza el viaje;B3-al-bolsillo.mp4;;1
+M7d;1:58.6;7,7;teléfono;El mapa del cliente con el punto en movimiento (acelerado);T1c-pedido.mp4;;8
+M8a;2:07.4;4,9;teléfono;El código de entrega en el teléfono del cliente;T1c-pedido.mp4;;1
+M8b;2:09.3;6,0;teléfono;El rider escribe el código y toca Mark as Delivered;T3b-entrega.mp4;;1
+M8c;2:12.3;3,0;teléfono;OmniDrop pasa a Delivered;T1c-pedido.mp4;;1
+M8d;2:11.9;3,4;teléfono;OmniStore pasa a Delivered;T2b-cierre.mp4;;1
+M9a;2:18.1;8,8;computadora;Members: la ficha completa de un comercio nuevo y Approve and publish;P2-admin.mp4;;1
+M9b;2:26.6;2,9;teléfono;El comercio recién aprobado, en el catálogo del cliente;P2-admin.mp4;;1
+M9c;2:29.2;5,6;computadora;Members: la lista de comercios, con pausar y quitar;P3-alta.mp4;;1
+M9d;2:31.2;3,6;computadora;Shifts and slots: los cupos de riders por zona;P3-alta.mp4;;1
+M9e;2:32.6;2,2;computadora;Home: los pedidos en vivo, por etapa;P3-alta.mp4;;1
+M9f;2:34.7;5,8;computadora;Audit: el pago en Pi y el hash de la transacción (txid);P2-admin.mp4;;1
+M9g;2:40.3;5,0;computadora;Audit: el historial del mismo pedido, con los dos códigos comprobados;P2-admin.mp4;;1
+M10a;2:45.1;4,8;teléfono;OmniDrop terminado;T1c-pedido.mp4;;1
+M10b;2:45.1;4,8;teléfono;OmniStore terminado;T2b-cierre.mp4;;1
+M10c;2:45.1;4,8;teléfono;OmniRider terminado;T3b-entrega.mp4;;1
+M10d;2:45.1;4,4;cámara;Opcional: los tres teléfonos juntos, filmados. Tapa a M10a, M10b y M10c;B5-tres-telefonos.mp4;;1

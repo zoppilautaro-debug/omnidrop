@@ -1,0 +1,15 @@
+{
+  "total": 176.4333,
+  "modulos": [
+    {"id": "M1", "nombre": "La calle", "empieza": 0.0, "voz": "M01-la-calle.wav", "espera": 2},
+    {"id": "M2", "nombre": "Tres apps, una caja", "empieza": 19.7, "voz": "M02-tres-apps-una-caja.wav", "pausa": 0.4},
+    {"id": "M3", "nombre": "La puerta de entrada", "empieza": 40.5667, "voz": "M03-la-puerta-de-entrada.wav", "pausa": 0.4, "cortes": [[1.47, 0.7], [3.42, 4.9]]},
+    {"id": "M4", "nombre": "Dos toques", "empieza": 59.0667, "voz": "M04-dos-toques.wav", "pausa": 0.4},
+    {"id": "M5", "nombre": "Se paga en Pi Browser", "empieza": 70.5333, "voz": "M05-se-paga-en-pi-browser.wav", "pausa": 0.4, "cortes": [[2.85, 0.6], [6.55, 0.9], [14.9, 0.3], [17.4, 1.1]]},
+    {"id": "M6", "nombre": "El mostrador", "empieza": 94.4333, "voz": "M06-el-mostrador.wav", "pausa": 0.4},
+    {"id": "M7", "nombre": "En camino", "empieza": 108.0333, "voz": "M07-en-camino.wav", "pausa": 0.4, "cortes": [[13.14, 0.5]]},
+    {"id": "M8", "nombre": "La puerta", "empieza": 126.3333, "voz": "M08-la-puerta.wav", "pausa": 0.4},
+    {"id": "M9", "nombre": "La cuarta capa", "empieza": 135.3333, "voz": "M09-la-cuarta-capa.wav", "pausa": 0.4},
+    {"id": "M10", "nombre": "Probala", "empieza": 165.1333, "voz": "M10-probala.wav", "pausa": 0.4}
+  ]
+}
