@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { ACTIVE_CITY } from "@/lib/omnidrop/cities";
+import { distanceBetweenKm } from "@/lib/omnidrop/data";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import {
   RIDER_DEVICE_HEADER,
@@ -37,6 +39,7 @@ import {
  * - optional fixAgeMs (age of the reading when sent): older than 20 s gets
  *   200 { ok, ignored: "stale_fix" }, so an old reading never looks fresh;
  *   a phone without it (APK v1.1) is accepted as before;
+ * - a position far from the active city gets 200 { ok, ignored: "out_of_area" };
  * - a phone write without orderId is tagged with the rider's open order
  *   ("ready", held by it: the R7 rule) instead of clearing the tag;
  * - GET adds source ("device" | "pi" | "demo", from updated_by, never the uid)
@@ -54,6 +57,8 @@ const LOCATION_COLUMNS = "rider_id,order_id,latitude,longitude,accuracy_m,update
 const DEVICE_SOURCE_WINDOW_MS = 120 * 1000;
 /** Bloque 2a: readings older than this when sent are not stored. */
 const MAX_FIX_AGE_MS = 20 * 1000;
+/** A rider may leave the coverage area for a while: positions count up to twice its radius. */
+const AREA_MARGIN = 2;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -240,6 +245,10 @@ export async function POST(request: Request) {
   const longitude = finite(body.longitude, -180, 180);
   if (latitude === null || longitude === null) {
     return reply(422, { ok: false, reason: "invalid_coordinates" });
+  }
+  // A position far from the city is not a delivery: it is not stored nor shown (200: the phone keeps going).
+  if (distanceBetweenKm(ACTIVE_CITY.center, { latitude, longitude }) > ACTIVE_CITY.maxRadiusKm * AREA_MARGIN) {
+    return reply(200, { ok: true, ignored: "out_of_area" });
   }
   const fromDevice = updatedBy.startsWith("device:");
   // Bloque 2a: the phone is the only writer while it signals.

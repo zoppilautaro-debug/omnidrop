@@ -95,13 +95,13 @@ ok("admin saves the full shared state -> 200");
 res = await write("shop", "merchant_operations", {
   storePauses: { greenleaf: { since: 10, until: null } },
   storeClosures: { cornerrx: 99 },
-  storeDetails: { cornerrx: { phone: "666" }, greenleaf: { phone: "222" } },
+  storeDetails: { cornerrx: { phone: "666" }, greenleaf: { name: "Verde" } },
 });
 assert.equal(res.status, 200, JSON.stringify(res.body));
 let ops = stored("merchant_operations");
 assert.deepEqual(ops.storePauses, { cornerrx: { since: 1, until: null } , greenleaf: { since: 10, until: null } });
 assert.deepEqual(ops.storeClosures, { risebake: 5 });
-assert.deepEqual(ops.storeDetails, { cornerrx: { phone: "111" }, greenleaf: { phone: "222" } });
+assert.deepEqual(ops.storeDetails, { cornerrx: { phone: "111" }, greenleaf: { name: "Verde" } });
 ok("merchant pauses its store and edits its details -> saved; closing or editing another store -> ignored");
 ok("merchant sends store pauses without another store's pause -> that pause is kept (not erased)");
 
@@ -258,7 +258,7 @@ const mandado = {
   createdAt: Date.now(),
   events: [],
 };
-res = await call(orders.POST, "/api/orders", "buyer", { order: mandado, quoteId: "Q-COURIER", secrets: { deliveryPin: "1234" } }, "POST");
+res = await call(orders.POST, "/api/orders", "buyer", { order: mandado, quoteId: "Q-COURIER", secrets: { pickupPin: "4321", deliveryPin: "1234" } }, "POST");
 assert.equal(res.status, 201, JSON.stringify(res.body));
 const saved = db.omnidrop_orders.find((row) => row.id === mandado.id).payload;
 assert.deepEqual([saved.total, saved.freeDelivery], [0.4, undefined]);

@@ -1,4 +1,4 @@
-import { roundPi } from "@/lib/omnidrop/pricing";
+import { matchesPaymentMemo, roundPi } from "@/lib/omnidrop/pricing";
 import { approvePiPayment, cancelPiPayment, getPiPayment, type PiPaymentDTO } from "@/lib/omnidrop/pi-platform-server";
 import {
   ID_PATTERN,
@@ -15,9 +15,11 @@ import {
 import {
   PAYMENTS_TABLE,
   applyQuote,
+  cleanNewOrder,
   creationError,
+  findPaymentHolding,
+  hasCustodyCodes,
   validateOrder,
-  withoutPaymentFields,
 } from "@/app/api/orders/order-rules";
 import {
   MAX_PAID_ORDERS,
@@ -40,7 +42,8 @@ import { readStoreOperations, unavailableStoreResponse } from "@/lib/omnidrop/st
  *
  * Checks, with the payment read from Pi (never the device's word):
  * - the payer is this session's Pi user and the payment is still open;
- * - its metadata (quoteId, orderIds) matches the request;
+ * - its metadata (quoteId, orderIds) and its memo, what the user reads in the wallet,
+ *   name exactly these orders;
  * - every order is fresh and matches the quote (alive, own, not used yet), and
  *   the server prices it with the POST /api/orders rules; the sum of those
  *   prices must be the payment amount;
@@ -319,31 +322,34 @@ export async function POST(request: Request) {
     if (checked.order.isCourier === true) return refuse(422, "courier_not_supported");
     const sentSecrets = readSecrets(raw.secrets);
     if (sentSecrets === null || checked.inlineSecrets === null) return refuse(422, "invalid_secrets");
+    const secrets = { ...checked.inlineSecrets, ...sentSecrets };
+    if (!hasCustodyCodes(secrets)) return refuse(422, "invalid_secrets");
     const id = checked.order.id as string;
     if (orderIds.includes(id)) return refuse(422, "duplicate_order");
     const storeId = String(checked.order.storeId);
     if (storeIds.has(storeId)) return refuse(422, "duplicate_store");
     storeIds.add(storeId);
-    const order = withoutPaymentFields({ ...checked.order, customer: `@${actor.username}` });
-    const quoted = await applyQuote(client, quoteId, order, actor, { realPayment: true });
+    const cleaned = cleanNewOrder({ ...checked.order, customer: `@${actor.username}` });
+    if ("reason" in cleaned) return refuse(422, cleaned.reason);
+    const quoted = await applyQuote(client, quoteId, cleaned.order, actor, { realPayment: true });
     if ("reason" in quoted) return refuse(quoted.status, quoted.reason);
     const total = quoted.order.total;
     if (typeof total !== "number" || !Number.isFinite(total) || total < 0) return refuse(422, "invalid_total");
     expectedPi += total;
     orderIds.push(id);
-    drafts.push({ order: quoted.order, secrets: { ...checked.inlineSecrets, ...sentSecrets } });
+    drafts.push({ order: quoted.order, secrets });
   }
   expectedPi = roundPi(expectedPi);
   if (expectedPi <= 0 || !sameAmount(payment.amount, expectedPi)) return refuse(422, "amount_mismatch");
   const metadataIds = payment.metadata.orderIds;
   if (
-    metadataIds !== undefined &&
-    (!Array.isArray(metadataIds) ||
-      metadataIds.length !== orderIds.length ||
-      metadataIds.some((id) => typeof id !== "string" || !orderIds.includes(id)))
+    !Array.isArray(metadataIds) ||
+    metadataIds.length !== orderIds.length ||
+    !orderIds.every((id) => metadataIds.includes(id))
   ) {
     return refuse(422, "payment_metadata_mismatch");
   }
+  if (!matchesPaymentMemo(payment.memo, orderIds)) return refuse(422, "payment_memo_mismatch");
 
   // Order ids are made on the device: they must still be free.
   const taken = await client.from("omnidrop_orders").select("id").in("id", orderIds).limit(1);
@@ -355,6 +361,12 @@ export async function POST(request: Request) {
   if (holder.reason) return refuse(409, holder.reason);
   if (!(await closeAbandoned(client, actor.uid, paymentId))) {
     return reply(503, { ok: false, reason: "previous_cancel_failed" });
+  }
+  // Nor may another live payment already be paying for one of these orders.
+  for (const id of orderIds) {
+    const holding = await findPaymentHolding(client, id, paymentId);
+    if (holding.failed) return reply(503, { ok: false, reason: "payments_unavailable", table: PAYMENTS_TABLE });
+    if (holding.status) return refuse(409, "order_id_taken");
   }
 
   // HOR-E: the last check before recording and approving. A payment Pi already

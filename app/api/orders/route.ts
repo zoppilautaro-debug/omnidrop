@@ -2,6 +2,8 @@ import { availabilityFor } from "@/lib/omnidrop/store-availability";
 import { readStoreOperations, unavailableStoreResponse } from "@/lib/omnidrop/store-availability-server";
 import {
   CLAIMABLE_STATUSES,
+  MAX_OPEN_ORDERS_PER_RIDER,
+  ORDER_CHAT_MAX_LENGTH,
   ORDER_CHAT_MAX_MESSAGES,
   PREP_DELAY_EVENT_STATUS,
   RIDER_AT_STORE_EVENT_STATUS,
@@ -40,8 +42,11 @@ import {
 import {
   PAYMENTS_TABLE,
   applyQuote,
+  cleanNewOrder,
   creationError,
   findPaymentHolding,
+  forReader,
+  hasCustodyCodes,
   insertNewOrder,
   isManager,
   validateOrder,
@@ -260,48 +265,6 @@ const PRIVATE_FIELDS = [
   "pickupCoordinates",
 ] as const;
 
-/** R7: coordinates rounded to 2 decimals (about 1 km), for the map before claiming. */
-function approximate(value: unknown): JsonRecord | undefined {
-  if (!isRecord(value)) return undefined;
-  const { latitude, longitude } = value;
-  if (typeof latitude !== "number" || typeof longitude !== "number") return undefined;
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return undefined;
-  return { latitude: Math.round(latitude * 100) / 100, longitude: Math.round(longitude * 100) / 100 };
-}
-
-/**
- * R7: a rider that does not hold the order gets a summary: store, products,
- * amounts, distance and the approximate zone; never the customer, the exact
- * address, the phone, the errand details or the customer's name in the events.
- * The paged history is for its earnings: a finished order comes as that summary too.
- * The hidden texts are keys of the catalog: each rider reads them in its language.
- */
-function forReader(actor: Actor, row: OrderRow, history = false): OrderRow {
-  const order = row.payload;
-  if (!order || actor.kind !== "pi" || actor.role !== "rider") return row;
-  const closed = history && (order.status === "delivered" || order.status === "cancelled");
-  if (!closed && actor.actorId && text(order.claimedByRiderId) === actor.actorId) return row;
-  const summary: JsonRecord = { ...order, customer: "nav.customer", address: "rider.hidden.address" };
-  delete summary.customerPhone;
-  if (text(order.pickupAddress)) summary.pickupAddress = "rider.hidden.pickup";
-  if (text(order.description)) summary.description = "rider.hidden.detail";
-  for (const key of ROUTE_FIELDS) {
-    const zone = approximate(order[key]);
-    if (zone) summary[key] = zone;
-    else delete summary[key];
-  }
-  if (Array.isArray(order.events)) {
-    summary.events = order.events.map((event) =>
-      isRecord(event) && typeof event.actor === "string" && event.actor.startsWith("@")
-        ? { ...event, actor: "customer" }
-        : event,
-    );
-  }
-  return { ...row, payload: summary };
-}
-
-const ROUTE_FIELDS = ["deliveryCoordinates", "pickupCoordinates"] as const;
-
 /**
  * R7: a rider never changes the customer data. Whatever its device sent (it
  * may have seen only the summary), the stored values are kept.
@@ -367,17 +330,36 @@ function ownChanges(actor: Actor, previous: JsonRecord, sent: JsonRecord): JsonR
     ...listOf(sent.events)
       .slice(before.length)
       .filter((event) => events.includes(event.status))
-      .map((event) => ({ ...event, actor: event.actor === actor.role ? event.actor : signature })),
+      .slice(0, 10)
+      .map((event) => ({
+        status: event.status,
+        actor: event.actor === actor.role ? event.actor : signature,
+        ...(text(event.note) ? { note: String(event.note).slice(0, ORDER_CHAT_MAX_LENGTH) } : {}),
+      })),
   ];
   if (releases) {
     const past = listOf(previous.previousRiderAssignments);
     const added = listOf(sent.previousRiderAssignments).slice(past.length, past.length + 1);
-    next.previousRiderAssignments = [...past, ...added.map((item) => ({ ...item, riderId: actor.actorId }))];
+    next.previousRiderAssignments = [...past, ...added.map((item) => ({
+      riderId: actor.actorId,
+      ...(typeof item.claimedAt === "number" ? { claimedAt: item.claimedAt } : {}),
+      releasedAt: Date.now(),
+      reason: (text(item.reason) ?? "-").slice(0, ORDER_CHAT_MAX_LENGTH),
+    }))];
   }
   if (actor.role === "customer" || (actor.role === "rider" && previous.pickedUp === true)) {
     const chat = listOf(previous.chatMessages);
     const known = new Set(chat.map((message) => message.id));
-    const added = listOf(sent.chatMessages).filter((message) => !known.has(message.id) && message.sender === actor.role);
+    const added = listOf(sent.chatMessages).flatMap((message) =>
+      !known.has(message.id) && message.sender === actor.role && ID_PATTERN.test(String(message.id)) && text(message.text) &&
+      !Number.isNaN(Date.parse(String(message.timestamp)))
+        ? [{
+            id: message.id,
+            sender: message.sender,
+            text: String(message.text).slice(0, ORDER_CHAT_MAX_LENGTH),
+            timestamp: String(message.timestamp),
+          }]
+        : []);
     if (added.length > 0) next.chatMessages = [...chat, ...added].slice(-ORDER_CHAT_MAX_MESSAGES);
   }
   return next;
@@ -401,6 +383,17 @@ async function claimBlock(client: AdminClient, actor: Actor): Promise<string | n
   const state = shiftActive(shift);
   if (state.pausedUntil !== null || (state.active && isRecord(shift) && shift.pausePending === true)) return "rider_paused";
   return state.active ? null : "rider_off_shift";
+}
+
+/** Orders this rider holds and has not finished; null when the database cannot say. */
+async function openOrdersOf(client: AdminClient, riderId: string): Promise<number | null> {
+  const { data, error } = await client
+    .from("omnidrop_orders")
+    .select("id")
+    .eq("claimed_by_rider_id", riderId)
+    .in("status", ["new", "preparing", "ready"])
+    .limit(MAX_OPEN_ORDERS_PER_RIDER + 1);
+  return error ? null : (data ?? []).length;
 }
 
 /**
@@ -530,11 +523,14 @@ export async function POST(request: Request) {
     return reply(422, { ok: false, reason: "invalid_secrets" });
   }
   const secrets = { ...checked.inlineSecrets, ...sentSecrets };
+  if (!hasCustodyCodes(secrets)) return reply(422, { ok: false, reason: "invalid_secrets" });
   const id = checked.order.id as string;
-  // A Pi session always orders as itself. Payment fields are the server's (Bloque 6B).
-  let order = withoutPaymentFields(
+  // A Pi session always orders as itself; only the fields of a new order are kept.
+  const cleaned = cleanNewOrder(
     actor.kind === "pi" ? { ...checked.order, customer: `@${actor.username}` } : checked.order,
   );
+  if ("reason" in cleaned) return reply(422, { ok: false, reason: cleaned.reason });
+  let order = cleaned.order;
   // R3: an order listed by a live Pi payment is created only by
   // /api/pi/complete, from the copy priced at approval. Here it is never
   // created: if it exists the device gets it back (409 already_exists below),
@@ -652,8 +648,16 @@ export async function PATCH(request: Request) {
   if (transitionError) {
     return reply(422, { ok: false, reason: transitionError, order: currentRow() });
   }
-  if (!text(previous.claimedByRiderId) && text(checked.order.claimedByRiderId)) {
-    const block = await claimBlock(client, actor);
+  const claims = !text(previous.claimedByRiderId) && Boolean(text(checked.order.claimedByRiderId));
+  // The team may hand out more; a rider takes up to MAX_OPEN_ORDERS_PER_RIDER at a time.
+  const cappedRider = claims && actor.kind === "pi" && actor.role === "rider" ? actor.actorId : null;
+  if (claims) {
+    let block = await claimBlock(client, actor);
+    if (!block && cappedRider) {
+      const open = await openOrdersOf(client, cappedRider);
+      if (open === null) block = "unavailable";
+      else if (open >= MAX_OPEN_ORDERS_PER_RIDER) block = "rider_order_limit";
+    }
     if (block === "unavailable") return reply(503, { ok: false, reason: "rider_status_unavailable" });
     // With the stored copy, so the rider's phone gives the order back.
     if (block) return reply(422, { ok: false, reason: block, order: currentRow() });
@@ -699,6 +703,24 @@ export async function PATCH(request: Request) {
   if (!data) {
     const latest = await fetchCurrent(client, id);
     return reply(409, { ok: false, reason: "conflict", order: latest && toClientRow(forReader(actor, latest), secretRow) });
+  }
+  if (cappedRider) {
+    // Several taps at once: whoever sees the limit passed after writing gives the order back.
+    const open = await openOrdersOf(client, cappedRider);
+    if (open !== null && open > MAX_OPEN_ORDERS_PER_RIDER) {
+      const { id: _same, created_at: _created, ...before } = toColumns(previous, actor.label);
+      const undone = await client
+        .from("omnidrop_orders")
+        .update(before)
+        .eq("id", id)
+        .eq("updated_at", (data as OrderRow).updated_at)
+        .select(ROW_COLUMNS)
+        .maybeSingle();
+      if (undone.data) {
+        const row = toClientRow(forReader(actor, undone.data as OrderRow), secretRow);
+        return reply(422, { ok: false, reason: "rider_order_limit", order: row });
+      }
+    }
   }
   // Cancelled before pickup: the customer's refund, recorded once for every device.
   if (previous.status !== "cancelled" && next.status === "cancelled" && previous.pickedUp !== true && !paidWith) {

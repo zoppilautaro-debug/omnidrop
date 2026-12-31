@@ -78,6 +78,7 @@ const ok = (label) => results.push(`ok  [${ENV}] ${label}`);
 const expect = (res, status, reason) =>
   assert.deepEqual([res.status, res.body.reason], [status, reason], JSON.stringify(res.body));
 let seq = 0;
+const CODES = { pickupPin: "1234", deliveryPin: "5678" };
 const order = (fields = {}) => ({
   id: `OD-${6000000 + ++seq}`,
   storeId: "greenleaf",
@@ -98,20 +99,20 @@ if (ENV === "demo_local") {
   let res = await call(orders.GET, "/api/orders", "demo-key");
   assert.equal(res.status, 200, JSON.stringify(res.body));
   ok("demo key accepted on the local demo -> 200");
-  res = await call(orders.POST, "/api/orders", "demo-key", { order: order() }, "POST");
+  res = await call(orders.POST, "/api/orders", "demo-key", { order: order(), secrets: CODES }, "POST");
   assert.equal(res.status, 201, JSON.stringify(res.body));
   ok("demo key creates a demo order (no payment in the local demo) -> 201");
   res = await call(health.GET, "/api/health/supabase", "demo-key");
   assert.equal(res.status, 200, JSON.stringify(res.body));
   ok("health check with the demo key on the local demo -> 200");
-  res = await call(orders.POST, "/api/orders", "buyer", { order: order() }, "POST");
+  res = await call(orders.POST, "/api/orders", "buyer", { order: order(), secrets: CODES }, "POST");
   assert.equal(res.status, 201, JSON.stringify(res.body));
   ok("Pi session in the local demo: store order without payment -> 201 (unchanged)");
   const close = await call(sharedState.PATCH, "/api/shared-state", "demo-key", {
     key: "merchant_operations", sections: { hoursAction: { storeId: "greenleaf", type: "close" } },
   }, "PATCH");
   assert.equal(close.status, 200);
-  expect(await call(orders.POST, "/api/orders", "buyer", { order: order() }, "POST"), 422, "store_paused");
+  expect(await call(orders.POST, "/api/orders", "buyer", { order: order(), secrets: CODES }, "POST"), 422, "store_paused");
   ok("HOR-1 direct creation rejects closed stores in demo mode");
 }
 
@@ -124,16 +125,16 @@ if (ENV === "pi_testnet" || ENV === "pi_mainnet") {
     "sync_disabled",
   );
   ok("C6 demo key changes the Pi rate -> 503 sync_disabled");
-  expect(await call(orders.POST, "/api/orders", "demo-key", { order: order() }, "POST"), 503, "sync_disabled");
+  expect(await call(orders.POST, "/api/orders", "demo-key", { order: order(), secrets: CODES }, "POST"), 503, "sync_disabled");
   ok("C6 demo key creates an unpaid order -> 503 sync_disabled");
   expect(await call(health.GET, "/api/health/supabase", "demo-key"), 503, "sync_disabled");
   ok("C6 demo key on the health check -> 503 sync_disabled");
 }
 
 if (ENV === "pi_testnet") {
-  expect(await call(orders.POST, "/api/orders", "buyer", { order: order() }, "POST"), 402, "payment_required");
+  expect(await call(orders.POST, "/api/orders", "buyer", { order: order(), secrets: CODES }, "POST"), 402, "payment_required");
   ok("M4 store order without payment on Testnet -> 402 payment_required (unchanged)");
-  expect(await call(orders.POST, "/api/orders", "buyer", { order: mandado() }, "POST"), 402, "courier_quote_required");
+  expect(await call(orders.POST, "/api/orders", "buyer", { order: mandado(), secrets: CODES }, "POST"), 402, "courier_quote_required");
   ok("mandado without quote on Testnet -> 402 courier_quote_required (unchanged)");
 
   // ----- B3: health check, admin only -----
@@ -192,8 +193,8 @@ if (ENV === "pi_testnet") {
 
 if (ENV === "pi_mainnet") {
   for (const who of ["buyer", "founder"]) {
-    expect(await call(orders.POST, "/api/orders", who, { order: order() }, "POST"), 403, "mainnet_blocked");
-    expect(await call(orders.POST, "/api/orders", who, { order: mandado() }, "POST"), 403, "mainnet_blocked");
+    expect(await call(orders.POST, "/api/orders", who, { order: order(), secrets: CODES }, "POST"), 403, "mainnet_blocked");
+    expect(await call(orders.POST, "/api/orders", who, { order: mandado(), secrets: CODES }, "POST"), 403, "mainnet_blocked");
     ok(`M4 Mainnet: store order and mandado by ${who} -> 403 mainnet_blocked`);
   }
   assert.equal(db.omnidrop_orders.length, 0);

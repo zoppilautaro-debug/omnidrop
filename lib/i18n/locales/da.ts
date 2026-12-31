@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Du er på pause. Genoptag din vagt for at acceptere ordrer.",
-      "offShift": "Tryk på “{start}” for at starte din vagt og acceptere ordrer."
+      "offShift": "Tryk på “{start}” for at starte din vagt og acceptere ordrer.",
+      "limit": "Du har allerede {count} åbne ordrer. Lever en for at tage en ny."
     },
     "releaseFailed": "Ordren kunne ikke frigives.",
     "reassignFailed": "Ordren kunne ikke omtildeles.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Denne konsol kræver en administrationsrolle, der er verificeret på serveren.",
       "noRole": "Din Pi-konto har ingen administrationsrolle."
+    },
+    "payments": {
+      "title": "Betalinger til gennemgang",
+      "clear": "Alt er i orden: ingen betalinger til gennemgang.",
+      "recovered": "Gendannede ordrer: {count}",
+      "noOrder": "Betalt, men uden ordre. Send beløbet tilbage fra appens tegnebog.",
+      "cancelled": "Ordren blev annulleret efter betaling. Send beløbet tilbage fra appens tegnebog.",
+      "retrying": "Den kunne ikke afsluttes nu. Der prøves igen, hver gang du åbner dette panel.",
+      "refunded": "Jeg har sendt det tilbage",
+      "sure": "Tryk igen for at bekræfte"
     },
     "db": {
       "title": "Databasens status",

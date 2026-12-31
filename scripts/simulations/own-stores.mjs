@@ -290,7 +290,7 @@ if (ENV === "pi_testnet") {
   // ===== A payment and its order =====
   const pay = (paymentId, quoteId, amount) => {
     pi.set(paymentId, {
-      identifier: paymentId, user_uid: "buyer", amount, memo: "OmniDrop", metadata: { quoteId, orderIds: [`OD-${paymentId}`] }, from_address: "", to_address: "",
+      identifier: paymentId, user_uid: "buyer", amount, memo: `OmniDrop: pedido OD-${paymentId}`, metadata: { quoteId, orderIds: [`OD-${paymentId}`] }, from_address: "", to_address: "",
       direction: "user_to_app", created_at: "2026-12-02T12:00:00Z", network: "Pi Testnet", transaction: null,
       status: { developer_approved: false, transaction_verified: false, developer_completed: false, cancelled: false, user_cancelled: false },
     });

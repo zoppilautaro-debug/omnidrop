@@ -95,7 +95,7 @@ const row = (id) => db.omnidrop_orders.find((item) => item.id === id);
 /** PATCH the stored order with `change` applied, as `username`. */
 const patch = (username, id, change) =>
   call(orders.PATCH, "/api/orders", username, { order: { ...row(id).payload, ...change }, baseUpdatedAt: row(id).updated_at }, "PATCH");
-const post = (username, order, extra = {}) => call(orders.POST, "/api/orders", username, { order, ...extra }, "POST");
+const post = (username, order, extra = {}) => call(orders.POST, "/api/orders", username, { order, secrets: { pickupPin: "1234", deliveryPin: "4321" }, ...extra }, "POST");
 const results = [];
 const ok = (label) => results.push(`ok  ${label}`);
 const expect = (res, status, reason) =>
@@ -233,7 +233,7 @@ expect(await patch("rider1", seed({ ...claimedBy("rider-demo-001") }), { status:
 ok("rider cancels the order it carries -> 403");
 expect(await patch("rider1", seed({ ...claimedBy("rider-demo-001"), pickedUp: true }), { status: "delivered" }), 403, "role_forbidden");
 ok("rider marks delivered without the custody route -> 403");
-res = await patch("rider1", seed({ ...claimedBy("rider-demo-001"), pickedUp: true }), { chatMessages: [{ id: "m1", sender: "rider", text: "voy", createdAt: NOW }] });
+res = await patch("rider1", seed({ ...claimedBy("rider-demo-001"), pickedUp: true }), { chatMessages: [{ id: "m1", sender: "rider", text: "voy", timestamp: new Date(NOW).toISOString() }] });
 assert.equal(res.status, 200, JSON.stringify(res.body));
 assert.deepEqual(res.body.order.payload.chatMessages.map((message) => message.text), ["voy"]);
 ok("rider writes in the chat of its own order -> 200");
@@ -304,7 +304,7 @@ ok("C3 real mandado with its courier quote -> 201, server price π 0.45 replaces
 
 // ===== C4: level bonus capped at 0.2 π and at what OmniDrop keeps of that order =====
 async function deliver(username, orderId, bonus) {
-  return call(custody.POST, "/api/orders/custody", username, { orderId, action: "deliver", riderId: "rider-demo-001", performanceBonusPi: bonus }, "POST");
+  return call(custody.POST, "/api/orders/custody", username, { orderId, action: "deliver", riderId: "rider-demo-001", pin: "4321", performanceBonusPi: bonus }, "POST");
 }
 for (const [bonus, stored, commission = 0.5] of [
   [99, 0.2],
@@ -315,7 +315,7 @@ for (const [bonus, stored, commission = 0.5] of [
   [0.2, 0, 0],
 ]) {
   id = seed({ ...claimedBy("rider-demo-001"), pickedUp: true, platformCommissionPi: commission, split_admin_pi: commission });
-  db.omnidrop_order_secrets.push({ order_id: id, pickup_pin_hash: null, pickup_qr_hash: null, delivery_pin_hash: null, pickup_code_id: null });
+  db.omnidrop_order_secrets.push({ order_id: id, pickup_pin_hash: null, pickup_qr_hash: null, delivery_pin_hash: shared.hashSecret(id, "deliveryPin", "4321"), pickup_code_id: null });
   res = await deliver("rider1", id, bonus);
   assert.equal(res.status, 200, JSON.stringify(res.body));
   assert.equal(row(id).payload.status, "delivered");

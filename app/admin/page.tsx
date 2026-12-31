@@ -14,13 +14,14 @@ import { isMainnetBlocked, isTestnetEnv } from "@/lib/system-config";
 import { MainnetApplications } from "@/components/omnidrop/mainnet-signup";
 import { useServerRole } from "@/lib/omnidrop/server-role";
 import { DatabaseHealthCard } from "@/components/omnidrop/database-health-card";
+import { PaymentReviewCard } from "@/components/omnidrop/payment-review-card";
 
 function AdminDashboard({
   allowedModes,
   owner = false,
 }: {
   allowedModes?: readonly AdminPreviewMode[];
-  /** R6: Propietario verified on the server (role admin): shows the database check. */
+  /** R6: Propietario verified on the server (role admin): shows the payments to review and the database check. */
   owner?: boolean;
 }) {
   const { t } = useTranslation();
@@ -35,6 +36,7 @@ function AdminDashboard({
           >
             {t("legal.privacy.text1")}
           </Link>
+          {owner && <PaymentReviewCard />}
           {owner && <DatabaseHealthCard />}
           <ControlTowerView allowedAdminModes={allowedModes} />
         </main>

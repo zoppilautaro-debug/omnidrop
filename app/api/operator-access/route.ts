@@ -7,7 +7,7 @@ import { isOpenStatus, isOwnStoreId } from "@/lib/omnidrop/own-stores";
 import { ensureOwnStore, isOwnSignup, newStoreId } from "@/lib/omnidrop/own-stores-server";
 import { isStrongKey, readSignup } from "@/lib/omnidrop/signup";
 import { isRecord, overMemoryLimit, rateLimitedReply, readBody, reply, resolveActor } from "../orders/shared";
-import { pilotAccounts } from "./pilot";
+import { pilotAccount } from "./pilot";
 
 export const runtime = "nodejs";
 const derive = promisify(scrypt);
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
   const login = normalize(body.username);
   let credential;
   let own = false;
-  const pilot = actor.role === "admin" ? pilotAccounts.get(login) : undefined;
+  const pilot = actor.role === "admin" ? pilotAccount(login) : undefined;
   if (pilot) {
     if (pilot.module !== module || level !== "owner") return denied();
     credential = pilot;

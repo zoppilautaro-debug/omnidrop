@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "일시 중지 상태예요. 주문을 받으려면 근무를 다시 시작하세요.",
-      "offShift": "“{start}”을(를) 눌러 근무를 시작하고 주문을 받으세요."
+      "offShift": "“{start}”을(를) 눌러 근무를 시작하고 주문을 받으세요.",
+      "limit": "진행 중인 주문이 이미 {count}건 있습니다. 하나를 배달하면 다른 주문을 받을 수 있습니다."
     },
     "releaseFailed": "주문을 해제하지 못했어요.",
     "reassignFailed": "주문을 다시 배정하지 못했어요.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "이 콘솔은 서버에서 확인된 관리 역할이 필요해요.",
       "noRole": "내 Pi 계정에는 관리 역할이 없어요."
+    },
+    "payments": {
+      "title": "검토할 결제",
+      "clear": "모두 정상입니다. 검토할 결제가 없습니다.",
+      "recovered": "복구된 주문: {count}",
+      "noOrder": "결제되었지만 주문이 없습니다. 앱 지갑에서 금액을 돌려주세요.",
+      "cancelled": "결제 후 주문이 취소되었습니다. 앱 지갑에서 금액을 돌려주세요.",
+      "retrying": "지금은 완료하지 못했습니다. 이 패널을 열 때마다 다시 시도합니다.",
+      "refunded": "이미 돌려줬습니다",
+      "sure": "확인하려면 다시 누르세요"
     },
     "db": {
       "title": "데이터베이스 상태",

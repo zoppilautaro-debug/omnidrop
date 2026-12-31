@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Olet tauolla. Jatka vuoroasi ottaaksesi tilauksia vastaan.",
-      "offShift": "Aloita vuorosi ja ota tilauksia vastaan napauttamalla ”{start}”."
+      "offShift": "Aloita vuorosi ja ota tilauksia vastaan napauttamalla ”{start}”.",
+      "limit": "Sinulla on jo {count} avointa tilausta. Toimita yksi, niin voit ottaa uuden."
     },
     "releaseFailed": "Tilausta ei voitu vapauttaa.",
     "reassignFailed": "Tilausta ei voitu osoittaa uudelleen.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Tämä konsoli vaatii palvelimella vahvistetun hallintaroolin.",
       "noRole": "Pi-tililläsi ei ole hallintaroolia."
+    },
+    "payments": {
+      "title": "Tarkistettavat maksut",
+      "clear": "Kaikki kunnossa: ei tarkistettavia maksuja.",
+      "recovered": "Palautetut tilaukset: {count}",
+      "noOrder": "Maksettu, mutta ilman tilausta. Palauta summa sovelluksen lompakosta.",
+      "cancelled": "Tilaus peruttiin maksun jälkeen. Palauta summa sovelluksen lompakosta.",
+      "retrying": "Sitä ei voitu viimeistellä nyt. Sitä yritetään uudelleen aina, kun avaat tämän näkymän.",
+      "refunded": "Palautin sen jo",
+      "sure": "Vahvista napauttamalla uudelleen"
     },
     "db": {
       "title": "Tietokannan tila",

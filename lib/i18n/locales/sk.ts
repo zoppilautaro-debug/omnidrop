@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Ste na pauze. Obnovte zmenu, aby ste mohli prijímať objednávky.",
-      "offShift": "Ťuknutím na „{start}“ začnete zmenu a môžete prijímať objednávky."
+      "offShift": "Ťuknutím na „{start}“ začnete zmenu a môžete prijímať objednávky.",
+      "limit": "Už máte otvorené objednávky: {count}. Doručte jednu, aby ste mohli vziať ďalšiu."
     },
     "releaseFailed": "Objednávku sa nepodarilo uvoľniť.",
     "reassignFailed": "Objednávku sa nepodarilo preradiť.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Táto konzola vyžaduje administrátorskú rolu overenú na serveri.",
       "noRole": "Váš účet Pi nemá administrátorskú rolu."
+    },
+    "payments": {
+      "title": "Platby na kontrolu",
+      "clear": "Všetko v poriadku: žiadna platba na kontrolu.",
+      "recovered": "Obnovené objednávky: {count}",
+      "noOrder": "Zaplatené, ale bez objednávky. Vráťte sumu z peňaženky aplikácie.",
+      "cancelled": "Objednávka zrušená po zaplatení. Vráťte sumu z peňaženky aplikácie.",
+      "retrying": "Teraz sa to nepodarilo dokončiť. Skúsi sa to znova pri každom otvorení tohto panela.",
+      "refunded": "Suma je už vrátená",
+      "sure": "Ťuknite znova na potvrdenie"
     },
     "db": {
       "title": "Stav databázy",

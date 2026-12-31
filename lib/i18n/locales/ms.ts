@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Anda sedang dijeda. Sambung syif untuk menerima pesanan.",
-      "offShift": "Ketik “{start}” untuk memulakan syif dan menerima pesanan."
+      "offShift": "Ketik “{start}” untuk memulakan syif dan menerima pesanan.",
+      "limit": "Anda sudah ada {count} pesanan terbuka. Hantar satu untuk mengambil yang lain."
     },
     "releaseFailed": "Pesanan tidak dapat dilepaskan.",
     "reassignFailed": "Pesanan tidak dapat ditugaskan semula.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Konsol ini memerlukan peranan pentadbiran yang disahkan pada pelayan.",
       "noRole": "Akaun Pi anda tidak mempunyai peranan pentadbiran."
+    },
+    "payments": {
+      "title": "Bayaran untuk disemak",
+      "clear": "Semua baik: tiada bayaran untuk disemak.",
+      "recovered": "Pesanan dipulihkan: {count}",
+      "noOrder": "Sudah dibayar tetapi tiada pesanan. Pulangkan jumlahnya daripada dompet aplikasi.",
+      "cancelled": "Pesanan dibatalkan selepas dibayar. Pulangkan jumlahnya daripada dompet aplikasi.",
+      "retrying": "Tidak dapat diselesaikan sekarang. Ia dicuba semula setiap kali anda membuka panel ini.",
+      "refunded": "Saya sudah pulangkan",
+      "sure": "Ketik sekali lagi untuk sahkan"
     },
     "db": {
       "title": "Status pangkalan data",

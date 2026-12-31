@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Sie sind pausiert. Setzen Sie Ihre Schicht fort, um Bestellungen anzunehmen.",
-      "offShift": "Tippen Sie auf „{start}“, um Ihre Schicht zu beginnen und Bestellungen anzunehmen."
+      "offShift": "Tippen Sie auf „{start}“, um Ihre Schicht zu beginnen und Bestellungen anzunehmen.",
+      "limit": "Sie haben bereits {count} offene Bestellungen. Liefern Sie eine aus, um eine weitere anzunehmen."
     },
     "releaseFailed": "Die Bestellung konnte nicht freigegeben werden.",
     "reassignFailed": "Die Bestellung konnte nicht neu zugewiesen werden.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Diese Konsole benötigt eine auf dem Server verifizierte Administratorrolle.",
       "noRole": "Ihr Pi-Konto hat keine Administratorrolle."
+    },
+    "payments": {
+      "title": "Zahlungen zu prüfen",
+      "clear": "Alles in Ordnung: keine Zahlung zu prüfen.",
+      "recovered": "Wiederhergestellte Bestellungen: {count}",
+      "noOrder": "Bezahlt, aber ohne Bestellung. Senden Sie den Betrag aus der Wallet der App zurück.",
+      "cancelled": "Bestellung nach der Zahlung storniert. Senden Sie den Betrag aus der Wallet der App zurück.",
+      "retrying": "Konnte jetzt nicht abgeschlossen werden. Bei jedem Öffnen dieser Ansicht wird es erneut versucht.",
+      "refunded": "Bereits zurückgesendet",
+      "sure": "Zum Bestätigen erneut tippen"
     },
     "db": {
       "title": "Datenbankstatus",

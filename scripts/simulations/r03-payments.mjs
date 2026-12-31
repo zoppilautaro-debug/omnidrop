@@ -61,7 +61,7 @@ const piPayment = (id, amount, metadata, userUid = "uid-1") => {
     identifier: id,
     user_uid: userUid,
     amount,
-    memo: "OmniDrop",
+    memo: pricing.paymentMemo(metadata.orderIds ?? []),
     metadata,
     from_address: "",
     to_address: "",
@@ -292,12 +292,12 @@ ok("failed TEST_PI refund -> reconciliation pending in persisted cancellation ev
 // mandado of a Pi session without its courier quote -> 402 (R4 decision 1).
 res = await call(orders.POST, "/api/orders", {
   order: { ...draft("OD-COURIER-1"), isCourier: true, status: "ready" },
-  secrets: { deliveryPin: "4321" },
+  secrets: { pickupPin: "1234", deliveryPin: "4321" },
 });
 assert.deepEqual([res.status, res.body.reason], [400, "courier_mismatch"]);
 res = await call(orders.POST, "/api/orders", {
   order: { ...draft("OD-COURIER-1"), storeId: "courier-express", items: "", isCourier: true, status: "ready" },
-  secrets: { deliveryPin: "4321" },
+  secrets: { pickupPin: "1234", deliveryPin: "4321" },
 });
 assert.deepEqual([res.status, res.body.reason], [402, "courier_quote_required"]);
 ok("R4: mandado with store products -> 400 courier_mismatch; mandado without courier quote -> 402 courier_quote_required");

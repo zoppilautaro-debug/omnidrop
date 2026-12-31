@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Sunteți în pauză. Reluați tura pentru a accepta comenzi.",
-      "offShift": "Atingeți „{start}” pentru a începe tura și a accepta comenzi."
+      "offShift": "Atingeți „{start}” pentru a începe tura și a accepta comenzi.",
+      "limit": "Ai deja {count} comenzi deschise. Livrează una ca să iei alta."
     },
     "releaseFailed": "Comanda nu a putut fi eliberată.",
     "reassignFailed": "Comanda nu a putut fi realocată.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Această consolă necesită un rol de administrare verificat pe server.",
       "noRole": "Contul dvs. Pi nu are un rol de administrare."
+    },
+    "payments": {
+      "title": "Plăți de verificat",
+      "clear": "Totul este în regulă: nicio plată de verificat.",
+      "recovered": "Comenzi recuperate: {count}",
+      "noOrder": "Plătit, dar fără comandă. Returnează suma din portofelul aplicației.",
+      "cancelled": "Comandă anulată după plată. Returnează suma din portofelul aplicației.",
+      "retrying": "Nu s-a putut finaliza acum. Se încearcă din nou de fiecare dată când deschizi acest panou.",
+      "refunded": "Am returnat-o deja",
+      "sure": "Atinge din nou pentru a confirma"
     },
     "db": {
       "title": "Starea bazei de date",

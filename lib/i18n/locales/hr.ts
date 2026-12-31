@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Na pauzi ste. Nastavite smjenu da biste prihvaćali narudžbe.",
-      "offShift": "Dodirnite „{start}” da započnete smjenu i prihvaćate narudžbe."
+      "offShift": "Dodirnite „{start}” da započnete smjenu i prihvaćate narudžbe.",
+      "limit": "Već imate otvorene narudžbe: {count}. Dostavite jednu da biste uzeli drugu."
     },
     "releaseFailed": "Narudžbu nije moguće osloboditi.",
     "reassignFailed": "Narudžbu nije moguće ponovno dodijeliti.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Ova konzola traži administratorsku ulogu provjerenu na poslužitelju.",
       "noRole": "Vaš Pi račun nema administratorsku ulogu."
+    },
+    "payments": {
+      "title": "Plaćanja za pregled",
+      "clear": "Sve je u redu: nema plaćanja za pregled.",
+      "recovered": "Vraćene narudžbe: {count}",
+      "noOrder": "Plaćeno, ali bez narudžbe. Vratite iznos iz novčanika aplikacije.",
+      "cancelled": "Narudžba je otkazana nakon plaćanja. Vratite iznos iz novčanika aplikacije.",
+      "retrying": "Sada se nije moglo dovršiti. Pokušava se ponovno svaki put kad otvorite ovu ploču.",
+      "refunded": "Već je vraćeno",
+      "sure": "Dodirnite ponovno za potvrdu"
     },
     "db": {
       "title": "Stanje baze podataka",

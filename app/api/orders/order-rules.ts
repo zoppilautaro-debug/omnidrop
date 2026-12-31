@@ -5,12 +5,15 @@ import {
   type QuoteLine,
   type StoreQuote,
 } from "@/lib/omnidrop/pricing";
+import { isValidCustomerPhone } from "@/lib/omnidrop/data";
 import { isDemoLocalEnv } from "@/lib/system-config";
 import {
   ID_PATTERN,
   ROW_COLUMNS,
   fetchCurrent,
+  fetchSecretRow,
   finite,
+  hasSecret,
   isRecord,
   isStatus,
   readSecrets,
@@ -93,6 +96,74 @@ export function creationError(order: JsonRecord): string | null {
   if (order.status === "new") return null;
   if (order.status === "ready" && order.isCourier === true) return null;
   return "only_new_orders";
+}
+
+/** Longest texts of a new order (the forms allow 160 and 120; a found address may be longer). */
+const TEXT_LIMITS = { address: 240, pickupAddress: 240, description: 240, promoLabel: 240 } as const;
+const NEW_ORDER_NUMBERS = [
+  "distanceKm", "platformCommissionPercent", "platformCommissionPi", "riderFeePi", "piExchangeRate",
+  "pi_rate_locked", "promoDiscountPi", "split_merchant_pi", "split_rider_pi", "split_admin_pi",
+] as const;
+const SUBSIDY_NOTE = /^Envío gratis: la plataforma cubre la tarifa del Rider π [\d.,]{1,12} con su comisión π [\d.,]{1,12}\.$/;
+
+/**
+ * Only what a new order may carry, with its first events written by the server: a device cannot
+ * bring extra fields, other people's events, messages or very long texts. Payment fields are
+ * the server's too. After creationError().
+ */
+export function cleanNewOrder(sent: JsonRecord): { order: JsonRecord } | { reason: string } {
+  const order: JsonRecord = {
+    id: sent.id,
+    storeId: sent.storeId,
+    customer: String(sent.customer).slice(0, 80),
+    items: sent.items,
+    total: sent.total,
+    status: sent.status,
+    claimed: false,
+    pickedUp: false,
+    createdAt: sent.createdAt,
+  };
+  for (const [key, max] of Object.entries(TEXT_LIMITS)) {
+    const value = text(sent[key])?.trim();
+    if (!value) continue;
+    if (value.length > max) return { reason: "text_too_long" };
+    order[key] = value;
+  }
+  if (order.address === undefined) return { reason: "invalid_address" };
+  if (sent.customerPhone !== undefined && sent.customerPhone !== null && sent.customerPhone !== "") {
+    if (!isValidCustomerPhone(sent.customerPhone)) return { reason: "invalid_phone" };
+    order.customerPhone = sent.customerPhone.trim();
+  }
+  for (const key of NEW_ORDER_NUMBERS) {
+    const value = finite(sent[key]);
+    if (value !== null) order[key] = value;
+  }
+  for (const key of ROUTE_FIELDS) {
+    const given: JsonRecord = isRecord(sent[key]) ? (sent[key] as JsonRecord) : {};
+    const point = { latitude: finite(given.latitude, -90, 90), longitude: finite(given.longitude, -180, 180) };
+    if (point.latitude !== null && point.longitude !== null) order[key] = point;
+  }
+  if (sent.isCourier === true) order.isCourier = true;
+  if (sent.freeDelivery === true) order.freeDelivery = true;
+
+  const timestamp = new Date().toISOString();
+  const customer = String(order.customer);
+  const first = Array.isArray(sent.events) && isRecord(sent.events[0]) ? sent.events[0].note : null;
+  order.events = [
+    {
+      status: "new",
+      actor: customer.startsWith("@") ? customer : "customer",
+      timestamp,
+      ...(typeof first === "string" && SUBSIDY_NOTE.test(first) ? { note: first } : {}),
+    },
+    ...(sent.status === "ready" ? [{ status: "ready", actor: "system", timestamp }] : []),
+  ];
+  return { order };
+}
+
+/** Every order needs its customer's PIN and a pickup code: without them nobody could check a delivery. */
+export function hasCustodyCodes(secrets: CustodySecrets): boolean {
+  return Boolean(secrets.deliveryPin && (secrets.pickupPin || secrets.pickupQrToken));
 }
 
 /** Server clock for a new order: creation time and the times of its events. */
@@ -241,6 +312,54 @@ export function isManager(actor: Actor): boolean {
 }
 
 // ---------------------------------------------------------------------------
+// R7: what a rider reads of an order it does not hold
+// ---------------------------------------------------------------------------
+
+/** R7: coordinates rounded to 2 decimals (about 1 km), for the map before claiming. */
+function approximate(value: unknown): JsonRecord | undefined {
+  if (!isRecord(value)) return undefined;
+  const { latitude, longitude } = value;
+  if (typeof latitude !== "number" || typeof longitude !== "number") return undefined;
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return undefined;
+  return { latitude: Math.round(latitude * 100) / 100, longitude: Math.round(longitude * 100) / 100 };
+}
+
+/**
+ * R7: a rider that does not hold the order gets a summary: store, products,
+ * amounts, distance and the approximate zone; never the customer, the exact
+ * address, the phone, the errand details or the customer's name in the events.
+ * The paged history is for its earnings: a finished order comes as that summary too.
+ * The hidden texts are keys of the catalog: each rider reads them in its language.
+ */
+export function forReader(actor: Actor, row: OrderRow, history = false): OrderRow {
+  const order = row.payload;
+  if (!order || actor.kind !== "pi" || actor.role !== "rider") return row;
+  const closed = history && (order.status === "delivered" || order.status === "cancelled");
+  if (!closed && actor.actorId && text(order.claimedByRiderId) === actor.actorId) return row;
+  const summary: JsonRecord = { ...order, customer: "nav.customer", address: "rider.hidden.address" };
+  delete summary.customerPhone;
+  delete summary.chatMessages;
+  delete summary.payment;
+  if (text(order.pickupAddress)) summary.pickupAddress = "rider.hidden.pickup";
+  if (text(order.description)) summary.description = "rider.hidden.detail";
+  for (const key of ROUTE_FIELDS) {
+    const zone = approximate(order[key]);
+    if (zone) summary[key] = zone;
+    else delete summary[key];
+  }
+  if (Array.isArray(order.events)) {
+    summary.events = order.events.map((event) =>
+      isRecord(event) && typeof event.actor === "string" && event.actor.startsWith("@")
+        ? { ...event, actor: "customer" }
+        : event,
+    );
+  }
+  return { ...row, payload: summary };
+}
+
+const ROUTE_FIELDS = ["deliveryCoordinates", "pickupCoordinates"] as const;
+
+// ---------------------------------------------------------------------------
 // Bloque 6B: creating an order (POST /api/orders and paid orders)
 // ---------------------------------------------------------------------------
 
@@ -253,9 +372,11 @@ export type InsertOutcome =
 
 /**
  * Inserts a new order (server clock), stores its custody secrets and marks
- * its quote as used for that store. Without its secrets the order could be
- * picked up or delivered with any code, so a failed secret write undoes the
- * creation (the device or the payment retry tries again).
+ * its quote as used for that store. Without its secrets the order could not be
+ * delivered, so a failed secret write undoes the creation (the device tries again).
+ *
+ * paidWith: the Pi payment that paid it. A paid order is never deleted: whatever is
+ * missing (its codes) is completed by the next try, which finds it already created.
  */
 export async function insertNewOrder(
   client: AdminClient,
@@ -263,9 +384,10 @@ export async function insertNewOrder(
   order: JsonRecord,
   secrets: CustodySecrets,
   quoted: Extract<QuoteCheck, { order: JsonRecord }> | null,
+  paidWith: string | null = null,
 ): Promise<InsertOutcome> {
   const id = order.id as string;
-  const { data, error, status } = await client
+  const inserted = await client
     .from("omnidrop_orders")
     .insert({
       ...toColumns(stampCreation(order, Date.now()), actor.label),
@@ -273,28 +395,44 @@ export async function insertNewOrder(
     })
     .select(ROW_COLUMNS)
     .single();
-  if (error) {
-    if (error.code === "23505") {
-      return { ok: false, reason: "already_exists", current: await fetchCurrent(client, id) };
+  let row = inserted.data as OrderRow | null;
+  let codes = secrets;
+  if (inserted.error) {
+    const { code } = inserted.error;
+    if (code !== "23505") return { ok: false, reason: "supabase_error", status: inserted.status, code };
+    row = await fetchCurrent(client, id);
+    if (!paidWith) return { ok: false, reason: "already_exists", current: row };
+    // It exists and could not be read: not an answer yet.
+    if (!row) return { ok: false, reason: "supabase_error", status: 503, code: undefined };
+    const payment = row.payload?.payment;
+    if (!isRecord(payment) || payment.paymentId !== paidWith) {
+      return { ok: false, reason: "already_exists", current: row };
     }
-    return { ok: false, reason: "supabase_error", status, code: error.code };
+    // An earlier try created it: only the codes it still lacks (the store may have issued its own).
+    const stored = await fetchSecretRow(client, id);
+    if (stored.failed) return { ok: false, reason: "custody_store_unavailable" };
+    const hasPickup = hasSecret(stored.row, "pickupPin") || hasSecret(stored.row, "pickupQrToken");
+    codes = {
+      ...(hasPickup ? {} : { pickupPin: secrets.pickupPin, pickupQrToken: secrets.pickupQrToken }),
+      ...(hasSecret(stored.row, "deliveryPin") ? {} : { deliveryPin: secrets.deliveryPin }),
+    };
   }
-  const saved = await storeSecrets(client, id, secrets);
+  const saved = await storeSecrets(client, id, codes);
   if (!saved.ok) {
-    await client.from("omnidrop_orders").delete().eq("id", id);
+    if (!paidWith) await client.from("omnidrop_orders").delete().eq("id", id);
     return { ok: false, reason: "custody_store_unavailable" };
   }
   if (quoted && !quoted.uses.some((use) => use.orderId === quoted.use.orderId)) {
     // Mark the quote as used for this store (one order per store and quote).
     const claimed = await claimQuoteUse(client, quoted);
-    if (!claimed) {
+    if (!claimed && !paidWith) {
       // R3: another order took this store's use first: undo this one (its
       // secrets go with it, on delete cascade).
       await client.from("omnidrop_orders").delete().eq("id", id);
       return { ok: false, reason: "quote_used" };
     }
   }
-  return { ok: true, row: data as OrderRow, secretRow: saved.row };
+  return { ok: true, row: row as OrderRow, secretRow: saved.row };
 }
 
 /**
@@ -367,15 +505,18 @@ export async function findCompletedPayment(
 /**
  * R3: the live payment (approved or completed) that lists this order id, if
  * any. Such an order is created only by /api/pi/complete, never by POST.
+ * except: a payment that does not count (the one being approved).
  */
 export async function findPaymentHolding(
   client: AdminClient,
   orderId: string,
+  except = "",
 ): Promise<{ status: string | null; failed: boolean }> {
   const { data, error } = await client
     .from(PAYMENTS_TABLE)
     .select("payment_id,status")
     .in("status", ["approved", "completed"])
+    .neq("payment_id", except)
     .contains("order_ids", [orderId])
     .limit(1)
     .maybeSingle();

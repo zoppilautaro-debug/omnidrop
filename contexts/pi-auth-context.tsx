@@ -8,13 +8,13 @@ import React, {
   useEffect,
   type ReactNode,
 } from "react";
-import { PI_NETWORK_CONFIG, usesOwnPiLogin } from "@/lib/system-config";
+import { PI_NETWORK_CONFIG, isTestnetEnv, usesOwnPiLogin } from "@/lib/system-config";
 import { pi, type PiUser } from "@/lib/pi";
 import { inPiBrowser, isNativeApp, workStorage } from "@/lib/omnidrop/native-app";
 import { readPendingLink, redeemLink } from "@/lib/omnidrop/device-link";
 import { forgetOperator } from "@/lib/omnidrop/operator-session";
 import { clearSessionToken, saveSessionToken, sessionAuthHeaders } from "@/lib/omnidrop/session-client";
-import { completeIncompletePayment } from "@/lib/omnidrop/pi-payment-client";
+import { completeIncompletePayment, recoverPayments } from "@/lib/omnidrop/pi-payment-client";
 import type {
   Product,
   SDKLiteInstance,
@@ -453,7 +453,9 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     sessionReady.current = true;
     const incomplete = pendingIncomplete.current;
     pendingIncomplete.current = null;
-    if (incomplete) void completeIncompletePayment(incomplete);
+    void Promise.resolve(incomplete ? completeIncompletePayment(incomplete) : undefined).then(() => {
+      if (isTestnetEnv()) void recoverPayments();
+    });
     setUser(piUser);
     setSdk(null);
     setProducts([]);

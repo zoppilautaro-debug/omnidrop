@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Esat pauzē. Atsāciet maiņu, lai pieņemtu pasūtījumus.",
-      "offShift": "Pieskarieties „{start}”, lai sāktu maiņu un pieņemtu pasūtījumus."
+      "offShift": "Pieskarieties „{start}”, lai sāktu maiņu un pieņemtu pasūtījumus.",
+      "limit": "Jums jau ir atvērti pasūtījumi: {count}. Piegādājiet vienu, lai paņemtu citu."
     },
     "releaseFailed": "Pasūtījumu neizdevās atdot.",
     "reassignFailed": "Pasūtījumu neizdevās piešķirt citam.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Šai konsolei nepieciešama serverī pārbaudīta administrēšanas loma.",
       "noRole": "Jūsu Pi kontam nav administrēšanas lomas."
+    },
+    "payments": {
+      "title": "Pārskatāmie maksājumi",
+      "clear": "Viss kārtībā: nav pārskatāmu maksājumu.",
+      "recovered": "Atgūtie pasūtījumi: {count}",
+      "noOrder": "Samaksāts, bet bez pasūtījuma. Atmaksājiet summu no lietotnes maka.",
+      "cancelled": "Pasūtījums atcelts pēc samaksas. Atmaksājiet summu no lietotnes maka.",
+      "retrying": "Tagad neizdevās pabeigt. Mēģina vēlreiz katru reizi, kad atverat šo paneli.",
+      "refunded": "Jau atmaksāju",
+      "sure": "Pieskarieties vēlreiz, lai apstiprinātu"
     },
     "db": {
       "title": "Datubāzes statuss",

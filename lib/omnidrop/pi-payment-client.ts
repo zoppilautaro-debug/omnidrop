@@ -54,7 +54,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 async function callPaymentApi(
-  path: "/api/pi/approve" | "/api/pi/complete",
+  path: "/api/pi/approve" | "/api/pi/complete" | "/api/pi/reconcile",
   body: Record<string, unknown>,
 ): Promise<ApiResult> {
   try {
@@ -86,7 +86,8 @@ const completing = new Map<string, Promise<ApiResult>>();
 
 /**
  * R9: POST /api/pi/complete, retried with growing waits while the answer is a
- * network error or a 5xx (e.g. orders_pending). A 2xx or 4xx ends it. A repeated
+ * network error, a 5xx (e.g. orders_pending) or a 429 (too many calls: the payment is
+ * signed, it only has to wait). A 2xx or another 4xx ends it. A repeated
  * call for the same payment joins the running one, so orders are never
  * requested twice at once (the server is idempotent anyway).
  */
@@ -96,7 +97,7 @@ function completeOnServer(paymentId: string, txid: string): Promise<ApiResult> {
   const run = (async () => {
     let result = await callPaymentApi("/api/pi/complete", { paymentId, txid });
     for (const delay of COMPLETE_RETRY_DELAYS_MS) {
-      if (result.status !== 0 && result.status < 500) break;
+      if (result.status !== 0 && result.status !== 429 && result.status < 500) break;
       await new Promise((done) => window.setTimeout(done, delay));
       result = await callPaymentApi("/api/pi/complete", { paymentId, txid });
     }
@@ -210,4 +211,13 @@ export async function completeIncompletePayment(payment: unknown): Promise<void>
   if (!result.ok) {
     console.warn(`[PiPayments] Incomplete payment ${paymentId} not completed (${result.reason ?? result.status}).`);
   }
+}
+
+/**
+ * After signing in: the server finishes this account's signed payments that never got their
+ * order (the app was closed, or the database failed after Pi had closed the payment, which Pi
+ * does not report again). The orders then arrive with the usual sync. It never charges.
+ */
+export async function recoverPayments(): Promise<void> {
+  await callPaymentApi("/api/pi/reconcile", {});
 }

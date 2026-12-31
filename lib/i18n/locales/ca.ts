@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Ets en pausa. Reprèn el torn per acceptar comandes.",
-      "offShift": "Toca «{start}» per iniciar el torn i acceptar comandes."
+      "offShift": "Toca «{start}» per iniciar el torn i acceptar comandes.",
+      "limit": "Ja tens {count} comandes obertes. Lliura'n una per agafar-ne una altra."
     },
     "releaseFailed": "No s'ha pogut alliberar la comanda.",
     "reassignFailed": "No s'ha pogut reassignar la comanda.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Aquesta consola necessita un rol d'administració verificat al servidor.",
       "noRole": "El teu compte Pi no té cap rol d'administració."
+    },
+    "payments": {
+      "title": "Pagaments per revisar",
+      "clear": "Tot en ordre: cap pagament per revisar.",
+      "recovered": "Comandes recuperades: {count}",
+      "noOrder": "Pagat, però sense comanda. Torna l'import des de la cartera de l'app.",
+      "cancelled": "Comanda cancel·lada després de pagar. Torna l'import des de la cartera de l'app.",
+      "retrying": "No s'ha pogut acabar ara. Es torna a provar cada vegada que obres aquest tauler.",
+      "refunded": "Ja l'he tornat",
+      "sure": "Toca de nou per confirmar"
     },
     "db": {
       "title": "Estat de la base de dades",

@@ -781,6 +781,8 @@ export function getLiveArrival(
  * and may leave it until the pickup. The pickup itself (PIN or QR) needs the order ready.
  */
 export const CLAIMABLE_STATUSES: readonly string[] = ["preparing", "ready"];
+/** Orders a rider may hold at the same time (checked by the server too). */
+export const MAX_OPEN_ORDERS_PER_RIDER = 3;
 
 /** When the rider's delivery time starts: at the claim or, if it was still being prepared, once it is ready. */
 export function getRiderStartAt(order: Order): number | null {

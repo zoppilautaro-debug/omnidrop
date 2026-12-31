@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Naka-pause ka. Ituloy ang shift para tumanggap ng order.",
-      "offShift": "I-tap ang “{start}” para simulan ang shift at tumanggap ng order."
+      "offShift": "I-tap ang “{start}” para simulan ang shift at tumanggap ng order.",
+      "limit": "Mayroon ka nang {count} bukas na order. Maghatid ng isa para makakuha ng iba."
     },
     "releaseFailed": "Hindi nailabas ang order.",
     "reassignFailed": "Hindi naitalaga ulit ang order.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Kailangan ng console na ito ng administration role na na-verify sa server.",
       "noRole": "Walang administration role ang Pi account mo."
+    },
+    "payments": {
+      "title": "Mga bayad na susuriin",
+      "clear": "Ayos ang lahat: walang bayad na kailangang suriin.",
+      "recovered": "Mga order na nabawi: {count}",
+      "noOrder": "Bayad na pero walang order. Ibalik ang halaga mula sa wallet ng app.",
+      "cancelled": "Kinansela ang order pagkatapos magbayad. Ibalik ang halaga mula sa wallet ng app.",
+      "retrying": "Hindi ito natapos ngayon. Sinusubukan ulit tuwing bubuksan mo ang panel na ito.",
+      "refunded": "Naibalik ko na",
+      "sure": "I-tap ulit para kumpirmahin"
     },
     "db": {
       "title": "Katayuan ng database",

@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Anda sedang dijeda. Lanjutkan shift untuk menerima pesanan.",
-      "offShift": "Ketuk “{start}” untuk memulai shift dan menerima pesanan."
+      "offShift": "Ketuk “{start}” untuk memulai shift dan menerima pesanan.",
+      "limit": "Anda sudah punya {count} pesanan terbuka. Antarkan satu untuk mengambil yang lain."
     },
     "releaseFailed": "Pesanan tidak dapat dilepas.",
     "reassignFailed": "Pesanan tidak dapat ditugaskan ulang.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Konsol ini memerlukan peran administrasi yang diverifikasi di server.",
       "noRole": "Akun Pi Anda tidak memiliki peran administrasi."
+    },
+    "payments": {
+      "title": "Pembayaran untuk ditinjau",
+      "clear": "Semua beres: tidak ada pembayaran untuk ditinjau.",
+      "recovered": "Pesanan dipulihkan: {count}",
+      "noOrder": "Sudah dibayar, tetapi tanpa pesanan. Kembalikan jumlahnya dari dompet aplikasi.",
+      "cancelled": "Pesanan dibatalkan setelah dibayar. Kembalikan jumlahnya dari dompet aplikasi.",
+      "retrying": "Belum bisa diselesaikan sekarang. Dicoba lagi setiap kali Anda membuka panel ini.",
+      "refunded": "Sudah saya kembalikan",
+      "sure": "Ketuk lagi untuk mengonfirmasi"
     },
     "db": {
       "title": "Status basis data",

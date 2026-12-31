@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Umesimama. Endelea na zamu ili upokee maagizo.",
-      "offShift": "Gusa “{start}” kuanza zamu yako na kupokea maagizo."
+      "offShift": "Gusa “{start}” kuanza zamu yako na kupokea maagizo.",
+      "limit": "Tayari una oda {count} zilizo wazi. Fikisha moja ili uchukue nyingine."
     },
     "releaseFailed": "Agizo halikuweza kuachiliwa.",
     "reassignFailed": "Agizo halikuweza kupangiwa upya.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Kiweko hiki kinahitaji jukumu la usimamizi lililothibitishwa kwenye seva.",
       "noRole": "Akaunti yako ya Pi haina jukumu la usimamizi."
+    },
+    "payments": {
+      "title": "Malipo ya kukagua",
+      "clear": "Kila kitu kiko sawa: hakuna malipo ya kukagua.",
+      "recovered": "Oda zilizorejeshwa: {count}",
+      "noOrder": "Imelipwa, lakini hakuna oda. Rudisha kiasi kutoka kwenye pochi ya programu.",
+      "cancelled": "Oda ilighairiwa baada ya malipo. Rudisha kiasi kutoka kwenye pochi ya programu.",
+      "retrying": "Haikuweza kukamilika sasa. Hujaribiwa tena kila unapofungua paneli hii.",
+      "refunded": "Nimesharudisha",
+      "sure": "Gusa tena ili kuthibitisha"
     },
     "db": {
       "title": "Hali ya hifadhidata",

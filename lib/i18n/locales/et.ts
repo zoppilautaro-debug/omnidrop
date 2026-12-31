@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Olete pausil. Tellimuste vastuvõtmiseks jätkake vahetust.",
-      "offShift": "Vahetuse alustamiseks ja tellimuste vastuvõtmiseks puudutage „{start}“."
+      "offShift": "Vahetuse alustamiseks ja tellimuste vastuvõtmiseks puudutage „{start}“.",
+      "limit": "Sul on juba {count} avatud tellimust. Uue võtmiseks toimeta üks kohale."
     },
     "releaseFailed": "Tellimust ei saanud vabastada.",
     "reassignFailed": "Tellimust ei saanud ümber määrata.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "See konsool vajab serveris kinnitatud haldusrolli.",
       "noRole": "Teie Pi kontol pole haldusrolli."
+    },
+    "payments": {
+      "title": "Ülevaatamist vajavad maksed",
+      "clear": "Kõik on korras: ükski makse ei vaja ülevaatamist.",
+      "recovered": "Taastatud tellimused: {count}",
+      "noOrder": "Makstud, kuid tellimuseta. Saada summa rakenduse rahakotist tagasi.",
+      "cancelled": "Tellimus tühistati pärast maksmist. Saada summa rakenduse rahakotist tagasi.",
+      "retrying": "Praegu ei õnnestunud lõpetada. Iga kord, kui selle paneeli avad, proovitakse uuesti.",
+      "refunded": "Saatsin juba tagasi",
+      "sure": "Kinnitamiseks puuduta uuesti"
     },
     "db": {
       "title": "Andmebaasi olek",

@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "You are paused. Resume your shift to accept orders.",
-      "offShift": "Tap “{start}” to begin your shift and accept orders."
+      "offShift": "Tap “{start}” to begin your shift and accept orders.",
+      "limit": "You already have {count} open orders. Deliver one to take another."
     },
     "releaseFailed": "The order could not be released.",
     "reassignFailed": "The order could not be reassigned.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "This console needs an administration role verified on the server.",
       "noRole": "Your Pi account has no administration role."
+    },
+    "payments": {
+      "title": "Payments to review",
+      "clear": "All good: no payment needs review.",
+      "recovered": "Orders recovered: {count}",
+      "noOrder": "Paid but without an order. Send the amount back from the app wallet.",
+      "cancelled": "Order cancelled after paying. Send the amount back from the app wallet.",
+      "retrying": "It could not be finished now. It is tried again each time you open this panel.",
+      "refunded": "I already sent it back",
+      "sure": "Tap again to confirm"
     },
     "db": {
       "title": "Database status",

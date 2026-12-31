@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Szünetel. A rendelések elfogadásához folytassa a műszakot.",
-      "offShift": "Koppintson a(z) „{start}” gombra a műszak indításához és a rendelések elfogadásához."
+      "offShift": "Koppintson a(z) „{start}” gombra a műszak indításához és a rendelések elfogadásához.",
+      "limit": "Már {count} nyitott rendelése van. Kézbesítsen egyet, hogy újat vállalhasson."
     },
     "releaseFailed": "A rendelést nem sikerült visszaadni.",
     "reassignFailed": "A rendelést nem sikerült újra kiosztani.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Ehhez a konzolhoz a szerveren ellenőrzött adminisztrációs szerepkör kell.",
       "noRole": "A Pi-fiókjának nincs adminisztrációs szerepköre."
+    },
+    "payments": {
+      "title": "Ellenőrizendő fizetések",
+      "clear": "Minden rendben: nincs ellenőrizendő fizetés.",
+      "recovered": "Helyreállított rendelések: {count}",
+      "noOrder": "Kifizetve, de rendelés nélkül. Küldje vissza az összeget az alkalmazás tárcájából.",
+      "cancelled": "A rendelést fizetés után törölték. Küldje vissza az összeget az alkalmazás tárcájából.",
+      "retrying": "Most nem sikerült befejezni. A panel minden megnyitásakor újra megpróbáljuk.",
+      "refunded": "Már visszaküldtem",
+      "sure": "Koppintson újra a megerősítéshez"
     },
     "db": {
       "title": "Adatbázis állapota",

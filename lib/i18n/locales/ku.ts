@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Hûn di rawestînê de ne. Nobetê bidomînin da ku siparîşan qebûl bikin.",
-      "offShift": "Ji bo destpêkirina nobetê û qebûlkirina siparîşan li “{start}” bixin."
+      "offShift": "Ji bo destpêkirina nobetê û qebûlkirina siparîşan li “{start}” bixin.",
+      "limit": "Jixwe {count} fermanên te yên vekirî hene. Yekê radest bike da ku yeka din bistînî."
     },
     "releaseFailed": "Siparîş nehat berdan.",
     "reassignFailed": "Siparîş ji nû ve nehat diyarkirin.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Ev konsol rola rêveberiyê ya li ser serverê hatiye piştrastkirin dixwaze.",
       "noRole": "Hesabê weyê Pi rola rêveberiyê nîne."
+    },
+    "payments": {
+      "title": "Dravdanên ji bo kontrolê",
+      "clear": "Her tişt baş e: dravdana ji bo kontrolê tune.",
+      "recovered": "Fermanên vegerandî: {count}",
+      "noOrder": "Hatiye dayîn, lê ferman tune. Mîqdarê ji cûzdanê sepanê vegerîne.",
+      "cancelled": "Ferman piştî dayînê hat betalkirin. Mîqdarê ji cûzdanê sepanê vegerîne.",
+      "retrying": "Niha nehat qedandin. Her cara ku tu vê panelê vedikî dîsa tê ceribandin.",
+      "refunded": "Min ew vegerand",
+      "sure": "Ji bo piştrastkirinê dîsa bitikîne"
     },
     "db": {
       "title": "Rewşa danegehê",

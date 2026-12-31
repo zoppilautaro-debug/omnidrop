@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Ste na premoru. Nadaljujte izmeno, da boste lahko sprejemali naročila.",
-      "offShift": "Tapnite »{start}«, da začnete izmeno in sprejemate naročila."
+      "offShift": "Tapnite »{start}«, da začnete izmeno in sprejemate naročila.",
+      "limit": "Že imate odprta naročila: {count}. Dostavite eno, da prevzamete drugo."
     },
     "releaseFailed": "Naročila ni bilo mogoče sprostiti.",
     "reassignFailed": "Naročila ni bilo mogoče znova dodeliti.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Ta konzola potrebuje skrbniško vlogo, preverjeno na strežniku.",
       "noRole": "Vaš račun Pi nima skrbniške vloge."
+    },
+    "payments": {
+      "title": "Plačila za pregled",
+      "clear": "Vse je v redu: ni plačil za pregled.",
+      "recovered": "Obnovljena naročila: {count}",
+      "noOrder": "Plačano, vendar brez naročila. Vrnite znesek iz denarnice aplikacije.",
+      "cancelled": "Naročilo je bilo preklicano po plačilu. Vrnite znesek iz denarnice aplikacije.",
+      "retrying": "Zdaj ga ni bilo mogoče zaključiti. Poskusi se znova vsakič, ko odprete to ploščo.",
+      "refunded": "Znesek je že vrnjen",
+      "sure": "Za potrditev tapnite znova"
     },
     "db": {
       "title": "Stanje zbirke podatkov",

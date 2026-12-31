@@ -1,5 +1,6 @@
 // Testnet operator access, using signed test sessions and in-memory Supabase.
 import { scryptSync } from "node:crypto";
+import { readFileSync } from "node:fs";
 process.env.NEXT_PUBLIC_OMNIDROP_ENV = "pi_testnet";
 import { register } from "node:module";
 import { pathToFileURL } from "node:url";
@@ -29,7 +30,6 @@ register(`data:text/javascript,${encodeURIComponent(hook)}`, import.meta.url);
 const { db, controls } = await import(FAKE);
 const shared = await import(`${ROOT}app/api/orders/shared.ts`);
 const { POST } = await import(`${ROOT}app/api/operator-access/route.ts`);
-const { pilotAccounts } = await import(`${ROOT}app/api/operator-access/pilot.ts`);
 const exp = () => Math.floor(Date.now() / 1000) + 3600;
 const session = (uid) => shared.signSession({ uid, username: uid, exp: exp() });
 const call = async (fn, url, { method = "GET", headers = {}, body } = {}) => {
@@ -60,17 +60,35 @@ const details = {
 };
 const login = { action: "login", level: "owner", module: "merchant", username: "@greenleaf", pin };
 assert.equal((await submit(null, login)).status, 401);
-assert.equal((await submit("admin", { ...login, pin: "1234" })).status, 403);
-assert.equal(pilotAccounts.size, 7);
+// Without the server variable, or with one written wrong, no test access opens: not even with an empty key.
+const pilots = {
+  greenleaf: "greenleaf", cornerrx: "cornerrx", risebake: "risebake", pawsome: "pawsome",
+  sparkgear: "sparkgear", polarscoop: "polarscoop", rider_demo: "rider-demo-001",
+};
+delete process.env.OMNIDROP_PILOT_KEYS;
+assert.equal((await submit("admin", login)).status, 403);
+for (const keys of ["", "not json", "[]", '{"greenleaf":7}', '{"greenleaf":":"}', '{"greenleaf":"00:00"}']) {
+  process.env.OMNIDROP_PILOT_KEYS = keys;
+  assert.equal((await submit("admin", login)).status, 403);
+}
+// The code of the app carries none of them.
+assert.doesNotMatch(readFileSync("app/api/operator-access/pilot.ts", "utf8"), /[0-9a-f]{32}/);
 checks++;
-for (const [username, pilot] of pilotAccounts) {
-  // Synthetic secrets for this isolated process only.
-  pilot.hash = scryptSync(pin, pilot.salt, 32).toString("hex");
-  const body = { ...login, username: "@" + username, module: pilot.module };
+// Synthetic keys for this isolated process only.
+const salt = "0123456789abcdef".repeat(2);
+process.env.OMNIDROP_PILOT_KEYS = JSON.stringify(
+  Object.fromEntries(Object.keys(pilots).map((name) => [name, `${salt}:${scryptSync(pin, salt, 32).toString("hex")}`])),
+);
+// The limit of 15 tries a minute is per account: the rest goes with another one of the team.
+account("admin2", "admin");
+assert.equal((await submit("admin2", { ...login, username: "constructor" })).status, 403);
+assert.equal((await submit("admin2", { ...login, pin: "1234" })).status, 403);
+for (const [username, actorId] of Object.entries(pilots)) {
+  const body = { ...login, username: "@" + username, module: username === "rider_demo" ? "rider" : "merchant" };
   assert.equal((await submit("visitor", body)).status, 403);
-  const result = await submit("admin", body);
+  const result = await submit("admin2", body);
   assert.equal(result.status, 200);
-  assert.equal(result.body.actorId, pilot.actorId);
+  assert.equal(result.body.actorId, actorId);
   assert.equal(result.body.hash, undefined);
   checks++;
 }

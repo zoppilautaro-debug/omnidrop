@@ -61,7 +61,7 @@ const piPayment = (id, amount, metadata, userUid = "uid-1") => {
     identifier: id,
     user_uid: userUid,
     amount,
-    memo: "OmniDrop",
+    memo: pricing.paymentMemo(metadata.orderIds ?? []),
     metadata,
     from_address: "",
     to_address: "",

@@ -28,6 +28,8 @@ const SHARED_KEY = "merchant_operations";
 const DOCUMENT_PREFIX = "store_document:";
 /** What the sign-ups may fill of the shared row, whose limit is 400,000 (/api/shared-state). */
 export const OWN_STORES_MAX_CHARS = 300_000;
+/** Room of each store in it: 80 products, 20 promotions and 20 ad requests fit. */
+export const OWN_STORE_MAX_CHARS = 40_000;
 
 /** The pilot and Mainnet share the database: each one has, shows and approves only its own. */
 const ENV = isMainnetBlocked() ? "mainnet" : "testnet";

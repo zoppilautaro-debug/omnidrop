@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "您已暂停。请恢复班次以接单。",
-      "offShift": "点击“{start}”开始班次并接单。"
+      "offShift": "点击“{start}”开始班次并接单。",
+      "limit": "您已有 {count} 个进行中的订单。送达一个后才能再接单。"
     },
     "releaseFailed": "无法释放订单。",
     "reassignFailed": "无法重新分配订单。",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "此控制台需要在服务器上验证的管理角色。",
       "noRole": "您的 Pi 账号没有管理角色。"
+    },
+    "payments": {
+      "title": "待检查的付款",
+      "clear": "一切正常：没有待检查的付款。",
+      "recovered": "已恢复的订单：{count}",
+      "noOrder": "已付款但没有订单。请从应用的钱包退回款项。",
+      "cancelled": "订单在付款后被取消。请从应用的钱包退回款项。",
+      "retrying": "目前无法完成。每次打开此面板时都会再试一次。",
+      "refunded": "我已退款",
+      "sure": "再点一次以确认"
     },
     "db": {
       "title": "数据库状态",

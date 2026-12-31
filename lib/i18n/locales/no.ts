@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Du er på pause. Gjenoppta vakten for å godta bestillinger.",
-      "offShift": "Trykk på «{start}» for å starte vakten og godta bestillinger."
+      "offShift": "Trykk på «{start}» for å starte vakten og godta bestillinger.",
+      "limit": "Du har allerede {count} åpne bestillinger. Lever én for å ta en ny."
     },
     "releaseFailed": "Bestillingen kunne ikke frigjøres.",
     "reassignFailed": "Bestillingen kunne ikke tildeles på nytt.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Denne konsollen krever en administrasjonsrolle som er verifisert på serveren.",
       "noRole": "Pi-kontoen din har ingen administrasjonsrolle."
+    },
+    "payments": {
+      "title": "Betalinger til gjennomgang",
+      "clear": "Alt i orden: ingen betalinger til gjennomgang.",
+      "recovered": "Gjenopprettede bestillinger: {count}",
+      "noOrder": "Betalt, men uten bestilling. Send beløpet tilbake fra appens lommebok.",
+      "cancelled": "Bestillingen ble avbestilt etter betaling. Send beløpet tilbake fra appens lommebok.",
+      "retrying": "Den kunne ikke fullføres nå. Det prøves på nytt hver gang du åpner dette panelet.",
+      "refunded": "Jeg har sendt det tilbake",
+      "sure": "Trykk igjen for å bekrefte"
     },
     "db": {
       "title": "Databasestatus",

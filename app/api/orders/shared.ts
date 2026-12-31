@@ -382,15 +382,15 @@ export const SESSION_TTL_SECONDS = 12 * 60 * 60;
 export const APP_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 /**
- * HMAC key for session cookies. OMNIDROP_SESSION_SECRET when set; otherwise
- * derived from SUPABASE_SERVICE_ROLE_KEY (or, last, OMNIDROP_SYNC_TOKEN).
+ * HMAC key for session cookies: OMNIDROP_SESSION_SECRET. Only the local demo may
+ * do without it (SUPABASE_SERVICE_ROLE_KEY or, last, OMNIDROP_SYNC_TOKEN); elsewhere
+ * no session is signed nor accepted, instead of signing with a key that opens other doors.
  * Rotating the source secret signs everyone out (they log in again).
  */
 function sessionKey(label = "omnidrop-session-v1"): Buffer | null {
   const base =
     process.env.OMNIDROP_SESSION_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.OMNIDROP_SYNC_TOKEN;
+    (isDemoLocalEnv() ? process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.OMNIDROP_SYNC_TOKEN : undefined);
   if (!base) return null;
   // Bloque 7A: another label gives another key (rider device tokens).
   return createHmac("sha256", label).update(base).digest();

@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "您已暫停。請恢復班次以接單。",
-      "offShift": "點選「{start}」開始班次並接單。"
+      "offShift": "點選「{start}」開始班次並接單。",
+      "limit": "您已有 {count} 筆進行中的訂單。送達一筆後才能再接單。"
     },
     "releaseFailed": "無法釋出訂單。",
     "reassignFailed": "無法重新指派訂單。",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "此控制台需要在伺服器上驗證的管理角色。",
       "noRole": "您的 Pi 帳號沒有管理角色。"
+    },
+    "payments": {
+      "title": "待檢查的付款",
+      "clear": "一切正常：沒有待檢查的付款。",
+      "recovered": "已恢復的訂單：{count}",
+      "noOrder": "已付款但沒有訂單。請從應用程式的錢包退回款項。",
+      "cancelled": "訂單在付款後被取消。請從應用程式的錢包退回款項。",
+      "retrying": "目前無法完成。每次開啟此面板時都會再試一次。",
+      "refunded": "我已退款",
+      "sure": "再點一次以確認"
     },
     "db": {
       "title": "資料庫狀態",

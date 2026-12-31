@@ -67,6 +67,7 @@ import {
   SHIFT_BANDS,
   formatShiftRange,
   hasBandBooking,
+  MAX_OPEN_ORDERS_PER_RIDER,
   SHIFT_WEEK_DAYS,
   customerWhatsAppUrl,
   getDemoRiderPosition,
@@ -720,6 +721,7 @@ export function RiderView() {
   const [pickupPinInputs, setPickupPinInputs] = useState<Record<string, string>>({});
   const [deliveryPinInputs, setDeliveryPinInputs] = useState<Record<string, string>>({});
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [contactNotice, setContactNotice] = useState<{ orderId: string; text: string } | null>(
     null,
   );
@@ -1495,6 +1497,15 @@ export function RiderView() {
       setActionNotice(
         t("ui.riderView.thisRiderIsPausedAndCannotAccept"),
       );
+      return;
+    }
+    // The server checks it too: nobody holds more orders than can be delivered.
+    const open = orders.filter((item) =>
+      item.claimedByRiderId === selectedRiderId && item.status !== "delivered" && item.status !== "cancelled");
+    if (open.length >= MAX_OPEN_ORDERS_PER_RIDER) {
+      setActionNotice(t("rider.accept.limit", { count: MAX_OPEN_ORDERS_PER_RIDER }));
+      // The offers are below the three orders in hand, and the notice is at the top.
+      panelRef.current?.scrollTo({ top: 0 });
       return;
     }
     if (!claimOrder(order.id, selectedRiderId)) {
@@ -3031,6 +3042,7 @@ export function RiderView() {
         </header>
 
         <div
+          ref={panelRef}
           // 18 px: the credit of OpenStreetMap stays readable under it. Its top does not move (58% and 8 px, PANEL_COVER of rider-map.tsx), or it would cover the pins.
           className={`absolute inset-x-2 bottom-[18px] z-[1200] max-h-[calc(58%-10px)] overflow-y-auto overscroll-contain scroll-smooth rounded-3xl border shadow-2xl backdrop-blur-md ${
             isOnline

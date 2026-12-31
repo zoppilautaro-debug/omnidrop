@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Je staat op pauze. Hervat je dienst om bestellingen te accepteren.",
-      "offShift": "Tik op “{start}” om je dienst te starten en bestellingen te accepteren."
+      "offShift": "Tik op “{start}” om je dienst te starten en bestellingen te accepteren.",
+      "limit": "Je hebt al {count} open bestellingen. Bezorg er een om een andere aan te nemen."
     },
     "releaseFailed": "De bestelling kon niet worden vrijgegeven.",
     "reassignFailed": "De bestelling kon niet opnieuw worden toegewezen.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Deze console heeft een op de server geverifieerde beheerdersrol nodig.",
       "noRole": "Je Pi-account heeft geen beheerdersrol."
+    },
+    "payments": {
+      "title": "Betalingen om na te kijken",
+      "clear": "Alles in orde: geen betalingen om na te kijken.",
+      "recovered": "Herstelde bestellingen: {count}",
+      "noOrder": "Betaald, maar zonder bestelling. Stuur het bedrag terug vanuit de wallet van de app.",
+      "cancelled": "Bestelling na betaling geannuleerd. Stuur het bedrag terug vanuit de wallet van de app.",
+      "retrying": "Het kon nu niet worden afgerond. Het wordt opnieuw geprobeerd telkens als je dit paneel opent.",
+      "refunded": "Ik heb het al teruggestuurd",
+      "sure": "Tik nogmaals om te bevestigen"
     },
     "db": {
       "title": "Status van de database",

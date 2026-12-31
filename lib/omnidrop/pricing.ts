@@ -51,6 +51,19 @@ export const DEFAULT_PRICING_CONFIG: PricingConfig = {
   piExchangeRate: 1,
 };
 
+/** What the user reads in the Pi wallet: it names the orders being paid. */
+export function paymentMemo(orderIds: readonly string[]): string {
+  return orderIds.length > 1
+    ? `OmniDrop: ${orderIds.length} pedidos (${orderIds.join(", ")})`
+    : `OmniDrop: pedido ${orderIds[0]}`;
+}
+
+/** The memo of a payment names these orders (a long one may come cut from the wallet). */
+export function matchesPaymentMemo(memo: string, orderIds: readonly string[]): boolean {
+  const expected = paymentMemo(orderIds);
+  return memo === expected || (memo.length >= 28 && expected.startsWith(memo));
+}
+
 export function roundPi(value: number): number {
   return Math.round(value * 100) / 100;
 }

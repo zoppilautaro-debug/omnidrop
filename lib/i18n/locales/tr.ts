@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Moladasınız. Sipariş kabul etmek için vardiyaya devam edin.",
-      "offShift": "Vardiyanızı başlatıp sipariş kabul etmek için “{start}” öğesine dokunun."
+      "offShift": "Vardiyanızı başlatıp sipariş kabul etmek için “{start}” öğesine dokunun.",
+      "limit": "Zaten {count} açık siparişiniz var. Başka birini almak için birini teslim edin."
     },
     "releaseFailed": "Sipariş bırakılamadı.",
     "reassignFailed": "Sipariş yeniden atanamadı.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Bu konsol, sunucuda doğrulanmış bir yönetim rolü gerektirir.",
       "noRole": "Pi hesabınızın yönetim rolü yok."
+    },
+    "payments": {
+      "title": "İncelenecek ödemeler",
+      "clear": "Her şey yolunda: incelenecek ödeme yok.",
+      "recovered": "Kurtarılan siparişler: {count}",
+      "noOrder": "Ödendi ama siparişi yok. Tutarı uygulamanın cüzdanından iade edin.",
+      "cancelled": "Sipariş ödemeden sonra iptal edildi. Tutarı uygulamanın cüzdanından iade edin.",
+      "retrying": "Şu anda tamamlanamadı. Bu paneli her açtığınızda yeniden denenir.",
+      "refunded": "İade ettim",
+      "sure": "Onaylamak için tekrar dokunun"
     },
     "db": {
       "title": "Veritabanı durumu",

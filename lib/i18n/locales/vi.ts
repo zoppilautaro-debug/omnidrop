@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Bạn đang tạm nghỉ. Hãy tiếp tục ca để nhận đơn.",
-      "offShift": "Nhấn “{start}” để bắt đầu ca và nhận đơn."
+      "offShift": "Nhấn “{start}” để bắt đầu ca và nhận đơn.",
+      "limit": "Bạn đã có {count} đơn đang mở. Hãy giao một đơn để nhận đơn khác."
     },
     "releaseFailed": "Không thể nhả đơn.",
     "reassignFailed": "Không thể giao lại đơn.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Bảng điều khiển này cần một vai trò quản trị đã được xác minh trên máy chủ.",
       "noRole": "Tài khoản Pi của bạn không có vai trò quản trị."
+    },
+    "payments": {
+      "title": "Khoản thanh toán cần xem lại",
+      "clear": "Mọi thứ đều ổn: không có khoản thanh toán nào cần xem lại.",
+      "recovered": "Đơn hàng đã khôi phục: {count}",
+      "noOrder": "Đã thanh toán nhưng không có đơn hàng. Hãy hoàn lại số tiền từ ví của ứng dụng.",
+      "cancelled": "Đơn hàng bị hủy sau khi thanh toán. Hãy hoàn lại số tiền từ ví của ứng dụng.",
+      "retrying": "Hiện chưa hoàn tất được. Hệ thống thử lại mỗi khi bạn mở bảng này.",
+      "refunded": "Tôi đã hoàn tiền",
+      "sure": "Chạm lần nữa để xác nhận"
     },
     "db": {
       "title": "Trạng thái cơ sở dữ liệu",

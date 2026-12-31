@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Jeni në pauzë. Rifilloni ndërrimin për të pranuar porosi.",
-      "offShift": "Prekni “{start}” për të nisur ndërrimin dhe për të pranuar porosi."
+      "offShift": "Prekni “{start}” për të nisur ndërrimin dhe për të pranuar porosi.",
+      "limit": "Ke tashmë {count} porosi të hapura. Dorëzo një për të marrë një tjetër."
     },
     "releaseFailed": "Porosia nuk u lirua dot.",
     "reassignFailed": "Porosia nuk u ricaktua dot.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Kjo konsolë kërkon një rol administrimi të verifikuar në server.",
       "noRole": "Llogaria juaj Pi nuk ka rol administrimi."
+    },
+    "payments": {
+      "title": "Pagesa për t'u shqyrtuar",
+      "clear": "Gjithçka në rregull: asnjë pagesë për t'u shqyrtuar.",
+      "recovered": "Porosi të rikuperuara: {count}",
+      "noOrder": "E paguar, por pa porosi. Ktheje shumën nga portofoli i aplikacionit.",
+      "cancelled": "Porosia u anulua pas pagesës. Ktheje shumën nga portofoli i aplikacionit.",
+      "retrying": "Nuk u përfundua dot tani. Provohet sërish sa herë që hap këtë panel.",
+      "refunded": "E ktheva tashmë",
+      "sure": "Prek sërish për ta konfirmuar"
     },
     "db": {
       "title": "Gjendja e bazës së të dhënave",

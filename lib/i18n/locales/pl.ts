@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Jesteś na pauzie. Wznów zmianę, aby przyjmować zamówienia.",
-      "offShift": "Dotknij „{start}”, aby zacząć zmianę i przyjmować zamówienia."
+      "offShift": "Dotknij „{start}”, aby zacząć zmianę i przyjmować zamówienia.",
+      "limit": "Masz już otwarte zamówienia: {count}. Dostarcz jedno, aby przyjąć kolejne."
     },
     "releaseFailed": "Nie udało się zwolnić zamówienia.",
     "reassignFailed": "Nie udało się przypisać zamówienia ponownie.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Ta konsola wymaga roli administracyjnej zweryfikowanej na serwerze.",
       "noRole": "Twoje konto Pi nie ma roli administracyjnej."
+    },
+    "payments": {
+      "title": "Płatności do sprawdzenia",
+      "clear": "Wszystko w porządku: brak płatności do sprawdzenia.",
+      "recovered": "Odzyskane zamówienia: {count}",
+      "noOrder": "Zapłacono, ale bez zamówienia. Zwróć kwotę z portfela aplikacji.",
+      "cancelled": "Zamówienie anulowano po zapłacie. Zwróć kwotę z portfela aplikacji.",
+      "retrying": "Nie udało się teraz dokończyć. Próba jest ponawiana przy każdym otwarciu tego panelu.",
+      "refunded": "Kwota już zwrócona",
+      "sure": "Dotknij ponownie, aby potwierdzić"
     },
     "db": {
       "title": "Stan bazy danych",

@@ -1,9 +1,9 @@
 import { changeHours, type HoursAction, type Operations } from "@/lib/omnidrop/store-availability";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { isRecord, isStaff, readBody, reply, resolveActor, type Actor, type JsonRecord } from "@/app/api/orders/shared";
-import { DEMO_PROMOTIONS, PRODUCTS, getStore } from "@/lib/omnidrop/data";
+import { DEMO_PROMOTIONS, PRODUCTS, getStore, readCoveredPoint } from "@/lib/omnidrop/data";
 import { STORE_LIMITS, cleanText, isOwnStoreId, readProduct } from "@/lib/omnidrop/own-stores";
-import { OWN_STORES_MAX_CHARS, operatedStore, readableStores } from "@/lib/omnidrop/own-stores-server";
+import { OWN_STORE_MAX_CHARS, OWN_STORES_MAX_CHARS, operatedStore, readableStores } from "@/lib/omnidrop/own-stores-server";
 import { PLACEMENT_OFFER_PROMOTION_PREFIX } from "@/lib/omnidrop/pricing";
 import { isDemoLocalEnv } from "@/lib/system-config";
 
@@ -40,6 +40,8 @@ const KEYS = ["platform_config", "merchant_operations"] as const;
 type SharedKey = (typeof KEYS)[number];
 const MAX_VALUE_CHARS = 400_000;
 const MAX_ATTEMPTS = 3;
+/** Promotions, and ad requests, of one sample store. */
+const SAMPLE_STORE_ITEMS = 50;
 
 const PLATFORM_CONFIG_NUMBERS = [
   "platformCommissionPercent",
@@ -153,6 +155,65 @@ function readPromotion(raw: unknown, storeId: string): JsonRecord | null {
   };
 }
 
+const finiteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+
+/** As every device reads an ad request, without its review (see reviewed), or null. */
+function readPlacement(raw: unknown, storeId: string): JsonRecord | null {
+  const { id, days, paymentPreference, createdAt, slot, weekStart, totalAmount, offer, omniCharged } = dict(raw);
+  if (typeof id !== "string" || !id || id.length > 80 || !finiteNumber(createdAt)) return null;
+  if (!finiteNumber(days) || days < 1 || days > 60) return null;
+  if (paymentPreference !== "pi" && paymentPreference !== "omni") return null;
+  const { kind, text: sentText, discountPercent, targetProductId, targetProductName } = dict(offer);
+  const discount = kind === "discount" && finiteNumber(discountPercent) && discountPercent >= 1 && discountPercent <= 90;
+  const label = cleanText(sentText, 0, 80);
+  const target = discount ? cleanText(targetProductId, 1, 80) : null;
+  const targetName = target ? cleanText(targetProductName, 1, 120) : null;
+  return {
+    id, storeId, days, paymentPreference, createdAt,
+    ...((slot === "hero" || slot === "category" || slot === "promos") && { slot }),
+    ...(finiteNumber(weekStart) && { weekStart }),
+    ...(finiteNumber(totalAmount) && totalAmount >= 0 && { totalAmount }),
+    ...((discount || kind === "free_delivery") && label !== null && {
+      offer: {
+        kind, text: label,
+        ...(discount && { discountPercent }),
+        ...(target && { targetProductId: target, ...(targetName && { targetProductName: targetName }) }),
+      },
+    }),
+    ...(omniCharged === true && { omniCharged: true }),
+  };
+}
+
+/** The entry of a sample store in one of its sections, or null: a wrong one would stop every device. */
+function readStoreEntry(name: string, raw: unknown): unknown {
+  if (name === "storeClosures") return finiteNumber(raw) ? raw : null;
+  if (!isRecord(raw)) return null;
+  if (name === "storePauses") {
+    const { since, until } = raw;
+    return finiteNumber(since) && (until === null || finiteNumber(until)) ? { since, until } : null;
+  }
+  const details: JsonRecord = {};
+  for (const [field, max] of [["name", 80], ["tagline", 80], ["eta", 80], ["address", 160]] as const) {
+    if (raw[field] === undefined) continue;
+    const value = cleanText(raw[field], 1, max);
+    if (value === null) return null;
+    details[field] = value;
+  }
+  const pickupPoint = readCoveredPoint(raw.pickupPoint);
+  return pickupPoint ? { ...details, pickupPoint } : details;
+}
+
+/** Everything one store keeps here, in characters: no store may fill the room of the others. */
+function storeSize(value: JsonRecord, storeId: string): number {
+  const own = (item: unknown) => isRecord(item) && item.storeId === storeId;
+  const products = list(value.customProducts).filter(own) as JsonRecord[];
+  const stock = dict(value.stockStatus);
+  return JSON.stringify([
+    products, list(value.promotions).filter(own), list(value.placementRequests).filter(own),
+    products.filter(({ id }) => String(id) in stock).map(({ id }) => id),
+  ]).length;
+}
+
 /**
  * What the team sends, without touching the own stores: their merchants write them, and a
  * device of the team that has not read them yet would erase them. Of their promotions and
@@ -250,18 +311,19 @@ function ownStoreSections(storeId: string, stored: JsonRecord, sections: JsonRec
     } else if (name === "removedProductIds") {
       out[name] = [
         ...list(stored[name]).filter((id) => !isOwnProduct(id)),
-        ...list(value).filter(isOwnProduct),
+        ...new Set(list(value).filter(isOwnProduct)),
       ];
     } else if (name === "stockStatus") {
       out[name] = {
         ...Object.fromEntries(Object.entries(dict(stored[name])).filter(([id]) => !isOwnProduct(id))),
-        ...Object.fromEntries(Object.entries(dict(value)).filter(([id]) => isOwnProduct(id))),
+        ...Object.fromEntries(Object.entries(dict(value)).filter(([id, inStock]) => isOwnProduct(id) && typeof inStock === "boolean")),
       };
     } else if (name === "storeDetails" || name === "storePauses" || name === "storeClosures") {
       if (limited) continue;
       const { [storeId]: _mine, ...others } = dict(stored[name]);
       const sent = dict(value);
-      out[name] = storeId in sent ? { ...others, [storeId]: sent[storeId] } : others;
+      const entry = storeId in sent ? readStoreEntry(name, sent[storeId]) : null;
+      out[name] = entry !== null ? { ...others, [storeId]: entry } : storeId in sent ? dict(stored[name]) : others;
     } else if (name === "promotions" || name === "placementRequests") {
       const others = list(stored[name]).filter((item) => !own(item));
       const taken = new Set(others.map((item) => (item as JsonRecord).id));
@@ -269,10 +331,10 @@ function ownStoreSections(storeId: string, stored: JsonRecord, sections: JsonRec
         ...others,
         ...list(value)
           .flatMap((raw) => {
-            const item = !own(raw) ? null : name === "promotions" ? readPromotion(raw, storeId) : (raw as JsonRecord);
+            const item = !own(raw) ? null : name === "promotions" ? readPromotion(raw, storeId) : readPlacement(raw, storeId);
             return item && !taken.has(item.id) ? [reviewed(name, item)] : [];
           })
-          .slice(0, limited ? STORE_LIMITS.promotions : undefined),
+          .slice(0, limited ? STORE_LIMITS.promotions : SAMPLE_STORE_ITEMS),
       ];
     }
   }
@@ -419,7 +481,9 @@ export async function PATCH(request: Request) {
     else written = ownStoreSections(storeId as string, row?.value ?? {}, sections);
     const value = { ...(row?.value ?? {}), ...written };
     const max = !team && isOwnStoreId(storeId) ? OWN_STORES_MAX_CHARS : MAX_VALUE_CHARS;
-    if (JSON.stringify(value).length > max) return reply(413, { ok: false, reason: "state_too_large" });
+    if (JSON.stringify(value).length > max || (!team && storeSize(value, storeId as string) > OWN_STORE_MAX_CHARS)) {
+      return reply(413, { ok: false, reason: "state_too_large" });
+    }
     const now = new Date().toISOString();
 
     if (!row) {

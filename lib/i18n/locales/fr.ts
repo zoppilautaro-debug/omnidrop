@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Vous êtes en pause. Reprenez votre quart pour accepter des commandes.",
-      "offShift": "Touchez « {start} » pour commencer votre quart et accepter des commandes."
+      "offShift": "Touchez « {start} » pour commencer votre quart et accepter des commandes.",
+      "limit": "Vous avez déjà {count} commandes ouvertes. Livrez-en une pour en prendre une autre."
     },
     "releaseFailed": "Impossible de libérer la commande.",
     "reassignFailed": "Impossible de réattribuer la commande.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Cette console nécessite un rôle d'administration vérifié sur le serveur.",
       "noRole": "Votre compte Pi n'a pas de rôle d'administration."
+    },
+    "payments": {
+      "title": "Paiements à vérifier",
+      "clear": "Tout est en ordre : aucun paiement à vérifier.",
+      "recovered": "Commandes récupérées : {count}",
+      "noOrder": "Payé, mais sans commande. Renvoyez le montant depuis le portefeuille de l'application.",
+      "cancelled": "Commande annulée après le paiement. Renvoyez le montant depuis le portefeuille de l'application.",
+      "retrying": "Impossible de terminer maintenant. Un nouvel essai a lieu à chaque ouverture de ce panneau.",
+      "refunded": "Je l'ai déjà renvoyé",
+      "sure": "Touchez encore pour confirmer"
     },
     "db": {
       "title": "État de la base de données",

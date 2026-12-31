@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Du är pausad. Återuppta ditt pass för att acceptera beställningar.",
-      "offShift": "Tryck på “{start}” för att starta ditt pass och acceptera beställningar."
+      "offShift": "Tryck på “{start}” för att starta ditt pass och acceptera beställningar.",
+      "limit": "Du har redan {count} öppna beställningar. Leverera en för att ta en ny."
     },
     "releaseFailed": "Beställningen kunde inte återlämnas.",
     "reassignFailed": "Beställningen kunde inte tilldelas om.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Den här konsolen kräver en administratörsroll som verifierats på servern.",
       "noRole": "Ditt Pi-konto har ingen administratörsroll."
+    },
+    "payments": {
+      "title": "Betalningar att granska",
+      "clear": "Allt i sin ordning: inga betalningar att granska.",
+      "recovered": "Återställda beställningar: {count}",
+      "noOrder": "Betald, men utan beställning. Skicka tillbaka beloppet från appens plånbok.",
+      "cancelled": "Beställningen avbröts efter betalning. Skicka tillbaka beloppet från appens plånbok.",
+      "retrying": "Den kunde inte slutföras nu. Ett nytt försök görs varje gång du öppnar panelen.",
+      "refunded": "Jag har skickat tillbaka det",
+      "sure": "Tryck igen för att bekräfta"
     },
     "db": {
       "title": "Databasens status",

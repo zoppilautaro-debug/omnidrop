@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Você está em pausa. Retome o turno para aceitar pedidos.",
-      "offShift": "Toque em “{start}” para iniciar o seu turno e aceitar pedidos."
+      "offShift": "Toque em “{start}” para iniciar o seu turno e aceitar pedidos.",
+      "limit": "Você já tem {count} pedidos abertos. Entregue um para pegar outro."
     },
     "releaseFailed": "Não foi possível liberar o pedido.",
     "reassignFailed": "Não foi possível reatribuir o pedido.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Este console precisa de um papel de administração verificado no servidor.",
       "noRole": "Sua conta Pi não tem um papel de administração."
+    },
+    "payments": {
+      "title": "Pagamentos para revisar",
+      "clear": "Tudo em ordem: nenhum pagamento para revisar.",
+      "recovered": "Pedidos recuperados: {count}",
+      "noOrder": "Pago, mas sem pedido. Devolva o valor pela carteira do app.",
+      "cancelled": "Pedido cancelado depois do pagamento. Devolva o valor pela carteira do app.",
+      "retrying": "Não foi possível concluir agora. Tentamos de novo sempre que você abre este painel.",
+      "refunded": "Já devolvi",
+      "sure": "Toque de novo para confirmar"
     },
     "db": {
       "title": "Status do banco de dados",

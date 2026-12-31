@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Sei in pausa. Riprendi il turno per accettare ordini.",
-      "offShift": "Tocca “{start}” per iniziare il turno e accettare ordini."
+      "offShift": "Tocca “{start}” per iniziare il turno e accettare ordini.",
+      "limit": "Hai già {count} ordini aperti. Consegnane uno per prenderne un altro."
     },
     "releaseFailed": "Impossibile rilasciare l'ordine.",
     "reassignFailed": "Impossibile riassegnare l'ordine.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Questa console richiede un ruolo di amministrazione verificato sul server.",
       "noRole": "Il tuo account Pi non ha un ruolo di amministrazione."
+    },
+    "payments": {
+      "title": "Pagamenti da controllare",
+      "clear": "Tutto in ordine: nessun pagamento da controllare.",
+      "recovered": "Ordini recuperati: {count}",
+      "noOrder": "Pagato, ma senza ordine. Restituisci l'importo dal portafoglio dell'app.",
+      "cancelled": "Ordine annullato dopo il pagamento. Restituisci l'importo dal portafoglio dell'app.",
+      "retrying": "Non è stato possibile completarlo ora. Si riprova ogni volta che apri questo pannello.",
+      "refunded": "L'ho già restituito",
+      "sure": "Tocca di nuovo per confermare"
     },
     "db": {
       "title": "Stato del database",

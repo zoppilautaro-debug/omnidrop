@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Jy is onderbreek. Hervat jou skof om bestellings te aanvaar.",
-      "offShift": "Tik “{start}” om jou skof te begin en bestellings te aanvaar."
+      "offShift": "Tik “{start}” om jou skof te begin en bestellings te aanvaar.",
+      "limit": "Jy het reeds {count} oop bestellings. Lewer een af om nog een te neem."
     },
     "releaseFailed": "Die bestelling kon nie vrygestel word nie.",
     "reassignFailed": "Die bestelling kon nie opnuut toegewys word nie.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Hierdie konsole benodig 'n administrasierol wat op die bediener bevestig is.",
       "noRole": "Jou Pi-rekening het nie 'n administrasierol nie."
+    },
+    "payments": {
+      "title": "Betalings om na te gaan",
+      "clear": "Alles in orde: geen betaling hoef nagegaan te word nie.",
+      "recovered": "Bestellings herstel: {count}",
+      "noOrder": "Betaal, maar sonder bestelling. Stuur die bedrag terug uit die app se beursie.",
+      "cancelled": "Bestelling ná betaling gekanselleer. Stuur die bedrag terug uit die app se beursie.",
+      "retrying": "Dit kon nie nou voltooi word nie. Dit word weer probeer elke keer as jy hierdie paneel oopmaak.",
+      "refunded": "Ek het dit reeds teruggestuur",
+      "sure": "Tik weer om te bevestig"
     },
     "db": {
       "title": "Databasisstatus",

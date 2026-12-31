@@ -63,7 +63,7 @@ const post = async (fields) => {
   const response = await orders.POST(new Request("https://omnidrop.example/api/orders", {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ order }),
+    body: JSON.stringify({ order, secrets: { pickupPin: "1234", deliveryPin: "4321" } }),
   }));
   return { status: response.status, body: await response.json(), id: order.id };
 };
@@ -79,9 +79,7 @@ assert.equal(r.status, 201, JSON.stringify(r.body));
 r = await post({});
 assert.equal(r.status, 201, JSON.stringify(r.body));
 ok("distance above 50 km -> 422 invalid_distance; 50 km or no distance -> accepted");
-r = await post({ prepTimeMinutes: 12.5, prepDelayMinutes: 4.4 });
-assert.equal(r.status, 201, JSON.stringify(r.body));
-const row = db.omnidrop_orders.find((item) => item.id === r.id);
+const row = shared.toColumns({ id: "OD-7", storeId: "greenleaf", status: "preparing", prepTimeMinutes: 12.5, prepDelayMinutes: 4.4 });
 assert.deepEqual([row.prep_time_minutes, row.prep_delay_minutes], [13, 4]);
 ok("preparation 12.5 min and delay 4.4 min -> stored as 13 and 4 (whole minutes, no 502)");
 

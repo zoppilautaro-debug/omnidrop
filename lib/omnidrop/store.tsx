@@ -62,7 +62,7 @@ import {
   calculateOmniTokenRewards,
   calculateRiderFee,
 } from "@/lib/omnidrop/financials";
-import { affordableBonusPi, freeDeliveryMinimumPi } from "@/lib/omnidrop/pricing";
+import { affordableBonusPi, freeDeliveryMinimumPi, paymentMemo } from "@/lib/omnidrop/pricing";
 import { isMainnetBlocked, isTestnetEnv, usesOwnPiLogin } from "@/lib/system-config";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { isNativeApp } from "@/lib/omnidrop/native-app";
@@ -3320,10 +3320,7 @@ export function OmnidropProvider({ children }: { children: ReactNode }) {
         const outcome = await startPiPayment(
           {
             amount: amountPi,
-            memo:
-              orders.length > 1
-                ? `OmniDrop: ${orders.length} pedidos (${orderIds.join(", ")})`
-                : `OmniDrop: pedido ${orderIds[0]}`,
+            memo: paymentMemo(orderIds),
             metadata: { app: "omnidrop", quoteId: options.quoteId, orderIds },
           },
           {

@@ -881,7 +881,8 @@ const messages: TranslationMap = {
     },
     "accept": {
       "paused": "Esate pristabdę. Tęskite pamainą, kad galėtumėte priimti užsakymus.",
-      "offShift": "Bakstelėkite „{start}“, kad pradėtumėte pamainą ir priimtumėte užsakymus."
+      "offShift": "Bakstelėkite „{start}“, kad pradėtumėte pamainą ir priimtumėte užsakymus.",
+      "limit": "Jau turite atvirų užsakymų: {count}. Pristatykite vieną, kad paimtumėte kitą."
     },
     "releaseFailed": "Nepavyko atiduoti užsakymo.",
     "reassignFailed": "Nepavyko perskirti užsakymo.",
@@ -2456,6 +2457,16 @@ const messages: TranslationMap = {
     "access": {
       "server": "Šiai konsolei reikia serveryje patikrinto administravimo vaidmens.",
       "noRole": "Jūsų Pi paskyra neturi administravimo vaidmens."
+    },
+    "payments": {
+      "title": "Peržiūrėtini mokėjimai",
+      "clear": "Viskas gerai: peržiūrėtinų mokėjimų nėra.",
+      "recovered": "Atkurti užsakymai: {count}",
+      "noOrder": "Sumokėta, bet užsakymo nėra. Grąžinkite sumą iš programėlės piniginės.",
+      "cancelled": "Užsakymas atšauktas po apmokėjimo. Grąžinkite sumą iš programėlės piniginės.",
+      "retrying": "Dabar nepavyko užbaigti. Bandoma iš naujo kaskart atidarius šį skydelį.",
+      "refunded": "Jau grąžinau",
+      "sure": "Bakstelėkite dar kartą, kad patvirtintumėte"
     },
     "db": {
       "title": "Duomenų bazės būsena",

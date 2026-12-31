@@ -22,6 +22,7 @@ import {
   type Actor,
   type SecretRow,
 } from "../shared";
+import { forReader } from "../order-rules";
 
 /**
  * POST /api/orders/custody — pickup and delivery checked on the server (Bloque 2).
@@ -69,8 +70,7 @@ function stateError(order: JsonRecord, action: CustodyAction, riderId: string): 
 
 /**
  * Pickup: at least one credential, and every credential sent must exist on
- * the order and match (same rule as the local demo). Delivery: an order with
- * a delivery PIN needs that PIN; older orders without one keep the old rule.
+ * the order and match (same rule as the local demo). Delivery: always the customer's PIN.
  */
 function credentialsValid(
   secrets: SecretRow | null,
@@ -85,7 +85,6 @@ function credentialsValid(
     if (qrToken && checkSecret(secrets, orderId, "pickupQrToken", qrToken) !== "match") return false;
     return true;
   }
-  if (!hasSecret(secrets, "deliveryPin")) return true;
   return Boolean(pin) && checkSecret(secrets, orderId, "deliveryPin", pin) === "match";
 }
 
@@ -95,7 +94,6 @@ function advance(
   riderId: string,
   now: number,
   bonusPi: number,
-  withDeliveryPin: boolean,
 ): JsonRecord {
   const events = Array.isArray(order.events) ? order.events : [];
   const timestamp = new Date(now).toISOString();
@@ -120,9 +118,7 @@ function advance(
         status: "delivered",
         actor: `rider_${riderId}`,
         timestamp,
-        note: withDeliveryPin
-          ? "Delivery verified by the server with the customer PIN."
-          : "Delivered without PIN (order created before delivery PINs).",
+        note: "Delivery verified by the server with the customer PIN.",
       },
     ],
   };
@@ -170,24 +166,25 @@ export async function POST(request: Request) {
   let current = await fetchCurrent(client, orderId);
   if (!current?.payload) return reply(404, { ok: false, reason: "not_found" });
   const problem = stateError(current.payload, action, riderId);
-  if (problem) return reply(409, { ok: false, reason: problem, order: toClientRow(current, stored.row) });
+  // Whoever does not hold the order reads the same summary as in the list, never its customer's data.
+  const readable = (row: OrderRow) => toClientRow(forReader(actor, row), stored.row);
+  if (problem) return reply(409, { ok: false, reason: problem, order: readable(current) });
+  // An order without its customer's PIN is not delivered: nobody could prove who received it.
+  if (action === "deliver" && !hasSecret(stored.row, "deliveryPin")) {
+    return reply(409, { ok: false, reason: "delivery_pin_missing", order: readable(current) });
+  }
 
   // Attempt limit: every code check reserves one try first (atomic in the
   // database), so parallel requests cannot go past the limit.
-  const codeChecked = action === "pickup" || hasSecret(stored.row, "deliveryPin");
   const kind = action === "pickup" ? "pickup" : "delivery";
-  let attempt = 0;
-  if (codeChecked) {
-    const { data, error } = await client.rpc("omnidrop_custody_attempt", { p_order_id: orderId, p_kind: kind });
-    if (error || typeof data !== "number") {
-      return reply(503, { ok: false, reason: "attempt_limit_unavailable" });
-    }
-    attempt = data;
-    if (attempt === 0) {
-      const locked = reply(429, { ok: false, reason: "too_many_attempts", retryAfterSeconds: LOCK_SECONDS });
-      locked.headers.set("Retry-After", String(LOCK_SECONDS));
-      return locked;
-    }
+  const { data: attempt, error: attemptError } = await client.rpc("omnidrop_custody_attempt", { p_order_id: orderId, p_kind: kind });
+  if (attemptError || typeof attempt !== "number") {
+    return reply(503, { ok: false, reason: "attempt_limit_unavailable" });
+  }
+  if (attempt === 0) {
+    const locked = reply(429, { ok: false, reason: "too_many_attempts", retryAfterSeconds: LOCK_SECONDS });
+    locked.headers.set("Retry-After", String(LOCK_SECONDS));
+    return locked;
   }
   if (!credentialsValid(stored.row, orderId, action, pin, qrToken)) {
     return reply(403, {
@@ -196,13 +193,11 @@ export async function POST(request: Request) {
       ...(attempt > 0 ? { attemptsLeft: Math.max(0, MAX_CODE_ATTEMPTS - attempt) } : {}),
     });
   }
-  if (codeChecked) {
-    // Right code: the counter starts again.
-    await client
-      .from(SECRETS_TABLE)
-      .update(kind === "pickup" ? { pickup_attempts: 0 } : { delivery_attempts: 0 })
-      .eq("order_id", orderId);
-  }
+  // Right code: the counter starts again.
+  await client
+    .from(SECRETS_TABLE)
+    .update(kind === "pickup" ? { pickup_attempts: 0 } : { delivery_attempts: 0 })
+    .eq("order_id", orderId);
 
   for (let write = 0; write < MAX_WRITE_ATTEMPTS; write += 1) {
     if (write > 0) {
@@ -210,7 +205,7 @@ export async function POST(request: Request) {
       current = await fetchCurrent(client, orderId);
       if (!current?.payload) return reply(404, { ok: false, reason: "not_found" });
       const changed = stateError(current.payload, action, riderId);
-      if (changed) return reply(409, { ok: false, reason: changed, order: toClientRow(current, stored.row) });
+      if (changed) return reply(409, { ok: false, reason: changed, order: readable(current) });
     }
     const next = advance(
       current.payload,
@@ -218,7 +213,6 @@ export async function POST(request: Request) {
       riderId,
       Date.now(),
       bonusPi,
-      hasSecret(stored.row, "deliveryPin"),
     );
     const { id: _id, created_at: _createdAt, ...columns } = toColumns(next, actor.label);
     const { data, error, status } = await client
@@ -238,5 +232,5 @@ export async function POST(request: Request) {
     }
   }
   const latest = await fetchCurrent(client, orderId);
-  return reply(409, { ok: false, reason: "conflict", order: latest && toClientRow(latest, stored.row) });
+  return reply(409, { ok: false, reason: "conflict", order: latest && readable(latest) });
 }
