@@ -100,6 +100,8 @@ const messages: TranslationMap = {
     "openIn": "לאחר האישור, הלוח שלך ייפתח באפליקציה {app}."
   },
   "handoff": {
+    "opening": "פותחים את Pi Browser…",
+    "checking": "בודקים את התשלום שלך…",
     "ready": "יש לכם רכישה מוכנה לתשלום, שהוכנה באפליקציה.",
     "payWithPi": "תשלום ב-Pi",
     "cancelBack": "ביטול וחזרה לאפליקציה",

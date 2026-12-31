@@ -100,6 +100,8 @@ const messages: TranslationMap = {
     "openIn": "Ukiidhinishwa, paneli yako itafunguka kwenye programu ya {app}."
   },
   "handoff": {
+    "opening": "Inafungua Pi Browser…",
+    "checking": "Inathibitisha malipo yako…",
     "ready": "Una ununuzi ulio tayari kulipiwa, ulioandaliwa kwenye programu.",
     "payWithPi": "Lipa kwa Pi",
     "cancelBack": "Ghairi na urudi kwenye programu",

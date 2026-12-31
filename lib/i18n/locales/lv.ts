@@ -100,6 +100,8 @@ const messages: TranslationMap = {
     "openIn": "Pēc apstiprināšanas jūsu panelis atveras lietotnē {app}."
   },
   "handoff": {
+    "opening": "Atver Pi Browser…",
+    "checking": "Pārbaudām jūsu maksājumu…",
     "ready": "Jums ir lietotnē sagatavots pirkums, kas gatavs apmaksai.",
     "payWithPi": "Maksāt ar Pi",
     "cancelBack": "Atcelt un atgriezties lietotnē",

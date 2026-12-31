@@ -100,6 +100,8 @@ const messages: TranslationMap = {
     "openIn": "核准後，您的面板會在 {app} 應用程式中開啟。"
   },
   "handoff": {
+    "opening": "正在開啟 Pi Browser…",
+    "checking": "正在確認您的付款…",
     "ready": "您有一筆在應用程式中準備好的購物，可以付款了。",
     "payWithPi": "用 Pi 付款",
     "cancelBack": "取消並返回應用程式",

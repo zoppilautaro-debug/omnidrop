@@ -34,6 +34,8 @@ interface Intent {
   version: string;
   selection?: PurchaseSelection;
   paymentId?: string;
+  /** Once it is paid. */
+  orderIds?: string[];
   /** Of the app that sent it. */
   appVersion?: string;
 }
@@ -42,8 +44,13 @@ type Answer = { ok: boolean; reason: string; open?: boolean; intent?: Intent | n
 
 /** What this phone sent, per account, to take it out of the cart once it is paid. */
 const SENT_KEY = "omnidrop_checkout_sent:";
-/** While the app waits with the screen on. */
+/** While the app waits with the screen on, and just back from Pi Browser. */
 const WAIT_MS = 4_000;
+const RETURN_WAIT_MS = 1_000;
+/** Pi Browser did not open: the button is there again. */
+const LEAVE_MS = 3_000;
+/** Answers to wait for, just back, while the payment is not there yet: taken to pay, or already being paid. */
+const PATIENCE = { claimed: 3, paying: 8 } as const;
 
 async function call(body: Record<string, unknown> | null, id?: string): Promise<Answer> {
   try {
@@ -62,18 +69,25 @@ async function call(body: Record<string, unknown> | null, id?: string): Promise<
   }
 }
 
-function readSent(account: string): { id: string; items: PurchaseSelection["items"] } | null {
+interface Sent {
+  id: string;
+  items: PurchaseSelection["items"];
+  /** The person went to Pi Browser with it: opening the app again looks at the payment first. */
+  went?: boolean;
+}
+
+function readSent(account: string): Sent | null {
   try {
-    const sent = JSON.parse(window.localStorage.getItem(SENT_KEY + account) ?? "null") as { id?: unknown; items?: unknown } | null;
-    return sent && typeof sent.id === "string" && Array.isArray(sent.items) ? { id: sent.id, items: sent.items } : null;
+    const sent = JSON.parse(window.localStorage.getItem(SENT_KEY + account) ?? "null") as Partial<Sent> | null;
+    return sent && typeof sent.id === "string" && Array.isArray(sent.items) ? { id: sent.id, items: sent.items, went: sent.went === true } : null;
   } catch {
     return null;
   }
 }
 
-function writeSent(account: string, intent: Intent | null) {
+function writeSent(account: string, intent: Intent | null, went = false) {
   try {
-    if (intent?.selection) window.localStorage.setItem(SENT_KEY + account, JSON.stringify({ id: intent.id, items: intent.selection.items }));
+    if (intent?.selection) window.localStorage.setItem(SENT_KEY + account, JSON.stringify({ id: intent.id, items: intent.selection.items, went } satisfies Sent));
     else window.localStorage.removeItem(SENT_KEY + account);
   } catch {
     // Without storage the purchase is still found on the server by the account.
@@ -123,18 +137,29 @@ export interface CheckoutHandoff {
   intent: Intent | null;
   send: (selection: PurchaseSelection) => Promise<boolean>;
   cancel: () => Promise<boolean>;
-  /** The purchase as the server has it now; null when there is none, or no answer. */
-  refresh: () => Promise<Intent | null>;
+  refresh: () => Promise<void>;
   dismiss: () => void;
+  /**
+   * The way to Pi Browser and back. It is set when leaving, so the first thing seen
+   * when the app is in front again is never the cart that was left behind.
+   */
+  crossing: "leaving" | "returning" | null;
+  /** The last question had no answer. */
+  offline: boolean;
+  leave: () => void;
+  stay: () => void;
 }
 
 export function useCheckoutHandoff({
+  uid,
   account,
   onPaid,
 }: {
+  /** The signed-in account, from the first moment. */
+  uid: string | null;
   /** The signed-in account once its saved cart is loaded; null switches everything off. */
   account: string | null;
-  onPaid: (items: PurchaseSelection["items"]) => void;
+  onPaid: (items: PurchaseSelection["items"], orderIds: string[]) => void;
 }): CheckoutHandoff {
   const native = account !== null && isNativeApp();
   const [open, setOpen] = useState(false);
@@ -145,29 +170,43 @@ export function useCheckoutHandoff({
   paid.current = onPaid;
   /** Only the last answer counts: an old one never brings a closed purchase back. */
   const turn = useRef(0);
+  const [offline, setOffline] = useState(false);
+  // Android closed the app meanwhile: it opens looking at the payment too.
+  const [crossing, setCrossing] = useState<CheckoutHandoff["crossing"]>(() =>
+    uid !== null && isNativeApp() && readSent(uid)?.went ? "returning" : null);
+  const way = useRef(crossing);
+  way.current = crossing;
+  /** Answers since the app is back that say it is not paid yet. */
+  const waits = useRef(0);
 
-  const refresh = useCallback(async (): Promise<Intent | null> => {
-    if (account === null) return null;
+  const refresh = useCallback(async (): Promise<void> => {
+    if (account === null) return;
     const mine = (turn.current += 1);
     const sent = isNativeApp() ? readSent(account) : null;
     asking.current = true;
     const answer = await call(null, sent?.id);
-    if (mine !== turn.current) return null;
+    if (mine !== turn.current) return;
     asking.current = false;
+    setOffline(answer.reason === "network");
     // Without network nothing is known yet: it is asked again.
     if (answer.reason !== "network") setChecked(true);
-    if (!answer.ok) return null;
+    if (!answer.ok) return;
     setOpen(answer.open === true);
     const next = answer.intent ?? null;
     if (sent && (!next || next.state === "closed" || next.state === "paid" || next.state === "verifying")) {
       writeSent(account, null);
-      if (next && next.state !== "closed") paid.current(sent.items);
+      if (next && next.state !== "closed") paid.current(sent.items, next.state === "paid" ? next.orderIds ?? [] : []);
     } else if (isNativeApp() && next?.selection) {
-      writeSent(account, next);
+      writeSent(account, next, sent?.id === next.id && sent.went);
     }
     // A payment that ended is shown to the app until it is read; Pi Browser already said it.
     setIntent((current) => (next && next.state !== "closed" ? next : current?.state === "paid" || current?.state === "verifying" ? current : null));
-    return next;
+    // Back from Pi Browser: this answer decides what is behind the logo.
+    if (way.current === "returning" && document.visibilityState === "visible") {
+      waits.current += 1;
+      const patience = next?.state === "claimed" || next?.state === "paying" ? PATIENCE[next.state] : 0;
+      if (waits.current >= patience) setCrossing(null);
+    }
   }, [account]);
 
   useEffect(() => {
@@ -178,22 +217,36 @@ export function useCheckoutHandoff({
     setIntent(null);
     if (account === null) return;
     const look = () => {
-      if (document.visibilityState === "visible") void refresh();
+      const front = document.visibilityState === "visible";
+      if (way.current === "leaving" || (!front && isNativeApp() && readSent(account)?.went)) setCrossing("returning");
+      if (front) return void refresh();
+      // What was asked before leaving says nothing about the payment.
+      waits.current = 0;
+      turn.current += 1;
+      asking.current = false;
     };
     look();
     document.addEventListener("visibilitychange", look);
     return () => document.removeEventListener("visibilitychange", look);
   }, [account, refresh]);
 
+  useEffect(() => {
+    if (crossing !== "leaving") return;
+    const timer = window.setTimeout(() => {
+      if (document.visibilityState === "visible") setCrossing((now) => (now === "leaving" ? null : now));
+    }, LEAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [crossing]);
+
   const waiting = account !== null &&
-    (!checked || (native && (intent?.state === "open" || intent?.state === "claimed" || intent?.state === "paying")));
+    (!checked || crossing === "returning" || (native && (intent?.state === "open" || intent?.state === "claimed" || intent?.state === "paying")));
   useEffect(() => {
     if (!waiting) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible" && !asking.current) void refresh();
-    }, WAIT_MS);
+    }, crossing === "returning" ? RETURN_WAIT_MS : WAIT_MS);
     return () => window.clearInterval(timer);
-  }, [waiting, refresh]);
+  }, [waiting, crossing, refresh]);
 
   return {
     native,
@@ -225,5 +278,14 @@ export function useCheckoutHandoff({
       return reason === null;
     },
     dismiss: () => setIntent(null),
+    crossing,
+    offline,
+    leave: () => {
+      if (account === null || !intent) return;
+      writeSent(account, intent, true);
+      waits.current = 0;
+      setCrossing("leaving");
+    },
+    stay: () => setCrossing(null),
   };
 }

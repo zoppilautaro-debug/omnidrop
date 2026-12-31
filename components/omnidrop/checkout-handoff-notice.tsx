@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { BrandMark } from "@/components/omnidrop/splash-screen";
+import { BACK_BUTTON, BrandCover, BrandEnd } from "@/components/omnidrop/splash-screen";
 import { useTranslation } from "@/lib/i18n";
 import type { CheckoutHandoff } from "@/lib/omnidrop/checkout-handoff";
 import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
@@ -49,7 +49,7 @@ export function CheckoutHandoffNotice({
         {state === "paid" || state === "verifying" ? (
           <Button type="button" onClick={onOrders} className={action}>{t("customer.tabs.orders")}</Button>
         ) : (
-          <a href={piBrowserLink(`/?${HANDOFF_PARAM}=1`)} className={action}>{t("nativeApp.continue")}</a>
+          <a href={piBrowserLink(`/?${HANDOFF_PARAM}=1`)} onClick={handoff.leave} className={action}>{t("nativeApp.continue")}</a>
         )}
       </div>
     </section>
@@ -57,7 +57,9 @@ export function CheckoutHandoffNotice({
 }
 
 /** Time to read how it ended before going back to the app. */
-const RETURN_MS = 1_500;
+const RETURN_MS = 700;
+/** Pi Browser is in front again: if the app sent it with another purchase, its page takes over before the store shows. */
+const STORE_MS = 800;
 
 /**
  * Etapa 2B, in Pi Browser: the payment screen before it knows the purchase (no message)
@@ -68,6 +70,8 @@ export function CheckoutEnd({ message, canReturn, onLeft }: { message: string | 
   const { t } = useTranslation();
   const left = useRef(onLeft);
   left.current = onLeft;
+  /** Gone to the app: only the logo stays here, never an old message. */
+  const [gone, setGone] = useState(false);
   useEffect(() => {
     if (message === null) return;
     let tried = false;
@@ -75,8 +79,10 @@ export function CheckoutEnd({ message, canReturn, onLeft }: { message: string | 
     let timer = 0;
     const look = () => {
       window.clearTimeout(timer);
-      if (document.visibilityState !== "visible") hidden = tried;
-      else if (hidden) left.current();
+      if (document.visibilityState !== "visible") {
+        hidden = tried;
+        setGone(tried);
+      } else if (hidden) timer = window.setTimeout(() => left.current(), STORE_MS);
       // Not while the Pi wallet still covers the page.
       else if (!tried) timer = window.setTimeout(() => {
         tried = true;
@@ -91,26 +97,16 @@ export function CheckoutEnd({ message, canReturn, onLeft }: { message: string | 
     };
   }, [message, canReturn]);
 
-  if (message === null) {
-    return (
-      <div data-checkout-end className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-pi-violet-900">
-        <BrandMark />
-        <p role="status" className="sr-only">{t("common.loading")}</p>
-      </div>
-    );
-  }
   return (
-    <div data-checkout-end className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-linear-to-b from-pi-violet-900 to-pi-violet-700 px-6 pb-[var(--omni-bottom-safe)] text-center text-white">
-      {/* eslint-disable-next-line @next/next/no-img-element -- local static logo */}
-      <img src="/logo-omnidrop.png" alt="" width={112} height={112} className="size-28 rounded-[1.75rem] border border-pi-gold-400/60 shadow-2xl" />
-      <p className="text-2xl font-extrabold">OmniDrop</p>
-      <p role="status" className="max-w-sm text-lg font-semibold [overflow-wrap:anywhere]">{message}</p>
-      {canReturn ? (
-        <a href={NATIVE_RETURN} className="flex min-h-14 w-full max-w-sm items-center justify-center rounded-2xl bg-pi-gold-400 px-4 py-3 text-lg font-bold text-pi-violet-900 shadow-lg hover:bg-pi-gold-100">
-          {t("handoff.back", { app: ANDROID_APPS.customer.name })}
-        </a>
-      ) : (
-        <p className="max-w-sm text-sm text-white/85">{t("nativeApp.linkDone", { app: ANDROID_APPS.customer.name })}</p>
+    <div data-checkout-end onClick={() => gone && left.current()}>
+      {message === null || gone ? <BrandCover /> : (
+        <BrandEnd message={message}>
+          {canReturn ? (
+            <a href={NATIVE_RETURN} className={BACK_BUTTON}>{t("handoff.back", { app: ANDROID_APPS.customer.name })}</a>
+          ) : (
+            <p className="max-w-sm text-sm text-white/85">{t("nativeApp.linkDone", { app: ANDROID_APPS.customer.name })}</p>
+          )}
+        </BrandEnd>
       )}
     </div>
   );

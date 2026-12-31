@@ -100,6 +100,8 @@ const messages: TranslationMap = {
     "openIn": "Jóváhagyás után a felülete a(z) {app} alkalmazásban nyílik meg."
   },
   "handoff": {
+    "opening": "A Pi Browser megnyitása…",
+    "checking": "A fizetés ellenőrzése…",
     "ready": "Van egy fizetésre kész vásárlása, amelyet az alkalmazásban állított össze.",
     "payWithPi": "Fizetés Pi-vel",
     "cancelBack": "Mégse, vissza az alkalmazásba",

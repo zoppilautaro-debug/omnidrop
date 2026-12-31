@@ -100,6 +100,8 @@ const messages: TranslationMap = {
     "openIn": "Patvirtinus jūsų skydelis atsidarys programėlėje {app}."
   },
   "handoff": {
+    "opening": "Atidaroma Pi Browser…",
+    "checking": "Tikrinamas jūsų mokėjimas…",
     "ready": "Turite programėlėje paruoštą pirkinį, kurį galite apmokėti.",
     "payWithPi": "Mokėti su Pi",
     "cancelBack": "Atšaukti ir grįžti į programėlę",

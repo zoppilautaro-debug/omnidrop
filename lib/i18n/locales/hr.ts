@@ -100,6 +100,8 @@ const messages: TranslationMap = {
     "openIn": "Nakon odobrenja vaša se ploča otvara u aplikaciji {app}."
   },
   "handoff": {
+    "opening": "Otvaranje Pi Browser…",
+    "checking": "Provjeravamo vaše plaćanje…",
     "ready": "Imate kupnju spremnu za plaćanje, pripremljenu u aplikaciji.",
     "payWithPi": "Plati s Pi",
     "cancelBack": "Odustani i vrati se u aplikaciju",

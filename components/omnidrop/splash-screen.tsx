@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { isBrandHeld, onBrandReleased, releaseBrand } from "@/lib/omnidrop/brand-cover";
 
@@ -79,6 +79,42 @@ export function SplashScreen() {
     </div>
   );
 }
+
+/**
+ * Between the app and Pi Browser, both ways: the same logo screen of the opening, over
+ * everything, with what is going on. `children`: a way out, only when it takes too long.
+ */
+export function BrandCover({ status, children }: { status?: string; children?: ReactNode }) {
+  return (
+    <div data-brand-cover className="pointer-events-auto fixed inset-0 z-[4500] flex flex-col items-center justify-center gap-5 bg-pi-violet-900 px-6 text-center text-white">
+      <BrandMark />
+      {status && <p role="status" className="max-w-sm text-lg font-semibold [overflow-wrap:anywhere]">{status}</p>}
+      {children && (
+        <div style={{ animation: "omni-late 300ms 6s both" }}
+          className="absolute inset-x-0 bottom-[calc(var(--omni-bottom-safe)+1.5rem)] mx-auto flex w-full max-w-sm gap-2 px-6">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Buttons of BrandCover. */
+export const COVER_BUTTON = "flex min-h-12 flex-1 items-center justify-center rounded-xl border border-white/40 px-3 py-2 font-semibold text-white";
+
+/** In Pi Browser, once its part is done: the same look, how it ended and the way back to the app. */
+export function BrandEnd({ message, children }: { message: string; children: ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-pi-violet-900 px-6 pb-[var(--omni-bottom-safe)] text-center text-white">
+      <BrandMark />
+      <p role="status" className="max-w-sm text-lg font-semibold [overflow-wrap:anywhere]">{message}</p>
+      {children}
+    </div>
+  );
+}
+
+/** The way back to the app, in BrandEnd. */
+export const BACK_BUTTON = "flex min-h-14 w-full max-w-sm items-center justify-center rounded-2xl bg-pi-gold-400 px-4 py-3 text-lg font-bold text-pi-violet-900 shadow-lg hover:bg-pi-gold-100";
 
 /** Logo, name and three quiet dots, on the deep green of the screens that wait. */
 export function BrandMark() {

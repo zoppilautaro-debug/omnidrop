@@ -10,6 +10,11 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  experimental: {
+    // The styles travel inside the page: nothing is painted until they are here, and
+    // meanwhile the white of PiNet, which frames the app, would show through.
+    inlineCss: true,
+  },
   // Bloque 6A: basic security headers for the HTTPS deploy. No
   // X-Frame-Options / frame-ancestors: Pi Browser embeds the app.
   // GPS only for the app itself (rider location); camera, microphone and

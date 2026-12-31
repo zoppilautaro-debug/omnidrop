@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
+import { BACK_BUTTON, BrandCover, BrandEnd, COVER_BUTTON } from "@/components/omnidrop/splash-screen";
 import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
 import { useBrandReady } from "@/lib/omnidrop/brand-cover";
 import {
@@ -27,6 +28,11 @@ const LINK = "flex min-h-11 w-full items-center justify-center rounded-lg border
 const MAIN = "flex min-h-11 w-full items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-center font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60";
 const ASK = "text-2xl font-bold leading-tight [overflow-wrap:anywhere]";
 const POLL_MS = 3_000;
+/** Just back from Pi Browser, behind the logo; and how many "not yet" before the button shows again. */
+const RETURN_POLL_MS = 1_000;
+const RETURN_ASKS = 2;
+/** Pi Browser did not open: the button is there again. */
+const LEAVE_MS = 3_000;
 /** Pi Browser opens the question by itself with this: "1" to type the code, or the code of an app from v1.5.0. */
 const LINK_PARAM = "link";
 const CODE_IN_LINK = /^[A-HJKMNP-Z2-9]{6}$/;
@@ -44,23 +50,41 @@ export function NativeGpsLink() {
 }
 
 /** The app opens Pi Browser with its code (up to v1.4 it only shows it) and waits for the yes. */
-function LinkAccount() {
+function LinkAccount({ onLinked }: { onLinked: () => void }) {
   const { t } = useTranslation();
   const { reinitialize } = usePiAuth();
   const [link, setLink] = useState<PendingLink | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** The way to Pi Browser and back, set when leaving: this card is never the first thing seen on the way back. */
+  const [crossing, setCrossing] = useState<"leaving" | "returning" | null>(null);
 
   // Back from Pi Browser: the same code goes on, now with the key of the yes.
   useEffect(() => {
-    const read = () => setLink(readPendingLink());
+    const read = () => {
+      const pending = readPendingLink();
+      setLink(pending);
+      if (pending?.key) setCrossing("returning");
+    };
     read();
     window.addEventListener(LINK_KEY_EVENT, read);
     return () => window.removeEventListener(LINK_KEY_EVENT, read);
   }, []);
 
   useEffect(() => {
+    if (crossing !== "leaving" || busy) return;
+    const onLeave = () => setCrossing("returning");
+    document.addEventListener("visibilitychange", onLeave);
+    const timer = window.setTimeout(() => document.visibilityState === "visible" && setCrossing(null), LEAVE_MS);
+    return () => {
+      document.removeEventListener("visibilitychange", onLeave);
+      window.clearTimeout(timer);
+    };
+  }, [crossing, busy]);
+
+  useEffect(() => {
     if (!link) return;
+    let notYet = 0;
     let stopped = false;
     let asking = false;
     const finish = (message: string | null) => {
@@ -68,6 +92,7 @@ function LinkAccount() {
       savePendingLink(null);
       setLink(null);
       setNotice(message);
+      setCrossing(null);
     };
     const ask = async () => {
       // With the key it asks at once: the app is on its way to the front.
@@ -79,11 +104,14 @@ function LinkAccount() {
       // Even if the key arrived meanwhile: the session is already here.
       if (answer.status === "linked") {
         finish(null);
+        onLinked();
         void reinitialize();
       } else if (!stopped && (answer.http === 403 || answer.http === 404)) finish("nativeApp.linkExpired");
+      // Back without a yes: the button again.
+      else if (!stopped && crossing === "returning" && answer.status === "pending" && (notYet += 1) >= RETURN_ASKS) setCrossing(null);
     };
     void ask();
-    const timer = window.setInterval(ask, POLL_MS);
+    const timer = window.setInterval(ask, crossing === "returning" ? RETURN_POLL_MS : POLL_MS);
     document.addEventListener("visibilitychange", ask);
     return () => {
       stopped = true;
@@ -92,15 +120,19 @@ function LinkAccount() {
     };
     // One wait per code; reinitialize changes on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [link]);
+  }, [link, crossing]);
 
   async function start() {
     setBusy(true);
     setNotice(null);
+    if (linksInOneTap()) setCrossing("leaving");
     const next = await startLink().catch(() => null);
     setBusy(false);
     setLink(next);
-    if (!next) setNotice("common.notConfirmed");
+    if (!next) {
+      setNotice("common.notConfirmed");
+      setCrossing(null);
+    }
     // Still the same tap. If the server took too long Android asks for another one: the button is there.
     else if (linksInOneTap()) window.location.href = question(next);
   }
@@ -113,6 +145,13 @@ function LinkAccount() {
     </>
   );
 
+  if (crossing) {
+    return (
+      <BrandCover status={t(crossing === "leaving" ? "handoff.opening" : "ui.authLoadingScreen.connectingToPi")}>
+        {crossing === "returning" && <button type="button" className={COVER_BUTTON} onClick={() => setCrossing(null)}>{t("picker.close")}</button>}
+      </BrandCover>
+    );
+  }
   return (
     <section aria-labelledby="entry-pi" className={CARD}>
       <h2 id="entry-pi" className="text-lg font-bold">{t("nativeApp.linkTitle")}</h2>
@@ -121,7 +160,7 @@ function LinkAccount() {
           {linksInOneTap()
             ? <p role="status">{t("nativeApp.linkWaiting", { button: t("handoff.back", { app: appName(nativeRole() ?? undefined) }) })}</p>
             : typed}
-          <a href={question(link)} className={MAIN}>{t("nativeApp.continue")}</a>
+          <a href={question(link)} onClick={() => setCrossing("leaving")} className={MAIN}>{t("nativeApp.continue")}</a>
           {linksInOneTap() && (
             <details>
               <summary className="flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-4">{t("nativeApp.linkManual")}</summary>
@@ -150,6 +189,8 @@ const RETRY_MS = 10_000;
 export function NativeEntry() {
   const { t } = useTranslation();
   const { authMessage, hasError, reinitialize } = usePiAuth();
+  /** Just linked: the logo goes on until the store is there. */
+  const [linked, setLinked] = useState(false);
   // Opened without signal: the session is still there, so it goes on by itself when the signal is back.
   useEffect(() => {
     if (!hasError) return;
@@ -176,8 +217,9 @@ export function NativeEntry() {
       </section>
     );
   }
+  if (authMessage === SESSION_CHECK && linked) return <BrandCover status={t("ui.authLoadingScreen.connectingToPi")} />;
   if (authMessage === SESSION_CHECK) return <p role="status" className={CARD}>{t("ui.authLoadingScreen.connectingToPi")}</p>;
-  return <LinkAccount />;
+  return <LinkAccount onLinked={() => setLinked(true)} />;
 }
 
 /** Pi Browser: the code shown by the app, then the explicit yes with the account and the phone. */
@@ -236,6 +278,8 @@ function LinkQuestion({ code, onClose }: { code: string; onClose: () => void }) 
   const { t } = useTranslation();
   const [asked, setAsked] = useState<LinkAnswer | null>(null);
   const [back, setBack] = useState<string | null>(null);
+  /** Gone to the app: only the logo stays here. Pi Browser shows this page again before the next one the app opens. */
+  const [gone, setGone] = useState(false);
   const [busy, setBusy] = useState(false);
   // The logo stays until there is something to read.
   useBrandReady(asked !== null);
@@ -256,7 +300,9 @@ function LinkQuestion({ code, onClose }: { code: string; onClose: () => void }) 
   useEffect(() => {
     if (!back) return;
     const look = async () => {
-      if (document.visibilityState === "visible" && (await callDeviceLink({ action: "preview", code })).http === 404) onClose();
+      if (document.visibilityState !== "visible") return setGone(true);
+      if ((await callDeviceLink({ action: "preview", code })).http === 404) onClose();
+      else setGone(false);
     };
     document.addEventListener("visibilitychange", look);
     return () => document.removeEventListener("visibilitychange", look);
@@ -265,12 +311,11 @@ function LinkQuestion({ code, onClose }: { code: string; onClose: () => void }) 
   if (!asked) return <p role="status">{t("common.loading")}</p>;
   const app = appName(asked.app);
   if (back) {
-    return (
-      <>
-        <p role="status" className={ASK}>{t("nativeApp.linkDone", { app })}</p>
-        <a href={back} className={`${MAIN} min-h-14 text-lg`}>{t("handoff.back", { app })}</a>
-        <button type="button" onClick={onClose} className={LINK}>{t("picker.close")}</button>
-      </>
+    return gone ? <BrandCover /> : (
+      <BrandEnd message={t("nativeApp.linkDone", { app })}>
+        <a href={back} className={BACK_BUTTON}>{t("handoff.back", { app })}</a>
+        <button type="button" onClick={onClose} className="min-h-11 px-4 font-semibold underline underline-offset-4">{t("picker.close")}</button>
+      </BrandEnd>
     );
   }
   return (

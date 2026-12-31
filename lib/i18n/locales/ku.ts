@@ -100,6 +100,8 @@ const messages: TranslationMap = {
     "openIn": "Piştî pejirandinê, panela we di sepana {app} de vedibe."
   },
   "handoff": {
+    "opening": "Pi Browser tê vekirin…",
+    "checking": "Dayîna we tê kontrolkirin…",
     "ready": "Kirînek te ya ku di sepanê de hatiye amadekirin ji bo dayînê amade ye.",
     "payWithPi": "Bi Pi bide",
     "cancelBack": "Betal bike û vegere sepanê",

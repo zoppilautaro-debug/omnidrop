@@ -100,6 +100,8 @@ const messages: TranslationMap = {
     "openIn": "Pärast kinnitamist avaneb teie paneel rakenduses {app}."
   },
   "handoff": {
+    "opening": "Pi Browser avaneb…",
+    "checking": "Kontrollime teie makset…",
     "ready": "Teil on rakenduses koostatud ost, mis on valmis maksmiseks.",
     "payWithPi": "Maksa Pi-ga",
     "cancelBack": "Tühista ja mine tagasi rakendusse",

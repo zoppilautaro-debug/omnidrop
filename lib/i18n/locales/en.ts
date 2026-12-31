@@ -100,6 +100,8 @@ const messages: TranslationMap = {
     "openIn": "Once approved, your panel opens in the {app} app."
   },
   "handoff": {
+    "opening": "Opening Pi Browser…",
+    "checking": "Checking your payment…",
     "ready": "You have a purchase ready to pay, put together in the app.",
     "payWithPi": "Pay with Pi",
     "cancelBack": "Cancel and go back to the app",

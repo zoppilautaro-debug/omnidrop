@@ -39,6 +39,7 @@ import { OrderProgress, OrderTracking } from "@/components/omnidrop/order-tracki
 import { EvaluatorInvite } from "@/components/omnidrop/evaluator-guide";
 import { MainnetNotice } from "@/components/omnidrop/mainnet-notice";
 import { CheckoutEnd, CheckoutHandoffNotice } from "@/components/omnidrop/checkout-handoff-notice";
+import { BrandCover, COVER_BUTTON } from "@/components/omnidrop/splash-screen";
 import { useBrandReady } from "@/lib/omnidrop/brand-cover";
 import { useCheckoutHandoff, type PendingPurchase } from "@/lib/omnidrop/checkout-handoff";
 import { canReturnToApp, HANDOFF_PARAM, isNativeApp } from "@/lib/omnidrop/native-app";
@@ -338,6 +339,9 @@ function matchesSuperCategory(store: Store, category: SuperCategory): boolean {
   return store.id === "cornerrx" || store.id === "sparkgear" || store.type === "kiosk";
 }
 
+/** A paid order takes a moment to reach this phone; after this, the list of orders. */
+const LANDING_MS = 6_000;
+
 export function CustomerView() {
   const {
     cart,
@@ -359,6 +363,7 @@ export function CustomerView() {
     redeemOmniTokens,
     realPiPayments,
     ready: cartLoaded,
+    retryCloudSync,
     mainnetExploring,
   } = useOmnidrop();
   // Demo: one customer per browser, so every customer ticket here is theirs.
@@ -523,16 +528,42 @@ export function CustomerView() {
     return pointFor(addresses[target], places[target] ?? null);
   };
   // Etapa 2B: the cart put together in the app, paid in Pi Browser.
+  /** Its orders, paid in Pi Browser: the logo stays until they are here, and then their tracking opens. */
+  const [landing, setLanding] = useState<string[] | null>(null);
   const handoff = useCheckoutHandoff({
+    uid: realAccount ? (user?.uid ?? null) : null,
     // Only once the saved cart is here: a paid purchase is taken out of it.
     account: realPiPayments && cartLoaded ? (user?.uid ?? null) : null,
-    onPaid: (items) => {
+    onPaid: (items, orderIds) => {
       // What was paid leaves the app's cart, once; what was added later stays.
       for (const { productId, qty } of items) setQty(productId, Math.max(0, (cart[productId] ?? 0) - qty));
-      // Nothing over the notice that says so.
-      nav.close("cart");
+      // Someone who went on with something else keeps it: the notice says it is paid.
+      if (handoff.crossing === null && nav.top !== "cart") return;
+      setLanding(orderIds);
+      retryCloudSync();
     },
   });
+  const landed = landing !== null && landing.every((id) => myOrders.some((order) => order.id === id));
+  useEffect(() => {
+    if (!landing) return;
+    const land = () => {
+      const one = landed && landing.length === 1;
+      // The tracking says it better than the notice. Without the order here yet, the notice stays.
+      if (landed && landing.length > 0) {
+        handoff.dismiss();
+        setJustPlaced("store");
+      }
+      setOrderActionMessage(null);
+      setTrackedId(one ? landing[0] : null);
+      nav.reset("orders");
+      if (one) nav.open("orders/track");
+      setLanding(null);
+    };
+    if (landed) return land();
+    const timer = window.setTimeout(land, LANDING_MS);
+    return () => window.clearTimeout(timer);
+  }, [landing, landed]);
+  const crossing = handoff.crossing !== null || landing !== null;
   // In Pi Browser that purchase is all there is: a payment screen instead of the store.
   // PiNet may drop the mark of the address, so a pending purchase opens it too.
   const [arriving, setArriving] = useState(
@@ -2514,7 +2545,7 @@ export function CustomerView() {
       )}
 
       <CartSheet
-        open={nav.top === "cart"}
+        open={nav.top === "cart" && !crossing}
         onOpenChange={(open) => !open && nav.close("cart")}
         deliveryAddress={deliveryAddress}
         onDeliveryAddressChange={setDeliveryAddress}
@@ -2557,6 +2588,16 @@ export function CustomerView() {
           onRemovePromotion={() => undefined}
           onPlaced={() => endHandoff(t("handoff.paid"))}
         />
+      )}
+      {crossing && (
+        <BrandCover status={t(landing ? "handoff.paid" : handoff.crossing === "leaving" ? "handoff.opening" : handoff.offline ? "ui.appHeader.noConnectionToOmniDrop" : "handoff.checking")}>
+          {handoff.crossing === "returning" && (
+            <>
+              <button type="button" className={COVER_BUTTON} onClick={handoff.stay}>{t("picker.close")}</button>
+              <button type="button" className={COVER_BUTTON} onClick={() => { handoff.stay(); nav.reset("orders"); }}>{t("customer.tabs.orders")}</button>
+            </>
+          )}
+        </BrandCover>
       )}
       {(handoffEnd || lookingForPurchase) && (
         <CheckoutEnd message={handoffEnd?.message ?? null} canReturn={handoffEnd?.canReturn ?? false} onLeft={() => setHandoffEnd(null)} />

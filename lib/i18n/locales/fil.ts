@@ -100,6 +100,8 @@ const messages: TranslationMap = {
     "openIn": "Kapag naaprubahan, magbubukas ang panel mo sa {app} app."
   },
   "handoff": {
+    "opening": "Binubuksan ang Pi Browser…",
+    "checking": "Bineberipika ang bayad mo…",
     "ready": "May binili kang handa nang bayaran, na inihanda sa app.",
     "payWithPi": "Magbayad gamit ang Pi",
     "cancelBack": "Kanselahin at bumalik sa app",
