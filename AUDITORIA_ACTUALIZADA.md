@@ -56,8 +56,8 @@ En este informe, «implementado» significa incorporado al código. Las verifica
 | Rider | `3b94d09`, `3dfce68` | Entregas terminadas en Pagos y ganancias. Pausa inmediata o hasta el fin del turno. Botones dentro del área segura del teléfono. |
 | OmniDrop GPS v1.2.5 | Posterior a `410bdfd` | versionCode 8. Se conecta a la URL oficial del piloto Testnet. Exige volver a vincular el teléfono. |
 | App Android unificada v1.3.0 | Posterior a `7fba6e5` | versionCode 9. Abre la web completa en una pantalla aislada, con Atrás sincronizado y la pantalla de GPS y turno aparte. Mismo paquete y firma. Sin probar en teléfonos. |
-| Vinculación de cuenta en Android v1.3.1 | Posterior a `9d857eb` | versionCode 10. Código de 5 minutos y un solo uso, con verificador en el teléfono y confirmación en Pi Browser. La app recibe una sesión propia para los cuatro roles en Testnet. Test-Pi se sigue pagando en Pi Browser. Sin probar en teléfonos. **Versión vigente.** |
-| Alarma en las tres apps v1.5.1 | Posterior a `14b29f9` | versionCode 15. Por decisión del fundador se quitan el silencio inicial de R11 y la subida gradual de v1.2.2: suena todo lo que espera respuesta, al máximo y en bucle. Comercio y Cliente también escuchan con el teléfono bloqueado. Los permisos se piden al entrar al rol. Versión de prueba en GitHub (pre-release): la web sigue ofreciendo la v1.5.0. Sin probar en teléfonos. |
+| Vinculación de cuenta en Android v1.3.1 | Posterior a `9d857eb` | versionCode 10. Código de 5 minutos y un solo uso, con verificador en el teléfono y confirmación en Pi Browser. La app recibe una sesión propia para los cuatro roles en Testnet. Test-Pi se sigue pagando en Pi Browser. Sin probar en teléfonos. |
+| Alarma en las tres apps v1.5.1 | Posterior a `14b29f9` | versionCode 15. Por decisión del fundador se quitan el silencio inicial de R11 y la subida gradual de v1.2.2: suena todo lo que espera respuesta, al máximo y en bucle. Comercio y Cliente también escuchan con el teléfono bloqueado. Los permisos se piden al entrar al rol. Es la versión oficial en GitHub y la que descarga el piloto. Falta confirmar la prueba en teléfonos. **Versión vigente.** |
 | Mandados | Posterior a `410bdfd` | Número único por mandado. Un mandado rechazado se cancela con aviso, devuelve el saldo de demostración y no frena la lectura de pedidos. |
 | Resiliencia y permisos | Posterior a `1fe8126` | La configuración compartida reintenta siempre (8 s, 16 s, 32 s y luego cada minuto). Horario estándar en los 6 locales piloto. Aviso al cliente tras 5 minutos sin comercio o sin rider. Un rider pausado, suspendido o sin turno no toma pedidos, y cada rol modifica solo su parte del pedido, con control en servidor. |
 | Punto en el mapa | Posterior a `410bdfd` | El cliente confirma el punto exacto con pin, GPS o búsqueda de dirección. El servidor calcula distancia y tarifa con esos puntos, que también usan el mapa del Rider y Google Maps. Sin punto confirmado no se cotiza ni se paga. |
@@ -66,16 +66,16 @@ La línea anterior 7A–7E-1 introdujo sesión Pi y GPS, Android con Capacitor, 
 
 ### APK vigente
 
-Archivo compilado y revisado el 25 de diciembre de 2026. Se descarga desde `releases/latest/download/omnidrop-pi-rider.apk`.
+Archivo de OmniRider, compilado y revisado el 1 de enero de 2027. Se descarga desde `releases/latest/download/omnidrop-pi-rider.apk`. OmniDrop y OmniStore llevan la misma versión y la misma firma.
 
 | Dato | Resultado |
 |---|---|
-| Release | Etiqueta `v1.3.1-rider`. 1.207.250 bytes |
-| Paquete | `com.omnidrop.pi.rider`, OmniDrop v1.3.1, versionCode 10 |
+| Release | Etiqueta `v1.5.1`. 1.240.390 bytes |
+| Paquete | `com.omnidrop.pi.rider`, OmniRider v1.5.1, versionCode 15 |
 | Tipo de build | Release, sin modo depuración (`debuggable=false`) |
 | Firma | Válida, esquema v2, certificado `CN=OmniDrop GPS, O=OmniDrop, C=AR` |
 | SHA-256 del certificado | `caffe790d9d894d41c4993cae86c760c0e4c44489db7a0ff312c04071497ecd8` |
-| SHA-256 del archivo | `8b2be48147a43e5516885c7d01a6e8b96202e3d648be6cd389e91ba9b3f11fd3` (`rider-companion/dist/omnidrop-pi-rider.apk`) |
+| SHA-256 del archivo | `569c1ec3eaa1c70a15379919f191826b04256df2d1abdd6777ed25dd7f83f782` (`rider-companion/dist/omnidrop-pi-rider.apk`) |
 | Servidor | `https://omnidrop-git-testnet-taro-36e3.vercel.app`, única dirección de OmniDrop dentro del APK |
 
 Esto acredita el binario. No acredita su comportamiento en un teléfono.
@@ -126,7 +126,7 @@ Esto acredita el binario. No acredita su comportamiento en un teléfono.
 | H06 · Inicio de sync agotado | B reactiva al volver a estar visible o en línea y presenta reintento | Ensayar sesión tardía y desconexión prolongada en Pi Browser. |
 | H07 · Cierre global incompleto | B distingue cierre local y confirmación en otros dispositivos | Probar fallo de revocación remota. |
 | H08 · Turnos | F6.2 y R8 implementados | Pruebas físicas y de continuidad del reparto. |
-| H09 · GPS y alarma | OmniDrop para Android v1.3.1 compilado y revisado (sección 3) | Comportamiento real en segundo plano con los 3 dispositivos. |
+| H09 · GPS y alarma | OmniDrop para Android v1.5.1 compilado y revisado (sección 3) | Comportamiento real en segundo plano con los 3 dispositivos. |
 | H10 · Presentación de Mainnet bloqueado | C mejora el acceso al piloto y el manejo de errores. `d1553b2` separa Demo Local y Piloto Testnet en la bienvenida | Sigue bloqueado el flujo comercial Mainnet. |
 | H11 · Documentación legal, apartado 2.5 | C publicó textos para Testnet | Revisar condiciones para fondos reales y la atención del canal de soporte. |
 | H12 · Controles y recorrido, apartados 2.2 y 2.6 | D mejoró mapa y guía | El cartel se eliminó deliberadamente en `faf2eff`. Adaptar demo y capturas. |
@@ -276,7 +276,7 @@ En `app/api/rider-location/route.ts:144-155`, la lectura del cliente selecciona 
 | P0 | Control de acceso | Validar UID de fundador y permisos de servidor. No depender de `PI_ADMIN_UID`, rutas directas o códigos locales. Ensayar en Testnet, desde `/admin` y con cuentas reales, una aprobación, un rechazo y una revocación. |
 | P0 | Recepción, liquidación y devoluciones | Multisig entrante aprobada, mecanismo de salida autorizado, conciliación U2A/A2U, fondos de terceros y devoluciones ensayadas. |
 | P0 | Protección de datos y continuidad | RLS, permisos RPC y APIs, recuperación probada, registros sin secretos y ámbito de GPS verificado. |
-| P1 | APK y GPS | Binario v1.3.1 revisado (sección 3). Faltan los ensayos físicos de H08 y H09 con los 3 dispositivos. |
+| P1 | APK y GPS | Binario v1.5.1 revisado (sección 3). Faltan los ensayos físicos de H08 y H09 con los 3 dispositivos. |
 | P1 | Listing y condiciones comerciales | KYC, marca, reglas de Pi, puntos promocionales, referencias fiat, enlaces externos, datos mínimos, políticas actualizadas y soporte operativo. |
 | P1 | Calidad y alcance | Pruebas completas, lint independiente, revisión de idiomas y alcance geográfico, material actualizado. |
 

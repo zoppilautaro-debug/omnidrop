@@ -7,7 +7,7 @@ Vercel la ignora (`.vercelignore`) y el `tsconfig.json` de la raíz la excluye.
 
 ## Versión vigente
 
-Release `v1.5.0`: las tres apps en **v1.5.0** (`versionCode 14`); reemplaza a la v1.4.2.
+Release `v1.5.1`: las tres apps en **v1.5.1** (`versionCode 15`); reemplaza a la v1.5.0.
 `debuggable=false`, firma Release válida (`CN=OmniDrop GPS`). El de Rider está también en
 `dist/omnidrop-pi-rider.apk`. El mismo código compila las tres
 apps con `productFlavors`, firmadas con el mismo certificado:
@@ -20,9 +20,9 @@ apps con `productFlavors`, firmadas con el mismo certificado:
 
 Los nombres son de marca: no se traducen, y paquetes y archivos no cambian.
 
-**Versión de prueba: v1.5.1** (`versionCode 15`, pre-release en GitHub), con la alarma nueva en las tres
-apps. La web sigue ofreciendo la v1.5.0 hasta que pase las pruebas en los teléfonos. OmniStore y OmniDrop
-solo escuchan con un servidor que ya tenga `/api/device-alerts`: primero se publica la web y después los APKs.
+**v1.5.1:** la alarma nueva en las tres apps y los permisos al entrar al rol (ver "Alarma"). Falta confirmar la
+prueba en los teléfonos. OmniStore y OmniDrop solo escuchan con un servidor que ya tenga `/api/device-alerts`:
+primero se publica la web y después los APKs.
 
 **v1.5.0:** la cuenta se vincula en un toque (ver más abajo), ir a Pi Browser ya no cambia lo que la
 persona tenía copiado, y una página que vuelve congelada se abre de nuevo sola. Se actualiza encima
@@ -213,7 +213,7 @@ Para que funcione:
 
 1. El repositorio debe ser **público**; si es privado, los riders no pueden descargarlo.
 2. GitHub > Releases > "Draft a new release", crear una etiqueta nueva por versión
-   (la vigente es `v1.5.0`); así `latest` apunta siempre a la última.
+   (la vigente es `v1.5.1`); así `latest` apunta siempre a la última.
 3. Adjuntar `omnidrop-cliente.apk`, `omnidrop-comercios.apk` y `omnidrop-pi-rider.apk` con esos
    nombres **exactos**, también los que no cambiaron.
 4. Publicarla (no como pre-release: `latest` ignora borradores y pre-releases).

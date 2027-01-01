@@ -4,7 +4,7 @@ import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
  * The approved Rider APK ("latest" in GitHub): from this version on, a linked phone is up to date.
  * A test compares it with rider-companion/dist (version and SHA-256 of the file).
  */
-export const target = { code: 14, name: ANDROID_APPS.rider.version, sha256: ANDROID_APPS.rider.sha256 };
+export const target = { code: 15, name: ANDROID_APPS.rider.version, sha256: ANDROID_APPS.rider.sha256 };
 
 export const COMPANION_APK_URL = ANDROID_APPS.rider.url;
 

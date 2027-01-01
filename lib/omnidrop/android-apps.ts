@@ -6,29 +6,29 @@
 export type AppRole = "customer" | "merchant" | "rider";
 
 /** One GitHub release ("latest") holds the three files; each app keeps its own version. */
-export const RELEASE_TAG = "v1.5.0";
+export const RELEASE_TAG = "v1.5.1";
 const RELEASE = `https://github.com/zoppilautaro-debug/omnidrop/releases/download/${RELEASE_TAG}`;
 
 /** The names are the brand: the same in every language. The file names never change. */
 export const ANDROID_APPS: Record<AppRole, { name: string; version: string; url: string; sha256: string }> = {
   customer: {
     name: "OmniDrop",
-    version: "1.5.0",
+    version: "1.5.1",
     url: `${RELEASE}/omnidrop-cliente.apk`,
-    sha256: "c0c2e4de2455c11053f548a44b9aef8ede90e0ade7164b9832c3f4406050075e",
+    sha256: "b70334b93ea6581eaf267dbb5dd1c4f1bb79cfeb83587fe467a28c36c8e65e5d",
   },
   merchant: {
     name: "OmniStore",
-    version: "1.5.0",
+    version: "1.5.1",
     url: `${RELEASE}/omnidrop-comercios.apk`,
-    sha256: "6dee82b03751367a077646129755181fa01b6cc1befcd55581ada4b6f72ae65d",
+    sha256: "781589c6aab3003eb1f4b0cd35d77c58e7fcadedecb8fe779906c994705efef5",
   },
   // Keeps the file name of every version before: old links go on working.
   rider: {
     name: "OmniRider",
-    version: "1.5.0",
+    version: "1.5.1",
     url: `${RELEASE}/omnidrop-pi-rider.apk`,
-    sha256: "067b8b63c8f50407fce7f22dbacf4e05a4a12fb355d7f8b29f6027ad73cd3545",
+    sha256: "569c1ec3eaa1c70a15379919f191826b04256df2d1abdd6777ed25dd7f83f782",
   },
 };
 

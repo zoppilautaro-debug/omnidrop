@@ -226,12 +226,11 @@ assert.ok(read("CHECKLIST_MAINNET.md").includes(PILOT));
 ok("Android app (screen and GPS service) and checklist point to the Testnet pilot");
 const gradle = read(`${app}build.gradle`);
 const { target } = await import(new URL("lib/i18n/rider-apk.ts", ROOT).href);
-// One version for the three apps. The project builds v1.5.1; the web offers v1.5.0 until the
-// release of v1.5.1 is published, and then a phone with an earlier OmniRider is asked to update.
+// One version for the three apps; a phone with an earlier OmniRider is asked to update.
 assert.deepEqual([...gradle.matchAll(/versionCode (\d+)|versionName "([\d.]+)"/g)].map((found) => found[1] ?? found[2]), ["15", "1.5.1"]);
 const { ANDROID_APPS } = await import(new URL("lib/omnidrop/android-apps.ts", ROOT).href);
-assert.deepEqual([target.code, ...Object.values(ANDROID_APPS).map((entry) => entry.version)], [14, "1.5.0", "1.5.0", "1.5.0"]);
-ok("the Android project builds v1.5.1 of the three apps; the web offers v1.5.0, the one that is published");
+assert.deepEqual([target.code, ...Object.values(ANDROID_APPS).map((entry) => entry.version)], [15, "1.5.1", "1.5.1", "1.5.1"]);
+ok("the web offers v1.5.1 of the three apps, the one the Android project builds");
 const apk = readFileSync(new URL("rider-companion/dist/omnidrop-pi-rider.apk", ROOT));
 assert.equal(target.sha256, createHash("sha256").update(apk).digest("hex"));
 ok("the SHA-256 of the approved version is the one of the APK in rider-companion/dist");
