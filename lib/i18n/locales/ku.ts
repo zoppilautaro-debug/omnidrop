@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi di Pi Browser de tê dayîn. Ev sepet nayê veguhastin û tiştek nehatiye standin.",
     "openIn": "Piştî pejirandinê, panela we di sepana {app} de vedibe."
   },
+  "alerts": {
+    "title": "Bila {app} her dem deng bide",
+    "why": "Dema ekran vemirî be, têlefona we dikare alarmê bêdeng bike. Tenê carekê vê çalak bikin: ji bo bihîstina fermanan dema têlefon girtî ye pêwîst e.",
+    "customer": "Hûn dixwazin dema têlefon girtî be jî deng bide? Agahdariyên fermana xwe çalak bikin.",
+    "turnOn": "Çalak bike",
+    "battery": "Di paşxanê de çalak bimîne, bê tasarufa bataryayê",
+    "exactAlarm": "Alarm û bîranîn",
+    "fullScreen": "Agahdariyên ekrana tijî",
+    "samsung": "Li ser Samsung, her wiha kontrol bikin ku {app} di “Sepanên razayî” de nebe.",
+    "xiaomi": "Xiaomi, Redmi û POCO nahêlin em van mîhengan kontrol bikin. Wan çalak bikin û paşê piştrast bikin.",
+    "autostart": "Destpêka otomatîk",
+    "noLimits": "Tasarufa bataryayê: “Bê sînor”",
+    "lockScreen": "Li ser ekrana qefilandinê nîşan bide",
+    "confirm": "Min çalak kirin"
+  },
   "handoff": {
     "opening": "Pi Browser tê vekirin…",
     "checking": "Dayîna we tê kontrolkirin…",

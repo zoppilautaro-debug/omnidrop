@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi maksetaan Pi Browserissa. Tätä ostoskoria ei siirretä eikä mitään veloitettu.",
     "openIn": "Hyväksynnän jälkeen paneelisi avautuu sovelluksessa {app}."
   },
+  "alerts": {
+    "title": "{app} soi aina",
+    "why": "Kun näyttö on pois päältä, puhelin voi mykistää hälytyksen. Ota tämä käyttöön vain kerran: se on välttämätöntä, jotta kuulet tilaukset puhelimen ollessa lukittuna.",
+    "customer": "Haluatko, että se soi puhelimen ollessa lukittuna? Ota tilauksesi ilmoitukset käyttöön.",
+    "turnOn": "Ota käyttöön",
+    "battery": "Pysy käynnissä taustalla ilman akunsäästöä",
+    "exactAlarm": "Hälytykset ja muistutukset",
+    "fullScreen": "Koko näytön ilmoitukset",
+    "samsung": "Tarkista Samsungilla myös, ettei {app} ole kohdassa ”Nukkuvat sovellukset”.",
+    "xiaomi": "Xiaomi, Redmi ja POCO eivät anna meidän tarkistaa näitä asetuksia. Ota ne käyttöön ja vahvista sitten.",
+    "autostart": "Automaattinen käynnistys",
+    "noLimits": "Virransäästö: ”Ei rajoituksia”",
+    "lockScreen": "Näytä lukitusnäytöllä",
+    "confirm": "Olen ottanut ne käyttöön"
+  },
   "handoff": {
     "opening": "Avataan Pi Browser…",
     "checking": "Tarkistetaan maksuasi…",

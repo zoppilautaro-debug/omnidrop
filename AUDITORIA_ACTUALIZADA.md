@@ -25,7 +25,7 @@ En este informe, «implementado» significa incorporado al código. Las verifica
 | R8 | `9ae85d8` | Vencimiento por inactividad, revisión de señal reciente y visibilidad administrativa del estado del rider. |
 | R9 | `d72f545` | Reintentos de finalización, protección de doble toque, red Testnet y gestión de pagos abandonados. |
 | R10 | `ce5153d` | Límites de sesión, cotización y aprobación. Revocación de sesiones en todos los dispositivos, reforzada en Cierre-B. |
-| R11 | `35eac83` | Silencio inicial de alertas, visor de documentos Admin, límites de importes, distancias y tiempos, simulaciones. |
+| R11 | `35eac83` | Silencio inicial de alertas (revertido en v1.5.1 por decisión del fundador), visor de documentos Admin, límites de importes, distancias y tiempos, simulaciones. |
 
 ### Controles que deben sobrevivir a futuras versiones
 
@@ -57,6 +57,7 @@ En este informe, «implementado» significa incorporado al código. Las verifica
 | OmniDrop GPS v1.2.5 | Posterior a `410bdfd` | versionCode 8. Se conecta a la URL oficial del piloto Testnet. Exige volver a vincular el teléfono. |
 | App Android unificada v1.3.0 | Posterior a `7fba6e5` | versionCode 9. Abre la web completa en una pantalla aislada, con Atrás sincronizado y la pantalla de GPS y turno aparte. Mismo paquete y firma. Sin probar en teléfonos. |
 | Vinculación de cuenta en Android v1.3.1 | Posterior a `9d857eb` | versionCode 10. Código de 5 minutos y un solo uso, con verificador en el teléfono y confirmación en Pi Browser. La app recibe una sesión propia para los cuatro roles en Testnet. Test-Pi se sigue pagando en Pi Browser. Sin probar en teléfonos. **Versión vigente.** |
+| Alarma en las tres apps v1.5.1 | Posterior a `14b29f9` | versionCode 15. Por decisión del fundador se quitan el silencio inicial de R11 y la subida gradual de v1.2.2: suena todo lo que espera respuesta, al máximo y en bucle. Comercio y Cliente también escuchan con el teléfono bloqueado. Los permisos se piden al entrar al rol. Versión de prueba en GitHub (pre-release): la web sigue ofreciendo la v1.5.0. Sin probar en teléfonos. |
 | Mandados | Posterior a `410bdfd` | Número único por mandado. Un mandado rechazado se cancela con aviso, devuelve el saldo de demostración y no frena la lectura de pedidos. |
 | Resiliencia y permisos | Posterior a `1fe8126` | La configuración compartida reintenta siempre (8 s, 16 s, 32 s y luego cada minuto). Horario estándar en los 6 locales piloto. Aviso al cliente tras 5 minutos sin comercio o sin rider. Un rider pausado, suspendido o sin turno no toma pedidos, y cada rol modifica solo su parte del pedido, con control en servidor. |
 | Punto en el mapa | Posterior a `410bdfd` | El cliente confirma el punto exacto con pin, GPS o búsqueda de dirección. El servidor calcula distancia y tarifa con esos puntos, que también usan el mapa del Rider y Google Maps. Sin punto confirmado no se cotiza ni se paga. |
@@ -85,7 +86,7 @@ Esto acredita el binario. No acredita su comportamiento en un teléfono.
 - [ ] Probar la instalación, actualización, reactivación y revocación al cambiar de teléfono. Verificar que el equipo anterior pierda acceso.
 - [ ] Ensayar inicio, pausa, reanudación, cinco minutos finales, vencimiento con reparto activo y fin de turno. Verificar que dejen de publicarse posiciones fuera de turno.
 - [ ] Android físico y Xiaomi/HyperOS con pantalla apagada, ahorro de batería, reinicio, permisos denegados, GPS apagado, pérdida y recuperación de internet. Verificar que una posición vieja no aparezca como actual.
-- [ ] Medir retraso de alarma, subida de volumen, segundo pedido y apagado al aceptar, pausar o perder la oferta. La prueba del botón de doce segundos es solo una parte del ensayo.
+- [ ] Medir retraso de alarma, volumen, segundo pedido y apagado al aceptar, pausar o perder la oferta. El botón "Probar alarma" es solo una parte del ensayo.
 
 ## 4. Cambios posteriores a la auditoría de preentrega
 

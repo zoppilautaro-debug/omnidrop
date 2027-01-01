@@ -101,7 +101,8 @@ import { isOwnStoreId } from "@/lib/omnidrop/own-stores";
 import { shrinkPhoto } from "@/lib/omnidrop/photo";
 import { PeriodAnalyticsPanel, buildPeriodAnalytics } from "@/components/omnidrop/control-tower-view";
 import { useOmnidrop } from "@/lib/omnidrop/store";
-import { armAlertSoundUnlock, useAlertSound, useNewItemAlert } from "@/lib/omnidrop/sound";
+import { usePhoneAlarm } from "@/lib/omnidrop/native-alerts";
+import { playHornAlert, showSystemNotice, useAlertSound, useNewItemAlert } from "@/lib/omnidrop/sound";
 import { isMainnetBlocked } from "@/lib/system-config";
 
 type MerchantTab = "orders" | "menu" | "promos" | "dashboard" | "store";
@@ -650,6 +651,7 @@ export function MerchantView() {
     getPlacementFeaturedUntil,
     adPricing,
     getPlacementWeekUsage,
+    availability,
   } = useMerchantOperations();
   const {
     config,
@@ -795,15 +797,24 @@ export function MerchantView() {
     (ticket) => ticket.source === "merchant" && ticket.storeId === storeId,
   );
   const newOrders = inStoreOrders.filter((order) => order.status === "new");
-  // Bloque 6D: horn when a new order arrives (any visible store, so switching
-  // stores never sounds by itself).
-  const alertSound = useAlertSound();
+  // Bloque 6D: horn when there is a new order nobody heard yet (any visible store, so
+  // switching stores never sounds by itself).
+  const alertSound = useAlertSound(!previewMode);
+  // v1.5.1: with OmniStore the phone itself rings, for the store that is open here.
+  const phoneRings = usePhoneAlarm({
+    session: !previewMode,
+    sound: alertSound.enabled,
+    listen: codeAccess && !codeStoreId ? "" : availability(storeId, isActorActive(storeId)).status,
+    store: storeId,
+  });
   useNewItemAlert(
     orders.filter((order) => order.status === "new").map((order) => order.id),
-    alertSound.enabled,
+    alertSound.enabled && !phoneRings,
+    (ids) => {
+      playHornAlert();
+      void showSystemNotice(t("merchant.sections.new"), ids.join(", "));
+    },
   );
-  // Alerta: any touch or key unlocks the sound, so the horn is not mute after a reload.
-  useEffect(() => armAlertSoundUnlock(), []);
   // New orders waiting to be accepted, per store, for the selector badge and
   // the notice about other stores.
   const newOrderCountByStore = useMemo(() => {

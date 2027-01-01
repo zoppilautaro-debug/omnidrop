@@ -13,13 +13,11 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LocationSettingsPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        silenceIfAlarm(getIntent());
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        silenceIfAlarm(intent);
         if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction())) {
             RiderTrackingService.reconcile(this, null);
         }
@@ -31,10 +29,10 @@ public class MainActivity extends BridgeActivity {
         RiderTrackingService.reconcile(this, null);
     }
 
-    /** APK v1.2: tapping the new-order alarm opens the app and stops the sound. */
-    private static void silenceIfAlarm(Intent intent) {
-        if (intent != null && intent.getBooleanExtra(OrderAlertController.EXTRA_SILENCE, false)) {
-            OrderAlertController.silenceCurrent();
-        }
+    /** Any touch on the app answers the alarm. */
+    @Override
+    public void onUserInteraction() {
+        super.onUserInteraction();
+        if (OrderAlertController.sounding()) OrderAlertController.get(this).silence(false);
     }
 }

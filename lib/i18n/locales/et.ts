@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi makstakse Pi Browseris. Seda ostukorvi üle ei kanta ja midagi ei võetud maha.",
     "openIn": "Pärast kinnitamist avaneb teie paneel rakenduses {app}."
   },
+  "alerts": {
+    "title": "{app} peab alati helisema",
+    "why": "Kui ekraan on välja lülitatud, võib telefon äratuse vaigistada. Lülitage see sisse vaid üks kord: see on hädavajalik, et kuulda tellimusi lukustatud telefonis.",
+    "customer": "Kas soovite, et see heliseks ka lukustatud telefonis? Lülitage sisse tellimuse teavitused.",
+    "turnOn": "Lülita sisse",
+    "battery": "Jätka taustal tööd ilma akusäästuta",
+    "exactAlarm": "Äratused ja meeldetuletused",
+    "fullScreen": "Täisekraanil teavitused",
+    "samsung": "Samsungis kontrollige ka, et {app} poleks jaotises „Magavad rakendused“.",
+    "xiaomi": "Xiaomi, Redmi ja POCO ei luba meil neid seadeid kontrollida. Lülitage need sisse ja kinnitage siis.",
+    "autostart": "Automaatkäivitus",
+    "noLimits": "Akusäästja: „Piiranguteta“",
+    "lockScreen": "Kuva lukustuskuval",
+    "confirm": "Olen need sisse lülitanud"
+  },
   "handoff": {
     "opening": "Pi Browser avaneb…",
     "checking": "Kontrollime teie makset…",

@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi 需在 Pi Browser 中支付。此购物车不会转移，也没有扣款。",
     "openIn": "获批后，您的面板会在 {app} 应用中打开。"
   },
+  "alerts": {
+    "title": "让{app}始终响铃",
+    "why": "屏幕关闭时，手机可能会让闹铃静音。请只开启一次：这对在手机锁定时听到订单提示至关重要。",
+    "customer": "想在手机锁定时也响铃吗？请开启订单提醒。",
+    "turnOn": "开启",
+    "battery": "在后台保持运行，不受省电限制",
+    "exactAlarm": "闹钟和提醒",
+    "fullScreen": "全屏通知",
+    "samsung": "在Samsung设备上，还请检查{app}是否在“休眠应用”中。",
+    "xiaomi": "Xiaomi、Redmi和POCO不允许我们检查这些设置。请先开启，然后确认。",
+    "autostart": "自启动",
+    "noLimits": "省电模式：“无限制”",
+    "lockScreen": "在锁屏上显示",
+    "confirm": "我已开启"
+  },
   "handoff": {
     "opening": "正在打开 Pi Browser…",
     "checking": "正在确认您的付款…",

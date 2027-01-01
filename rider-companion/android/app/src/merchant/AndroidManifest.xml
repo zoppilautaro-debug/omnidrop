@@ -13,5 +13,19 @@
                 <data android:scheme="omnidrop-store" android:host="linked" />
             </intent-filter>
         </activity>
+
+        <!-- v1.5.1: listens with the phone locked, only while there is something to listen for. Its
+             type has no time limit: the one for syncing data is cut after 6 hours. -->
+        <service
+            android:name=".AlertListenService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="order_alerts" />
+        </service>
     </application>
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 </manifest>

@@ -67,7 +67,10 @@ import {
 } from "@/lib/omnidrop/category-theme";
 import { ACTIVE_CITY, DIAL_CODES, type DialCode } from "@/lib/omnidrop/cities";
 import { PhoneField, formatPhone, isValidPhone } from "@/components/omnidrop/role-onboarding-form";
-import { armAlertSoundUnlock, playDoorbellAlert, useNewItemAlert } from "@/lib/omnidrop/sound";
+import { AlertSetupNotice } from "@/components/omnidrop/alert-setup";
+import { usePhoneAlarm } from "@/lib/omnidrop/native-alerts";
+import { orderNews } from "@/lib/omnidrop/order-news";
+import { askSystemNotices, playDoorbellAlert, showSystemNotice, useNewItemAlert } from "@/lib/omnidrop/sound";
 import { SupportTicketList } from "@/components/omnidrop/support-ticket-list";
 import {
   Sheet,
@@ -190,7 +193,8 @@ const LocationPicker = dynamic(
 const ADDRESS_KEY = "omnidrop_delivery_address";
 const POINT_KEY = "omnidrop_delivery_point";
 const FAVORITES_KEY = "omnidrop_customer_favorites";
-const NOTIFICATIONS_KEY = "omnidrop_customer_notifications";
+// v1.5.1: a new name, so an "off" saved before no longer counts: the alerts start on.
+const NOTIFICATIONS_KEY = "omnidrop_customer_alerts_on";
 // F6.3: last phone typed for the rider, saved as "+54 2235551234" on this phone only.
 const PHONE_KEY = "omnidrop_customer_phone";
 // Demo address of the active city (lib/omnidrop/cities.ts), never used to deliver in the pilot.
@@ -453,17 +457,6 @@ export function CustomerView() {
     : isValidPhone(phoneNumber)
       ? formatPhone(phoneDialCode, phoneNumber)
       : null;
-  // F6.3: the first touch unlocks the sound; a new rider message (including
-  // "Estoy en la puerta" and the WhatsApp notice) rings the doorbell.
-  useEffect(() => armAlertSoundUnlock(), []);
-  useNewItemAlert(
-    myOrders.flatMap((order) =>
-      (order.chatMessages ?? []).filter((message) => message.sender === "rider").map((message) => message.id),
-    ),
-    notificationsEnabled,
-    1,
-    playDoorbellAlert,
-  );
   // Cart promotions created by paid placements count only while the campaign is live.
   const liveOfferPromotionIds = new Set(
     (["hero", "category", "promos"] as const).flatMap((slot) =>
@@ -543,6 +536,26 @@ export function CustomerView() {
       retryCloudSync();
     },
   });
+  const orderUpdate = (order: Order) =>
+    t("customer.profile.orderUpdate").replace("{id}", order.id).replace("{status}", t(`status.${order.status}`));
+  // v1.5.1: in the OmniDrop app, the phone itself rings while it is locked or another app is in front.
+  const phoneRings = usePhoneAlarm({
+    session: realAccount && preferencesReady,
+    sound: notificationsEnabled,
+    listen: activeOrders.length + (handoff.intent ? 1 : 0),
+  });
+  // F6.3: the doorbell for what the rider writes (also "Estoy en la puerta" and the WhatsApp notice) and for a
+  // cancellation by someone else.
+  useNewItemAlert(
+    myOrders.flatMap((order) => orderNews(order, user?.username).map(({ id }) => id)),
+    preferencesReady && notificationsEnabled,
+    (ids) => {
+      if (phoneRings && document.hidden) return;
+      playDoorbellAlert();
+      const changed = myOrders.filter((order) => ids.some((id) => id.startsWith(`${order.id}:`)));
+      void showSystemNotice(t("customer.profile.notifications"), changed.map(orderUpdate).join("\n"));
+    },
+  );
   const landed = landing !== null && landing.every((id) => myOrders.some((order) => order.id === id));
   useEffect(() => {
     if (!landing) return;
@@ -1786,10 +1799,14 @@ export function CustomerView() {
               <input
                 type="checkbox"
                 checked={notificationsEnabled}
-                onChange={(event) => setNotificationsEnabled(event.target.checked)}
+                onChange={(event) => {
+                  setNotificationsEnabled(event.target.checked);
+                  if (event.target.checked) void askSystemNotices();
+                }}
                 className="size-5 accent-pi-violet-700"
               />
             </label>
+            {realAccount && <AlertSetupNotice always />}
             {myOrders.length === 0 ? (
               <p className="rounded-xl bg-secondary/60 p-4 text-sm text-muted-foreground">
                 {t("customer.profile.noNotifications")}
@@ -1798,11 +1815,7 @@ export function CustomerView() {
               myOrders.slice(0, 5).map((order) => (
                 <div key={order.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
                   <Bell className="size-4 shrink-0 text-pi-violet-700" aria-hidden="true" />
-                  <p className="text-sm">
-                    {t("customer.profile.orderUpdate")
-                      .replace("{id}", order.id)
-                      .replace("{status}", t(`status.${order.status}`))}
-                  </p>
+                  <p className="text-sm">{orderUpdate(order)}</p>
                 </div>
               ))
             )}
@@ -2521,6 +2534,7 @@ export function CustomerView() {
               {t(justPlaced === "store" && !realPiPayments ? "customer.orderPlaced" : "customer.orderPlacedLive")}
             </p>
           )}
+          {realAccount && activeOrders.length > 0 && <AlertSetupNotice />}
           {tracked ? <OrderTracking order={tracked} footer={orderFooter(tracked)} /> : renderOrders()}
         </>
       )}

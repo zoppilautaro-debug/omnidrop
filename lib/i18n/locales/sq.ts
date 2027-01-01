@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi paguhet në Pi Browser. Kjo shportë nuk transferohet dhe nuk u tarifua asgjë.",
     "openIn": "Pas miratimit, paneli juaj hapet në aplikacionin {app}."
   },
+  "alerts": {
+    "title": "Bëni që {app} të bjerë gjithmonë",
+    "why": "Me ekranin të fikur, telefoni mund ta heshtë alarmin. Aktivizojeni vetëm një herë: është thelbësore për të dëgjuar porositë kur telefoni është i kyçur.",
+    "customer": "Doni që të bjerë kur telefoni është i kyçur? Aktivizoni njoftimet e porosisë suaj.",
+    "turnOn": "Aktivizo",
+    "battery": "Vazhdo të punojë në sfond, pa kursim baterie",
+    "exactAlarm": "Alarme dhe kujtesa",
+    "fullScreen": "Njoftime në ekran të plotë",
+    "samsung": "Në Samsung, kontrolloni gjithashtu që {app} të mos jetë te “Aplikacionet në gjumë”.",
+    "xiaomi": "Xiaomi, Redmi dhe POCO nuk na lejojnë t'i kontrollojmë këto cilësime. Aktivizojini dhe pastaj konfirmoni.",
+    "autostart": "Nisje automatike",
+    "noLimits": "Kursimi i baterisë: “Pa kufizime”",
+    "lockScreen": "Shfaq në ekranin e kyçjes",
+    "confirm": "I aktivizova"
+  },
   "handoff": {
     "opening": "Po hapet Pi Browser…",
     "checking": "Po verifikojmë pagesën tuaj…",

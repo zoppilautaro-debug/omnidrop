@@ -29,8 +29,9 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.json.JSONArray;
@@ -50,7 +51,7 @@ import org.json.JSONObject;
  *   stops. All network calls run on one dedicated thread, so a slow network
  *   never blocks the GPS or the poll timer; a GPS reading brings forward a
  *   poll that fell behind.
- * - B: new orders ring through OrderAlertController (strong alarm, R11 rule).
+ * - B: orders on offer ring through OrderAlertController until the rider answers.
  * - C: Android's fused provider (API 31+; GPS before), no Play Services.
  *   Readings older than 15 s, impossible jumps (> 120 km/h) and imprecise
  *   readings while a precise one is recent are dropped; each reading is sent
@@ -60,6 +61,9 @@ import org.json.JSONObject;
  * The credential is the one the web layer saves with @capacitor/preferences
  * (SharedPreferences "CapacitorStorage"). A revoked or invalid credential is
  * removed here and the service stops; the reason is left in STATUS_PREFS.
+ *
+ * v1.5.1: if Android closes the app in the middle of a shift, the service comes back by itself
+ * (START_STICKY, and the alarm of BootReceiver) and asks the server before anything else.
  */
 public class RiderTrackingService extends Service {
 
@@ -68,6 +72,7 @@ public class RiderTrackingService extends Service {
     static final String TOKEN_PREFS = "CapacitorStorage";
     static final String TOKEN_KEY = "omnidrop_device_token";
     static final String STATUS_PREFS = "omnidrop_rider_status";
+    private static final String TOKEN_HEADER = "x-omnidrop-device-token";
     private static final String TRACKING_CHANNEL = "omnidrop_tracking";
     private static final int NOTIFICATION_ID = 7001;
     private static final String POLL_PATH = "/api/rider-device/poll?versionCode=" + BuildConfig.VERSION_CODE
@@ -87,7 +92,7 @@ public class RiderTrackingService extends Service {
             try {
                 String token = context.getSharedPreferences(TOKEN_PREFS, MODE_PRIVATE).getString(TOKEN_KEY, "");
                 if (token == null || token.isEmpty()) return;
-                HttpResult response = http("GET", POLL_PATH, token, null, 4_000);
+                HttpResult response = http("GET", POLL_PATH, TOKEN_HEADER, token, null, 4_000);
                 if (generation != probes.get() || !token.equals(context.getSharedPreferences(TOKEN_PREFS, MODE_PRIVATE)
                         .getString(TOKEN_KEY, ""))) return;
                 Intent service = new Intent(context, RiderTrackingService.class);
@@ -98,7 +103,7 @@ public class RiderTrackingService extends Service {
                     return;
                 }
                 if (response.status != 200) {
-                    prefs.edit().putString("error", "offline").apply();
+                    retry(context, "offline");
                     return;
                 }
                 JSONObject data = new JSONObject(response.body);
@@ -107,16 +112,36 @@ public class RiderTrackingService extends Service {
                 prefs.edit().putString("shift", shift).putString("error", "").apply();
                 if (!active) {
                     context.stopService(service);
+                    afterPause(context, data.getJSONObject("shift"));
                 } else if (canStart(context)) {
                     service.putExtra("initialPoll", response.body);
                     ContextCompat.startForegroundService(context, service);
                 }
             } catch (Exception error) {
-                context.getSharedPreferences(STATUS_PREFS, MODE_PRIVATE).edit().putString("error", "service_start_failed").apply();
+                retry(context, "service_start_failed");
             } finally {
                 if (done != null) done.run();
             }
         }, "rider-shift-check").start();
+    }
+
+    /** After a reboot there may be no network yet, or Android may refuse the start: on shift, it asks again in a minute. */
+    private static void retry(Context context, String error) {
+        android.content.SharedPreferences prefs = context.getSharedPreferences(STATUS_PREFS, MODE_PRIVATE);
+        prefs.edit().putString("error", error).apply();
+        if (onShift(context)) BootReceiver.checkIn(context, BootReceiver.RETRY_MS);
+    }
+
+    /** What the server said last: on shift, also in a pause. */
+    static boolean onShift(Context context) {
+        String shift = context.getSharedPreferences(STATUS_PREFS, MODE_PRIVATE).getString("shift", "");
+        return "active".equals(shift) || "paused".equals(shift);
+    }
+
+    /** A pause ends by itself, maybe with the phone locked: it asks again then, to ring. Without a pause, not any more. */
+    private static void afterPause(Context context, JSONObject shift) {
+        long until = shift.optLong("pausedUntil", -1);
+        BootReceiver.checkIn(context, until < 0 ? -1 : Math.max(BootReceiver.RETRY_MS, until - System.currentTimeMillis()));
     }
 
     /** APK v1.2.1: poll interval while the shift is active. */
@@ -187,7 +212,7 @@ public class RiderTrackingService extends Service {
         thread = new HandlerThread("omnidrop-rider");
         thread.start();
         handler = new Handler(thread.getLooper());
-        alerts = new OrderAlertController(this, handler);
+        alerts = OrderAlertController.get(this);
         PowerManager power = (PowerManager) getSystemService(Context.POWER_SERVICE);
         if (power != null) {
             wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "omnidrop:shift");
@@ -209,6 +234,8 @@ public class RiderTrackingService extends Service {
         } catch (Exception error) {
             status("state", "error");
             status("error", "service_start_failed");
+            // Android 12+ may refuse it from the background; from the alarm of BootReceiver it does not.
+            BootReceiver.checkIn(this, BootReceiver.RETRY_MS);
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -218,6 +245,11 @@ public class RiderTrackingService extends Service {
         }
         String initial = intent == null ? null : intent.getStringExtra("initialPoll");
         handler.removeCallbacks(tick);
+        // Started again by Android, without an answer of the server: it asks first.
+        if (initial == null) {
+            handler.post(tick);
+            return START_STICKY;
+        }
         handler.post(() -> {
             if (destroyed) return;
             try {
@@ -228,7 +260,7 @@ public class RiderTrackingService extends Service {
                 stopSelf();
             }
         });
-        return START_NOT_STICKY;
+        return START_STICKY;
     }
 
     @Override
@@ -236,7 +268,7 @@ public class RiderTrackingService extends Service {
         destroyed = true;
         handler.removeCallbacksAndMessages(null);
         stopLocation();
-        alerts.release();
+        alerts.update(Collections.emptyList());
         releaseWakeLock();
         stopForeground(STOP_FOREGROUND_REMOVE);
         network.shutdownNow();
@@ -274,7 +306,7 @@ public class RiderTrackingService extends Service {
     /** Network thread. */
     private void poll(String current) {
         try {
-            HttpResult result = http("GET", POLL_PATH, current, null);
+            HttpResult result = http("GET", POLL_PATH, TOKEN_HEADER, current, null, 10_000);
             lastPollAt = SystemClock.elapsedRealtime();
             status("lastPollAt", String.valueOf(System.currentTimeMillis()));
             if (result.status == 401 || result.status == 403) {
@@ -308,7 +340,8 @@ public class RiderTrackingService extends Service {
             destroyed = true;
             handler.removeCallbacksAndMessages(null);
             stopLocation();
-            alerts.stop();
+            alerts.update(Collections.emptyList());
+            afterPause(this, shift);
             releaseWakeLock();
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
@@ -316,7 +349,9 @@ public class RiderTrackingService extends Service {
         }
         hasOrder = data.optJSONArray("assigned").length() > 0;
         holdWakeLock();
-        alerts.onPoll(ids(data.optJSONArray("available")), shift.optBoolean("active"));
+        BootReceiver.keepAlive(this);
+        List<OrderAlertController.Alert> offers = offers(data.optJSONArray("available"));
+        alerts.update(shift.optBoolean("active") ? offers : Collections.emptyList());
         startLocation();
         updateMode();
         refreshNotification();
@@ -328,7 +363,8 @@ public class RiderTrackingService extends Service {
         status("state", "error");
         status("error", reason);
         stopLocation();
-        alerts.stop();
+        alerts.update(Collections.emptyList());
+        BootReceiver.checkIn(this, -1);
         releaseWakeLock();
         stopSelf();
     }
@@ -474,7 +510,7 @@ public class RiderTrackingService extends Service {
             if (location.hasAccuracy()) body.put("accuracyM", location.getAccuracy());
             if (location.hasBearing()) body.put("headingDeg", location.getBearing() % 360);
             if (location.hasSpeed()) body.put("speedKmh", location.getSpeed() * 3.6);
-            HttpResult result = http("POST", "/api/rider-location", current, body.toString());
+            HttpResult result = http("POST", "/api/rider-location", TOKEN_HEADER, current, body.toString(), 10_000);
             if (result.status == 401 || result.status == 403) {
                 handler.post(() -> fail(reason(result.body, "invalid_device_token")));
                 return;
@@ -524,17 +560,18 @@ public class RiderTrackingService extends Service {
         getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, buildNotification(text));
     }
 
-    /** The available order ids of the poll (the count is shown in the app). */
-    private Set<String> ids(JSONArray available) {
-        Set<String> ids = new HashSet<>();
+    /** The orders on offer in the poll (the count is shown in the app). */
+    private List<OrderAlertController.Alert> offers(JSONArray available) {
+        List<OrderAlertController.Alert> offers = new ArrayList<>();
         if (available != null) {
             for (int i = 0; i < available.length(); i++) {
                 JSONObject order = available.optJSONObject(i);
-                if (order != null && !order.optString("id").isEmpty()) ids.add(order.optString("id"));
+                if (order == null || order.optString("id").isEmpty()) continue;
+                offers.add(new OrderAlertController.Alert(order.optString("id"), "order", true));
             }
         }
-        status("available", String.valueOf(ids.size()));
-        return ids;
+        status("available", String.valueOf(offers.size()));
+        return offers;
     }
 
     // ---------------------------------------------------------------- utils
@@ -557,7 +594,7 @@ public class RiderTrackingService extends Service {
         }
     }
 
-    private static final class HttpResult {
+    static final class HttpResult {
         final int status;
         final String body;
 
@@ -567,18 +604,16 @@ public class RiderTrackingService extends Service {
         }
     }
 
-    private static HttpResult http(String method, String path, String token, String json) {
-        return http(method, path, token, json, 10_000);
-    }
-
-    private static HttpResult http(String method, String path, String token, String json, int timeout) {
+    /** Only to the pilot, with one credential: the GPS one (TOKEN_HEADER) or the session of the page (AlertListenService). */
+    static HttpResult http(String method, String path, String header, String credential, String json, int timeout) {
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(API_BASE + path).openConnection();
             connection.setRequestMethod(method);
             connection.setConnectTimeout(timeout);
             connection.setReadTimeout(timeout);
-            connection.setRequestProperty("x-omnidrop-device-token", token);
+            connection.setInstanceFollowRedirects(false); // the credential never travels to another address
+            connection.setRequestProperty(header, credential);
             if (json != null) {
                 connection.setDoOutput(true);
                 connection.setRequestProperty("content-type", "application/json");

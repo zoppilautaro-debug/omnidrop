@@ -47,8 +47,8 @@ import {
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import {
   alertSoundReady,
-  armAlertSoundUnlock,
   playHornAlert,
+  showSystemNotice,
   unlockAlertSound,
   useAlertSound,
   useNewItemAlert,
@@ -103,6 +103,7 @@ import { formatKm, formatPi } from "@/lib/currency-context";
 import { formatLocale, weekdayInitials, weekdayName } from "@/lib/i18n/languages";
 import { NativeGpsLink } from "@/components/omnidrop/native-entry";
 import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
+import { useAlertSetup, usePhoneAlarm } from "@/lib/omnidrop/native-alerts";
 import { isNativeApp, needsSystemBrowser } from "@/lib/omnidrop/native-app";
 import { COMPANION_APK_URL, riderApkAction, riderApkLabel } from "@/lib/i18n/rider-apk";
 import { usePiAuth } from "@/contexts/pi-auth-context";
@@ -603,7 +604,7 @@ export function RiderView() {
   const { previewMode, user } = usePiAuth();
   const { config, isActorActive } = usePlatformConfig();
   // Bloque 6D: alert sound preference and demo rain notice.
-  const alertSound = useAlertSound();
+  const alertSound = useAlertSound(!previewMode);
   const [rainSurge, setRainSurge] = useState(false);
   // Bloque 7A: device-link token for the Android rider app.
   // R1: riderId + createdAt let the box survive a reload (sessionStorage) until the app signals.
@@ -972,22 +973,26 @@ export function RiderView() {
         CLAIMABLE_STATUSES.includes(order.status) && !order.claimed && !rejectedOrderIds.has(order.id),
     )
     .sort((a, b) => Number(b.status === "ready") - Number(a.status === "ready"));
-  // Bloque 6D: horn when a new order becomes available.
+  // Bloque 6D: horn when there is an order nobody heard yet, also one that waited for the shift to start.
   // F6.2: no horn in the last 5 min of a shift (no new orders then).
-  // Alerta: only on shift and not paused (as the phone app), 3 times (~2 s).
+  // Alerta: only on shift and not paused (as the phone app).
   const hornShiftNow = getShiftStatus(clockNow).shiftNow;
   const hornPaused = pausedUntil !== null && clockNow < pausedUntil;
+  // v1.5.1: with OmniRider linked, the phone itself rings.
+  const phoneRings = usePhoneAlarm({ session: !previewMode, sound: alertSound.enabled });
   useNewItemAlert(
     available.map((o) => o.id),
     alertSound.enabled &&
+      !phoneRings &&
       isOnline &&
       !hornPaused && !pausePending &&
       shiftEndPhase(activeShiftEndsAt, hornShiftNow) === "open",
-    3,
+    (ids) => {
+      playHornAlert();
+      void showSystemNotice(t("merchant.sections.new"), ids.join(", "));
+    },
   );
-  // Alerta: any touch or key on this screen unlocks the sound (Pi Browser blocks audio until then).
-  useEffect(() => armAlertSoundUnlock(), []);
-  const soundLocked = isOnline && alertSound.enabled && !alertSoundReady();
+  const soundLocked = isOnline && alertSound.enabled && !phoneRings && !alertSoundReady();
   // With nothing on offer, only the title of the ready ones stays.
   const offerGroups = [
     { status: "ready", title: t("rider.readySection") },
@@ -1878,8 +1883,10 @@ export function RiderView() {
     );
   };
   // F6.1: onboarding step; the modal closes only after the app's first signal (lastSeenAt).
+  // One guide at a time: first what the alarm needs (AlertSetup).
+  const alertSetup = useAlertSetup();
   const onboardingStep = riderOnboardingStep({
-    eligible: needsCompanion,
+    eligible: needsCompanion && (alertSetup.later || !alertSetup.incomplete),
     status: companion,
     dismissed: onboardingLater,
     installConfirmed: installConfirmed || isNativeApp(),

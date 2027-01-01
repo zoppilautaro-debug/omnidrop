@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi se plača v Pi Browser. Ta košarica se ne prenese in nič ni bilo zaračunano.",
     "openIn": "Po odobritvi se vaša plošča odpre v aplikaciji {app}."
   },
+  "alerts": {
+    "title": "Naj {app} vedno zvoni",
+    "why": "Ko je zaslon izklopljen, lahko telefon utiša alarm. Vklopite to samo enkrat: nujno je, da slišite naročila, ko je telefon zaklenjen.",
+    "customer": "Želite, da zvoni, ko je telefon zaklenjen? Vklopite obvestila za svoje naročilo.",
+    "turnOn": "Vklopi",
+    "battery": "Deluj v ozadju brez varčevanja z baterijo",
+    "exactAlarm": "Alarmi in opomniki",
+    "fullScreen": "Obvestila čez cel zaslon",
+    "samsung": "Na Samsungu preverite tudi, da {app} ni med »Speče aplikacije«.",
+    "xiaomi": "Xiaomi, Redmi in POCO nam ne dovolijo preveriti teh nastavitev. Vklopite jih in nato potrdite.",
+    "autostart": "Samodejni zagon",
+    "noLimits": "Varčevanje z baterijo: »Brez omejitev«",
+    "lockScreen": "Pokaži na zaklenjenem zaslonu",
+    "confirm": "Vse vklopljeno"
+  },
   "handoff": {
     "opening": "Odpiranje Pi Browser…",
     "checking": "Preverjamo vaše plačilo…",

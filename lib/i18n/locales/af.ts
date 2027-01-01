@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi word in Pi Browser betaal. Hierdie mandjie word nie oorgedra nie en niks is gehef nie.",
     "openIn": "Sodra jy goedgekeur is, maak jou paneel in die {app}-app oop."
   },
+  "alerts": {
+    "title": "Laat {app} altyd lui",
+    "why": "Met die skerm af kan jou foon die alarm stil maak. Skakel dit net een keer aan: dit is noodsaaklik om die bestellings te hoor as die foon gesluit is.",
+    "customer": "Wil jy hê dit moet lui as jou foon gesluit is? Skakel die kennisgewings vir jou bestelling aan.",
+    "turnOn": "Skakel aan",
+    "battery": "Bly in die agtergrond aktief, sonder batterybesparing",
+    "exactAlarm": "Alarms en herinneringe",
+    "fullScreen": "Volskerm-kennisgewings",
+    "samsung": "Op Samsung, kontroleer ook dat {app} nie onder “Slaapprogramme” is nie.",
+    "xiaomi": "Xiaomi, Redmi en POCO laat ons nie toe om hierdie instellings na te gaan nie. Skakel hulle aan en bevestig dan.",
+    "autostart": "Autostart",
+    "noLimits": "Batterybesparing: “Geen beperkings”",
+    "lockScreen": "Wys op die sluitskerm",
+    "confirm": "Ek het dit aangeskakel"
+  },
   "handoff": {
     "opening": "Maak Pi Browser oop…",
     "checking": "Bevestig tans jou betaling…",

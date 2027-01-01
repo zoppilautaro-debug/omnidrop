@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi được thanh toán trong Pi Browser. Giỏ hàng này không được chuyển sang và chưa có khoản nào bị trừ.",
     "openIn": "Sau khi được duyệt, bảng điều khiển của bạn mở trong ứng dụng {app}."
   },
+  "alerts": {
+    "title": "Để {app} luôn đổ chuông",
+    "why": "Khi tắt màn hình, điện thoại có thể tắt tiếng báo động. Chỉ cần bật một lần: điều này rất cần thiết để nghe đơn đặt hàng khi điện thoại bị khóa.",
+    "customer": "Bạn muốn chuông vẫn reo khi điện thoại bị khóa? Hãy bật thông báo cho đơn đặt hàng của bạn.",
+    "turnOn": "Bật",
+    "battery": "Tiếp tục chạy nền, không tiết kiệm pin",
+    "exactAlarm": "Báo thức và lời nhắc",
+    "fullScreen": "Thông báo toàn màn hình",
+    "samsung": "Trên Samsung, hãy kiểm tra thêm {app} không nằm trong “Ứng dụng ngủ”.",
+    "xiaomi": "Xiaomi, Redmi và POCO không cho chúng tôi kiểm tra các cài đặt này. Hãy bật chúng rồi xác nhận.",
+    "autostart": "Tự động khởi chạy",
+    "noLimits": "Tiết kiệm pin: “Không hạn chế”",
+    "lockScreen": "Hiển thị trên màn hình khóa",
+    "confirm": "Tôi đã bật"
+  },
   "handoff": {
     "opening": "Đang mở Pi Browser…",
     "checking": "Đang kiểm tra thanh toán của bạn…",

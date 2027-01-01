@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi mokama Pi Browser naršyklėje. Šis krepšelis neperkeliamas ir nieko nenuskaityta.",
     "openIn": "Patvirtinus jūsų skydelis atsidarys programėlėje {app}."
   },
+  "alerts": {
+    "title": "Kad {app} visada skambėtų",
+    "why": "Kai ekranas išjungtas, telefonas gali nutildyti signalą. Įjunkite tai vieną kartą: tai būtina, kad girdėtumėte užsakymus, kai telefonas užrakintas.",
+    "customer": "Norite, kad skambėtų, kai telefonas užrakintas? Įjunkite užsakymo pranešimus.",
+    "turnOn": "Įjungti",
+    "battery": "Veikti fone be baterijos taupymo",
+    "exactAlarm": "Signalai ir priminimai",
+    "fullScreen": "Viso ekrano pranešimai",
+    "samsung": "Samsung įrenginyje patikrinkite ir tai, kad {app} nėra tarp „Užmigdytų programų“.",
+    "xiaomi": "Xiaomi, Redmi ir POCO neleidžia mums patikrinti šių nustatymų. Įjunkite juos ir tada patvirtinkite.",
+    "autostart": "Automatinis paleidimas",
+    "noLimits": "Baterijos taupymas: „Be apribojimų“",
+    "lockScreen": "Rodyti užrakinimo ekrane",
+    "confirm": "Įjungta"
+  },
   "handoff": {
     "opening": "Atidaroma Pi Browser…",
     "checking": "Tikrinamas jūsų mokėjimas…",

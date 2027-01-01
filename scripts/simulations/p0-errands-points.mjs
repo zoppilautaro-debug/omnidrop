@@ -226,11 +226,12 @@ assert.ok(read("CHECKLIST_MAINNET.md").includes(PILOT));
 ok("Android app (screen and GPS service) and checklist point to the Testnet pilot");
 const gradle = read(`${app}build.gradle`);
 const { target } = await import(new URL("lib/i18n/rider-apk.ts", ROOT).href);
-// One version for the three apps; a phone with an earlier OmniRider is asked to update.
-assert.deepEqual([...gradle.matchAll(/versionCode (\d+)|versionName "([\d.]+)"/g)].map((found) => found[1] ?? found[2]), ["14", "1.5.0"]);
+// One version for the three apps. The project builds v1.5.1; the web offers v1.5.0 until the
+// release of v1.5.1 is published, and then a phone with an earlier OmniRider is asked to update.
+assert.deepEqual([...gradle.matchAll(/versionCode (\d+)|versionName "([\d.]+)"/g)].map((found) => found[1] ?? found[2]), ["15", "1.5.1"]);
 const { ANDROID_APPS } = await import(new URL("lib/omnidrop/android-apps.ts", ROOT).href);
 assert.deepEqual([target.code, ...Object.values(ANDROID_APPS).map((entry) => entry.version)], [14, "1.5.0", "1.5.0", "1.5.0"]);
-ok("the web offers v1.5.0 of the three apps, the one the Android project builds");
+ok("the Android project builds v1.5.1 of the three apps; the web offers v1.5.0, the one that is published");
 const apk = readFileSync(new URL("rider-companion/dist/omnidrop-pi-rider.apk", ROOT));
 assert.equal(target.sha256, createHash("sha256").update(apk).digest("hex"));
 ok("the SHA-256 of the approved version is the one of the APK in rider-companion/dist");
@@ -248,12 +249,62 @@ assert.equal(web.match(/setPrimaryClip/g).length, 1);
 for (const rule of ["PilotOrigin.linkKey(getIntent().getDataString())", "PilotOrigin.linkKey(intent.getDataString())", "window.omnidropLinked(k)"]) assert.ok(web.includes(rule), rule);
 assert.match(read("components/app-wrapper.tsx"), /omnidropBack: handleDeviceBack, omnidropLinked/);
 ok("Android web screen: the way to Pi Browser does not touch the clipboard, and the key comes back checked");
+
+// ===== v1.5.1: the alarm of the phone =====
+const java = (name) => read(`${app}src/main/java/com/omnidrop/pi/rider/${name}.java`);
+const bridge = read("lib/omnidrop/native-alerts.ts");
+// Both sides use the same links, settings and answers.
+const links = [...bridge.matchAll(/omnidrop-alerts:\/\/(\w+)/g)].map((found) => found[1]);
+assert.deepEqual([...new Set(links)].sort(), ["confirm", "fix", "set", "test"]);
+for (const link of links) assert.ok(web.includes(`case "${link}":`), link);
+const settings = java("AlertSettings");
+const named = (list) => [...new RegExp(`${list} = \\[(.+?)\\]`).exec(bridge)[1].matchAll(/"(\w+)"/g)].map((found) => found[1]);
+for (const item of [...named("SETTINGS"), ...named("XIAOMI_SETTINGS")]) assert.ok(settings.includes(`case "${item}":`), item);
+for (const item of [...named("SETTINGS"), "maker", "confirmed", "listening"]) {
+  assert.ok(settings.includes(`.put("${item}"`), item);
+  assert.match(bridge, new RegExp(`^  ${item}: `, "m"));
+}
+assert.ok(web.includes("window.omnidropAlerts(s)") && /omnidropAlerts: receivePhoneAlerts/.test(read("components/app-wrapper.tsx")));
+ok("the page and the phone agree on the four links, the seven settings and the state that comes back");
+// It rings as an alarm, at full volume at once and until someone answers; on from the start.
+const alarm = java("OrderAlertController");
+for (const rule of ["USAGE_ALARM", "setLooping(true)", "STREAM_ALARM", "IMPORTANCE_HIGH", "setFullScreenIntent", "CATEGORY_ALARM", "getBoolean(SOUND, true)"]) assert.ok(alarm.includes(rule), rule);
+assert.doesNotMatch(alarm, /RAMP|MAX_RING|QUIET_MS/);
+ok("the alarm of the phone: alarm channel, loop, no ramp and no quiet start, on until the person turns it off");
+// The session only goes to the pilot, never to another address nor to a log or a file.
+const listening = java("AlertListenService");
+assert.ok(listening.includes("getCookie(PilotOrigin.HOME)") && service.includes("setInstanceFollowRedirects(false)"));
+assert.doesNotMatch(listening + settings + alarm, /Log\.|System\.out|https?:\/\//);
+ok("the phone listens with the session of its page, only to the pilot, and writes it nowhere");
+// It asks again when something changes: a store opened by hand, or an order that was still on its way to the server.
+assert.match(read("components/omnidrop/merchant-view.tsx"), /listen: codeAccess && !codeStoreId \? "" : availability\(storeId, isActorActive\(storeId\)\)\.status,/);
+assert.match(web, /if \(!RIDER\) AlertListenService\.check\(this, null\);\s+super\.onPause\(\);/);
+assert.equal(listening.match(/putBoolean\(LISTEN/g).length, 1);
+ok("opening the store or leaving the app makes the phone ask at once; only the page says whether it has to listen");
+// The pause of a rider (also the automatic one, after three rejections) ends by itself: the phone listens again alone.
+assert.equal(service.match(/ afterPause\((?:this, shift|context, data\.getJSONObject\("shift"\))\);/g).length, 2);
+assert.match(service, /"active"\.equals\(shift\) \|\| "paused"\.equals\(shift\)/);
+assert.match(java("BootReceiver"), /!RiderTrackingService\.onShift\(context\)\) return;/);
+ok("a pause that ends with the phone locked -> OmniRider asks again and rings");
+// Asked for once the person is in its role (the modal of Merchant and Rider), never when the app starts.
+assert.match(read("components/omnidrop/preview-access-screen.tsx"), /<OperatorAccessContext\.Provider value=\{access\}>\s+\{children\}\s+<AlertSetup \/>/);
+assert.doesNotMatch(web.slice(0, web.indexOf("private void onAlerts")), /AlertSettings\.(fix|askOnce)/);
+// Android's Back closes that modal before anything under it.
+assert.ok(read("components/omnidrop/alert-setup.tsx").includes("data-back-first") && read("contexts/omnidrop-navigation-context.tsx").includes("[data-back-first][data-state=\"open\"]"));
+ok("the permissions are asked for after the sign-in, not when the app opens");
 const manifest = read(`${app}src/main/AndroidManifest.xml`);
 assert.match(manifest, /OmniDropWebActivity"[\s\S]*?category\.LAUNCHER[\s\S]*?<\/activity>/);
 const riderManifest = read(`${app}src/rider/AndroidManifest.xml`);
 for (const link of ['android:host="start"', 'android:host="shift" android:path="/start"', 'android:host="shift" android:path="/stop"']) assert.ok(riderManifest.includes(link), link);
 // Only Rider: with two apps on the same link Android would ask which one, and a shift might not start.
-assert.doesNotMatch(manifest + read(`${app}src/customer/AndroidManifest.xml`), /omnidrop-rider|RiderTrackingService|BootReceiver|BACKGROUND_LOCATION|BATTERY|FOREGROUND_SERVICE|taskAffinity="com/);
+// v1.5.1: the three of them ring, so they share the alarm; the GPS stays only in Rider.
+for (const id of ["customer", "merchant"]) {
+  const own = read(`${app}src/${id}/AndroidManifest.xml`);
+  assert.doesNotMatch(manifest + own, /omnidrop-rider|RiderTrackingService|BACKGROUND_LOCATION|FOREGROUND_SERVICE_LOCATION|taskAffinity="com/);
+  assert.match(own, /AlertListenService"[\s\S]*?foregroundServiceType="specialUse"/);
+}
+assert.doesNotMatch(riderManifest, /AlertListenService/);
+for (const permission of ["POST_NOTIFICATIONS", "USE_FULL_SCREEN_INTENT", "USE_EXACT_ALARM", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "RECEIVE_BOOT_COMPLETED"]) assert.ok(manifest.includes(`android.permission.${permission}"`), permission);
 for (const id of ["customer", "merchant"]) assert.ok(gradle.includes(`applicationId "com.omnidrop.pi.${id}"`), id);
 assert.match(gradle, /defaultConfig \{\s+applicationId "com\.omnidrop\.pi\.rider"/);
 ok("three Android apps: only Rider keeps the known package, the GPS service and the shift links");

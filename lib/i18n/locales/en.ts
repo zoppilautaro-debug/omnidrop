@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi is paid in Pi Browser. This cart is not transferred and nothing was charged.",
     "openIn": "Once approved, your panel opens in the {app} app."
   },
+  "alerts": {
+    "title": "Make sure {app} always rings",
+    "why": "With the screen off, your phone may mute the alarm. Turn this on once: it is essential to hear the orders while the phone is locked.",
+    "customer": "Want it to ring while your phone is locked? Turn on the alerts for your order.",
+    "turnOn": "Turn on",
+    "battery": "Keep running in the background, with no battery saving",
+    "exactAlarm": "Alarms and reminders",
+    "fullScreen": "Full-screen notifications",
+    "samsung": "On Samsung, also check that {app} is not under \"Sleeping apps\".",
+    "xiaomi": "Xiaomi, Redmi and POCO do not let us check these settings. Turn them on and then confirm.",
+    "autostart": "Autostart",
+    "noLimits": "Battery saver: \"No restrictions\"",
+    "lockScreen": "Show on lock screen",
+    "confirm": "I turned them on"
+  },
   "handoff": {
     "opening": "Opening Pi Browser…",
     "checking": "Checking your payment…",

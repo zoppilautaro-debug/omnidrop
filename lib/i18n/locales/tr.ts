@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi, Pi Browser'da ödenir. Bu sepet aktarılmaz ve hiçbir ücret alınmadı.",
     "openIn": "Onaylandıktan sonra paneliniz {app} uygulamasında açılır."
   },
+  "alerts": {
+    "title": "{app} her zaman çalsın",
+    "why": "Ekran kapalıyken telefonunuz alarmı sessize alabilir. Bunu yalnızca bir kez açın: telefon kilitliyken siparişleri duymak için şarttır.",
+    "customer": "Telefon kilitliyken de çalmasını ister misiniz? Siparişinizin bildirimlerini açın.",
+    "turnOn": "Aç",
+    "battery": "Pil tasarrufu olmadan arka planda çalışmaya devam et",
+    "exactAlarm": "Alarmlar ve hatırlatıcılar",
+    "fullScreen": "Tam ekran bildirimler",
+    "samsung": "Samsung'da ayrıca {app} uygulamasının “Uyuyan uygulamalar” içinde olmadığını kontrol edin.",
+    "xiaomi": "Xiaomi, Redmi ve POCO bu ayarları kontrol etmemize izin vermiyor. Bunları açın, sonra onaylayın.",
+    "autostart": "Otomatik Başlatma",
+    "noLimits": "Pil tasarrufu: “Kısıtlama yok”",
+    "lockScreen": "Kilit ekranında göster",
+    "confirm": "Açtım"
+  },
   "handoff": {
     "opening": "Pi Browser açılıyor…",
     "checking": "Ödemeniz kontrol ediliyor…",

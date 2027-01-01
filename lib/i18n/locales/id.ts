@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi dibayar di Pi Browser. Keranjang ini tidak dipindahkan dan tidak ada yang ditagih.",
     "openIn": "Setelah disetujui, panel Anda terbuka di aplikasi {app}."
   },
+  "alerts": {
+    "title": "Pastikan {app} selalu berbunyi",
+    "why": "Saat layar mati, ponsel dapat membisukan alarm. Aktifkan sekali saja: ini penting agar pesanan terdengar saat ponsel terkunci.",
+    "customer": "Ingin berbunyi saat ponsel terkunci? Aktifkan notifikasi untuk pesanan Anda.",
+    "turnOn": "Aktifkan",
+    "battery": "Tetap berjalan di latar belakang, tanpa penghemat baterai",
+    "exactAlarm": "Alarm dan pengingat",
+    "fullScreen": "Notifikasi layar penuh",
+    "samsung": "Di Samsung, periksa juga agar {app} tidak berada di “Aplikasi tidur”.",
+    "xiaomi": "Xiaomi, Redmi, dan POCO tidak mengizinkan kami memeriksa pengaturan ini. Aktifkan lalu konfirmasi.",
+    "autostart": "Mulai otomatis",
+    "noLimits": "Penghemat baterai: “Tanpa batasan”",
+    "lockScreen": "Tampilkan di layar kunci",
+    "confirm": "Sudah saya aktifkan"
+  },
   "handoff": {
     "opening": "Membuka Pi Browser…",
     "checking": "Memeriksa pembayaran Anda…",

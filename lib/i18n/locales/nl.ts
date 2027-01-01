@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi betaalt u in Pi Browser. Deze winkelwagen wordt niet overgezet en er is niets afgeschreven.",
     "openIn": "Na goedkeuring opent uw paneel in de app {app}."
   },
+  "alerts": {
+    "title": "Laat {app} altijd overgaan",
+    "why": "Met het scherm uit kan je telefoon het alarm dempen. Zet dit één keer aan: het is onmisbaar om bestellingen te horen terwijl de telefoon vergrendeld is.",
+    "customer": "Wil je dat het overgaat als je telefoon vergrendeld is? Zet de meldingen voor je bestelling aan.",
+    "turnOn": "Aanzetten",
+    "battery": "Op de achtergrond actief blijven, zonder batterijbesparing",
+    "exactAlarm": "Wekkers en herinneringen",
+    "fullScreen": "Meldingen op volledig scherm",
+    "samsung": "Controleer op Samsung ook dat {app} niet bij “Slapende apps” staat.",
+    "xiaomi": "Xiaomi, Redmi en POCO laten ons deze instellingen niet controleren. Zet ze aan en bevestig daarna.",
+    "autostart": "Autostart",
+    "noLimits": "Batterijbesparing: “Geen beperkingen”",
+    "lockScreen": "Tonen op vergrendelscherm",
+    "confirm": "Ik heb ze aangezet"
+  },
   "handoff": {
     "opening": "Pi Browser wordt geopend…",
     "checking": "Uw betaling wordt gecontroleerd…",

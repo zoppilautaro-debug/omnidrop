@@ -8,7 +8,7 @@ import {
   text,
   type JsonRecord,
 } from "@/app/api/orders/shared";
-import { CLAIMABLE_STATUSES } from "@/lib/omnidrop/data";
+import { CLAIMABLE_STATUSES, MAX_OPEN_ORDERS_PER_RIDER } from "@/lib/omnidrop/data";
 import { shiftEndPhase } from "@/lib/omnidrop/shift-end";
 
 /**
@@ -28,6 +28,7 @@ import { shiftEndPhase } from "@/lib/omnidrop/shift-end";
  *              plus 2 min, or when its last open order closes.
  * F6.2: in the last 5 min of a shift (and after it) "available" is
  * empty, so the phone never rings for orders the rider can no longer take.
+ * v1.5.1: nor with as many open orders as a rider may have (the alarm rings until it is answered).
  */
 
 export const dynamic = "force-dynamic";
@@ -86,7 +87,7 @@ export async function GET(request: Request) {
   const now = Date.now();
   const state = shiftActive(shift, now, assigned.length > 0);
   const pending = (shift as JsonRecord | null)?.pausePending === true;
-  const takesOrders = !pending && state.pausedUntil === null &&
+  const takesOrders = !pending && state.pausedUntil === null && assigned.length < MAX_OPEN_ORDERS_PER_RIDER &&
     shiftEndPhase(typeof endsAt === "number" ? endsAt : null, now) === "open";
   return reply(200, {
     ok: true,

@@ -203,14 +203,14 @@ async function refresh(forceStart) {
   $("svcError").textContent = s.error && s.error !== "offline" ? reasonText(s.error, "") : s.error === "offline" ? "Sin conexión con OmniDrop" : "";
 }
 
-// APK v1.2.1: "Probar alarma": the real new-order sound, with the phone's ALARM volume
-// (v1.2.2: 12 s, the 7 s ramp up + 5 s at full volume).
+// APK v1.2.1: "Probar alarma": the real new-order sound, for a moment or until the screen is touched.
 async function testAlarm() {
   try {
-    const r = await Native.testAlarm();
-    if (r && r.ok) return setMsg("🔔 Probando la alarma (12 s)…", true);
-  } catch (e) {}
-  setMsg("No se pudo probar la alarma. Revisá que el celular esté vinculado y con los permisos activados.");
+    await Native.testAlarm();
+    setMsg("🔔 Probando la alarma. Tocá la pantalla para cortarla.", true);
+  } catch (e) {
+    setMsg("No se pudo probar la alarma.");
+  }
 }
 
 async function init() {

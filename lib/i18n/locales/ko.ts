@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi 결제는 Pi Browser에서 합니다. 이 장바구니는 옮겨지지 않으며 청구된 금액이 없습니다.",
     "openIn": "승인되면 패널이 {app} 앱에서 열립니다."
   },
+  "alerts": {
+    "title": "{app} 알림이 항상 울리게 하기",
+    "why": "화면이 꺼져 있으면 휴대전화가 알람을 무음으로 만들 수 있습니다. 한 번만 켜 주세요. 휴대전화가 잠겨 있을 때 주문을 들으려면 꼭 필요합니다.",
+    "customer": "휴대전화가 잠겨 있어도 울리게 하시겠어요? 주문 알림을 켜 주세요.",
+    "turnOn": "켜기",
+    "battery": "배터리 절약 없이 백그라운드에서 계속 실행",
+    "exactAlarm": "알람 및 리마인더",
+    "fullScreen": "전체 화면 알림",
+    "samsung": "Samsung에서는 “절전 상태의 앱”에 {app} 앱이 들어 있지 않은지도 확인하세요.",
+    "xiaomi": "Xiaomi, Redmi, POCO에서는 앱이 이 설정을 확인할 수 없습니다. 켠 다음 “모두 켰습니다”를 눌러 주세요.",
+    "autostart": "자동 시작",
+    "noLimits": "배터리 절약: “제한 없음”",
+    "lockScreen": "잠금 화면에 표시",
+    "confirm": "모두 켰습니다"
+  },
   "handoff": {
     "opening": "Pi Browser 여는 중…",
     "checking": "결제를 확인하는 중…",

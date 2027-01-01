@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "O Test-Pi é pago no Pi Browser. Este carrinho não é transferido e nada foi cobrado.",
     "openIn": "Depois da aprovação, seu painel abre no app {app}."
   },
+  "alerts": {
+    "title": "Faça {app} tocar sempre",
+    "why": "Com a tela apagada, o telefone pode silenciar o alarme. Ative isto uma única vez: é indispensável para ouvir os pedidos com o telefone bloqueado.",
+    "customer": "Quer que toque com o telefone bloqueado? Ative os avisos do seu pedido.",
+    "turnOn": "Ativar",
+    "battery": "Continuar ativo em segundo plano, sem economia de bateria",
+    "exactAlarm": "Alarmes e lembretes",
+    "fullScreen": "Notificações em tela cheia",
+    "samsung": "Na Samsung, confira também se {app} não está em “Apps em suspensão”.",
+    "xiaomi": "Xiaomi, Redmi e POCO não nos deixam verificar estes ajustes. Ative-os e depois confirme.",
+    "autostart": "Início automático",
+    "noLimits": "Economia de bateria: “Sem restrições”",
+    "lockScreen": "Mostrar na tela de bloqueio",
+    "confirm": "Já ativei"
+  },
   "handoff": {
     "opening": "Abrindo o Pi Browser…",
     "checking": "Verificando seu pagamento…",

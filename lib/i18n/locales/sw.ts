@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi hulipwa katika Pi Browser. Kikapu hiki hakihamishwi na hakuna kilichotozwa.",
     "openIn": "Ukiidhinishwa, paneli yako itafunguka kwenye programu ya {app}."
   },
+  "alerts": {
+    "title": "Hakikisha {app} inalia kila wakati",
+    "why": "Skrini ikiwa imezimwa, simu yako inaweza kunyamazisha kengele. Washa hili mara moja tu: ni muhimu ili kusikia maagizo simu ikiwa imefungwa.",
+    "customer": "Unataka ilie simu ikiwa imefungwa? Washa arifa za agizo lako.",
+    "turnOn": "Washa",
+    "battery": "Endelea kufanya kazi chinichini, bila kuokoa betri",
+    "exactAlarm": "Kengele na vikumbusho",
+    "fullScreen": "Arifa za skrini nzima",
+    "samsung": "Kwenye Samsung, hakikisha pia {app} haiko chini ya “Programu zilizolala”.",
+    "xiaomi": "Xiaomi, Redmi na POCO hazituruhusu kukagua mipangilio hii. Iwashe kisha thibitisha.",
+    "autostart": "Kuanza kiotomatiki",
+    "noLimits": "Kiokoa betri: “Bila vikwazo”",
+    "lockScreen": "Onyesha kwenye skrini iliyofungwa",
+    "confirm": "Nimeviwasha"
+  },
   "handoff": {
     "opening": "Inafungua Pi Browser…",
     "checking": "Inathibitisha malipo yako…",

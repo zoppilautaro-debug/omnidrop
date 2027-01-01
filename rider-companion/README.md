@@ -1,8 +1,8 @@
 # OmniDrop para Android
 
 App (`com.omnidrop.pi.rider`) que abre la web completa de OmniDrop y, para los
-riders reales, envía el GPS con la pantalla bloqueada y avisa con sonido cuando hay
-pedidos nuevos. Es opcional: todo se puede evaluar en Pi Browser. Está aislada de la web:
+riders reales, envía el GPS con la pantalla bloqueada. Las tres apps suenan como una alarma
+cuando hay algo para responder (ver "Alarma"). Es opcional: todo se puede evaluar en Pi Browser. Está aislada de la web:
 Vercel la ignora (`.vercelignore`) y el `tsconfig.json` de la raíz la excluye.
 
 ## Versión vigente
@@ -19,6 +19,10 @@ apps con `productFlavors`, firmadas con el mismo certificado:
 | OmniRider | `com.omnidrop.pi.rider` (el de siempre) | Rider | `omnidrop-pi-rider.apk` |
 
 Los nombres son de marca: no se traducen, y paquetes y archivos no cambian.
+
+**Versión de prueba: v1.5.1** (`versionCode 15`, pre-release en GitHub), con la alarma nueva en las tres
+apps. La web sigue ofreciendo la v1.5.0 hasta que pase las pruebas en los teléfonos. OmniStore y OmniDrop
+solo escuchan con un servidor que ya tenga `/api/device-alerts`: primero se publica la web y después los APKs.
 
 **v1.5.0:** la cuenta se vincula en un toque (ver más abajo), ir a Pi Browser ya no cambia lo que la
 persona tenía copiado, y una página que vuelve congelada se abre de nuevo sola. Se actualiza encima
@@ -74,6 +78,40 @@ Testnet: Mainnet sigue bloqueado en la web por R6 (`mainnet_blocked`).
 - El ícono de las versiones anteriores puede desaparecer de la pantalla de inicio
   al actualizar: la app sigue en la lista de aplicaciones.
 
+## Alarma (desde v1.5.1)
+
+**Cuándo escucha**, también con el teléfono bloqueado y la app cerrada desde recientes:
+
+| App | Escucha mientras | Suena por |
+|---|---|---|
+| OmniRider | dura el turno (servicio del GPS); en una pausa descansa y vuelve sola cuando termina | un pedido que puede tomar; con 3 repartos abiertos ya no le ofrece más |
+| OmniStore | el local está en línea; cerrado, vuelve a preguntar cada 15 minutos como mucho, y en el acto si lo abrís en la app | un pedido nuevo sin responder |
+| OmniDrop | hay un pedido en curso o una compra pagándose en Pi Browser | un mensaje del rider o una cancelación; "en preparación" y "en camino" son avisos comunes |
+
+- `AlertListenService` (OmniStore y OmniDrop) consulta `GET /api/device-alerts` cada 10 segundos con la
+  sesión que ya tiene la página. El servidor decide cuándo termina. Solo viajan códigos de pedido y el tipo de aviso.
+- **Suena lo que está esperando**, no lo que acaba de llegar: un pedido que ya estaba también suena.
+  Bocina de 1 a 3 kHz, en bucle, con el volumen de ALARMA al máximo desde el primer instante. Se corta al
+  tocar la app, abrir el aviso, "Silenciar" o cuando ya no espera nada; después devuelve el volumen anterior.
+- En una llamada solo vibra. "No molestar" la deja pasar, salvo en silencio total.
+- Viene encendida. Se apaga con la campana de Comercio, el sonido del Perfil del Rider o las
+  notificaciones del Cliente. Un "apagado" guardado por una versión anterior no cuenta.
+- Si Android cierra la app, vuelve sola: reinicio, actualización y una alarma exacta que solo se
+  dispara si dejó de escuchar. Nada la trae de vuelta después de "Forzar detención": hay que abrirla.
+
+**Permisos, después de entrar al rol y nunca antes.** La app le dice a la página el estado real del teléfono
+(`AlertSettings`: notificaciones, batería, alarmas exactas, pantalla completa y marca). En Rider y Comercio
+un cartel muestra solo lo que falta, abre cada ajuste y vuelve a revisar al regresar; en Cliente es un
+renglón en el pedido en curso y en Notificaciones. Xiaomi, Redmi y POCO no dejan leer "Inicio automático" ni "Sin
+restricciones": la persona los activa y lo confirma. Ese "Ya los activé" es el mismo de la pantalla de GPS.
+
+La página lo pide con enlaces y la app contesta con `window.omnidropAlerts(estado)`
+(`lib/omnidrop/native-alerts.ts`): `omnidrop-alerts://set?sound=1&listen=1&store=…`, `fix?item=…`,
+`confirm` y `test`.
+
+**Falta probar en los teléfonos** (Samsung y Xiaomi, bloqueados y fuera del cargador): un pedido a los 2, 30 y 120
+minutos, sin internet y de vuelta, durante una llamada, con "No molestar" y después de reiniciar.
+
 ## Credencial del celular (Bloque 7C)
 
 - Es **persistente**: no vence a las 12 h. Queda guardada en la app.
@@ -105,8 +143,8 @@ responde `schema_update_required`; el resto de OmniDrop sigue igual.
   Cuando el servidor confirma que ya no hay turno ni reparto, libera GPS,
   alarmas y bloqueo de CPU, quita la notificación y se detiene. La pantalla
   escucha eventos nativos sin temporizadores periódicos.
-- Al reiniciar, solo se vuelve a comprobar un turno previamente activo. Si Android
-  impide el arranque o falta red, abrí la compañera manualmente con conexión.
+- Al reiniciar, solo se vuelve a comprobar un turno previamente activo o en pausa. Si Android
+  impide el arranque o falta red, la app vuelve a intentar cada minuto.
 - Al guardar una credencial la app frena el servicio, borra la anterior, la
   verifica con el servidor y recién ahí la guarda ("✅ Celular vinculado · código").
 - Asistente de permisos bloqueante: ubicación encendida, "Permitir todo el
@@ -123,7 +161,7 @@ Hasta ejecutarlo, la app responde `schema_update_required`.
 
 ## Versión y arranque
 
-- La versión se ve en el encabezado de la pantalla de GPS ("OmniRider v1.5.0").
+- La versión se ve en el encabezado de la pantalla de GPS ("OmniRider v1.5.1").
   Subir `versionCode` y `versionName` en `android/app/build.gradle` en cada APK nuevo,
   y `target` en `lib/i18n/rider-apk.ts` (versión y SHA-256 del archivo), que decide
   cuándo el perfil ofrece actualizar.

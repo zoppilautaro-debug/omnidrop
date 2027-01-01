@@ -99,9 +99,10 @@ function getTabStack(): NavigationStack | null {
 /**
  * Back of OmniDrop for Android: true when the page used it. The open screen
  * goes first; then a dialog that keeps no screen (Admin), as with Escape.
+ * One over every screen (data-back-first: AlertSetup) goes before both.
  */
 export function handleDeviceBack(): boolean {
-  if (getTabStack()?.deviceBack()) return true;
+  if (!document.querySelector('[data-back-first][data-state="open"]') && getTabStack()?.deviceBack()) return true;
   if (!document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')) return false;
   const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
   (document.activeElement ?? document.body).dispatchEvent(escape);

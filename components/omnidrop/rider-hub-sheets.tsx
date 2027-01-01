@@ -31,6 +31,9 @@ import { calculateOrderFinancials } from "@/lib/omnidrop/financials";
 import { LanguageSelector } from "./language-selector";
 import { useTranslation } from "@/lib/i18n";
 import { formatLocale } from "@/lib/i18n/languages";
+import { testPhoneAlarm } from "@/lib/omnidrop/native-alerts";
+import { hasNativeAlerts } from "@/lib/omnidrop/native-app";
+import { askSystemNotices, playHornAlert, showSystemNotice } from "@/lib/omnidrop/sound";
 import { useOmniNavigation, useScreen } from "@/contexts/omnidrop-navigation-context";
 import { isScreen } from "@/lib/omnidrop/navigation-stack";
 import { OmniBackButton } from "./omni-back-button";
@@ -475,27 +478,10 @@ export function RiderHubSheet({
     const message = t("ui.riderHubSheets.testNewOrderAvailableThisIsHow");
     setTestNotice(message);
     window.setTimeout(() => setTestNotice(null), 4000);
-    try {
-      const AudioContextClass =
-        window.AudioContext ??
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (AudioContextClass) {
-        const audio = new AudioContextClass();
-        const oscillator = audio.createOscillator();
-        const gain = audio.createGain();
-        oscillator.type = "sine";
-        oscillator.frequency.value = 880;
-        gain.gain.setValueAtTime(0.15, audio.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.6);
-        oscillator.connect(gain).connect(audio.destination);
-        oscillator.start();
-        oscillator.stop(audio.currentTime + 0.6);
-        oscillator.onended = () => void audio.close();
-      }
-      navigator.vibrate?.(200);
-    } catch {
-      // Sound and vibration are optional; the visual notice is enough.
-    }
+    // The same a real order does: in OmniRider, the alarm of the phone.
+    if (hasNativeAlerts()) return testPhoneAlarm();
+    playHornAlert();
+    void askSystemNotices().then(() => showSystemNotice(t("ui.riderHubSheets.notifications"), message));
   }
 
   function renderSettings() {

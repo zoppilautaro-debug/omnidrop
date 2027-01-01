@@ -145,7 +145,7 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 | R8 | `9ae85d8` | Vencimiento por inactividad, revisión de señal reciente y visibilidad administrativa del estado del rider. |
 | R9 | `d72f545` | Reintentos de finalización, protección de doble toque, red Testnet y gestión de pagos abandonados. |
 | R10 | `ce5153d` | Límites de sesión, cotización y aprobación. Revocación de sesiones en todos los dispositivos, reforzada en Cierre-B. |
-| R11 | `35eac83` | Silencio inicial de alertas, visor de documentos Admin, límites de importes, distancias y tiempos, simulaciones. |
+| R11 | `35eac83` | Silencio inicial de alertas (revertido en v1.5.1 por decisión del fundador), visor de documentos Admin, límites de importes, distancias y tiempos, simulaciones. |
 
 ## 5. Fase 6, bloques de GPS y compañera Android
 
@@ -177,6 +177,7 @@ Se mantiene la numeración del plan de continuidad. Algunos bloques operativos d
 | OmniDrop GPS v1.2.5 | Posterior a `410bdfd` | versionCode 8. Se conecta a la URL oficial del piloto Testnet. Exige volver a vincular el teléfono. |
 | App Android unificada v1.3.0 | Posterior a `7fba6e5` | versionCode 9. Abre la web completa en una pantalla aislada, con Atrás sincronizado y la pantalla de GPS y turno aparte. Mismo paquete y firma. Sin probar en teléfonos. |
 | Vinculación de cuenta en Android v1.3.1 | Posterior a `9d857eb` | versionCode 10. Código de 5 minutos y un solo uso, con verificador en el teléfono y confirmación en Pi Browser. La app recibe una sesión propia para los cuatro roles en Testnet. Test-Pi se sigue pagando en Pi Browser. Sin probar en teléfonos. **Versión vigente.** |
+| Alarma en las tres apps v1.5.1 | Posterior a `14b29f9` | versionCode 15. Suena todo lo que espera respuesta, al máximo y en bucle. Comercio y Cliente también escuchan con el teléfono bloqueado. Los permisos se piden al entrar al rol. Versión de prueba en GitHub (pre-release): la web sigue ofreciendo la v1.5.0. Sin probar en teléfonos. |
 
 **APK vigente.** OmniDrop para Android v1.3.1, versionCode 10. La versión, la firma Release y la dirección del piloto están verificadas en el archivo. El detalle figura en la sección 3 de la auditoría.
 

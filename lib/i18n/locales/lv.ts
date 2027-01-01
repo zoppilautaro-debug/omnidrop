@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi maksā pārlūkā Pi Browser. Šis grozs netiek pārnests, un nekas nav iekasēts.",
     "openIn": "Pēc apstiprināšanas jūsu panelis atveras lietotnē {app}."
   },
+  "alerts": {
+    "title": "Lai {app} vienmēr zvana",
+    "why": "Kad ekrāns ir izslēgts, tālrunis var izslēgt signālu. Ieslēdziet to tikai vienu reizi: tas ir obligāti, lai dzirdētu pasūtījumus, kamēr tālrunis ir bloķēts.",
+    "customer": "Vai vēlaties, lai tas zvana, kamēr tālrunis ir bloķēts? Ieslēdziet sava pasūtījuma paziņojumus.",
+    "turnOn": "Ieslēgt",
+    "battery": "Darboties fonā bez akumulatora taupīšanas",
+    "exactAlarm": "Signāli un atgādinājumi",
+    "fullScreen": "Pilnekrāna paziņojumi",
+    "samsung": "Samsung ierīcē pārbaudiet arī, vai {app} nav sadaļā “Gulošās lietotnes”.",
+    "xiaomi": "Xiaomi, Redmi un POCO neļauj mums pārbaudīt šos iestatījumus. Ieslēdziet tos un pēc tam apstipriniet.",
+    "autostart": "Automātiskā palaišana",
+    "noLimits": "Akumulatora taupīšana: “Bez ierobežojumiem”",
+    "lockScreen": "Rādīt bloķēšanas ekrānā",
+    "confirm": "Viss ieslēgts"
+  },
   "handoff": {
     "opening": "Atver Pi Browser…",
     "checking": "Pārbaudām jūsu maksājumu…",

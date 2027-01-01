@@ -1,11 +1,14 @@
 // R11 check: order caps (10 000 π, 50 km) answer 422, minutes are stored as
-// whole numbers, a value Postgres refuses is a 422 (not a 502), and the horn
-// stays quiet while the list fills in after opening the view. Alerta: any touch
-// unlocks the sound (also after Android suspended it) and the rider horn repeats 3 times.
+// whole numbers, and a value Postgres refuses is a 422 (not a 502).
+// v1.5.1, the sound of the page: on from the start in every role, the horn is between 1 and
+// 3 kHz and at full volume from its first instant, and it also rings for what was already
+// waiting when the screen opens (the founder took the quiet start of R11 away). Any touch
+// unlocks it, also after Android suspended it.
 // In-memory Supabase, fake React and audio. Run from the project root:
 // node --no-warnings --experimental-strip-types scripts/simulations/r11-ranges-horn.mjs
 import { register } from "node:module";
 import { pathToFileURL } from "node:url";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 process.env.NEXT_PUBLIC_OMNIDROP_ENV = "demo_local";
@@ -24,7 +27,7 @@ export function useEffect(effect, deps) {
   const before = slots[at];
   if (!before || deps.some((dep, i) => dep !== before[i])) { slots[at] = deps; effect(); }
 }
-export function useState(value) { at += 1; return [value, () => {}]; }
+export function useState(value) { at += 1; return [typeof value === "function" ? value() : value, () => {}]; }
 export function useCallback(fn) { return fn; }
 export function render(hook) { at = 0; hook(); }
 export function unmount() { slots = []; }
@@ -96,18 +99,30 @@ assert.deepEqual(await refused(0, undefined), [503, "supabase_unavailable"]);
 ok("real database trouble -> still 502 / 503 (unchanged)");
 
 // ----- horn -----
-let horns = 0;
-let lastOsc = null;
+let tones = [];
+let gains = [];
+let blocked = false;
 const contexts = [];
+const saved = new Map();
 globalThis.window = {
+  localStorage: { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) },
+  location: { pathname: "/merchant" },
   AudioContext: class {
-    state = "running";
-    currentTime = 0;
+    state = "suspended";
+    currentTime = 5;
     destination = {};
     constructor() { contexts.push(this); }
-    resume() { this.state = "running"; }
-    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
-    createOscillator() { horns += 1; return (lastOsc = { connect() {}, start() {}, stop() {}, frequency: {} }); }
+    resume() { if (!blocked) this.state = "running"; }
+    createGain() {
+      const steps = [];
+      gains.push(steps);
+      return { gain: { setValueAtTime: (...step) => steps.push(step), exponentialRampToValueAtTime: (...step) => steps.push(step) }, connect() {} };
+    }
+    createOscillator() {
+      const tone = { frequency: {}, connect() {}, start(at) { tone.at = at; }, stop(at) { tone.end = at; } };
+      tones.push(tone);
+      return tone;
+    }
     createBuffer() { return {}; }
     createBufferSource() { return { connect() {}, start() {} }; }
   },
@@ -128,83 +143,117 @@ assert.deepEqual(Object.keys(listeners).sort(), ["keydown", "pointerup", "touche
 listeners.touchend[0]();
 assert.deepEqual([contexts.length, contexts[0].state, sound.alertSoundReady()], [1, "running", true]);
 ok("Alerta: the first touch creates and starts the audio (pointerup, touchend and keydown count)");
-const realNow = Date.now;
-let clock = realNow();
-Date.now = () => clock;
-const view = (ids, enabled = true) => react.render(() => sound.useNewItemAlert(ids, enabled));
-const sounded = (run) => {
-  const before = horns;
+
+const rung = [];
+const view = (ids, enabled = true) => react.render(() => sound.useNewItemAlert(ids, enabled, (fresh) => rung.push(fresh.join())));
+const heard = (run) => {
+  rung.length = 0;
   run();
-  return horns > before;
+  return rung.join(" | ");
 };
-assert.equal(sounded(() => view([])), false);
-clock += 2_000;
-assert.equal(sounded(() => view(["OD-1", "OD-2"])), false);
-clock += 3_000;
-assert.equal(sounded(() => view(["OD-1", "OD-2", "OD-3"])), false);
-ok("opening with old orders (saved ones at 2 s, the server's at 5 s) -> no horn");
-clock += 6_000;
-assert.equal(sounded(() => view(["OD-1", "OD-2", "OD-3", "OD-4"])), true);
-ok("a new order after the first 10 s -> horn");
-clock += 1_000;
-assert.equal(sounded(() => view(["OD-2", "OD-3", "OD-4"])), false);
-assert.equal(sounded(() => view(["OD-2", "OD-3", "OD-4", "OD-5"], false)), false);
-ok("an order leaves the list, or the sound is turned off -> no horn");
+assert.equal(heard(() => view(["OD-1", "OD-2"])), "OD-1,OD-2");
+ok("opening with orders already waiting -> it rings at once, with no quiet start");
+assert.equal(heard(() => { view(["OD-1", "OD-2"]); view(["OD-2"]); view([]); }), "");
+ok("the same orders again, or one that leaves the list -> it does not ring twice");
+assert.equal(heard(() => view(["OD-2", "OD-3"])), "OD-3");
+ok("a new order -> it rings for that one");
+assert.equal(heard(() => view(["OD-3", "OD-4"], false)), "");
+assert.equal(heard(() => view(["OD-3", "OD-4"])), "OD-4");
+ok("turned off (or out of the shift) -> quiet, and what still waits rings when it is on again");
 react.unmount();
-clock += 60_000;
-assert.equal(sounded(() => view(["OD-9"])), false);
-clock += 12_000;
-assert.equal(sounded(() => view(["OD-9", "OD-10"])), true);
-ok("view opened again later -> quiet again only for its first 10 s");
+assert.equal(heard(() => view(["OD-3", "OD-4", "OD-5"])), "OD-5");
+ok("the screen opened again -> only for what nobody heard");
+
+const playHorn = () => { tones = []; gains = []; sound.playHornAlert(); };
+playHorn();
+assert.equal(tones.length, 12);
+assert.ok(tones.every(({ frequency }) => frequency.value >= 1000 && frequency.value <= 3000), "1-3 kHz");
+assert.deepEqual([Math.min(...tones.map(({ at }) => at)), gains.length], [5, 0]);
+assert.ok(Math.max(...tones.map(({ end }) => end)) - 5 >= 1.9, "about 2 s");
+ok("the horn is between 1 and 3 kHz for about 2 s, at full volume from its first instant (no ramp)");
 
 // Alerta: Android suspended the audio in the background; the next touch brings it back.
 contexts[0].state = "suspended";
-assert.equal(sound.alertSoundReady(), false);
+contexts[0].currentTime = 9;
+blocked = true;
+playHorn();
+const first = tones.length;
+playHorn();
+assert.deepEqual([first, tones.length, sound.alertSoundReady()], [12, 0, false]);
+ok("audio blocked -> one horn waits for the touch, and the next ones do not pile up on it");
+blocked = false;
 listeners.pointerup[0]();
 assert.equal(sound.alertSoundReady(), true);
+playHorn();
+assert.equal(tones.length, 12);
 ok("Alerta: audio suspended in the background -> the next touch unlocks it again");
 disarm();
 assert.deepEqual([listeners.pointerup.length, listeners.touchend.length, listeners.keydown.length], [0, 0, 0]);
-ok("Alerta: leaving the rider screen removes the touch listeners");
-let before = horns;
-sound.playHornAlert();
-const single = horns - before;
-before = horns;
-sound.playHornAlert(3);
-assert.deepEqual([single, horns - before], [4, 12]);
-ok("Alerta: rider horn 3 times (about 2 s); the store keeps one double beep");
+ok("Alerta: leaving the app removes the touch listeners");
 
-// F6.3: customer doorbell (soft two-tone "ding-dong") plus a short vibration.
+// F6.3: customer doorbell ("ding-dong") and a strong vibration.
 const vibrations = [];
 Object.defineProperty(globalThis.navigator, "vibrate", { value: (pattern) => vibrations.push(pattern), configurable: true });
-before = horns;
+tones = [];
+gains = [];
 sound.playDoorbellAlert();
-assert.deepEqual([horns - before, lastOsc.type, vibrations], [2, "sine", [[200, 100, 200]]]);
-ok("F6.3: customer doorbell -> two soft sine tones and a vibration");
+assert.deepEqual([tones.map(({ type }) => type), gains.map(([start]) => start[0])], [["sine", "sine"], [1, 1]]);
+assert.ok(vibrations.length === 1 && vibrations[0][0] >= 500, "strong vibration");
+sound.playHornAlert();
+assert.equal(vibrations.length, 2);
+ok("F6.3: customer doorbell -> two bells that start at full volume; both sounds vibrate strongly");
 delete globalThis.navigator.vibrate;
-before = horns;
+tones = [];
 sound.playDoorbellAlert();
-assert.equal(horns - before, 2);
+assert.equal(tones.length, 2);
 ok("F6.3: a phone without vibration still plays the doorbell (no error)");
-let rings = 0;
-const customer = (ids, enabled = true) =>
-  react.render(() => sound.useNewItemAlert(ids, enabled, 1, () => { rings += 1; }));
-react.unmount();
-before = horns;
-customer(["MSG-1"]);
-clock += 4_000;
-customer(["MSG-1", "MSG-2"]);
-assert.equal(rings, 0);
-ok("F6.3: rider messages already there when the customer opens -> quiet the first 10 s");
-clock += 7_000;
-customer(["MSG-1", "MSG-2", "MSG-3"]);
-assert.deepEqual([rings, horns - before], [1, 0]);
-ok("F6.3: a new rider message -> the customer's sound plays, never the horn");
-clock += 1_000;
-customer(["MSG-1", "MSG-2", "MSG-3", "MSG-4"], false);
-assert.equal(rings, 1);
-ok("F6.3: \"Recibir avisos\" off -> no doorbell");
-Date.now = realNow;
+
+// On in every role until this person turns it off.
+const isOn = () => {
+  react.unmount();
+  let on;
+  react.render(() => { on = sound.useAlertSound(false).enabled; });
+  return on;
+};
+assert.equal(isOn(), true);
+saved.set("omnidrop_alert_sound", "0");
+assert.equal(isOn(), true);
+ok("the sound is on from the start, also over an \"off\" saved by an earlier version");
+react.render(() => sound.useAlertSound(false).setEnabled(false));
+assert.equal(isOn(), false);
+react.render(() => sound.useAlertSound(false).setEnabled(true));
+assert.equal(isOn(), true);
+ok("turned off in the settings -> it stays off, and it can be turned on again");
+
+// The notices of the system, where the browser has them.
+await sound.askSystemNotices();
+await sound.showSystemNotice("Pedidos nuevos", "OD-1");
+ok("Pi Browser has no system notices -> no error, the page sounds all the same");
+const shown = [];
+globalThis.Notification = { permission: "default" };
+Object.defineProperty(globalThis.navigator, "serviceWorker", {
+  value: { register: async (path) => shown.push(path), ready: Promise.resolve({ showNotification: async (...notice) => shown.push(notice) }) },
+  configurable: true,
+});
+await sound.showSystemNotice("Pedidos nuevos", "OD-1");
+assert.deepEqual(shown, []);
+globalThis.Notification.permission = "granted";
+await sound.showSystemNotice("Pedidos nuevos", "OD-1");
+const [worker, [title, options]] = shown;
+assert.deepEqual([worker, title, options.body, options.renotify, options.vibrate.length > 2], ["/sw.js", "Pedidos nuevos", "OD-1", true, true]);
+ok("only with the person's permission -> a notice of the system that vibrates, also with the tab minimized");
+assert.doesNotMatch(readFileSync(new URL("public/sw.js", ROOT), "utf8"), /"fetch"|caches|importScripts/);
+ok("its worker only brings the tab to the front: it never touches the network nor keeps pages");
+
+// What the customer hears: the same rule for the page and for the locked phone.
+const { orderNews } = await import(`${ROOT}lib/omnidrop/order-news.ts`);
+const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
+const news = (order) => orderNews({ id: "OD-9", ...order }, "ana").map(({ id }) => id).join();
+const chatMessages = [{ id: "M-1", sender: "rider", text: "", timestamp: ago(40) }, { id: "M-2", sender: "rider", text: "", timestamp: ago(1) }, { id: "M-3", sender: "customer", text: "", timestamp: ago(1) }];
+assert.deepEqual([news({ status: "ready", chatMessages }), news({ status: "delivered", chatMessages }), news({ status: "new" })], ["OD-9:M-2", "", ""]);
+const cancelledBy = (actor) => news({ status: "cancelled", chatMessages, events: [{ status: "cancelled", actor, timestamp: ago(1) }] });
+assert.deepEqual([cancelledBy("merchant"), cancelledBy("@ana"), cancelledBy("customer")], ["OD-9:cancelled", "", ""]);
+ok("the customer hears the rider's recent messages and a cancellation by someone else; nothing of a delivered order");
 
 console.log(results.join("\n"));
 console.log(`\n${results.length} checks passed`);

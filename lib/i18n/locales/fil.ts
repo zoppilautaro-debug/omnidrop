@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Sa Pi Browser binabayaran ang Test-Pi. Hindi inililipat ang cart na ito at walang siningil.",
     "openIn": "Kapag naaprubahan, magbubukas ang panel mo sa {app} app."
   },
+  "alerts": {
+    "title": "Siguraduhing laging tumutunog ang {app}",
+    "why": "Kapag patay ang screen, maaaring i-mute ng telepono mo ang alarm. I-on ito nang isang beses lang: mahalaga ito para marinig ang mga order habang naka-lock ang telepono.",
+    "customer": "Gusto mo bang tumunog ito kahit naka-lock ang telepono? I-on ang mga alerto para sa order mo.",
+    "turnOn": "I-on",
+    "battery": "Manatiling tumatakbo sa background, walang pagtitipid ng baterya",
+    "exactAlarm": "Mga alarm at paalala",
+    "fullScreen": "Mga full-screen na notification",
+    "samsung": "Sa Samsung, tingnan din na wala ang {app} sa “Sleeping apps”.",
+    "xiaomi": "Hindi kami pinapayagan ng Xiaomi, Redmi at POCO na suriin ang mga setting na ito. I-on ang mga ito at saka kumpirmahin.",
+    "autostart": "Autostart",
+    "noLimits": "Battery saver: “Walang mga paghihigpit”",
+    "lockScreen": "Ipakita sa lock screen",
+    "confirm": "Na-on ko na"
+  },
   "handoff": {
     "opening": "Binubuksan ang Pi Browser…",
     "checking": "Bineberipika ang bayad mo…",

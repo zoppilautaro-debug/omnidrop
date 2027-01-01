@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "A Test-Pi-fizetés a Pi Browserben történik. Ez a kosár nem kerül át, és semmit sem vontunk le.",
     "openIn": "Jóváhagyás után a felülete a(z) {app} alkalmazásban nyílik meg."
   },
+  "alerts": {
+    "title": "Az {app} mindig csengjen",
+    "why": "Kikapcsolt képernyőnél a telefon elnémíthatja a riasztást. Kapcsolja be ezt egyszer: elengedhetetlen, hogy zárolt telefonnál is halljon a rendelésekről.",
+    "customer": "Szeretné, hogy zárolt telefonnál is csengjen? Kapcsolja be a rendelése értesítéseit.",
+    "turnOn": "Bekapcsolás",
+    "battery": "Háttérben is fusson, akkumulátorkímélés nélkül",
+    "exactAlarm": "Ébresztők és emlékeztetők",
+    "fullScreen": "Teljes képernyős értesítések",
+    "samsung": "Samsungon ellenőrizze azt is, hogy az {app} nem szerepel-e az „Alvó alkalmazások” között.",
+    "xiaomi": "A Xiaomi, Redmi és POCO nem engedi ellenőrizni ezeket a beállításokat. Kapcsolja be őket, majd erősítse meg.",
+    "autostart": "Autostart",
+    "noLimits": "Akkumulátorkímélés: „Nincs korlátozás”",
+    "lockScreen": "Megjelenítés a zárolási képernyőn",
+    "confirm": "Bekapcsoltam őket"
+  },
   "handoff": {
     "opening": "A Pi Browser megnyitása…",
     "checking": "A fizetés ellenőrzése…",

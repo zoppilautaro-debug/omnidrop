@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alarm_channel">Alarma de pedidos</string>
+    <string name="alarm_channel_text">Suena hasta que respondas, también con el teléfono bloqueado</string>
+    <string name="notices_channel">Novedades del pedido</string>
+    <string name="listening_channel">Escuchando avisos</string>
+    <string name="listening_store">Local en línea · escuchando pedidos</string>
+    <string name="listening_order">Siguiendo tu pedido</string>
+    <string name="listening_ended">Abrí la app para seguir recibiendo pedidos</string>
+    <string name="alarm_order">¡Pedido nuevo!</string>
+    <string name="alarm_orders">¡%d pedidos nuevos!</string>
+    <string name="alarm_message">Tu rider te escribió</string>
+    <string name="alarm_cancelled">Tu pedido fue cancelado</string>
+    <string name="alarm_other">Tenés un aviso nuevo</string>
+    <string name="notice_preparing">El comercio ya prepara tu pedido</string>
+    <string name="notice_on_the_way">Tu pedido va en camino</string>
+    <string name="alarm_open">Ver pedido</string>
+    <string name="alarm_silence">Silenciar</string>
+</resources>

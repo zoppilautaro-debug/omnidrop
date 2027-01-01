@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alarm_channel">Order alarm</string>
+    <string name="alarm_channel_text">Rings until you answer, also with the phone locked</string>
+    <string name="notices_channel">Order updates</string>
+    <string name="listening_channel">Listening for alerts</string>
+    <string name="listening_store">Store online · listening for orders</string>
+    <string name="listening_order">Following your order</string>
+    <string name="listening_ended">Open the app to keep receiving orders</string>
+    <string name="alarm_order">New order!</string>
+    <string name="alarm_orders">%d new orders!</string>
+    <string name="alarm_message">Your rider wrote to you</string>
+    <string name="alarm_cancelled">Your order was cancelled</string>
+    <string name="alarm_other">You have a new alert</string>
+    <string name="notice_preparing">The store is preparing your order</string>
+    <string name="notice_on_the_way">Your order is on its way</string>
+    <string name="alarm_open">See the order</string>
+    <string name="alarm_silence">Silence</string>
+</resources>

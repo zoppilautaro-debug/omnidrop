@@ -17,6 +17,7 @@ import { EvaluatorGuide } from "./evaluator-guide";
 import { NavigationPrompts } from "./navigation-prompts";
 import { OmniBackButton } from "./omni-back-button";
 import { AccessApp, AccessChoices, useAccessScreen } from "./access-choices";
+import { AlertSetup } from "./alert-setup";
 import { MainnetSignup } from "./mainnet-signup";
 import { PilotLink } from "./mainnet-notice";
 import { MyStoreCard } from "./own-store";
@@ -426,7 +427,12 @@ function OperatorGate({ module, children }: { module: "merchant" | "rider"; chil
       </AccessNavigation>
     );
   }
-  return <OperatorAccessContext.Provider value={access}>{children}</OperatorAccessContext.Provider>;
+  return (
+    <OperatorAccessContext.Provider value={access}>
+      {children}
+      <AlertSetup />
+    </OperatorAccessContext.Provider>
+  );
 }
 
 export function PreviewAccessGate({

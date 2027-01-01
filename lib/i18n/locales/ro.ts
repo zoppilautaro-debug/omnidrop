@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi se plătește în Pi Browser. Acest coș nu se transferă și nu s-a debitat nimic.",
     "openIn": "După aprobare, panoul dvs. se deschide în aplicația {app}."
   },
+  "alerts": {
+    "title": "Faceți ca {app} să sune mereu",
+    "why": "Cu ecranul stins, telefonul poate dezactiva sunetul alarmei. Activați asta o singură dată: este indispensabil pentru a auzi comenzile cu telefonul blocat.",
+    "customer": "Doriți să sune cu telefonul blocat? Activați alertele pentru comanda dvs.",
+    "turnOn": "Activează",
+    "battery": "Rămâne activă în fundal, fără economisire a bateriei",
+    "exactAlarm": "Alarme și mementouri",
+    "fullScreen": "Notificări pe ecran complet",
+    "samsung": "Pe Samsung, verificați și ca {app} să nu fie în „Aplicații adormite”.",
+    "xiaomi": "Xiaomi, Redmi și POCO nu ne lasă să verificăm aceste setări. Activați-le și apoi confirmați.",
+    "autostart": "Pornire automată",
+    "noLimits": "Economisire baterie: „Fără restricții”",
+    "lockScreen": "Afișare pe ecranul de blocare",
+    "confirm": "Le-am activat"
+  },
   "handoff": {
     "opening": "Se deschide Pi Browser…",
     "checking": "Vă verificăm plata…",

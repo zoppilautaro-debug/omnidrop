@@ -1,9 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-// Bloque 6D: shared alert sound (horn-like beep) for rider and merchant views.
-const STORAGE_KEY = "omnidrop_alert_sound";
+// Bloque 6D: shared alert sound (horn) for rider and merchant views.
+// v1.5.1: a new name, so an "off" saved before no longer counts: every role starts with the sound on.
+const STORAGE_KEY = "omnidrop_alert_sound_on";
+
+/** Long enough to be felt in a pocket. */
+const VIBRATION = [600, 150, 600, 150, 600];
 
 let audioContext: AudioContext | null = null;
 
@@ -44,7 +48,7 @@ export function unlockAlertSound(): void {
  * ("user activation": pointerup and touchend count, pointerdown does not on
  * touch screens). Every one of them unlocks the sound again, so audio that
  * Android suspended in the background comes back with the next touch.
- * Returns the cleanup.
+ * Armed once for the whole app (app-wrapper). Returns the cleanup.
  */
 const UNLOCK_EVENTS = ["pointerup", "touchend", "keydown"] as const;
 
@@ -62,36 +66,51 @@ export function alertSoundReady(): boolean {
   return audioContext !== null && audioContext.state === "running";
 }
 
-// Bloque 6D: two loud bursts, each a square (880Hz) + sawtooth (660Hz) pair.
-// Alerta: `times` repeats the pair (the rider uses 3, about 2 s; the store 1).
-export function playHornAlert(times = 1): void {
+/** The moment of a sound that still waits for the first touch. */
+let waitingAt = -1;
+
+/** When a sound starts. While the browser blocks the audio, one waits for the touch; the rest would pile up on it. */
+function startTime(ctx: AudioContext): number | null {
+  if (ctx.state === "running") return ctx.currentTime;
+  void Promise.resolve(ctx.resume()).catch(() => undefined);
+  if (waitingAt === ctx.currentTime) return null;
+  waitingAt = ctx.currentTime;
+  return waitingAt;
+}
+
+function vibrate(): void {
+  try {
+    navigator.vibrate?.(VIBRATION);
+  } catch {
+    // Vibration is optional; never throw.
+  }
+}
+
+/** Between 1 and 3 kHz, where the traffic covers it least and a phone speaker is strongest. */
+const HORN: readonly [OscillatorType, number][] = [
+  ["square", 1400],
+  ["sawtooth", 2100],
+];
+
+// Bloque 6D: the horn of the rider and the store: three pairs of bursts (about 2 s), at full volume from the start.
+export function playHornAlert(): void {
+  vibrate();
   try {
     const ctx = getContext();
-    if (!ctx) return;
-    if (ctx.state === "suspended") void ctx.resume();
+    const start = ctx && startTime(ctx);
+    if (!ctx || start === null) return;
     const burst = 0.18;
     const gap = 0.08;
     const pause = 0.25;
-    const start = ctx.currentTime + 0.02;
-    const repeats = Math.max(1, Math.min(5, Math.floor(times)));
-    for (let i = 0; i < 2 * repeats; i += 1) {
+    for (let i = 0; i < 6; i += 1) {
       const t0 = start + i * (burst + gap) + Math.floor(i / 2) * pause;
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + burst);
-      gain.connect(ctx.destination);
-      const tones: [OscillatorType, number][] = [
-        ["square", 880],
-        ["sawtooth", 660],
-      ];
-      for (const [type, freq] of tones) {
+      for (const [type, freq] of HORN) {
         const osc = ctx.createOscillator();
         osc.type = type;
         osc.frequency.value = freq;
-        osc.connect(gain);
+        osc.connect(ctx.destination);
         osc.start(t0);
-        osc.stop(t0 + burst + 0.02);
+        osc.stop(t0 + burst);
       }
     }
   } catch {
@@ -99,30 +118,21 @@ export function playHornAlert(times = 1): void {
   }
 }
 
-/**
- * F6.3: soft "ding-dong" for the customer (rider message or "at the door"):
- * two sine tones, about 0.8 s, plus a short vibration where the phone allows it.
- */
+/** F6.3: "ding-dong" for the customer: two bells, about 0.8 s. Each one starts at full volume and fades. */
 export function playDoorbellAlert(): void {
-  try {
-    navigator.vibrate?.([200, 100, 200]);
-  } catch {
-    // Vibration is optional; never throw.
-  }
+  vibrate();
   try {
     const ctx = getContext();
-    if (!ctx) return;
-    if (ctx.state === "suspended") void ctx.resume();
-    const start = ctx.currentTime + 0.02;
+    const start = ctx && startTime(ctx);
+    if (!ctx || start === null) return;
     const notes: [number, number][] = [
-      [988, 0],
-      [784, 0.35],
+      [1319, 0],
+      [1047, 0.35],
     ];
     for (const [freq, offset] of notes) {
       const t0 = start + offset;
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.exponentialRampToValueAtTime(0.3, t0 + 0.02);
+      gain.gain.setValueAtTime(1, t0);
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.45);
       gain.connect(ctx.destination);
       const osc = ctx.createOscillator();
@@ -137,17 +147,52 @@ export function playDoorbellAlert(): void {
   }
 }
 
-export function useAlertSound(): { enabled: boolean; setEnabled: (on: boolean) => void } {
-  const [enabled, setEnabledState] = useState(true);
+/** From a touch. The browser asks the person once; afterwards it answers by itself. */
+export async function askSystemNotices(): Promise<void> {
+  try {
+    await Notification.requestPermission();
+  } catch {
+    // Pi Browser and the phone apps have none.
+  }
+}
+
+/** A notice of the system, also with the tab minimized, where the browser has them and the person allowed them. */
+export async function showSystemNotice(title: string, body: string): Promise<void> {
+  try {
+    if (Notification.permission !== "granted") return;
+    // Chrome on a phone only shows them through a worker.
+    await navigator.serviceWorker.register("/sw.js");
+    const worker = await navigator.serviceWorker.ready;
+    await worker.showNotification(title, {
+      body,
+      tag: title,
+      icon: "/apple-icon.png",
+      requireInteraction: true,
+      renotify: true,
+      vibrate: VIBRATION,
+      data: window.location.pathname,
+    } as NotificationOptions);
+  } catch {
+    // The page still sounds and vibrates.
+  }
+}
+
+/** `session`: a real one. There, the first touch also asks for the notices of the system. */
+export function useAlertSound(session: boolean): { enabled: boolean; setEnabled: (on: boolean) => void } {
+  // Read before the first alert: what already waits rings at once, unless this person turned it off.
+  const [enabled, setEnabledState] = useState(() => {
+    try {
+      return window.localStorage.getItem(STORAGE_KEY) !== "0";
+    } catch {
+      return true;
+    }
+  });
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved !== null) setEnabledState(saved === "1");
-    } catch {
-      // localStorage may be unavailable.
-    }
-  }, []);
+    if (!session || !enabled) return;
+    document.addEventListener("click", askSystemNotices, { once: true });
+    return () => document.removeEventListener("click", askSystemNotices);
+  }, [session, enabled]);
 
   const setEnabled = useCallback((on: boolean) => {
     setEnabledState(on);
@@ -156,45 +201,27 @@ export function useAlertSound(): { enabled: boolean; setEnabled: (on: boolean) =
     } catch {
       // localStorage may be unavailable.
     }
-    if (on) unlockAlertSound();
+    if (on) void askSystemNotices();
   }, []);
 
   return { enabled, setEnabled };
 }
 
-/**
- * R11: the list fills in after the view opens (saved orders, then the
- * server): orders that appear in this first window are known, not new.
- */
-export const ALERT_QUIET_MS = 10_000;
+/** What already sounded in this page: it does not sound again when its screen opens once more. */
+const heard = new Set<string>();
 
-// Bloque 6D: plays the horn when an id that was not seen before appears.
-// F6.3: `play` swaps the sound (the customer uses the doorbell).
-export function useNewItemAlert(
-  ids: readonly string[],
-  enabled: boolean,
-  times = 1,
-  play?: () => void,
-): void {
-  const seen = useRef<Set<string> | null>(null);
-  const openedAt = useRef(0);
+/**
+ * Bloque 6D: `alert` runs once for every id nobody heard yet, also for what was already waiting when the
+ * screen opened (v1.5.1: no quiet start). While it is off nothing counts as heard.
+ */
+export function useNewItemAlert(ids: readonly string[], enabled: boolean, alert: (fresh: string[]) => void): void {
   const key = ids.join(",");
 
   useEffect(() => {
-    const current = key ? key.split(",") : [];
-    if (seen.current === null) {
-      seen.current = new Set(current);
-      openedAt.current = Date.now();
-      return;
-    }
-    const known = seen.current;
-    const hasNew = current.some((id) => !known.has(id));
-    current.forEach((id) => known.add(id));
-    // R11: silent while the list fills in after opening (the screen shows them at once).
-    if (hasNew && enabled && Date.now() - openedAt.current >= ALERT_QUIET_MS) {
-      if (play) play();
-      else playHornAlert(times);
-    }
+    const fresh = enabled ? key.split(",").filter((id) => id && !heard.has(id)) : [];
+    if (fresh.length === 0) return;
+    fresh.forEach((id) => heard.add(id));
+    alert(fresh);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, enabled]);
 }

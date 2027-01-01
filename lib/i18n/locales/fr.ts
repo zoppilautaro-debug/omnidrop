@@ -99,6 +99,21 @@ const messages: TranslationMap = {
     "pay": "Test-Pi se paie dans Pi Browser. Ce panier n'est pas transféré et rien n'a été débité.",
     "openIn": "Une fois approuvé, votre espace s'ouvre dans l'app {app}."
   },
+  "alerts": {
+    "title": "Faites sonner {app} en toutes circonstances",
+    "why": "Écran éteint, votre téléphone peut couper le son de l'alarme. Activez ceci une seule fois : c'est indispensable pour entendre les commandes téléphone verrouillé.",
+    "customer": "Vous voulez que ça sonne téléphone verrouillé ? Activez les alertes de votre commande.",
+    "turnOn": "Activer",
+    "battery": "Rester actif en arrière-plan, sans économie de batterie",
+    "exactAlarm": "Alarmes et rappels",
+    "fullScreen": "Notifications en plein écran",
+    "samsung": "Sur Samsung, vérifiez aussi que {app} ne figure pas dans « Applications en veille ».",
+    "xiaomi": "Xiaomi, Redmi et POCO ne nous permettent pas de vérifier ces réglages. Activez-les puis confirmez.",
+    "autostart": "Démarrage automatique",
+    "noLimits": "Économiseur de batterie : « Sans restrictions »",
+    "lockScreen": "Afficher sur l'écran de verrouillage",
+    "confirm": "Je les ai activés"
+  },
   "handoff": {
     "opening": "Ouverture de Pi Browser…",
     "checking": "Vérification de votre paiement…",

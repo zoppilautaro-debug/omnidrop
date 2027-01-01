@@ -32,6 +32,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import org.json.JSONException;
 
 /**
  * v1.3.0: the whole OmniDrop web app (Customer, Merchant, Rider, Admin) in a
@@ -50,6 +51,9 @@ import androidx.core.view.WindowInsetsCompat;
  * v1.5.0: linking in one tap. The page opens Pi Browser with its code, and the yes
  * comes back to this phone as <scheme>://linked?k=<key>; only the page can use it.
  *
+ * v1.5.1: once the person is in its role, the page says what it wants to hear and asks for the
+ * settings that are missing (omnidrop-alerts://); this screen tells it the real state of the phone.
+ *
  * Leaving this screen never touches RiderTrackingService: a shift goes on.
  */
 public class OmniDropWebActivity extends AppCompatActivity {
@@ -60,6 +64,11 @@ public class OmniDropWebActivity extends AppCompatActivity {
     /** The open page takes the key (components/app-wrapper.tsx) and says if it could. */
     private static final String LINKED_SCRIPT =
             "(function(k){try{return !!(window.omnidropLinked&&window.omnidropLinked(k))}catch(e){return false}})('%s')";
+    /** The state of the phone for the alerts (AlertSettings): plain values, never a credential. */
+    private static final String ALERTS_SCRIPT =
+            "(function(s){try{window.omnidropAlerts&&window.omnidropAlerts(s)}catch(e){}})(%s)";
+    /** The person is looking at the app. */
+    static volatile boolean inFront;
     /** A page that comes back to the front and draws nothing in this time starts again. */
     private static final long ALIVE_MS = 6_000;
 
@@ -127,6 +136,7 @@ public class OmniDropWebActivity extends AppCompatActivity {
                 goBack();
             }
         });
+        answerAlarm(getIntent());
         String key = PilotOrigin.linkKey(getIntent().getDataString());
         load(key == null ? PilotOrigin.HOME : PilotOrigin.LINKED + key);
     }
@@ -136,6 +146,7 @@ public class OmniDropWebActivity extends AppCompatActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        answerAlarm(intent);
         String key = PilotOrigin.linkKey(intent.getDataString());
         if (key == null) return;
         web.evaluateJavascript(String.format(LINKED_SCRIPT, key), taken -> {
@@ -149,16 +160,29 @@ public class OmniDropWebActivity extends AppCompatActivity {
         web.onResume();
         web.resumeTimers();
         if (!failed && loading.getVisibility() != View.VISIBLE) checkAlive();
+        inFront = true;
         // Like MainActivity: opening the app recovers a shift the server still has active.
         if (RIDER) RiderTrackingService.reconcile(this, null);
+        else AlertListenService.check(this, null);
+        // Back from a setting of the phone: the page learns at once what changed.
+        tellAlerts();
+    }
+
+    /** Any touch on the app answers the alarm. */
+    @Override
+    public void onUserInteraction() {
+        super.onUserInteraction();
+        if (OrderAlertController.sounding()) OrderAlertController.get(this).silence(false);
     }
 
     @Override
     protected void onPause() {
+        inFront = false;
         web.removeCallbacks(restart);
         web.onPause();
         // The session given in Pi Browser (HttpOnly cookie) survives if Android closes the app.
         CookieManager.getInstance().flush();
+        if (!RIDER) AlertListenService.check(this, null);
         super.onPause();
     }
 
@@ -217,6 +241,48 @@ public class OmniDropWebActivity extends AppCompatActivity {
         startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
+    /** Opened from the notice of the alarm: once, also if Android builds this screen again. */
+    private void answerAlarm(Intent intent) {
+        if (!intent.getBooleanExtra(OrderAlertController.EXTRA_SILENCE, false)) return;
+        intent.removeExtra(OrderAlertController.EXTRA_SILENCE);
+        OrderAlertController.get(this).silence(false);
+    }
+
+    /** omnidrop-alerts://set?sound=1&listen=1&store=x | fix?item=x | confirm | test (lib/omnidrop/native-alerts.ts). */
+    private void onAlerts(Uri link) {
+        switch (String.valueOf(link.getHost())) {
+            case "set":
+                boolean sound = !"0".equals(link.getQueryParameter("sound"));
+                getSharedPreferences(OrderAlertController.PREFS, MODE_PRIVATE).edit()
+                        .putBoolean(OrderAlertController.SOUND, sound).apply();
+                if (!RIDER) {
+                    String store = link.getQueryParameter("store");
+                    AlertListenService.set(this, sound && "1".equals(link.getQueryParameter("listen")), store == null ? "" : store);
+                }
+                break;
+            case "fix":
+                AlertSettings.fix(this, String.valueOf(link.getQueryParameter("item")));
+                break;
+            case "confirm":
+                AlertSettings.confirm(this);
+                break;
+            case "test":
+                OrderAlertController.get(this).test();
+                break;
+            default:
+                return;
+        }
+        tellAlerts();
+    }
+
+    private void tellAlerts() {
+        try {
+            web.evaluateJavascript(String.format(ALERTS_SCRIPT, AlertSettings.state(this)), null);
+        } catch (JSONException impossible) {
+            // plain values only
+        }
+    }
+
     /** Everything that is not a page of the pilot. Unknown schemes (intent:, file:, http:...) are refused. */
     private void openOutside(Uri link, boolean tapped) {
         String url = link.toString();
@@ -229,6 +295,9 @@ public class OmniDropWebActivity extends AppCompatActivity {
                 // Same as ShiftDispatchActivity: the link authorizes nothing, the server is asked.
                 else if (url.equals("omnidrop-rider://shift/start") || url.equals("omnidrop-rider://shift/stop"))
                     RiderTrackingService.reconcile(this, null);
+                break;
+            case "omnidrop-alerts":
+                onAlerts(link);
                 break;
             case "pi":
                 if (tapped && PilotOrigin.matchesPiLink(url)) openPiBrowser(link);
