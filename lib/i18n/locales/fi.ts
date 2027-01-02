@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Pisin aika ilman kuuntelua: {time}"
   },
   "update": {
-    "title": "Uusi päivitys saatavilla ({version})",
-    "why": "Se parantaa ilmoituksia, kun näyttö on lukittu: puhelin kuuntelee niitä itse, myös taskussa.",
-    "first": "Päivitä ennen vuoron aloittamista tai kaupan avaamista: nykyisellä versiollasi uusi tilaus ei ehkä soi, kun puhelin on lukittu.",
-    "how": "Kun se on valmis, napauta selaimen ilmoituksessa Avaa ja sitten Päivitä. Älä poista sovellusta: uusi asentuu sen päälle, ja istuntosi ja tietosi säilyvät.",
-    "now": "Päivitä nyt"
+    "title": "Päivitys on saatavilla",
+    "now": "Päivitä",
+    "busy": "Päivitetään…",
+    "failed": "Päivitys ei onnistunut. Yritä uudelleen."
   },
   "handoff": {
     "opening": "Avataan Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "demossa",
       "realTimeRevenue": "Tulot reaaliajassa",
       "dynamicCommissionEngine": "Dynaaminen komission moottori",
-      "changesAreSavedInThisBrowserAnd": "Muutokset tallentuvat tähän selaimeen ja ne laskevat summat uudelleen välittömästi.",
+      "changesApplyToNewOrdersOfEvery": "Muutokset koskevat kaikkien kauppojen uusia tilauksia. Jo tehtyjen tilausten summat säilyvät.",
       "deliveryRateByDistance": "Lähetin taksa matkan mukaan",
       "exchangeRatePiReferenceUnits": "Pi-valuuttakurssi (viiteyksiköt)",
       "businessAndDeliveryManagement": "Kauppojen ja lähettien hallinta",

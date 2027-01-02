@@ -310,6 +310,26 @@ test("ledger effects use fixed ids, so a retry never duplicates them", () => {
   assert.equal(refund.actor_uid, "uid-1");
 });
 
+test("the ledger counts the rider's bonus, and only an order paid with Pi leaves Pi owed", () => {
+  const owed = (order) => Object.fromEntries(
+    ledger.deliveryLedgerEntries(order, "uid-1", NOW, "x")
+      .filter((entry) => entry.currency === "PI_OBLIGATION")
+      .map((entry) => [entry.actor_role, entry.amount]),
+  );
+  const paid = {
+    ...freeDeliveryOrder(), freeDelivery: undefined, total: 20.5, split_merchant_pi: 19, split_rider_pi: 0.5, split_admin_pi: 1,
+    riderPerformanceBonusPi: 0.2, payment: { paymentId: "pay-1", txid: "tx-1", amountPi: 20.5 },
+  };
+  assert.deepEqual(owed(paid), { merchant: 19, rider: 0.7, platform: 0.8 }); // 20.5, what the customer paid
+  // Free delivery and a bonus together still close.
+  const both = Object.values(owed({ ...freeDeliveryOrder(), riderPerformanceBonusPi: 0.1, payment: paid.payment }));
+  assert.equal(pricing.roundPi(both.reduce((sum, amount) => sum + amount, 0)), freeDeliveryOrder().total);
+  // A mandado with the simulated balance: its $OMNI, and no debt in Pi.
+  const courier = { ...paid, isCourier: true, items: "", payment: undefined };
+  assert.deepEqual(owed(courier), {});
+  assert.ok(ledger.deliveryLedgerEntries(courier, "uid-1", NOW, "x").some((entry) => entry.currency === "OMNI"));
+});
+
 test("the rider's 45 minutes do not count the time the store takes to prepare", () => {
   const minutes = (value) => NOW + value * 60_000;
   const delivered = (readyAt) => ({

@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Langste tijd zonder luisteren: {time}"
   },
   "update": {
-    "title": "Nieuwe update beschikbaar ({version})",
-    "why": "Die verbetert de meldingen met het scherm vergrendeld: je telefoon luistert er zelf naar, ook in je zak.",
-    "first": "Werk bij voordat je je dienst begint of de winkel opent: met de versie die je hebt, gaat een nieuwe bestelling misschien niet af terwijl de telefoon vergrendeld is.",
-    "how": "Tik als die klaar is op Openen in de melding van je browser en daarna op Bijwerken. Verwijder de app niet: hij wordt eroverheen geïnstalleerd en bewaart je sessie en je gegevens.",
-    "now": "Nu bijwerken"
+    "title": "Er is een update",
+    "now": "Bijwerken",
+    "busy": "Wordt bijgewerkt…",
+    "failed": "Bijwerken is niet gelukt. Probeer het opnieuw."
   },
   "handoff": {
     "opening": "Pi Browser wordt geopend…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "in de demo",
       "realTimeRevenue": "Inkomsten in realtime",
       "dynamicCommissionEngine": "Dynamische commissie-engine",
-      "changesAreSavedInThisBrowserAnd": "Wijzigingen worden in deze browser opgeslagen en de bedragen worden direct opnieuw berekend.",
+      "changesApplyToNewOrdersOfEvery": "Wijzigingen gelden voor nieuwe bestellingen van alle winkels. Bestellingen die al zijn geplaatst, behouden hun bedragen.",
       "deliveryRateByDistance": "Tarief van de koerier per afstand",
       "exchangeRatePiReferenceUnits": "Pi-wisselkoers (referentie-eenheden)",
       "businessAndDeliveryManagement": "Beheer van winkels en koeriers",

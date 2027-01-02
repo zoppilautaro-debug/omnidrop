@@ -75,6 +75,11 @@ export const hearsByItself = () => atLeast(nativeVersion(), 1_005_003);
 const nativeCode = () => Number(/\bOmniDropCode\/(\d+)/.exec(navigator.userAgent)?.[1] ?? 0);
 /** One of the three apps, older than the published one. */
 export const needsUpdate = () => nativeRole() !== null && nativeCode() < RELEASE_CODE;
+/** Before v1.5.3: it may stay silent with the phone locked, so nobody starts to work with it. */
+export const mayStaySilent = () => nativeRole() !== null && nativeCode() < 17;
+/** v1.5.4: the app brings its new version and installs it, without leaving it (AppUpdater). */
+export const updatesItself = () => nativeCode() >= 18;
+export const NATIVE_UPDATE = "omnidrop-update://install";
 /** From Pi Browser to the app that asked, each one with its own scheme (as in its manifest). */
 const APP_SCHEME: Record<AppRole, string> = { customer: "omnidrop", merchant: "omnidrop-store", rider: "omnidrop-rider" };
 export const linkedAddress = (app: AppRole, key: string) => `${APP_SCHEME[app]}://linked?k=${key}`;

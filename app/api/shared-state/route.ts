@@ -4,7 +4,7 @@ import { isRecord, isStaff, readBody, reply, resolveActor, type Actor, type Json
 import { DEMO_PROMOTIONS, PRODUCTS, getStore, readCoveredPoint } from "@/lib/omnidrop/data";
 import { STORE_LIMITS, cleanText, isOwnStoreId, readProduct } from "@/lib/omnidrop/own-stores";
 import { OWN_STORE_MAX_CHARS, OWN_STORES_MAX_CHARS, operatedStore, readableStores } from "@/lib/omnidrop/own-stores-server";
-import { PLACEMENT_OFFER_PROMOTION_PREFIX } from "@/lib/omnidrop/pricing";
+import { DEFAULT_PRICING_CONFIG, PLACEMENT_OFFER_PROMOTION_PREFIX, addCommissionChange } from "@/lib/omnidrop/pricing";
 import { isDemoLocalEnv } from "@/lib/system-config";
 
 /**
@@ -16,7 +16,8 @@ import { isDemoLocalEnv } from "@/lib/system-config";
  *        value (last write wins per section), with updated_at / updated_by.
  *
  * platform_config: commission, rider fee tiers, treasury, Pi rate, admin
- * suspensions. merchant_operations: catalog additions, stock, pauses and
+ * suspensions, and the history of the commission, which only this route writes
+ * and only the admin reads. merchant_operations: catalog additions, stock, pauses and
  * closures, promotions, placements, ad prices, and the version of each photo
  * (the photos themselves are in /api/stores/photo, which writes it).
  *
@@ -131,9 +132,18 @@ function mayWrite(actor: Actor, key: SharedKey, sections: JsonRecord, storeId: s
   return storeId !== null && Object.keys(sections).every((name) => MERCHANT_ROLE_SECTIONS.has(name));
 }
 
+/** A new commission leaves in the history who set it, when, and the one it replaces. */
+function withCommissionHistory(actor: Actor, stored: JsonRecord, sections: JsonRecord): JsonRecord {
+  const from = Number(stored.platformCommissionPercent ?? DEFAULT_PRICING_CONFIG.platformCommissionPercent);
+  const to = Number(sections.platformCommissionPercent ?? from);
+  if (to === from) return sections;
+  const by = actor.kind === "pi" ? `@${actor.username}` : actor.label;
+  return { ...sections, commissionHistory: addCommissionChange(stored.commissionHistory, { at: Date.now(), by, from, to }) };
+}
+
 /** R5: fields of a placement request only admin and moderator set. */
 const PLACEMENT_REVIEW = ["approval", "reviewedAt", "featuredUntil", "rejectionNote", "omniRefunded"] as const;
-const TREASURY_FIELDS = ["treasuryOperationsPercent", "treasuryReservePercent"];
+const ADMIN_FIELDS = ["treasuryOperationsPercent", "treasuryReservePercent", "commissionHistory"];
 const DEMO_PROMOTION_IDS = new Set(DEMO_PROMOTIONS.map((promotion) => promotion.id));
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
@@ -370,7 +380,7 @@ function withReadableStores(actor: Actor, value: JsonRecord): JsonRecord {
 }
 
 /**
- * R5: what each caller reads. Admin: everything. Others: no treasury.
+ * R5: what each caller reads. Admin: everything. Others: no treasury nor history of the commission.
  * Outside staff: suspensions only of stores and of the caller itself;
  * promotions of other stores only approved; placement requests of other
  * stores without the rejected ones and the rejection notes; nothing at all of
@@ -381,7 +391,7 @@ function forReader(actor: Actor, key: SharedKey, value: JsonRecord): JsonRecord 
   if (actor.kind === "demo_sync" || actor.role === "admin") return readable;
   const result: JsonRecord = { ...readable };
   if (key === "platform_config") {
-    for (const field of TREASURY_FIELDS) delete result[field];
+    for (const field of ADMIN_FIELDS) delete result[field];
     if (!isStaff(actor) && isRecord(value.actorStatuses)) {
       result.actorStatuses = Object.fromEntries(
         Object.entries(value.actorStatuses).filter(
@@ -482,7 +492,7 @@ export async function PATCH(request: Request) {
       const changed = changeHours((row?.value ?? {}) as Operations, id, action as HoursAction, Date.now(), !isDemoLocalEnv());
       if (!changed) return reply(422, { ok: false, reason: "invalid_hours" });
       written = changed;
-    } else if (key === "platform_config") written = sections;
+    } else if (key === "platform_config") written = withCommissionHistory(actor, row?.value ?? {}, sections);
     else if (team) written = teamSections(row?.value ?? {}, sections, actor.kind === "demo_sync" || !actor.app);
     else written = ownStoreSections(storeId as string, row?.value ?? {}, sections);
     const value = { ...(row?.value ?? {}), ...written };

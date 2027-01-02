@@ -42,6 +42,11 @@
             android:name=".OrderAlertController$SilenceReceiver"
             android:exported="false" />
 
+        <!-- v1.5.4: what Android answers to an update started from the app (AppUpdater). -->
+        <receiver
+            android:name=".AppUpdater$InstallReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".BootReceiver"
             android:exported="true">
@@ -83,4 +88,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- v1.5.4: each app installs its own new version, and only that. The person allows it once. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 </manifest>

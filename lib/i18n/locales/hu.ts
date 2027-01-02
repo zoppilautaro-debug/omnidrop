@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Leghosszabb idő figyelés nélkül: {time}"
   },
   "update": {
-    "title": "Új frissítés érhető el ({version})",
-    "why": "Javítja a riasztásokat zárolt képernyőnél: a telefon magától figyeli őket, akár a zsebében is.",
-    "first": "Frissítsen, mielőtt elkezdi a műszakot vagy kinyitja az üzletet: a jelenlegi verzióval zárolt telefonnál előfordulhat, hogy egy új rendelés nem szólal meg.",
-    "how": "Ha kész, koppintson a böngésző értesítésében a Megnyitás, majd a Frissítés gombra. Ne távolítsa el az alkalmazást: fölé települ, és megőrzi a munkamenetét és az adatait.",
-    "now": "Frissítés most"
+    "title": "Van egy frissítés",
+    "now": "Frissítés",
+    "busy": "Frissítés folyamatban…",
+    "failed": "Nem sikerült frissíteni. Próbálja újra."
   },
   "handoff": {
     "opening": "A Pi Browser megnyitása…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "a demóban",
       "realTimeRevenue": "Valós idejű bevétel",
       "dynamicCommissionEngine": "Dinamikus üzemi motor",
-      "changesAreSavedInThisBrowserAnd": "A módosításokat a böngésző menti, és azonnal újraszámolja az összegeket.",
+      "changesApplyToNewOrdersOfEvery": "A módosítások minden üzlet új rendeléseire érvényesek. A már leadott rendelések összegei nem változnak.",
       "deliveryRateByDistance": "A futár díja távolság szerint",
       "exchangeRatePiReferenceUnits": "Pi árfolyam (referenciaegységek)",
       "businessAndDeliveryManagement": "Üzletek és futárok kezelése",

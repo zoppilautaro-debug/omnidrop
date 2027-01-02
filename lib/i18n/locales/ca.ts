@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Temps més llarg sense escoltar: {time}"
   },
   "update": {
-    "title": "Nova actualització disponible ({version})",
-    "why": "Millora les alertes amb la pantalla bloquejada: el telèfon les escolta tot sol, fins i tot a la butxaca.",
-    "first": "Actualitzeu abans de començar el torn o obrir la botiga: amb la versió que teniu, una comanda nova pot no sonar amb el telèfon bloquejat.",
-    "how": "Quan acabi, toqueu Obre a l'avís del navegador i després Actualitza. No desinstal·leu l'app: s'instal·la a sobre i conserva la vostra sessió i les vostres dades.",
-    "now": "Actualitza ara"
+    "title": "Hi ha una actualització",
+    "now": "Actualitza",
+    "busy": "Actualitzant…",
+    "failed": "No s'ha pogut actualitzar. Torna-ho a provar."
   },
   "handoff": {
     "opening": "S'està obrint Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "a la demostració",
       "realTimeRevenue": "Ingressos en temps real",
       "dynamicCommissionEngine": "Motor de comissions dinàmic",
-      "changesAreSavedInThisBrowserAnd": "Els canvis es guarden en aquest navegador i es tornen a calcular les quantitats a l'instant.",
+      "changesApplyToNewOrdersOfEvery": "Els canvis s'apliquen a les comandes noves de totes les botigues. Les comandes ja fetes conserven els seus imports.",
       "deliveryRateByDistance": "Tarifa del repartidor per distància",
       "exchangeRatePiReferenceUnits": "Taxa de canvi de Pi (unitats de referència)",
       "businessAndDeliveryManagement": "Gestió de botigues i repartidors",

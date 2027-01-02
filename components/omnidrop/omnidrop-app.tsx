@@ -7,7 +7,7 @@ import { AppHeader } from "@/components/omnidrop/app-header";
 import { CustomerView } from "@/components/omnidrop/customer-view";
 import { LanguageWelcome } from "@/components/omnidrop/language-welcome";
 import { MerchantView } from "@/components/omnidrop/merchant-view";
-import { InstallGuide, UpdateBanner } from "@/components/omnidrop/app-install";
+import { InstallGuide } from "@/components/omnidrop/app-install";
 import { RiderView } from "@/components/omnidrop/rider-view";
 import { ControlTowerView } from "@/components/omnidrop/control-tower-view";
 import { PreviewAccessGate } from "@/components/omnidrop/preview-access-screen";
@@ -34,7 +34,6 @@ function Shell({ initialRole }: { initialRole?: "merchant" | "rider" }) {
     <div className="flex min-h-dvh flex-col bg-background">
       {/* Demo strip (roles + "Demo ▾") on top, then the real app header. */}
       <div className="sticky top-0 z-40">
-        <UpdateBanner />
         <AppHeader roleTabs fixedRole={appRole !== null} />
       </div>
       <main

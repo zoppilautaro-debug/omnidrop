@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Pinakamahabang oras na hindi nakikinig: {time}"
   },
   "update": {
-    "title": "May bagong update ({version})",
-    "why": "Pinapahusay nito ang mga alerto kapag naka-lock ang screen: ang telepono mo mismo ang nakikinig sa mga ito, kahit nasa bulsa.",
-    "first": "Mag-update bago simulan ang shift o buksan ang tindahan: sa bersyong mayroon ka, maaaring hindi tumunog ang bagong order habang naka-lock ang telepono.",
-    "how": "Kapag tapos na, i-tap ang Buksan sa abiso ng browser at pagkatapos ay I-update. Huwag i-uninstall ang app: mai-install ito sa ibabaw at mananatili ang iyong session at data.",
-    "now": "I-update ngayon"
+    "title": "May update",
+    "now": "I-update",
+    "busy": "Nag-a-update…",
+    "failed": "Hindi na-update. Subukan muli."
   },
   "handoff": {
     "opening": "Binubuksan ang Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "sa demo",
       "realTimeRevenue": "Kita sa real time",
       "dynamicCommissionEngine": "Dynamic na makina ng komisyon",
-      "changesAreSavedInThisBrowserAnd": "Ang mga pagbabago ay nai-save sa browser na ito at agad na kalkulahin ang mga halaga.",
+      "changesApplyToNewOrdersOfEvery": "Ang mga pagbabago ay para sa mga bagong order ng lahat ng tindahan. Hindi nagbabago ang halaga ng mga nagawang order.",
       "deliveryRateByDistance": "Bayad sa tagahatid ayon sa layo",
       "exchangeRatePiReferenceUnits": "Exchange rate ng Pi (mga reference unit)",
       "businessAndDeliveryManagement": "Pamamahala ng mga tindahan at tagahatid",

@@ -27,7 +27,7 @@ export async function resolve(specifier, context, next) {
 }`;
 register(`data:text/javascript,${encodeURIComponent(hook)}`, import.meta.url);
 
-const { db } = await import(FAKE);
+const { db, controls } = await import(FAKE);
 const shared = await import(`${ROOT}app/api/orders/shared.ts`);
 const orders = await import(`${ROOT}app/api/orders/route.ts`);
 const custody = await import(`${ROOT}app/api/orders/custody/route.ts`);
@@ -322,6 +322,29 @@ for (const [bonus, stored, commission = 0.5] of [
   assert.equal(row(id).payload.riderPerformanceBonusPi, stored);
   ok(`C4 delivery with bonus ${JSON.stringify(bonus)} and commission π ${commission} -> 200, stored π ${stored}`);
 }
+
+// ===== The ledger of a delivery: with the bonus, and written later when it could not be =====
+id = seed({
+  ...claimedBy("rider-demo-001"), pickedUp: true, total: 10.3, split_merchant_pi: 9.5, split_rider_pi: 0.3, split_admin_pi: 0.5,
+  platformCommissionPi: 0.5, payment: { paymentId: "PAY-L", txid: "TX-L", amountPi: 10.3 },
+});
+db.omnidrop_order_secrets.push({ order_id: id, pickup_pin_hash: null, pickup_qr_hash: null, delivery_pin_hash: shared.hashSecret(id, "deliveryPin", "4321"), pickup_code_id: null });
+const owed = () => db.omnidrop_ledger.filter((entry) => entry.order_id === id && entry.currency === "PI_OBLIGATION")
+  .map((entry) => [entry.actor_role, entry.amount]);
+controls.fail.push({ table: "omnidrop_ledger", op: "upsert" });
+res = await deliver("rider1", id, 0.2);
+assert.equal(res.status, 200, JSON.stringify(res.body));
+assert.deepEqual([row(id).payload.status, row(id).payload.ledgerPending, owed()], ["delivered", true, []]);
+// The phones only see an order; whoever reads it next, the store here, makes the server try again.
+await call(orders.GET, "/api/orders", "shop", undefined, "GET");
+assert.deepEqual(owed(), [["merchant", 9.5], ["rider", 0.5], ["platform", 0.3]]);
+assert.equal(row(id).payload.ledgerPending, undefined);
+await call(orders.GET, "/api/orders", "shop", undefined, "GET");
+assert.equal(owed().length, 3);
+ok("a delivery the ledger could not write -> delivered all the same, and the next reading writes it once: store 9.5, rider 0.3 + 0.2, OmniDrop 0.3");
+res = await patch("founder", id, { ledgerPending: true });
+assert.equal(row(id).payload.ledgerPending, undefined);
+ok("no device sets that mark");
 
 console.log(results.join("\n"));
 console.log(`\n${results.length} checks passed`);

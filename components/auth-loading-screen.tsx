@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Bike, ChevronRight, MapPin, RefreshCw, ShoppingBasket, Store } from "lucide-react";
 import { EvaluatorGuide, GOLD_BUTTON } from "@/components/omnidrop/evaluator-guide";
 import { NativeEntry } from "@/components/omnidrop/native-entry";
-import { UpdateBanner } from "@/components/omnidrop/app-install";
+import { AppUpdate } from "@/components/omnidrop/app-install";
 import { LanguageSelector } from "@/components/omnidrop/language-selector";
 import { FoodPhoto } from "@/components/omnidrop/store-menu";
 import { usePiAuth } from "@/contexts/pi-auth-context";
@@ -30,7 +30,7 @@ const SIDES = [
   { role: "merchant", href: "/merchant?demo=1", Icon: Store },
   { role: "rider", href: "/rider?demo=1", Icon: Bike },
 ] as const;
-const SIDE = "relative flex min-h-24 min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-2xl border border-pi-gold-400/60 bg-linear-to-br from-pi-violet-900 via-pi-violet-900 to-pi-violet-700 px-2 py-3 text-start text-white min-[360px]:px-3 shadow-sm transition-transform active:scale-[0.98]";
+const SIDE = "relative flex min-h-24 min-w-min flex-1 flex-col justify-between gap-2 overflow-hidden rounded-2xl border border-pi-gold-400/60 bg-linear-to-br from-pi-violet-900 via-pi-violet-900 to-pi-violet-700 px-2 py-3 text-start text-white shadow-sm transition-transform active:scale-[0.98]";
 
 /**
  * First screen, in the phone's language and with the look of Home: two ways in, never
@@ -96,7 +96,7 @@ export function AuthLoadingScreen() {
     <>
       <span aria-hidden="true" className="pointer-events-none absolute -end-5 -top-5 size-16 rounded-full border border-pi-gold-400/45" />
       <Icon className="relative size-6 text-pi-gold-400" aria-hidden="true" />
-      <span className="relative block text-xs font-bold leading-tight [overflow-wrap:anywhere] min-[360px]:text-sm">{t(`nav.${role}`)}</span>
+      <span className="relative block text-xs font-bold leading-tight min-[360px]:text-sm">{t(`nav.${role}`)}</span>
     </>
   );
 
@@ -120,7 +120,7 @@ export function AuthLoadingScreen() {
       ) : (
         <>
           <p>{t("ui.authLoadingScreen.freeAccess")}</p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="flex flex-wrap gap-2">
             {SIDES.map(({ role, href, Icon }) => href
               ? <a key={role} href={href} onClick={() => persistPreference(undefined, locale)} className={SIDE}>{side(role, Icon)}</a>
               : <button key={role} type="button" onClick={openDemo} className={SIDE}>{side(role, Icon)}</button>)}
@@ -147,7 +147,7 @@ export function AuthLoadingScreen() {
 
   return (
     <main className="min-h-dvh bg-background">
-      <div className="sticky top-0 z-40"><UpdateBanner /></div>
+      <AppUpdate />
       <header className="relative mx-auto max-w-md overflow-hidden rounded-b-[28px] border-b-2 border-pi-gold-400/50 bg-pi-violet-900 text-white shadow-lg">
         <span aria-hidden="true" className="absolute inset-0">
           <FoodPhoto photo={STORE_COVER_PHOTO.risebake} theme={CATEGORY_THEMES.bakery} width={800} height={640} className="size-full" iconClassName="hidden" />

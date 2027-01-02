@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Longest time without listening: {time}"
   },
   "update": {
-    "title": "New update available ({version})",
-    "why": "It improves the alerts with the screen locked: your phone listens for them by itself, even in your pocket.",
-    "first": "Update before you start your shift or open your store: with the version you have, a new order may not ring while the phone is locked.",
-    "how": "When it finishes, tap Open in your browser's notice and then Update. Do not uninstall the app: it installs over it and keeps your session and your data.",
-    "now": "Update now"
+    "title": "There is an update",
+    "now": "Update",
+    "busy": "Updating…",
+    "failed": "It could not be updated. Try again."
   },
   "handoff": {
     "opening": "Opening Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "in the demo",
       "realTimeRevenue": "Real-time income",
       "dynamicCommissionEngine": "Dynamic commission engine",
-      "changesAreSavedInThisBrowserAnd": "Changes are saved in this browser and recalculate the amounts instantly.",
+      "changesApplyToNewOrdersOfEvery": "Changes apply to new orders of every store. Orders already placed keep their amounts.",
       "deliveryRateByDistance": "Rider fee by distance",
       "exchangeRatePiReferenceUnits": "Pi exchange rate (reference units)",
       "businessAndDeliveryManagement": "Store and rider management",

@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Thời gian dài nhất không lắng nghe: {time}"
   },
   "update": {
-    "title": "Có bản cập nhật mới ({version})",
-    "why": "Bản này cải thiện cảnh báo khi màn hình khóa: điện thoại tự lắng nghe, kể cả khi ở trong túi.",
-    "first": "Hãy cập nhật trước khi bắt đầu ca hoặc mở cửa hàng: với phiên bản bạn đang có, đơn đặt hàng mới có thể không reo khi điện thoại bị khóa.",
-    "how": "Khi tải xong, chạm Mở trong thông báo của trình duyệt rồi chạm Cập nhật. Đừng gỡ ứng dụng: bản mới được cài đè lên và giữ nguyên phiên đăng nhập cùng dữ liệu của bạn.",
-    "now": "Cập nhật ngay"
+    "title": "Có bản cập nhật",
+    "now": "Cập nhật",
+    "busy": "Đang cập nhật…",
+    "failed": "Không thể cập nhật. Hãy thử lại."
   },
   "handoff": {
     "opening": "Đang mở Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "trong bản demo",
       "realTimeRevenue": "Doanh thu theo thời gian thực",
       "dynamicCommissionEngine": "Động cơ hoa hồng động",
-      "changesAreSavedInThisBrowserAnd": "Các thay đổi được lưu trong trình duyệt này và tính toán lại số tiền ngay lập tức.",
+      "changesApplyToNewOrdersOfEvery": "Thay đổi áp dụng cho đơn mới của mọi cửa hàng. Các đơn đã đặt giữ nguyên số tiền.",
       "deliveryRateByDistance": "Phí của người giao hàng theo quãng đường",
       "exchangeRatePiReferenceUnits": "Tỷ giá Pi (đơn vị tham chiếu)",
       "businessAndDeliveryManagement": "Quản lý cửa hàng và người giao hàng",

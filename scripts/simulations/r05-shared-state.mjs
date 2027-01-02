@@ -90,6 +90,18 @@ res = await write("founder", "platform_config", {
 });
 assert.equal(res.status, 200, JSON.stringify(res.body));
 ok("admin saves the full shared state -> 200");
+// Who changed the commission, when, and from what to what: written by the server.
+const changes = () => stored("platform_config").commissionHistory.map(({ by, from, to }) => [by, from, to]);
+assert.deepEqual(changes(), [["@founder", 5, 10]]);
+assert.ok(Math.abs(stored("platform_config").commissionHistory[0].at - Date.now()) < 60_000);
+await write("founder", "platform_config", { platformCommissionPercent: 10, treasuryReservePercent: 20 });
+assert.equal(changes().length, 1);
+await write("founder", "platform_config", { platformCommissionPercent: 7 });
+await write("founder", "platform_config", { platformCommissionPercent: 10 });
+assert.deepEqual(changes(), [["@founder", 7, 10], ["@founder", 10, 7], ["@founder", 5, 10]]);
+res = await write("founder", "platform_config", { commissionHistory: [] });
+assert.equal(changes().length, 3, JSON.stringify(res.body));
+ok("each change of the commission stays written with its author; the same value writes nothing, and nobody erases it");
 
 // ----- C5: a merchant writes only its own store -----
 res = await write("shop", "merchant_operations", {
@@ -200,6 +212,7 @@ ok("preloaded demo promotion of its own store -> stays approved (not turned pend
 // ----- reading filtered by role -----
 let view = await read("founder");
 assert.equal(view.body.state.platform_config.value.treasuryReservePercent, 20);
+assert.equal(view.body.state.platform_config.value.commissionHistory.length, 3);
 assert.equal(view.body.state.merchant_operations.value.placementRequests.find((item) => item.id === "pl-rx-no").rejectionNote, "Texto engañoso");
 ok("admin reads everything (treasury, rejection notes)");
 view = await read("mod");
@@ -210,7 +223,7 @@ ok("moderator reads all operations and suspensions, without treasury");
 view = await read("shop");
 let platform = view.body.state.platform_config.value;
 let merchantOps = view.body.state.merchant_operations.value;
-assert.equal(platform.treasuryOperationsPercent, undefined);
+assert.deepEqual([platform.treasuryOperationsPercent, platform.commissionHistory], [undefined, undefined]);
 assert.equal(platform.platformCommissionPercent, 10);
 assert.deepEqual(platform.actorStatuses, { cornerrx: false });
 assert.deepEqual(merchantOps.promotions.filter((item) => item.storeId === "cornerrx").map((item) => item.id), ["p-rx-ok"]);

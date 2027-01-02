@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Plus longue durée sans écoute : {time}"
   },
   "update": {
-    "title": "Nouvelle mise à jour disponible ({version})",
-    "why": "Elle améliore les alertes écran verrouillé : votre téléphone les écoute tout seul, même dans votre poche.",
-    "first": "Mettez à jour avant de commencer votre service ou d'ouvrir votre commerce : avec la version que vous avez, une nouvelle commande peut ne pas sonner téléphone verrouillé.",
-    "how": "Une fois terminé, touchez Ouvrir dans l'avis du navigateur, puis Mettre à jour. Ne désinstallez pas l'app : elle s'installe par-dessus et conserve votre session et vos données.",
-    "now": "Mettre à jour maintenant"
+    "title": "Une mise à jour est disponible",
+    "now": "Mettre à jour",
+    "busy": "Mise à jour…",
+    "failed": "La mise à jour a échoué. Réessayez."
   },
   "handoff": {
     "opening": "Ouverture de Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "dans la démo",
       "realTimeRevenue": "Revenus en temps réel",
       "dynamicCommissionEngine": "Moteur de commission dynamique",
-      "changesAreSavedInThisBrowserAnd": "Les modifications sont enregistrées dans ce navigateur et recalculent les montants instantanément.",
+      "changesApplyToNewOrdersOfEvery": "Les modifications s'appliquent aux nouvelles commandes de toutes les boutiques. Les commandes déjà passées conservent leurs montants.",
       "deliveryRateByDistance": "Rémunération du livreur selon la distance",
       "exchangeRatePiReferenceUnits": "Taux de change Pi (unités de référence)",
       "businessAndDeliveryManagement": "Gestion des boutiques et des livreurs",

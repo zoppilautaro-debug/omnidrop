@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Cel mai lung timp fără ascultare: {time}"
   },
   "update": {
-    "title": "Actualizare nouă disponibilă ({version})",
-    "why": "Îmbunătățește alertele cu ecranul blocat: telefonul le ascultă singur, chiar și în buzunar.",
-    "first": "Actualizați înainte de a începe tura sau de a deschide magazinul: cu versiunea pe care o aveți, o comandă nouă poate să nu sune cu telefonul blocat.",
-    "how": "Când se termină, atingeți Deschide în notificarea browserului, apoi Actualizează. Nu dezinstalați aplicația: se instalează peste ea și păstrează sesiunea și datele dvs.",
-    "now": "Actualizează acum"
+    "title": "Există o actualizare",
+    "now": "Actualizează",
+    "busy": "Se actualizează…",
+    "failed": "Nu s-a putut actualiza. Încercați din nou."
   },
   "handoff": {
     "opening": "Se deschide Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "în demo",
       "realTimeRevenue": "Venituri în timp real",
       "dynamicCommissionEngine": "Motor de comision dinamic",
-      "changesAreSavedInThisBrowserAnd": "Modificările sunt salvate în acest browser și recalculează sumele instantaneu.",
+      "changesApplyToNewOrdersOfEvery": "Modificările se aplică comenzilor noi din toate magazinele. Comenzile deja plasate își păstrează sumele.",
       "deliveryRateByDistance": "Tariful curierului în funcție de distanță",
       "exchangeRatePiReferenceUnits": "Cursul de schimb Pi (unități de referință)",
       "businessAndDeliveryManagement": "Gestionarea magazinelor și a curierilor",

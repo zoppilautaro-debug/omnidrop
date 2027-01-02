@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { hasNativeAlerts, hearsByItself, needsUpdate, openApp, ringsFromPage } from "@/lib/omnidrop/native-app";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
+import { hasNativeAlerts, hearsByItself, mayStaySilent, nativeRole, needsUpdate, openApp, ringsFromPage, updatesItself } from "@/lib/omnidrop/native-app";
 
 /**
  * The alarm of the three apps (v1.5.1 and later). The phone rings by itself, also locked: the page tells it what to
@@ -39,11 +40,15 @@ interface AlertState {
   later: boolean;
   /** The guide is on the screen: also on its last page, when nothing is missing any more. */
   guide: boolean;
-  /** "Not now" to a newer version, until the app is opened again or the person wants to start working. */
-  updateLater: boolean;
+  /** The notice of a newer version (AppUpdate): once each time the app is opened, and "first" before working with an old one. */
+  notice: "offer" | "later" | "first";
+  /** v1.5.4: the new version waits on the phone, Android is installing it, or the app could not do it. Null: not known yet. */
+  update: "ready" | "installing" | "failed" | null;
+  /** Someone is working here: that notice waits. */
+  busy: boolean;
 }
 
-const START: AlertState = { phone: null, later: false, guide: false, updateLater: false };
+const START: AlertState = { phone: null, later: false, guide: false, notice: "offer", update: null, busy: false };
 let state = START;
 const listeners = new Set<() => void>();
 
@@ -64,12 +69,28 @@ export const receivePhoneAlerts = (phone: PhoneAlerts) => publish({ phone });
 export const openAlertGuide = () => publish({ guide: true });
 export const closeAlertGuide = () => publish({ guide: false, later: true });
 
-export const postponeUpdate = () => publish({ updateLater: true });
-/** Before a shift starts or the store opens. True: this app is an older one, and its notice (AppUpdate) is on the screen instead. */
+export const postponeUpdate = () => publish({ notice: "later" });
+/** Before a shift starts or the store opens. True: this app may not ring, and the notice to update it is on the screen instead. */
 export function updateFirst(): boolean {
-  if (!needsUpdate()) return false;
-  publish({ updateLater: false });
+  if (!mayStaySilent()) return false;
+  publish({ notice: "first" });
   return true;
+}
+
+/** v1.5.4: the app brings the file before anyone is told, so there is nothing to wait for after the button. */
+export function bringUpdate(): void {
+  const role = nativeRole();
+  if (!role || !needsUpdate() || !updatesItself() || state.update) return;
+  const { url, sha256 } = ANDROID_APPS[role];
+  openApp(`omnidrop-update://prepare?url=${encodeURIComponent(url)}&sha256=${sha256}`);
+}
+/** From the app: the new version waits for the button (again, if the person said no), or it could not be. Null: Android is already installing it. */
+export const receiveUpdate = (ready: boolean | null) =>
+  ready === null ? waitForUpdate() : publish({ update: ready ? "ready" : "failed" });
+/** Android closes the app while it installs. If nothing happens, the button comes back. */
+export function waitForUpdate(): void {
+  publish({ update: "installing" });
+  window.setTimeout(() => state.update === "installing" && receiveUpdate(true), 60_000);
 }
 
 /** Opens one setting of the phone. */
@@ -80,12 +101,13 @@ export const testPhoneAlarm = () => openApp("omnidrop-alerts://test");
 
 /** What the phone still does not allow: nothing, in a browser and until the phone answers. */
 export function useAlertSetup() {
-  const { phone, later, guide, updateLater } = useSyncExternalStore(subscribe, () => state, () => START);
+  const { phone, later, guide, notice, update, busy } = useSyncExternalStore(subscribe, () => state, () => START);
   const missing = SETTINGS.filter((item) => phone?.[item] === false);
   const unconfirmed = phone?.maker === "xiaomi" && !phone.confirmed;
-  // One thing at a time: first the update, then what the phone does not allow.
-  const updating = !updateLater && needsUpdate();
-  return { phone, later, guide, missing, unconfirmed, incomplete: missing.length > 0 || unconfirmed, updating };
+  // One thing at a time: the newer version, or what the phone does not allow.
+  const updating = needsUpdate() && (notice === "first" ||
+    (notice === "offer" && !busy && !guide && (update !== null || !updatesItself())));
+  return { phone, later, guide, missing, unconfirmed, incomplete: missing.length > 0 || unconfirmed, updating, update };
 }
 
 /** What a phone may take to start listening. */
@@ -117,7 +139,7 @@ const REPEAT_MS = 10_000;
  * v1.5.2: `waiting`, the orders nobody answered, also go to the phone. While it is not asking the server by itself it rings
  * with them, the same alarm until the answer. That does not last with the phone locked: the page falls asleep.
  */
-export function usePhoneAlarm({ session, sound, listen = 0, store = "", waiting }: {
+export function usePhoneAlarm({ session, sound, listen = 0, store = "", waiting, busy = false }: {
   /** A real one: the demo only sounds in its page. */
   session: boolean;
   sound: boolean;
@@ -126,7 +148,14 @@ export function usePhoneAlarm({ session, sound, listen = 0, store = "", waiting 
   store?: string;
   /** Only OmniRider and OmniStore: the page of a customer sounds by itself while they look at it. */
   waiting?: readonly string[];
+  /** On shift, or with an order nobody answered: the notice of a newer version waits. */
+  busy?: boolean;
 }): boolean {
+  useLayoutEffect(() => {
+    if (!busy) return;
+    publish({ busy });
+    return () => publish({ busy: false });
+  }, [busy]);
   const on = session && hasNativeAlerts();
   const { phone } = useAlertSetup();
   const hands = waiting !== undefined && ringsFromPage();

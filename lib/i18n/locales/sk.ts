@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Najdlhší čas bez sledovania: {time}"
   },
   "update": {
-    "title": "K dispozícii je nová aktualizácia ({version})",
-    "why": "Zlepšuje upozornenia pri zamknutej obrazovke: telefón ich sleduje sám, aj vo vrecku.",
-    "first": "Aktualizujte skôr, ako začnete zmenu alebo otvoríte obchod: s verziou, ktorú máte, nemusí nová objednávka pri zamknutom telefóne zazvoniť.",
-    "how": "Po dokončení ťuknite v oznámení prehliadača na Otvoriť a potom na Aktualizovať. Aplikáciu neodinštalujte: nainštaluje sa cez ňu a zachová vaše prihlásenie aj údaje.",
-    "now": "Aktualizovať teraz"
+    "title": "K dispozícii je aktualizácia",
+    "now": "Aktualizovať",
+    "busy": "Aktualizuje sa…",
+    "failed": "Nepodarilo sa aktualizovať. Skúste to znova."
   },
   "handoff": {
     "opening": "Otvára sa Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "v ukážke",
       "realTimeRevenue": "Príjmy v reálnom čase",
       "dynamicCommissionEngine": "Dynamický provízny motor",
-      "changesAreSavedInThisBrowserAnd": "Zmeny sa uložia v tomto prehliadači a okamžite prepočítajú sumy.",
+      "changesApplyToNewOrdersOfEvery": "Zmeny platia pre nové objednávky všetkých obchodov. Už vytvorené objednávky si ponechajú svoje sumy.",
       "deliveryRateByDistance": "Odmena kuriéra podľa vzdialenosti",
       "exchangeRatePiReferenceUnits": "Výmenný kurz Pi (referenčné jednotky)",
       "businessAndDeliveryManagement": "Správa obchodov a kuriérov",

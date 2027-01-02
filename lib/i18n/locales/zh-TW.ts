@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "未監聽的最長時間：{time}"
   },
   "update": {
-    "title": "有新的更新可用（{version}）",
-    "why": "改善鎖定螢幕時的提醒：即使手機放在口袋裡，也會自行留意。",
-    "first": "請在開始班次或開店之前更新：使用您現在的版本，手機鎖定時新訂單可能不會響鈴。",
-    "how": "完成後，請在瀏覽器的通知中點「開啟」，再點「更新」。請勿解除安裝 App：新版本會直接覆蓋安裝，並保留您的登入狀態和資料。",
-    "now": "立即更新"
+    "title": "有更新可用",
+    "now": "更新",
+    "busy": "更新中…",
+    "failed": "無法更新。請重試。"
   },
   "handoff": {
     "opening": "正在開啟 Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "在演示中",
       "realTimeRevenue": "即時收入",
       "dynamicCommissionEngine": "動態佣金引擎",
-      "changesAreSavedInThisBrowserAnd": "更改將保存在此瀏覽器中並立即重新計算金額。",
+      "changesApplyToNewOrdersOfEvery": "變更適用於所有商店的新訂單。已下的訂單金額保持不變。",
       "deliveryRateByDistance": "外送員依距離計費",
       "exchangeRatePiReferenceUnits": "Pi 匯率（參考單位）",
       "businessAndDeliveryManagement": "店家和外送員管理",

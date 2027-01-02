@@ -483,7 +483,7 @@ Registrar revisión, fecha y resultados reales. Repetir las pruebas móviles en 
 | 8 | Configurar App Wallet y solicitar Incoming Multisig Wallet | Pendiente de portal |
 | 9 | Resolver autorizaciones de salida y liquidaciones | Pendiente |
 | 10 | Validar autenticación Mainnet, cierres, contabilidad, devoluciones y políticas | Pendiente |
-| 11 | Revisar cumplimiento, idiomas, APK y material del listing | Android: OmniDrop, OmniStore y OmniRider v1.5.3, firma Release verificada. El resto, pendiente |
+| 11 | Revisar cumplimiento, idiomas, APK y material del listing | Android: OmniDrop, OmniStore y OmniRider v1.5.4, firma Release verificada. El resto, pendiente |
 | 12 | Completar ensayos técnicos, físicos, reversión y soporte | Pendiente. Incluye las pruebas con los 3 dispositivos |
 | 13 | Decidir si se autoriza una activación limitada | Fundador, con evidencia técnica y operativa |
 | 14 | Presentar la app elegible al Ecosystem Listing y seguir la revisión | Sujeto a Pi |

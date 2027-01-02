@@ -106,7 +106,7 @@ test("operator requests, own stores, order audit, older orders, evaluator tour, 
   };
   const holes = text => (text.match(/\{\w+\}/g) ?? []).sort().join();
   const en = await texts("en");
-  assert.equal(en.size, 123);
+  assert.equal(en.size, 122);
   for (const {id, dir} of LANGUAGE_OPTIONS) {
     const own = await texts(id);
     assert.deepEqual([...own.keys()], [...en.keys()], id);

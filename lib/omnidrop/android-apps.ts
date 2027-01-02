@@ -6,31 +6,31 @@
 export type AppRole = "customer" | "merchant" | "rider";
 
 /** The versionCode of that release, the same in the three apps: an older one is asked to update (native-app.ts). */
-export const RELEASE_CODE = 17;
+export const RELEASE_CODE = 18;
 /** One GitHub release ("latest") holds the three files; each app keeps its own version. */
-export const RELEASE_TAG = "v1.5.3";
+export const RELEASE_TAG = "v1.5.4";
 const RELEASE = `https://github.com/zoppilautaro-debug/omnidrop/releases/download/${RELEASE_TAG}`;
 
 /** The names are the brand: the same in every language. The file names never change. */
 export const ANDROID_APPS: Record<AppRole, { name: string; version: string; url: string; sha256: string }> = {
   customer: {
     name: "OmniDrop",
-    version: "1.5.3",
+    version: "1.5.4",
     url: `${RELEASE}/omnidrop-cliente.apk`,
-    sha256: "5d2003cd430d43a8b8343ee79e198ddab7494966c8c85f51bda131b300b33539",
+    sha256: "524fe8e35ce7d4272b41c676f0225a93bcf6f2ceb9acb4b02b2fc3dce4bfb18a",
   },
   merchant: {
     name: "OmniStore",
-    version: "1.5.3",
+    version: "1.5.4",
     url: `${RELEASE}/omnidrop-comercios.apk`,
-    sha256: "889382c78ce57a6f35abb8cb3f76dada1f9ccee84959a1e59fd580193d8f149e",
+    sha256: "e4534d238a0c1f0b1521d753d851a008bc5143f6ef601b1c40e601fae7a52191",
   },
   // Keeps the file name of every version before: old links go on working.
   rider: {
     name: "OmniRider",
-    version: "1.5.3",
+    version: "1.5.4",
     url: `${RELEASE}/omnidrop-pi-rider.apk`,
-    sha256: "8cb3b0ec5f23989189305be08834d427e0961de5170e882b4bf5cd1f2ed41286",
+    sha256: "039ad0631306879a86fdd6c3a1caaee2c421cbceb4f25f17fc6b66ce7ebcd404",
   },
 };
 

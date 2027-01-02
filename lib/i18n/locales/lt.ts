@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Ilgiausias laikas be klausymosi: {time}"
   },
   "update": {
-    "title": "Yra naujas atnaujinimas ({version})",
-    "why": "Jis pagerina įspėjimus, kai ekranas užrakintas: telefonas pats jų klausosi, net kišenėje.",
-    "first": "Atnaujinkite prieš pradėdami pamainą ar atidarydami parduotuvę: su turima versija naujas užsakymas gali nesuskambėti, kai telefonas užrakintas.",
-    "how": "Pasibaigus naršyklės pranešime bakstelėkite „Atidaryti“, tada „Atnaujinti“. Nepašalinkite programėlės: ji įdiegiama ant viršaus ir išsaugo jūsų seansą bei duomenis.",
-    "now": "Atnaujinti dabar"
+    "title": "Yra atnaujinimas",
+    "now": "Atnaujinti",
+    "busy": "Atnaujinama…",
+    "failed": "Nepavyko atnaujinti. Bandykite dar kartą."
   },
   "handoff": {
     "opening": "Atidaroma Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "demonstracijoje",
       "realTimeRevenue": "Pajamos realiu laiku",
       "dynamicCommissionEngine": "Dinaminis komisinis variklis",
-      "changesAreSavedInThisBrowserAnd": "Pakeitimai išsaugomi šioje naršyklėje ir akimirksniu perskaičiuojamos sumos.",
+      "changesApplyToNewOrdersOfEvery": "Pakeitimai taikomi naujiems visų parduotuvių užsakymams. Jau pateiktų užsakymų sumos nesikeičia.",
       "deliveryRateByDistance": "Kurjerio mokestis pagal atstumą",
       "exchangeRatePiReferenceUnits": "Pi keitimo kursas (atskaitos vienetai)",
       "businessAndDeliveryManagement": "Parduotuvių ir kurjerių valdymas",

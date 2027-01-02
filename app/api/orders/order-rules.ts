@@ -6,6 +6,7 @@ import {
   type StoreQuote,
 } from "@/lib/omnidrop/pricing";
 import { isValidCustomerPhone } from "@/lib/omnidrop/data";
+import { deliveryLedgerEntries, recordLedgerEntries, refundLedgerEntry } from "@/lib/omnidrop/ledger-server";
 import { isDemoLocalEnv } from "@/lib/system-config";
 import {
   ID_PATTERN,
@@ -526,6 +527,31 @@ export async function findPaymentHolding(
 
 /** Payment fields belong to the server: whatever a device sends there is dropped. */
 export function withoutPaymentFields(order: JsonRecord): JsonRecord {
-  const { payment: _payment, paymentRefund: _paymentRefund, ...rest } = order;
+  const { payment: _payment, paymentRefund: _paymentRefund, ledgerPending: _ledgerPending, ...rest } = order;
   return rest;
+}
+
+/**
+ * Writes in the ledger what a delivered or cancelled order leaves. The order is closed with
+ * ledgerPending in that same write, and the mark goes away only once its entries are in: if they
+ * fail, whoever reads the order next tries again (GET /api/orders). Their ids are fixed, so
+ * trying again never duplicates one. Returns the order as it is now.
+ */
+export async function settleLedger(client: AdminClient, row: OrderRow, recordedBy: string): Promise<OrderRow> {
+  const order = row.payload;
+  if (order?.ledgerPending !== true) return row;
+  const refund = order.status === "cancelled" ? refundLedgerEntry(order, row.customer_uid, recordedBy) : null;
+  const entries = order.status === "delivered"
+    ? deliveryLedgerEntries(order, row.customer_uid, finite(order.deliveredAt) ?? Date.now(), recordedBy)
+    : refund ? [refund] : [];
+  if (!(await recordLedgerEntries(client, entries))) return row;
+  const { ledgerPending: _written, ...payload } = order;
+  const { data } = await client
+    .from("omnidrop_orders")
+    .update({ payload })
+    .eq("id", row.id)
+    .eq("updated_at", row.updated_at)
+    .select(ROW_COLUMNS)
+    .maybeSingle();
+  return (data as OrderRow | null) ?? row;
 }

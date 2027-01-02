@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Lengste tid uten å lytte: {time}"
   },
   "update": {
-    "title": "Ny oppdatering tilgjengelig ({version})",
-    "why": "Den forbedrer varslene når skjermen er låst: telefonen lytter selv etter dem, også i lommen.",
-    "first": "Oppdater før du starter vakten eller åpner butikken: med versjonen du har, kan det hende at en ny bestilling ikke ringer når telefonen er låst.",
-    "how": "Når den er ferdig, trykker du på Åpne i nettleserens varsel og deretter på Oppdater. Ikke avinstaller appen: den installeres oppå og beholder økten og dataene dine.",
-    "now": "Oppdater nå"
+    "title": "Det finnes en oppdatering",
+    "now": "Oppdater",
+    "busy": "Oppdaterer…",
+    "failed": "Kunne ikke oppdatere. Prøv igjen."
   },
   "handoff": {
     "opening": "Åpner Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "i demoen",
       "realTimeRevenue": "Inntekter i sanntid",
       "dynamicCommissionEngine": "Dynamisk kommisjonsmotor",
-      "changesAreSavedInThisBrowserAnd": "Endringer lagres i denne nettleseren og beregner beløpene på nytt umiddelbart.",
+      "changesApplyToNewOrdersOfEvery": "Endringer gjelder nye bestillinger i alle butikker. Bestillinger som allerede er gjort, beholder beløpene sine.",
       "deliveryRateByDistance": "Budets takst etter avstand",
       "exchangeRatePiReferenceUnits": "Pi-vekslingskurs (referanseenheter)",
       "businessAndDeliveryManagement": "Administrasjon av butikker og bud",

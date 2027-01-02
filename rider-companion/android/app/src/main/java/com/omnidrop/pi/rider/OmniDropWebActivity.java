@@ -34,6 +34,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import org.json.JSONException;
 
 /**
@@ -62,6 +63,8 @@ import org.json.JSONException;
  * v1.5.3: the user agent also has the versionCode, so the page can offer a newer version, and the page knows at once
  * when the phone starts or stops listening by itself.
  *
+ * v1.5.4: the page also names the file of a newer version, and this app brings it and installs it (AppUpdater).
+ *
  * Leaving this screen never touches RiderTrackingService: a shift goes on.
  */
 public class OmniDropWebActivity extends AppCompatActivity {
@@ -75,6 +78,9 @@ public class OmniDropWebActivity extends AppCompatActivity {
     /** The state of the phone for the alerts (AlertSettings): plain values, never a credential. */
     private static final String ALERTS_SCRIPT =
             "(function(s){try{window.omnidropAlerts&&window.omnidropAlerts(s)}catch(e){}})(%s)";
+    /** A newer version waits on the phone, is being installed, or could not be (AppUpdater.onChange). */
+    private static final String UPDATE_SCRIPT =
+            "(function(r){try{window.omnidropUpdate&&window.omnidropUpdate(r)}catch(e){}})(%s)";
     /** The person is looking at the app. */
     static volatile boolean inFront;
     /** A page that comes back to the front and draws nothing in this time starts again. */
@@ -91,6 +97,8 @@ public class OmniDropWebActivity extends AppCompatActivity {
     private boolean handed;
     private final Runnable restart = this::recreate;
     private final Runnable listeningChanged = () -> web.post(this::tellAlerts);
+    private final Consumer<Boolean> updateChanged =
+            ready -> web.post(() -> web.evaluateJavascript(String.format(UPDATE_SCRIPT, ready), null));
     private ValueCallback<Uri[]> fileRequest;
     private GeolocationPermissions.Callback locationRequest;
     private String locationOrigin;
@@ -141,6 +149,7 @@ public class OmniDropWebActivity extends AppCompatActivity {
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         AlertListenService.onChange = listeningChanged;
+        AppUpdater.onChange = updateChanged;
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -178,6 +187,7 @@ public class OmniDropWebActivity extends AppCompatActivity {
         else AlertListenService.check(this, null);
         // Back from a setting of the phone: the page learns at once what changed.
         tellAlerts();
+        AppUpdater.resumed(this);
     }
 
     /** Any touch on the app answers the alarm. */
@@ -201,6 +211,7 @@ public class OmniDropWebActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         if (AlertListenService.onChange == listeningChanged) AlertListenService.onChange = null;
+        if (AppUpdater.onChange == updateChanged) AppUpdater.onChange = null;
         // Without the page nobody would say that what rings from here was answered somewhere else.
         ring("");
         ((ViewGroup) web.getParent()).removeView(web);
@@ -327,6 +338,11 @@ public class OmniDropWebActivity extends AppCompatActivity {
                 break;
             case "omnidrop-alerts":
                 onAlerts(link);
+                break;
+            case "omnidrop-update":
+                if ("prepare".equals(link.getHost()))
+                    AppUpdater.prepare(this, link.getQueryParameter("url"), link.getQueryParameter("sha256"));
+                else if (tapped && "install".equals(link.getHost())) AppUpdater.install(this);
                 break;
             case "pi":
                 if (tapped && PilotOrigin.matchesPiLink(url)) openPiBrowser(link);

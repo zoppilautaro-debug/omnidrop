@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Längste Zeit ohne Abfrage: {time}"
   },
   "update": {
-    "title": "Neues Update verfügbar ({version})",
-    "why": "Es verbessert die Hinweise bei gesperrtem Bildschirm: Ihr Telefon hört selbst darauf, auch in der Tasche.",
-    "first": "Aktualisieren Sie, bevor Sie die Schicht beginnen oder das Geschäft öffnen: Mit Ihrer jetzigen Version klingelt eine neue Bestellung bei gesperrtem Telefon möglicherweise nicht.",
-    "how": "Tippen Sie danach in der Meldung des Browsers auf „Öffnen“ und dann auf „Aktualisieren“. Deinstallieren Sie die App nicht: Sie wird darüber installiert und behält Ihre Sitzung und Ihre Daten.",
-    "now": "Jetzt aktualisieren"
+    "title": "Es gibt ein Update",
+    "now": "Aktualisieren",
+    "busy": "Wird aktualisiert…",
+    "failed": "Aktualisierung nicht möglich. Versuche es erneut."
   },
   "handoff": {
     "opening": "Pi Browser wird geöffnet…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "in der Demo",
       "realTimeRevenue": "Einnahmen in Echtzeit",
       "dynamicCommissionEngine": "Dynamische Provisionsmaschine",
-      "changesAreSavedInThisBrowserAnd": "Änderungen werden in diesem Browser gespeichert und die Beträge werden sofort neu berechnet.",
+      "changesApplyToNewOrdersOfEvery": "Änderungen gelten für neue Bestellungen aller Geschäfte. Bereits aufgegebene Bestellungen behalten ihre Beträge.",
       "deliveryRateByDistance": "Kuriergebühr nach Entfernung",
       "exchangeRatePiReferenceUnits": "Pi-Wechselkurs (Referenzeinheiten)",
       "businessAndDeliveryManagement": "Verwaltung von Geschäften und Kurieren",

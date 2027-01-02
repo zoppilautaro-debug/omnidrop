@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "הזמן הארוך ביותר ללא האזנה: {time}"
   },
   "update": {
-    "title": "עדכון חדש זמין ({version})",
-    "why": "הוא משפר את ההתראות כשהמסך נעול: הטלפון מאזין להן בעצמו, גם בכיס.",
-    "first": "יש לעדכן לפני תחילת המשמרת או פתיחת החנות: בגרסה שיש לך, ייתכן שהזמנה חדשה לא תצלצל כשהטלפון נעול.",
-    "how": "בסיום, יש להקיש על ״פתיחה״ בהודעת הדפדפן ואז על ״עדכון״. אין להסיר את האפליקציה: העדכון מותקן מעליה ושומר על החיבור ועל הנתונים שלך.",
-    "now": "לעדכן עכשיו"
+    "title": "יש עדכון",
+    "now": "עדכון",
+    "busy": "מעדכן…",
+    "failed": "העדכון לא הצליח. יש לנסות שוב."
   },
   "handoff": {
     "opening": "פותחים את Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "בהדגמה",
       "realTimeRevenue": "הכנסות בזמן אמת",
       "dynamicCommissionEngine": "מנוע עמלה דינמית",
-      "changesAreSavedInThisBrowserAnd": "השינויים נשמרים בדפדפן זה ומחשבים מחדש את הסכומים באופן מיידי.",
+      "changesApplyToNewOrdersOfEvery": "השינויים חלים על הזמנות חדשות של כל החנויות. הזמנות שכבר בוצעו שומרות על הסכומים שלהן.",
       "deliveryRateByDistance": "תעריף השליח לפי מרחק",
       "exchangeRatePiReferenceUnits": "שער החלפה של Pi (יחידות ייחוס)",
       "businessAndDeliveryManagement": "ניהול חנויות ושליחים",

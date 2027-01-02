@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Dema herî dirêj bê guhdarîkirin: {time}"
   },
   "update": {
-    "title": "Nûvekirineke nû heye ({version})",
-    "why": "Ew hişyariyan dema ekran kilîtkirî ye baştir dike: têlefona we bi xwe li wan guhdarî dike, di berîkê de jî.",
-    "first": "Berî destpêkirina şîftê an vekirina firoşgehê nû bikin: bi guhertoya we ya niha, dema têlefon kilîtkirî ye dibe ku fermana nû lê nede.",
-    "how": "Dema qediya, di agahdariya gerokê de li Veke û paşê li Nû bike bixin. Sepanê jê nebin: ew li ser wê tê sazkirin û danişîn û daneyên we diparêze.",
-    "now": "Niha nû bike"
+    "title": "Nûvekirinek heye",
+    "now": "Nû bike",
+    "busy": "Tê nûkirin…",
+    "failed": "Nehat nûkirin. Dîsa biceribîne."
   },
   "handoff": {
     "opening": "Pi Browser tê vekirin…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "di demo de",
       "realTimeRevenue": "Hatina di wextê rast de",
       "dynamicCommissionEngine": "Motora komîsyona dînamîk",
-      "changesAreSavedInThisBrowserAnd": "Guhertin di vê gerokê de têne tomar kirin û di cih de dravê ji nû ve têne hesibandin.",
+      "changesApplyToNewOrdersOfEvery": "Guhertin ji bo fermanên nû yên hemû dikanan derbas dibin. Fermanên ku berê hatine dayîn mîqdarên xwe diparêzin.",
       "deliveryRateByDistance": "Heqê kuryeyê li gorî dûrahiyê",
       "exchangeRatePiReferenceUnits": "Rêjeya Pi (yekeyên referansê)",
       "businessAndDeliveryManagement": "Rêveberiya dikan û kuryeyan",

@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Koha më e gjatë pa dëgjuar: {time}"
   },
   "update": {
-    "title": "Ka një përditësim të ri ({version})",
-    "why": "Përmirëson njoftimet me ekranin e kyçur: telefoni i dëgjon vetë, edhe në xhep.",
-    "first": "Përditësoni para se të filloni ndërrimin ose të hapni dyqanin: me versionin që keni, një porosi e re mund të mos bjerë kur telefoni është i kyçur.",
-    "how": "Kur të mbarojë, prekni Hap te njoftimi i shfletuesit dhe pastaj Përditëso. Mos e çinstaloni aplikacionin: instalohet mbi të dhe ruan sesionin dhe të dhënat tuaja.",
-    "now": "Përditëso tani"
+    "title": "Ka një përditësim",
+    "now": "Përditëso",
+    "busy": "Po përditësohet…",
+    "failed": "Nuk u përditësua dot. Provoni përsëri."
   },
   "handoff": {
     "opening": "Po hapet Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "në demo",
       "realTimeRevenue": "Të ardhurat në kohë reale",
       "dynamicCommissionEngine": "Motori dinamik i komisionit",
-      "changesAreSavedInThisBrowserAnd": "Ndryshimet ruhen në këtë shfletues dhe rillogaritni shumat në çast.",
+      "changesApplyToNewOrdersOfEvery": "Ndryshimet vlejnë për porositë e reja të të gjitha dyqaneve. Porositë e bëra tashmë ruajnë shumat e tyre.",
       "deliveryRateByDistance": "Tarifa e korrierit sipas distancës",
       "exchangeRatePiReferenceUnits": "Kursi i këmbimit Pi (njësi referimi)",
       "businessAndDeliveryManagement": "Menaxhimi i dyqaneve dhe korrierëve",

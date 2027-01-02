@@ -8,13 +8,15 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { DEFAULT_PRICING_CONFIG } from "@/lib/omnidrop/pricing";
+import { DEFAULT_PRICING_CONFIG, readCommissionHistory, type CommissionChange } from "@/lib/omnidrop/pricing";
 import { useSharedStateSync, type SharedSections } from "@/lib/omnidrop/shared-state-client";
 
 const STORAGE_KEY = "platform_config";
 
 export interface PlatformConfig {
   platformCommissionPercent: number;
+  /** Its changes, newest first. The server writes them (/api/shared-state); in the demo, /admin. */
+  commissionHistory: CommissionChange[];
   /**
    * Rider fee by trip distance (Bloque 3B), like real delivery apps:
    * tier 1 up to 2 km (~20 blocks) = riderBaseFeePi; tier 2 from 2 to 4 km
@@ -46,6 +48,7 @@ export const DEFAULT_TREASURY_BUDGET = {
 export const DEFAULT_PLATFORM_CONFIG: PlatformConfig = {
   ...DEFAULT_PRICING_CONFIG,
   ...DEFAULT_TREASURY_BUDGET,
+  commissionHistory: [],
   actorStatuses: {},
 };
 
@@ -86,6 +89,7 @@ function parseStoredConfig(serialized: string): PlatformConfig {
   ] as const;
   const config: PlatformConfig = {
     ...DEFAULT_PLATFORM_CONFIG,
+    commissionHistory: readCommissionHistory(parsed.commissionHistory),
     actorStatuses: {},
   };
 

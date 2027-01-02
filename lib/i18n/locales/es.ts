@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Mayor tiempo sin escuchar: {time}"
   },
   "update": {
-    "title": "Nueva actualización disponible ({version})",
-    "why": "Mejora las alertas con la pantalla bloqueada: el teléfono las escucha por su cuenta, aunque lo tengas guardado.",
-    "first": "Actualizá antes de iniciar el turno o abrir el local: con la versión que tenés, un pedido nuevo puede no sonar con el teléfono bloqueado.",
-    "how": "Cuando termine, tocá Abrir en el aviso de tu navegador y después Actualizar. No desinstales la app: se instala encima y conserva tu sesión y tus datos.",
-    "now": "Actualizar ahora"
+    "title": "Hay una actualización",
+    "now": "Actualizar",
+    "busy": "Actualizando…",
+    "failed": "No se pudo actualizar. Probá de nuevo."
   },
   "handoff": {
     "opening": "Abriendo Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "en la demo",
       "realTimeRevenue": "Ingresos en tiempo real",
       "dynamicCommissionEngine": "Motor dinámico de comisiones",
-      "changesAreSavedInThisBrowserAnd": "Los cambios se guardan en este navegador y recalculan los importes al instante.",
+      "changesApplyToNewOrdersOfEvery": "Los cambios se aplican a los pedidos nuevos de todos los comercios. Los pedidos ya hechos conservan sus importes.",
       "deliveryRateByDistance": "Tarifa del repartidor por distancia",
       "exchangeRatePiReferenceUnits": "Tasa de cambio Pi (unidades de referencia)",
       "businessAndDeliveryManagement": "Gestión de comercios y repartidores",

@@ -10,7 +10,6 @@ import {
   RIDER_CONTACT_EVENT_STATUS,
 } from "@/lib/omnidrop/data";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
-import { recordLedgerEntry, refundLedgerEntry } from "@/lib/omnidrop/ledger-server";
 import { isDemoLocalEnv, isMainnetBlocked } from "@/lib/system-config";
 import {
   ROW_COLUMNS,
@@ -23,6 +22,7 @@ import {
   isRecord,
   isStaff,
   isStatus,
+  overMemoryLimit,
   readBody,
   readSecrets,
   reply,
@@ -49,6 +49,7 @@ import {
   hasCustodyCodes,
   insertNewOrder,
   isManager,
+  settleLedger,
   validateOrder,
   withoutPaymentFields,
   type QuoteCheck,
@@ -90,7 +91,8 @@ import {
  * Without quoteId (offline or older devices) the order is accepted as before.
  *
  * Ledger (Bloque 5): a PATCH that cancels an order before pickup records the
- * customer's refund once (id refund:<order>) in omnidrop_ledger.
+ * customer's refund once (id refund:<order>) in omnidrop_ledger. What a delivery
+ * or a refund could not write there is tried again by the next GET that reads the order.
  *
  * Pi payments (Bloque 6B): on the Pi Testnet deploy a Pi session's store
  * order exists only after its real Pi payment is completed (/api/pi/complete
@@ -480,7 +482,14 @@ export async function GET(request: Request) {
   if (error) return supabaseFailure(status, error.code);
   const found = data as (OrderRow & { created_at: string })[];
   const last = page && found.length > page.limit ? found[page.limit - 1] : null;
-  const rows = (page ? found.slice(0, page.limit) : found).filter((row) => visibleTo(actor, row));
+  const rows = await Promise.all(
+    (page ? found.slice(0, page.limit) : found)
+      .filter((row) => visibleTo(actor, row))
+      .map((row) =>
+        row.payload?.ledgerPending === true && !overMemoryLimit(`ledger:${row.id}`, 1, 60_000)
+          ? settleLedger(client, row, "retry")
+          : row),
+  );
   const secrets = await fetchSecretRows(
     client,
     rows.map((row) => row.id),
@@ -688,9 +697,10 @@ export async function PATCH(request: Request) {
   const next: JsonRecord = withoutPaymentFields(stamped);
   if (paidWith) next.payment = paidWith;
   if (previous.paymentRefund !== undefined) next.paymentRefund = previous.paymentRefund;
-  if (paidWith && previous.status !== "cancelled" && next.status === "cancelled") {
-    next.paymentRefund = "pending_manual";
-  }
+  const cancels = previous.status !== "cancelled" && next.status === "cancelled";
+  if (paidWith && cancels) next.paymentRefund = "pending_manual";
+  // Cancelled before pickup: the customer's refund, recorded once for every device.
+  if (previous.ledgerPending === true || (cancels && previous.pickedUp !== true && !paidWith)) next.ledgerPending = true;
   const { id: _id, created_at: _createdAt, ...columns } = toColumns(next, actor.label);
   const { data, error, status } = await client
     .from("omnidrop_orders")
@@ -722,33 +732,6 @@ export async function PATCH(request: Request) {
       }
     }
   }
-  // Cancelled before pickup: the customer's refund, recorded once for every device.
-  if (previous.status !== "cancelled" && next.status === "cancelled" && previous.pickedUp !== true && !paidWith) {
-    const refund = refundLedgerEntry(next, current.customer_uid, actor.label);
-    if (refund && !(await recordLedgerEntry(client, refund))) {
-      const row = data as OrderRow;
-      const payload = row.payload ?? columns.payload;
-      const events = Array.isArray(payload.events) ? payload.events : [];
-      const event = {
-        status: "cancelled",
-        actor: actor.label,
-        timestamp: new Date().toISOString(),
-        refundStatus: "pending_reconciliation",
-        note: "Reembolso pendiente de conciliación",
-      };
-      const marked = await client.from("omnidrop_orders")
-        .update({ payload: { ...payload, events: [...events, event] } })
-        .eq("id", id)
-        .eq("updated_at", row.updated_at)
-        .select(ROW_COLUMNS)
-        .maybeSingle();
-      console.warn({
-        event: "refund_pending_reconciliation", orderId: id, ledgerId: refund.id,
-        markerSaved: !!marked.data, errorCode: marked.error?.code,
-      });
-      if (!marked.data) return reply(503, { ok: false, reason: "refund_pending_reconciliation" });
-      return reply(200, { ok: true, order: toClientRow(forReader(actor, marked.data as OrderRow), secretRow) });
-    }
-  }
-  return reply(200, { ok: true, order: toClientRow(forReader(actor, data as OrderRow), secretRow) });
+  const saved = await settleLedger(client, data as OrderRow, actor.label);
+  return reply(200, { ok: true, order: toClientRow(forReader(actor, saved), secretRow) });
 }

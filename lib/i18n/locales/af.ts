@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Langste tyd sonder om te luister: {time}"
   },
   "update": {
-    "title": "Nuwe opdatering beskikbaar ({version})",
-    "why": "Dit verbeter die waarskuwings met die skerm gesluit: jou foon luister self daarvoor, selfs in jou sak.",
-    "first": "Dateer op voordat jy jou skof begin of die winkel oopmaak: met die weergawe wat jy het, lui 'n nuwe bestelling dalk nie terwyl die foon gesluit is nie.",
-    "how": "Wanneer dit klaar is, tik op Maak oop in jou blaaier se kennisgewing en dan op Dateer op. Moenie die toepassing deïnstalleer nie: dit installeer bo-oor en behou jou sessie en jou data.",
-    "now": "Dateer nou op"
+    "title": "Daar is 'n opdatering",
+    "now": "Dateer op",
+    "busy": "Dateer tans op…",
+    "failed": "Kon nie opdateer nie. Probeer weer."
   },
   "handoff": {
     "opening": "Maak Pi Browser oop…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "in die demo",
       "realTimeRevenue": "Inkomste intyds",
       "dynamicCommissionEngine": "Dinamiese kommissie-enjin",
-      "changesAreSavedInThisBrowserAnd": "Veranderinge word in hierdie blaaier gestoor en herbereken die bedrae onmiddellik.",
+      "changesApplyToNewOrdersOfEvery": "Veranderinge geld vir nuwe bestellings van alle winkels. Bestellings wat reeds geplaas is, behou hul bedrae.",
       "deliveryRateByDistance": "Koerier se tarief volgens afstand",
       "exchangeRatePiReferenceUnits": "Pi-wisselkoers (verwysingseenhede)",
       "businessAndDeliveryManagement": "Bestuur van winkels en koeriers",

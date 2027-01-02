@@ -1,5 +1,4 @@
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
-import { deliveryLedgerEntries, recordLedgerEntries } from "@/lib/omnidrop/ledger-server";
 import { affordableBonusPi } from "@/lib/omnidrop/pricing";
 import {
   ID_PATTERN,
@@ -22,7 +21,7 @@ import {
   type Actor,
   type SecretRow,
 } from "../shared";
-import { forReader } from "../order-rules";
+import { forReader, settleLedger } from "../order-rules";
 
 /**
  * POST /api/orders/custody — pickup and delivery checked on the server (Bloque 2).
@@ -44,7 +43,8 @@ import { forReader } from "../order-rules";
  * the 6th within 15 minutes of the last try → 429. A correct code resets it.
  *
  * Ledger (Bloque 5): a delivery records once, in omnidrop_ledger, what is
- * owed to the store, the rider and OmniDrop, and the $OMNI credits.
+ * owed to the store, the rider and OmniDrop, and the $OMNI credits. If that
+ * fails it stays marked in the order and is tried again (settleLedger).
  */
 
 export const dynamic = "force-dynamic";
@@ -112,6 +112,7 @@ function advance(
     status: "delivered",
     deliveredAt: now,
     riderPerformanceBonusPi: affordableBonusPi(order, bonusPi),
+    ledgerPending: true,
     events: [
       ...events,
       {
@@ -224,11 +225,8 @@ export async function POST(request: Request) {
       .maybeSingle();
     if (error) return supabaseFailure(status, error.code);
     if (data) {
-      if (action === "deliver") {
-        const deliveredAt = typeof next.deliveredAt === "number" ? next.deliveredAt : Date.now();
-        await recordLedgerEntries(client, deliveryLedgerEntries(next, current.customer_uid, deliveredAt, actor.label));
-      }
-      return reply(200, { ok: true, order: toClientRow(data as OrderRow, stored.row) });
+      const saved = await settleLedger(client, data as OrderRow, actor.label);
+      return reply(200, { ok: true, order: toClientRow(saved, stored.row) });
     }
   }
   const latest = await fetchCurrent(client, orderId);

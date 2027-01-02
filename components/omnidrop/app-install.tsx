@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, Download, ExternalLink, PackageCheck, X, type LucideIcon } from "lucide-react";
+import { Check, Download, ExternalLink, LoaderCircle, PackageCheck, X, type LucideIcon } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useNavigationWindow } from "@/contexts/omnidrop-navigation-context";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { useTranslation } from "@/lib/i18n";
 import { ANDROID_APPS, type AppRole } from "@/lib/omnidrop/android-apps";
-import { postponeUpdate, useAlertSetup } from "@/lib/omnidrop/native-alerts";
-import { isNativeApp, nativeRole, needsSystemBrowser, needsUpdate, openInSystemBrowser, useNativeRole } from "@/lib/omnidrop/native-app";
+import { bringUpdate, postponeUpdate, useAlertSetup, waitForUpdate } from "@/lib/omnidrop/native-alerts";
+import { isNativeApp, NATIVE_UPDATE, needsSystemBrowser, openInSystemBrowser, updatesItself, useNativeRole } from "@/lib/omnidrop/native-app";
 import { PILOT_URL } from "@/lib/system-config";
 import { cn } from "@/lib/utils";
 
@@ -167,74 +167,45 @@ export function InstallGuide() {
 }
 
 /**
- * v1.5.3: an app older than the published one says so as soon as the person is in, and again before a shift starts or the
- * store opens (updateFirst): with it, a locked phone may stay silent. The app opens this link in the phone's browser, which
- * downloads the file, and Android installs it over this one: same package and signature, so the session and the data stay.
+ * A newer version of this app: one line and one button, once each time it is opened and never over someone's work.
+ * v1.5.4: the app already has the file, so the button only installs it. The ones before, and a phone that did not let it,
+ * open the file in the phone's browser. Android puts it over this one: same package and signature, so the session stays.
  */
 export function AppUpdate() {
   const { t } = useTranslation();
-  const { updating } = useAlertSetup();
-  const role = nativeRole();
+  const { updating, update } = useAlertSetup();
+  const [tried, setTried] = useState(false);
+  const role = useNativeRole();
+  useEffect(bringUpdate, []);
   if (!updating || !role) return null;
-  const { version, url } = ANDROID_APPS[role];
+  const inside = updatesItself() && update !== "failed";
   return (
     <Dialog open onOpenChange={(open) => !open && postponeUpdate()}>
-      <DialogContent
-        showCloseButton={false}
-        // Android's Back is its "Not now"; a stray tap outside is not.
-        data-back-first=""
-        onInteractOutside={(event) => event.preventDefault()}
-        // By itself the window would start on "Not now": it skips the links.
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          (event.currentTarget as HTMLElement).querySelector("a")?.focus();
-        }}
-        className="max-h-[92dvh] gap-4 overflow-y-auto rounded-2xl p-4"
-      >
-        <div className="flex items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element -- local static logo */}
-          <img src="/logo-omnidrop.png" alt="" width={48} height={48} className="size-12 shrink-0 rounded-xl" />
-          <DialogTitle className="min-w-0 flex-1 text-lg font-bold leading-tight text-pi-violet-900 [overflow-wrap:anywhere]">
-            {t("update.title", { version: `v${version}` })}
-          </DialogTitle>
-        </div>
-        <DialogDescription className="text-sm text-foreground">{t("update.why")}</DialogDescription>
-        {role !== "customer" && (
-          <p className="rounded-xl border border-amber-700 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">{t("update.first")}</p>
+      <DialogContent showCloseButton={false} data-back-first="" aria-describedby={undefined} className="max-w-72 gap-4 rounded-3xl p-5 text-center outline-none">
+        {/* eslint-disable-next-line @next/next/no-img-element -- local static logo */}
+        <img src="/logo-omnidrop.png" alt="" width={56} height={56} className="mx-auto size-14 rounded-2xl" />
+        <DialogTitle className="text-lg font-bold leading-tight text-pi-violet-900 [overflow-wrap:anywhere]">{t("update.title")}</DialogTitle>
+        {tried && update === "failed" && <p role="alert" className="text-sm">{t("update.failed")}</p>}
+        {update === "installing" ? (
+          <p role="status" className="flex min-h-12 items-center justify-center gap-2 font-semibold text-pi-violet-900">
+            <LoaderCircle className="size-5 shrink-0 animate-spin text-pi-gold-400" aria-hidden />
+            {t("update.busy")}
+          </p>
+        ) : (
+          <a
+            href={inside ? NATIVE_UPDATE : ANDROID_APPS[role].url}
+            onClick={() => {
+              if (!inside) return;
+              setTried(true);
+              waitForUpdate();
+            }}
+            className={GO}
+          >
+            {t("update.now")}
+          </a>
         )}
-        <ol className="flex flex-col gap-3">
-          <Step Icon={Download} text={t("rider.apk.download")} state="now" />
-          <Step Icon={PackageCheck} text={t("update.how")} state="next" />
-        </ol>
-        <a href={url} className={GO}>{t("update.now")}</a>
-        <p className="text-xs text-muted-foreground">{t("nativeApp.installAllow")}</p>
-        <button type="button" onClick={postponeUpdate} className="min-h-11 text-sm text-muted-foreground underline">
-          {t("ui.riderView.notNow")}
-        </button>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/**
- * The same notice, always on top of an app older than the published one: from the first screen, signed in or not, and with
- * no way to put it off. It takes its own place (the page starts under it), and the cart and the payment still cover it.
- */
-export function UpdateBanner() {
-  const { t } = useTranslation();
-  const role = useNativeRole();
-  if (!role || !needsUpdate()) return null;
-  const { version, url } = ANDROID_APPS[role];
-  return (
-    <aside className="bg-pi-gold-400 text-pi-violet-900">
-      <div className="mx-auto flex max-w-md items-center gap-3 px-4 py-2">
-        <p className="min-w-0 flex-1 text-sm font-bold leading-tight [overflow-wrap:anywhere]">{t("update.title", { version: `v${version}` })}</p>
-        <a href={url} className="flex min-h-11 max-w-[55%] shrink-0 items-center gap-1.5 rounded-xl bg-pi-violet-900 px-3 py-1.5 text-center text-sm font-bold leading-tight text-white">
-          <Download className="size-4 shrink-0" aria-hidden />
-          <span className="min-w-0 [overflow-wrap:anywhere]">{t("update.now")}</span>
-        </a>
-      </div>
-    </aside>
   );
 }
 

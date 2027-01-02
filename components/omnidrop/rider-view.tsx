@@ -105,7 +105,7 @@ import { NativeGpsLink } from "@/components/omnidrop/native-entry";
 import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
 import { updateFirst, useAlertSetup, usePhoneAlarm } from "@/lib/omnidrop/native-alerts";
 import { NotListeningNotice } from "@/components/omnidrop/alert-setup";
-import { isNativeApp, needsSystemBrowser } from "@/lib/omnidrop/native-app";
+import { isNativeApp, needsSystemBrowser, updatesItself } from "@/lib/omnidrop/native-app";
 import { COMPANION_APK_URL, riderApkAction, riderApkLabel } from "@/lib/i18n/rider-apk";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
@@ -760,8 +760,8 @@ export function RiderView() {
   }, [downloading]);
 
   const apkButton = (guided = false) => {
-    // Inside the app there is nothing to install: only a newer version is offered.
-    if (isNativeApp() && apkAction === "download") return <NativeGpsLink />;
+    // Inside the app there is nothing to install: only a newer version is offered, and since v1.5.4 by its own notice (AppUpdate).
+    if (isNativeApp() && (apkAction === "download" || (apkAction === "update" && updatesItself()))) return <NativeGpsLink />;
     const disabled = downloading || (!guided && apkAction === "current");
     return (
       <button
@@ -989,6 +989,7 @@ export function RiderView() {
     sound: alertSound.enabled,
     listen: reportsShift && isOnline ? `${pausedUntil ?? 0}:${shiftSync}` : "",
     waiting,
+    busy: isOnline || myDeliveries.length > 0,
   });
   useNewItemAlert(
     waiting,

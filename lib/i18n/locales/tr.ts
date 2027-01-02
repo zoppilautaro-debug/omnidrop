@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Dinlemeden geçen en uzun süre: {time}"
   },
   "update": {
-    "title": "Yeni güncelleme mevcut ({version})",
-    "why": "Ekran kilitliyken uyarıları iyileştirir: telefonunuz cebinizdeyken bile onları kendisi dinler.",
-    "first": "Vardiyaya başlamadan veya mağazayı açmadan önce güncelleyin: elinizdeki sürümle, telefon kilitliyken yeni bir sipariş çalmayabilir.",
-    "how": "Bitince tarayıcının bildiriminde Aç'a, ardından Güncelle'ye dokunun. Uygulamayı kaldırmayın: üzerine yüklenir, oturumunuz ve verileriniz kalır.",
-    "now": "Şimdi güncelle"
+    "title": "Bir güncelleme var",
+    "now": "Güncelle",
+    "busy": "Güncelleniyor…",
+    "failed": "Güncellenemedi. Yeniden dene."
   },
   "handoff": {
     "opening": "Pi Browser açılıyor…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "demoda",
       "realTimeRevenue": "Gerçek zamanlı gelir",
       "dynamicCommissionEngine": "Dinamik komisyon motoru",
-      "changesAreSavedInThisBrowserAnd": "Değişiklikler bu tarayıcıya kaydedilir ve tutarlar anında yeniden hesaplanır.",
+      "changesApplyToNewOrdersOfEvery": "Değişiklikler tüm mağazaların yeni siparişlerine uygulanır. Verilmiş siparişlerin tutarları değişmez.",
       "deliveryRateByDistance": "Kuryenin mesafeye göre ücreti",
       "exchangeRatePiReferenceUnits": "Pi döviz kuru (referans birimleri)",
       "businessAndDeliveryManagement": "Mağaza ve kurye yönetimi",

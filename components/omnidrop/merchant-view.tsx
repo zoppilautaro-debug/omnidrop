@@ -815,6 +815,7 @@ export function MerchantView() {
     listen: codeAccess && !codeStoreId ? "" : availability(storeId, isActorActive(storeId)).status,
     store: storeId,
     waiting: newOrders.map((order) => order.id),
+    busy: newOrders.length > 0,
   });
   useNewItemAlert(
     orders.filter((order) => order.status === "new").map((order) => order.id),

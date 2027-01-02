@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "未监听的最长时间：{time}"
   },
   "update": {
-    "title": "有新的更新可用（{version}）",
-    "why": "改进锁屏时的提醒：即使手机放在口袋里，也会自行留意。",
-    "first": "请在开始班次或开店之前更新：使用您现在的版本，手机锁定时新订单可能不会响铃。",
-    "how": "完成后，请在浏览器的通知中点按“打开”，再点按“更新”。请勿卸载应用：新版本会直接覆盖安装，并保留您的登录状态和数据。",
-    "now": "立即更新"
+    "title": "有更新可用",
+    "now": "更新",
+    "busy": "正在更新…",
+    "failed": "无法更新。请重试。"
   },
   "handoff": {
     "opening": "正在打开 Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "在演示中",
       "realTimeRevenue": "实时收入",
       "dynamicCommissionEngine": "动态佣金引擎",
-      "changesAreSavedInThisBrowserAnd": "更改将保存在此浏览器中并立即重新计算金额。",
+      "changesApplyToNewOrdersOfEvery": "更改适用于所有店铺的新订单。已下的订单金额保持不变。",
       "deliveryRateByDistance": "骑手按距离计费",
       "exchangeRatePiReferenceUnits": "Pi 汇率（参考单位）",
       "businessAndDeliveryManagement": "商家和骑手管理",

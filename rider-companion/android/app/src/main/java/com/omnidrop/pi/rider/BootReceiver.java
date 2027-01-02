@@ -23,6 +23,7 @@ public class BootReceiver extends BroadcastReceiver {
         String action = intent == null ? null : intent.getAction();
         if (!Intent.ACTION_BOOT_COMPLETED.equals(action) && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
                 && !ACTION_CHECK.equals(action)) return;
+        if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) AppUpdater.installed(context);
         Runnable done = goAsync()::finish;
         // OmniRider with its GPS linked: first that service, and the other one only if it does not start.
         if (RiderTrackingService.waits(context)) RiderTrackingService.reconcile(context, () -> AlertListenService.check(context, done));

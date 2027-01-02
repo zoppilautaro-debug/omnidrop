@@ -17,4 +17,6 @@
     <string name="notice_on_the_way">Your order is on its way</string>
     <string name="alarm_open">See the order</string>
     <string name="alarm_silence">Silence</string>
+    <string name="update_allow">Turn on the permission and come back: the update goes on by itself</string>
+    <string name="update_ready">It\'s ready. Tap to open</string>
 </resources>

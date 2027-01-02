@@ -113,6 +113,7 @@ import { usePiAuth } from "@/contexts/pi-auth-context";
 import { actorName, cancelledNotice, savedNote } from "@/lib/omnidrop/saved-notes";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import type { signupContact } from "@/lib/omnidrop/signup";
+import { addCommissionChange } from "@/lib/omnidrop/pricing";
 import { PhoneFacts, useSupportReports } from "@/components/omnidrop/report-problem";
 import { ReviewBadge, SignupRows } from "@/components/omnidrop/signup-parts";
 import { StoreDecisions, StoreReview, type ReviewedStore, type StoreDecision } from "@/components/omnidrop/store-review";
@@ -1093,9 +1094,15 @@ interface AnalyticsValues {
   cancelled: number;
   gmv: number;
   commission: number;
+  riderBonuses: number;
 }
 
-const EMPTY_VALUES: AnalyticsValues = { delivered: 0, cancelled: 0, gmv: 0, commission: 0 };
+const EMPTY_VALUES: AnalyticsValues = { delivered: 0, cancelled: 0, gmv: 0, commission: 0, riderBonuses: 0 };
+
+/** What stays with OmniDrop: the level bonuses of the riders come out of its commission. The only calculation of this panel. */
+function netCommission(totals: { commission: number; riderBonuses: number }): number {
+  return totals.commission - totals.riderBonuses;
+}
 
 /** Simulated full day of one store (fractional; rounded per chart bucket). */
 function demoStoreDay(storeId: string, dayStart: number, commissionPercent: number): AnalyticsValues {
@@ -1116,6 +1123,7 @@ function demoStoreDay(storeId: string, dayStart: number, commissionPercent: numb
     cancelled: delivered * cancelRate,
     gmv,
     commission: (gmv * commissionPercent) / 100,
+    riderBonuses: delivered * 0.25 * 0.05, // π 0.05 for one delivery in four
   };
 }
 
@@ -1150,6 +1158,7 @@ function demoValuesBetween(
       total.cancelled += values.cancelled * share;
       total.gmv += values.gmv * share;
       total.commission += values.commission * share;
+      total.riderBonuses += values.riderBonuses * share;
     }
   }
   return total;
@@ -1257,6 +1266,7 @@ export function buildPeriodAnalytics({
           sum.delivered += 1;
           sum.gmv += row.productSubtotal;
           sum.commission += row.platformCommissionPi;
+          sum.riderBonuses += order.riderPerformanceBonusPi ?? 0;
         }
         return sum;
       },
@@ -1270,6 +1280,7 @@ export function buildPeriodAnalytics({
       cancelados: Math.round(base.cancelled) + live.cancelled,
       ventas: gmv,
       comision: commission,
+      bonos: base.riderBonuses + live.riderBonuses,
       neto: Math.round((gmv - commission) * 100) / 100,
     };
   });
@@ -1279,6 +1290,7 @@ export function buildPeriodAnalytics({
       cancelled: sum.cancelled + row.cancelados,
       gmv: sum.gmv + row.ventas,
       commission: sum.commission + row.comision,
+      riderBonuses: sum.riderBonuses + row.bonos,
     }),
     { ...EMPTY_VALUES },
   );
@@ -3340,8 +3352,7 @@ function TreasuryCard({
 }) {
   const { t } = useTranslation();
   const budget = treasuryBudget(config);
-  /** What is left to share out: the rider bonuses come out of the commission first. */
-  const net = totals.commission - totals.riderBonuses;
+  const net = netCommission(totals);
   const perOrder = totals.delivered > 0 ? totals.commission / totals.delivered : 0;
   const isStandard =
     config.treasuryOperationsPercent === DEFAULT_TREASURY_BUDGET.treasuryOperationsPercent &&
@@ -3459,6 +3470,75 @@ function TreasuryCard({
         </Button>
       </div>
     </section>
+  );
+}
+
+/** OmniDrop's commission, the same for every store: it changes only after a yes, and each change stays written. */
+function CommissionControl({ config, ready, onChange }: {
+  config: PlatformConfig;
+  ready: boolean;
+  onChange: (percent: number) => void;
+}) {
+  const { locale, t } = useTranslation();
+  const label = t("ui.orderSettlement.omnidropCommission");
+  const current = config.platformCommissionPercent;
+  const [draft, setDraft] = useState<number | null>(null);
+  const percent = draft ?? current;
+  return (
+    <div className="flex flex-col gap-3">
+      <label className="flex flex-col gap-2">
+        <span className="flex items-center justify-between text-sm font-medium">
+          <span>{label}</span>
+          <span className="tabular-nums">{percent}%</span>
+        </span>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          step="0.5"
+          value={percent}
+          disabled={!ready}
+          onChange={(event) => setDraft(Number(event.target.value))}
+          className="w-full accent-primary"
+          aria-label={label}
+        />
+      </label>
+      {percent !== current && (
+        <div role="group" aria-label={label} className="flex flex-col gap-3 rounded-xl border border-pi-gold-400 bg-pi-gold-100 p-3">
+          <p role="status" className="text-center text-lg font-bold tabular-nums">
+            <bdi dir="ltr">{current}% → {percent}%</bdi>
+          </p>
+          <div className={BUTTON_ROW}>
+            <Button
+              type="button"
+              onClick={() => {
+                onChange(percent);
+                setDraft(null);
+              }}
+            >
+              {t("ui.appHeader.yesConfirm")}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setDraft(null)}>
+              {t("ui.appHeader.cancel")}
+            </Button>
+          </div>
+        </div>
+      )}
+      <div className="text-xs">
+        <h4 className="font-semibold">{t("ui.riderView.history")}</h4>
+        {config.commissionHistory.length === 0 && (
+          <p className="text-muted-foreground">{t("ui.riderStatusSheet.noRecordedActivityYet")}</p>
+        )}
+        <ul className="max-h-40 overflow-y-auto">
+          {config.commissionHistory.map((change) => (
+            <li key={change.at} className="flex flex-wrap justify-between gap-x-3 border-b border-border py-1.5 last:border-0">
+              <bdi dir="ltr" className="font-semibold tabular-nums">{change.from}% → {change.to}%</bdi>
+              <span className="text-muted-foreground">{reviewerName(change.by, t)} · {formatDateTime(change.at, locale)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }
 
@@ -5640,14 +5720,13 @@ export function ControlTowerView({
       0.6 * calculateRiderFee(1.2, config) +
       0.3 * calculateRiderFee(3, config) +
       0.1 * calculateRiderFee(5.5, config);
-    const baseBonuses = base.delivered * 0.25 * 0.05;
     return {
       delivered: real.delivered + base.delivered,
       gmv: real.gmv + base.gmv,
       commission: real.commission + base.commission,
       merchants: real.merchants + (base.gmv - base.commission),
-      riders: real.riders + base.delivered * averageFee + baseBonuses,
-      riderBonuses: real.riderBonuses + baseBonuses,
+      riders: real.riders + base.delivered * averageFee + base.riderBonuses,
+      riderBonuses: real.riderBonuses + base.riderBonuses,
     };
   }, [demo, orders, totals, config, products]);
   // Role matrix: the Owner sees everything; the Main Moderator runs operations
@@ -5734,7 +5813,6 @@ export function ControlTowerView({
 
   function updateNumber(
     field:
-      | "platformCommissionPercent"
       | "riderBaseFeePi"
       | "riderTier2FeePi"
       | "riderTier3FeePi"
@@ -5935,8 +6013,8 @@ export function ControlTowerView({
               />
               <MetricCard
                 label={t("ui.orderSettlement.omnidropNet")}
-                value={todayTotals.commission}
-                referenceValue={todayTotals.commission * config.piExchangeRate}
+                value={netCommission(todayTotals)}
+                referenceValue={netCommission(todayTotals) * config.piExchangeRate}
                 Icon={BadgePercent}
                 simulatedTag={demo ? t("ui.controlTowerView.simulatedBaseDemo") : undefined}
               />
@@ -6176,8 +6254,8 @@ export function ControlTowerView({
           />
           <MetricCard
             label={t("ui.orderSettlement.omnidropNet")}
-            value={financeTotals.commission - financeTotals.riderBonuses}
-            referenceValue={(financeTotals.commission - financeTotals.riderBonuses) * config.piExchangeRate}
+            value={netCommission(financeTotals)}
+            referenceValue={netCommission(financeTotals) * config.piExchangeRate}
             Icon={BadgePercent}
             simulatedTag={demo ? t("ui.controlTowerView.simulatedBaseDemo") : undefined}
           />
@@ -6214,29 +6292,28 @@ export function ControlTowerView({
             {t("ui.controlTowerView.dynamicCommissionEngine")}
           </h3>
           <p className="text-xs text-muted-foreground">
-            {t("ui.controlTowerView.changesAreSavedInThisBrowserAnd")}
+            {t("ui.controlTowerView.changesApplyToNewOrdersOfEvery")}
           </p>
         </div>
         <div className="flex flex-col gap-5">
-          <label className="flex flex-col gap-2">
-            <span className="flex items-center justify-between text-sm font-medium">
-              <span>{t("ui.orderSettlement.omnidropCommission")}</span>
-              <span className="tabular-nums">{config.platformCommissionPercent}%</span>
-            </span>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              step="0.5"
-              value={config.platformCommissionPercent}
-              disabled={!ready}
-              onChange={(event) =>
-                updateNumber("platformCommissionPercent", event.target.value)
-              }
-              className="w-full accent-primary"
-              aria-label={t("ui.orderSettlement.omnidropCommission")}
-            />
-          </label>
+          <CommissionControl
+            config={config}
+            ready={ready}
+            onChange={(percent) =>
+              updateConfig({
+                platformCommissionPercent: percent,
+                // With a real session the server writes it, with the account that asked (/api/shared-state).
+                ...(demo && {
+                  commissionHistory: addCommissionChange(config.commissionHistory, {
+                    at: Date.now(),
+                    by: "operators.roles.owner",
+                    from: config.platformCommissionPercent,
+                    to: percent,
+                  }),
+                }),
+              })
+            }
+          />
 
           <fieldset className="flex flex-col gap-3 rounded-xl border border-border p-3">
             <legend className="px-1 text-sm font-semibold">{t("ui.controlTowerView.deliveryRateByDistance")}</legend>

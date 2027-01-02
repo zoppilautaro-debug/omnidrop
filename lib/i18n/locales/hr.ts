@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Najdulje vrijeme bez slušanja: {time}"
   },
   "update": {
-    "title": "Dostupno je novo ažuriranje ({version})",
-    "why": "Poboljšava upozorenja dok je zaslon zaključan: telefon ih sam prati, čak i u džepu.",
-    "first": "Ažurirajte prije početka smjene ili otvaranja trgovine: s verzijom koju imate nova narudžba možda neće zazvoniti dok je telefon zaključan.",
-    "how": "Kad završi, dodirnite Otvori u obavijesti preglednika, a zatim Ažuriraj. Nemojte deinstalirati aplikaciju: instalira se preko nje i čuva vašu sesiju i podatke.",
-    "now": "Ažuriraj sada"
+    "title": "Dostupno je ažuriranje",
+    "now": "Ažuriraj",
+    "busy": "Ažuriranje…",
+    "failed": "Ažuriranje nije uspjelo. Pokušajte ponovno."
   },
   "handoff": {
     "opening": "Otvaranje Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "u demo",
       "realTimeRevenue": "Prihod u stvarnom vremenu",
       "dynamicCommissionEngine": "Motor za dinamičku proviziju",
-      "changesAreSavedInThisBrowserAnd": "Promjene se spremaju u ovom pregledniku i trenutačno ponovno izračunavaju iznose.",
+      "changesApplyToNewOrdersOfEvery": "Promjene vrijede za nove narudžbe svih trgovina. Već poslane narudžbe zadržavaju svoje iznose.",
       "deliveryRateByDistance": "Naknada dostavljača prema udaljenosti",
       "exchangeRatePiReferenceUnits": "Pi tečaj (referentne jedinice)",
       "businessAndDeliveryManagement": "Upravljanje trgovinama i dostavljačima",

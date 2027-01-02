@@ -45,10 +45,6 @@ export async function recordLedgerEntries(client: AdminClient, entries: readonly
   return true;
 }
 
-export function recordLedgerEntry(client: AdminClient, entry: LedgerEntry): Promise<boolean> {
-  return recordLedgerEntries(client, [entry]);
-}
-
 /** Customer of an order: its Pi uid, or its name in the demo test. */
 function customerOf(order: Record<string, unknown>, customerUid: string | null | undefined): string {
   return customerUid || `customer:${typeof order.customer === "string" ? order.customer : "unknown"}`;
@@ -76,9 +72,11 @@ export function refundLedgerEntry(
 }
 
 /**
- * Effects of a delivered order: what is owed to the store, the rider and
- * OmniDrop (net of any free-delivery subsidy), and the $OMNI credits with
- * the rules the app already uses (calculateOmniTokenRewards).
+ * Effects of a delivered order: what is owed to the store, the rider (with its
+ * bonus) and OmniDrop (net of that bonus and of any free-delivery subsidy), and
+ * the $OMNI credits with the rules the app already uses (calculateOmniTokenRewards).
+ * Without a Pi payment nobody is owed Pi: a mandado uses the simulated balance,
+ * so it only leaves its $OMNI.
  */
 export function deliveryLedgerEntries(
   order: Record<string, unknown>,
@@ -118,7 +116,7 @@ export function deliveryLedgerEntries(
       amount: money.riderPi,
       reason: "Owed to the rider for a delivered order",
       order_id: id,
-      metadata,
+      metadata: { ...metadata, bonusPi: money.bonusPi },
     });
   }
   entries.push({
@@ -127,9 +125,11 @@ export function deliveryLedgerEntries(
     actor_role: "platform",
     currency: "PI_OBLIGATION",
     amount: money.netPlatformPi,
-    reason: money.subsidyPi > 0 ? "OmniDrop net: commission minus free-delivery subsidy" : "OmniDrop commission",
+    reason: money.subsidyPi + money.bonusPi > 0 ? "OmniDrop net: commission minus free delivery and rider bonus" : "OmniDrop commission",
     order_id: id,
-    metadata: { ...metadata, commissionPi: money.commissionPi, subsidyPi: money.subsidyPi, chargePi: money.chargePi },
+    metadata: {
+      ...metadata, commissionPi: money.commissionPi, subsidyPi: money.subsidyPi, bonusPi: money.bonusPi, chargePi: money.chargePi,
+    },
   });
 
   entries.push({
@@ -166,5 +166,5 @@ export function deliveryLedgerEntries(
       metadata,
     });
   }
-  return entries;
+  return order.payment ? entries : entries.filter((entry) => entry.currency !== "PI_OBLIGATION");
 }

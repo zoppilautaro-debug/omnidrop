@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "확인하지 못한 최장 시간: {time}"
   },
   "update": {
-    "title": "새 업데이트가 있습니다 ({version})",
-    "why": "화면이 잠겨 있을 때의 알림을 개선합니다. 주머니 속에서도 휴대전화가 스스로 알림을 확인합니다.",
-    "first": "근무를 시작하거나 매장을 열기 전에 업데이트하세요. 지금 버전에서는 휴대전화가 잠겨 있으면 새 주문이 울리지 않을 수 있습니다.",
-    "how": "완료되면 브라우저 알림에서 '열기'를 누른 다음 '업데이트'를 누르세요. 앱을 삭제하지 마세요. 기존 앱 위에 설치되며 로그인과 데이터가 그대로 유지됩니다.",
-    "now": "지금 업데이트"
+    "title": "업데이트가 있습니다",
+    "now": "업데이트",
+    "busy": "업데이트 중…",
+    "failed": "업데이트하지 못했습니다. 다시 시도하세요."
   },
   "handoff": {
     "opening": "Pi Browser 여는 중…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "데모에서",
       "realTimeRevenue": "실시간 수입",
       "dynamicCommissionEngine": "동적 커미션 엔진",
-      "changesAreSavedInThisBrowserAnd": "변경 사항은 이 브라우저에 저장되며 금액이 즉시 다시 계산됩니다.",
+      "changesApplyToNewOrdersOfEvery": "변경 사항은 모든 매장의 새 주문에 적용됩니다. 이미 접수된 주문의 금액은 그대로 유지됩니다.",
       "deliveryRateByDistance": "거리별 배달원 요금",
       "exchangeRatePiReferenceUnits": "Pi 환율 (기준 단위)",
       "businessAndDeliveryManagement": "매장 및 배달원 관리",

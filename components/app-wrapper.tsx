@@ -6,7 +6,7 @@ import { PiAuthProvider, usePiAuth } from "@/contexts/pi-auth-context";
 import { handleDeviceBack } from "@/contexts/omnidrop-navigation-context";
 import { LinkFromApp } from "@/components/omnidrop/native-entry";
 import { receiveLinkKey } from "@/lib/omnidrop/device-link";
-import { receivePhoneAlerts } from "@/lib/omnidrop/native-alerts";
+import { receivePhoneAlerts, receiveUpdate } from "@/lib/omnidrop/native-alerts";
 import { isNativeApp } from "@/lib/omnidrop/native-app";
 import { armAlertSoundUnlock } from "@/lib/omnidrop/sound";
 import { AuthLoadingScreen } from "./auth-loading-screen";
@@ -23,11 +23,11 @@ function AppContent({ children }: { children: ReactNode }) {
   useEffect(() => armAlertSoundUnlock(), []);
   // OmniDrop for Android asks here before using its own Back, and brings back the key of a
   // yes given in Pi Browser (OmniDropWebActivity). False: it loads the page again with it.
-  // It also tells what the phone allows for the alarm.
+  // It also tells what the phone allows for the alarm, and whether its new version is ready.
   useEffect(() => {
     if (!isNativeApp()) return;
     const omnidropLinked = (key: string) => !(receiveLinkKey(key) && previewMode);
-    Object.assign(window, { omnidropBack: handleDeviceBack, omnidropLinked, omnidropAlerts: receivePhoneAlerts });
+    Object.assign(window, { omnidropBack: handleDeviceBack, omnidropLinked, omnidropAlerts: receivePhoneAlerts, omnidropUpdate: receiveUpdate });
     document.documentElement.dataset.androidApp = "";
   }, [previewMode]);
   if (!isAuthenticated && !previewMode) return <AuthLoadingScreen />;

@@ -51,6 +51,26 @@ export const DEFAULT_PRICING_CONFIG: PricingConfig = {
   piExchangeRate: 1,
 };
 
+/** One change of OmniDrop's commission (%): when, who made it, and from what to what. */
+export interface CommissionChange {
+  at: number;
+  by: string;
+  from: number;
+  to: number;
+}
+/** The last changes, newest first. */
+const COMMISSION_HISTORY_MAX = 50;
+
+/** As stored: an entry with another shape is left out, never an error. */
+export function readCommissionHistory(stored: unknown): CommissionChange[] {
+  return (Array.isArray(stored) ? stored : []).filter((item): item is CommissionChange =>
+    typeof item?.by === "string" && [item.at, item.from, item.to].every(Number.isFinite));
+}
+
+export function addCommissionChange(stored: unknown, change: CommissionChange): CommissionChange[] {
+  return [change, ...readCommissionHistory(stored)].slice(0, COMMISSION_HISTORY_MAX);
+}
+
 /** What the user reads in the Pi wallet: it names the orders being paid. */
 export function paymentMemo(orderIds: readonly string[]): string {
   return orderIds.length > 1
@@ -355,35 +375,40 @@ function amountOf(value: unknown): number | null {
 /**
  * Accounting of one order as stored (Bloque 5), never a "negative
  * commission": the gross charge to the customer, what is owed to the store
- * and to the rider, OmniDrop's commission (always >= 0), the platform's
- * free-delivery subsidy and OmniDrop's net. Owed + net always equals the
- * charge. Informative: not a settlement.
+ * and to the rider (its fee and its level bonus), OmniDrop's commission
+ * (always >= 0), the platform's free-delivery subsidy and OmniDrop's net, once
+ * that subsidy and that bonus are paid. Owed + net always equals the charge.
+ * Informative: not a settlement.
  */
 export function orderObligations(order: {
   total?: unknown;
   isCourier?: unknown;
   freeDelivery?: unknown;
   riderFeePi?: unknown;
+  riderPerformanceBonusPi?: unknown;
   platformCommissionPi?: unknown;
   split_merchant_pi?: unknown;
   split_rider_pi?: unknown;
   split_admin_pi?: unknown;
 }) {
   const courier = order.isCourier === true;
-  const riderPi = amountOf(order.split_rider_pi) ?? amountOf(order.riderFeePi) ?? 0;
-  const subsidyPi = order.freeDelivery === true ? riderPi : 0;
+  const feePi = amountOf(order.split_rider_pi) ?? amountOf(order.riderFeePi) ?? 0;
+  const bonusPi = amountOf(order.riderPerformanceBonusPi) ?? 0;
+  const riderPi = roundPi(feePi + bonusPi);
+  const subsidyPi = order.freeDelivery === true ? feePi : 0;
   const splitAdmin = amountOf(order.split_admin_pi);
   // Store orders keep commission − subsidy in split_admin_pi; mandados earn no commission.
   const commissionPi = courier
     ? 0
     : Math.max(0, amountOf(order.platformCommissionPi) ?? (splitAdmin !== null ? roundPi(splitAdmin + subsidyPi) : 0));
   const merchantPi = courier ? 0 : (amountOf(order.split_merchant_pi) ?? 0);
-  const netPlatformPi = roundPi(commissionPi - subsidyPi);
+  const netPlatformPi = roundPi(commissionPi - subsidyPi - bonusPi);
   return {
     // What the customer was charged (falls back to the sum for older orders).
     chargePi: amountOf(order.total) ?? roundPi(merchantPi + riderPi + netPlatformPi),
     merchantPi,
     riderPi,
+    bonusPi,
     commissionPi,
     subsidyPi,
     netPlatformPi,
@@ -392,5 +417,6 @@ export function orderObligations(order: {
 
 /** The rider's level bonus also comes out of what OmniDrop keeps of that order, never beyond it. */
 export function affordableBonusPi(order: Parameters<typeof orderObligations>[0], bonusPi: number): number {
-  return Math.max(0, roundPi(Math.min(bonusPi, orderObligations(order).netPlatformPi)));
+  const before = orderObligations(order);
+  return Math.max(0, roundPi(Math.min(bonusPi, before.netPlatformPi + before.bonusPi)));
 }

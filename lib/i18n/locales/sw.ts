@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Muda mrefu zaidi bila kusikiliza: {time}"
   },
   "update": {
-    "title": "Sasisho jipya linapatikana ({version})",
-    "why": "Linaboresha arifa skrini ikiwa imefungwa: simu yako inazisikiliza yenyewe, hata ikiwa mfukoni.",
-    "first": "Sasisha kabla ya kuanza zamu au kufungua duka: kwa toleo ulilonalo, agizo jipya linaweza lisilie simu ikiwa imefungwa.",
-    "how": "Ukikamilika, gusa Fungua kwenye arifa ya kivinjari, kisha Sasisha. Usiondoe programu: inasakinishwa juu yake na kuhifadhi kipindi chako na data yako.",
-    "now": "Sasisha sasa"
+    "title": "Kuna sasisho",
+    "now": "Sasisha",
+    "busy": "Inasasisha…",
+    "failed": "Haikuweza kusasishwa. Jaribu tena."
   },
   "handoff": {
     "opening": "Inafungua Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "katika onyesho",
       "realTimeRevenue": "Mapato ya wakati halisi",
       "dynamicCommissionEngine": "Injini ya tume ya nguvu",
-      "changesAreSavedInThisBrowserAnd": "Mabadiliko yanahifadhiwa kwenye kivinjari hiki na ukokotoe tena kiasi hicho papo hapo.",
+      "changesApplyToNewOrdersOfEvery": "Mabadiliko yanatumika kwa maagizo mapya ya maduka yote. Maagizo yaliyokwisha kufanywa yanabaki na kiasi chake.",
       "deliveryRateByDistance": "Ada ya msafirishaji kulingana na umbali",
       "exchangeRatePiReferenceUnits": "Kiwango cha ubadilishaji cha Pi (vitengo vya marejeleo)",
       "businessAndDeliveryManagement": "Usimamizi wa maduka na wasafirishaji",

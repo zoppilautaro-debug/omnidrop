@@ -17,4 +17,6 @@
     <string name="notice_on_the_way">Tu pedido va en camino</string>
     <string name="alarm_open">Ver pedido</string>
     <string name="alarm_silence">Silenciar</string>
+    <string name="update_allow">Activá el permiso y volvé: la actualización sigue sola</string>
+    <string name="update_ready">Ya está lista. Tocá para abrir</string>
 </resources>

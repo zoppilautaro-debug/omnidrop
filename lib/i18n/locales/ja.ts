@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "確認できなかった最長時間：{time}"
   },
   "update": {
-    "title": "新しいアップデートがあります（{version}）",
-    "why": "画面ロック中のお知らせを改善します。ポケットの中でも、端末が自動で確認します。",
-    "first": "シフトを始める前、またはお店を開ける前に更新してください。今のバージョンでは、端末がロック中だと新しい注文の音が鳴らないことがあります。",
-    "how": "完了したら、ブラウザの通知で「開く」、次に「更新」をタップしてください。アプリはアンインストールしないでください。上書きでインストールされ、ログイン状態とデータはそのまま残ります。",
-    "now": "今すぐ更新"
+    "title": "アップデートがあります",
+    "now": "更新",
+    "busy": "更新中…",
+    "failed": "更新できませんでした。もう一度お試しください。"
   },
   "handoff": {
     "opening": "Pi Browserを開いています…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "デモで",
       "realTimeRevenue": "リアルタイム収益",
       "dynamicCommissionEngine": "動的なコミッションエンジン",
-      "changesAreSavedInThisBrowserAnd": "変更はこのブラウザに保存され、金額が即座に再計算されます。",
+      "changesApplyToNewOrdersOfEvery": "変更はすべての店舗の新しい注文に適用されます。すでに行われた注文の金額は変わりません。",
       "deliveryRateByDistance": "距離に応じた配達員の報酬",
       "exchangeRatePiReferenceUnits": "Pi の為替レート（参照単位）",
       "businessAndDeliveryManagement": "店舗と配達員の管理",

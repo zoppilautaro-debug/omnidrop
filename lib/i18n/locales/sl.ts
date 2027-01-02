@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Najdaljši čas brez poslušanja: {time}"
   },
   "update": {
-    "title": "Na voljo je nova posodobitev ({version})",
-    "why": "Izboljša opozorila pri zaklenjenem zaslonu: telefon jih posluša sam, tudi v žepu.",
-    "first": "Posodobite, preden začnete izmeno ali odprete trgovino: z različico, ki jo imate, novo naročilo morda ne bo zazvonilo, ko je telefon zaklenjen.",
-    "how": "Ko se konča, v obvestilu brskalnika tapnite Odpri in nato Posodobi. Aplikacije ne odstranite: namesti se čeznjo in ohrani vašo sejo in podatke.",
-    "now": "Posodobi zdaj"
+    "title": "Na voljo je posodobitev",
+    "now": "Posodobi",
+    "busy": "Posodabljanje…",
+    "failed": "Posodobitev ni uspela. Poskusite znova."
   },
   "handoff": {
     "opening": "Odpiranje Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "v predstavitvi",
       "realTimeRevenue": "Prihodek v realnem času",
       "dynamicCommissionEngine": "Dinamični komisijski motor",
-      "changesAreSavedInThisBrowserAnd": "Spremembe se shranijo v tem brskalniku in takoj preračunajo zneske.",
+      "changesApplyToNewOrdersOfEvery": "Spremembe veljajo za nova naročila vseh trgovin. Že oddana naročila ohranijo svoje zneske.",
       "deliveryRateByDistance": "Plačilo dostavljavcu glede na razdaljo",
       "exchangeRatePiReferenceUnits": "Menjalni tečaj Pi (referenčne enote)",
       "businessAndDeliveryManagement": "Upravljanje trgovin in dostavljavcev",

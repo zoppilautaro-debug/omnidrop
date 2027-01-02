@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Ilgākais laiks bez klausīšanās: {time}"
   },
   "update": {
-    "title": "Pieejams jauns atjauninājums ({version})",
-    "why": "Tas uzlabo brīdinājumus, kad ekrāns ir bloķēts: tālrunis pats tos klausās, arī kabatā.",
-    "first": "Atjauniniet pirms maiņas sākuma vai veikala atvēršanas: ar jūsu pašreizējo versiju jauns pasūtījums var neatskanēt, kamēr tālrunis ir bloķēts.",
-    "how": "Kad tas beidzies, pārlūka paziņojumā pieskarieties “Atvērt” un pēc tam “Atjaunināt”. Neatinstalējiet lietotni: tā tiek instalēta pa virsu un saglabā jūsu sesiju un datus.",
-    "now": "Atjaunināt tūlīt"
+    "title": "Ir pieejams atjauninājums",
+    "now": "Atjaunināt",
+    "busy": "Atjaunina…",
+    "failed": "Neizdevās atjaunināt. Mēģiniet vēlreiz."
   },
   "handoff": {
     "opening": "Atver Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "demonstrācijā",
       "realTimeRevenue": "Ieņēmumi reāllaikā",
       "dynamicCommissionEngine": "Dinamiskais komisijas dzinējs",
-      "changesAreSavedInThisBrowserAnd": "Izmaiņas tiek saglabātas šajā pārlūkprogrammā un uzreiz tiek pārrēķinātas summas.",
+      "changesApplyToNewOrdersOfEvery": "Izmaiņas attiecas uz visu veikalu jaunajiem pasūtījumiem. Jau veikto pasūtījumu summas nemainās.",
       "deliveryRateByDistance": "Kurjera maksa pēc attāluma",
       "exchangeRatePiReferenceUnits": "Pi maiņas kurss (atsauces vienības)",
       "businessAndDeliveryManagement": "Veikalu un kurjeru pārvaldība",

@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Pikim aeg ilma kuulamata: {time}"
   },
   "update": {
-    "title": "Saadaval on uus värskendus ({version})",
-    "why": "See parandab teavitusi lukustatud ekraaniga: telefon kuulab neid ise, ka taskus olles.",
-    "first": "Värskendage enne vahetuse alustamist või poe avamist: praeguse versiooniga ei pruugi uus tellimus lukustatud telefonis heliseda.",
-    "how": "Kui see on valmis, puudutage brauseri teates „Ava“ ja seejärel „Värskenda“. Ärge desinstallige rakendust: see paigaldatakse peale ning teie seanss ja andmed jäävad alles.",
-    "now": "Värskenda kohe"
+    "title": "Saadaval on värskendus",
+    "now": "Värskenda",
+    "busy": "Värskendamine…",
+    "failed": "Värskendamine ebaõnnestus. Proovige uuesti."
   },
   "handoff": {
     "opening": "Pi Browser avaneb…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "demos",
       "realTimeRevenue": "Tulu reaalajas",
       "dynamicCommissionEngine": "Dünaamiline komisjoni mootor",
-      "changesAreSavedInThisBrowserAnd": "Muudatused salvestatakse selles brauseris ja summad arvutatakse koheselt ümber.",
+      "changesApplyToNewOrdersOfEvery": "Muudatused kehtivad kõigi poodide uutele tellimustele. Juba esitatud tellimuste summad jäävad samaks.",
       "deliveryRateByDistance": "Kulleri tasu vahemaa järgi",
       "exchangeRatePiReferenceUnits": "Pi vahetuskurss (viiteühikud)",
       "businessAndDeliveryManagement": "Poodide ja kullerite haldus",

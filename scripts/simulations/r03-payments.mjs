@@ -284,9 +284,14 @@ res = await call(orders.PATCH, "/api/orders", {
   order: { ...cancelled, id: simulated.id }, baseUpdatedAt: simulated.updated_at,
 }, "PATCH");
 assert.equal(res.status, 200, JSON.stringify(res.body));
-assert.equal(simulated.payload.events.at(-1).refundStatus, "pending_reconciliation");
-assert.equal(res.body.order.updatedAt, simulated.updated_at);
-ok("failed TEST_PI refund -> reconciliation pending in persisted cancellation event");
+const refunds = () => db.omnidrop_ledger.filter((entry) => entry.id === `refund:${simulated.id}`);
+assert.deepEqual([simulated.payload.status, simulated.payload.ledgerPending, refunds().length], ["cancelled", true, 0]);
+for (const reading of [1, 2]) {
+  res = await call(orders.GET, "/api/orders", undefined, "GET");
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.deepEqual([simulated.payload.ledgerPending, refunds().map((entry) => entry.amount)], [undefined, [simulated.payload.total]], reading);
+}
+ok("failed TEST_PI refund -> the order stays marked, and the next reading writes it in the ledger, only once");
 
 // M (updated in R4). A "mandado" of a real store with products -> 400; a real
 // mandado of a Pi session without its courier quote -> 402 (R4 decision 1).

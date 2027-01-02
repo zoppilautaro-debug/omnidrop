@@ -227,10 +227,10 @@ ok("Android app (screen and GPS service) and checklist point to the Testnet pilo
 const gradle = read(`${app}build.gradle`);
 const { target } = await import(new URL("lib/i18n/rider-apk.ts", ROOT).href);
 // One version for the three apps; a phone with an earlier OmniRider is asked to update.
-assert.deepEqual([...gradle.matchAll(/versionCode (\d+)|versionName "([\d.]+)"/g)].map((found) => found[1] ?? found[2]), ["17", "1.5.3"]);
+assert.deepEqual([...gradle.matchAll(/versionCode (\d+)|versionName "([\d.]+)"/g)].map((found) => found[1] ?? found[2]), ["18", "1.5.4"]);
 const { ANDROID_APPS } = await import(new URL("lib/omnidrop/android-apps.ts", ROOT).href);
-assert.deepEqual([target.code, ...Object.values(ANDROID_APPS).map((entry) => entry.version)], [17, "1.5.3", "1.5.3", "1.5.3"]);
-ok("the web offers v1.5.3 of the three apps, the one the Android project builds");
+assert.deepEqual([target.code, ...Object.values(ANDROID_APPS).map((entry) => entry.version)], [18, "1.5.4", "1.5.4", "1.5.4"]);
+ok("the web offers v1.5.4 of the three apps, the one the Android project builds");
 const apk = readFileSync(new URL("rider-companion/dist/omnidrop-pi-rider.apk", ROOT));
 assert.equal(target.sha256, createHash("sha256").update(apk).digest("hex"));
 ok("the SHA-256 of the approved version is the one of the APK in rider-companion/dist");
@@ -358,34 +358,66 @@ for (const link of [native.NATIVE_GPS, native.NATIVE_BACKGROUND]) assert.ok(web.
 assert.equal(native.piBrowserLink("/rider"), `${PILOT.replace("https", "pi")}/rider`);
 ok("Android opens on the web, keeps its three links, and both sides use the same native actions");
 
-// ===== v1.5.3: an older app is asked to update, over itself =====
+// ===== An older app is asked to update: one line and one button, and since v1.5.4 without leaving it =====
 assert.ok(web.includes('" OmniDropCode/" + BuildConfig.VERSION_CODE'));
 const agent = (rest) => Object.defineProperty(globalThis, "navigator", { configurable: true, value: { userAgent: `Mozilla/5.0 (Linux; Android 16; wv) ${rest}` } });
-for (const [rest, old] of [
-  ["OmniDropAndroid/1.4.2 OmniDropRole/customer", true], ["OmniDropAndroid/1.5.0 OmniDropRole/merchant", true],
-  ["OmniDropAndroid/1.5.1 OmniDropRole/rider", true], ["OmniDropAndroid/1.5.2 OmniDropRole/rider", true],
-  ["OmniDropAndroid/1.5.3 OmniDropRole/rider OmniDropCode/16", true], ["OmniDropAndroid/1.5.3 OmniDropRole/rider OmniDropCode/17", false],
-  ["OmniDropAndroid/1.6.0 OmniDropRole/customer OmniDropCode/18", false], ["PiBrowser/1.19.0", false], ["Chrome/131.0.0.0", false],
+// [the phone, older than the published one, may stay silent when locked, installs its new version by itself]
+for (const [rest, old, silent, alone] of [
+  ["OmniDropAndroid/1.4.2 OmniDropRole/customer", true, true, false], ["OmniDropAndroid/1.5.0 OmniDropRole/merchant", true, true, false],
+  ["OmniDropAndroid/1.5.2 OmniDropRole/rider", true, true, false], ["OmniDropAndroid/1.5.3 OmniDropRole/rider OmniDropCode/16", true, true, false],
+  ["OmniDropAndroid/1.5.3 OmniDropRole/rider OmniDropCode/17", true, false, false],
+  ["OmniDropAndroid/1.5.4 OmniDropRole/merchant OmniDropCode/18", false, false, true], ["OmniDropAndroid/1.6.0 OmniDropRole/customer OmniDropCode/19", false, false, true],
+  ["PiBrowser/1.19.0", false, false, false], ["Chrome/131.0.0.0", false, false, false],
 ]) {
   agent(rest);
-  assert.equal(native.needsUpdate(), old, rest);
+  assert.deepEqual([native.needsUpdate(), native.mayStaySilent(), native.updatesItself()], [old, silent, alone], rest);
 }
-ok("v1.5.0, v1.5.1 and v1.5.2 are asked to update; v1.5.3, a later one and the browsers are not");
-assert.match(read("components/omnidrop/app-install.tsx"), /const \{ version, url \} = ANDROID_APPS\[role\];[\s\S]*?<a href=\{url\} className=\{GO\}>\{t\("update\.now"\)\}<\/a>/);
+ok("v1.5.3 and the ones before are asked to update; v1.5.4, a later one and the browsers are not");
 const riderView = read("components/omnidrop/rider-view.tsx");
+const phoneAlerts = read("lib/omnidrop/native-alerts.ts");
 assert.match(riderView, /function beginShift\(source\?: ShiftStartSource\) \{\s+[^\n]*\n\s+if \(!previewMode && updateFirst\(\)\) return;/);
 assert.match(riderView, /if \(startingRef\.current \|\| \(!previewMode && updateFirst\(\)\)\) return;/);
 assert.ok(read("components/omnidrop/store-hours.tsx").includes('if (preview || !updateFirst()) void send({ type: "open" });'));
-ok("its button downloads the file of that same app, and without the update neither a shift starts nor the store opens from it");
-// The window can be put off ("Not now"); the banner cannot, and it is there from the first screen, signed in or not.
+assert.match(phoneAlerts, /export function updateFirst\(\): boolean \{\s+if \(!mayStaySilent\(\)\) return false;/);
+ok("only with an app that may stay silent when locked, neither a shift starts nor the store opens until it is updated");
 const install = read("components/omnidrop/app-install.tsx");
-const banner = install.slice(install.indexOf("export function UpdateBanner"), install.indexOf("/** /install."));
-assert.match(banner, /if \(!role \|\| !needsUpdate\(\)\) return null;/);
-assert.match(banner, /t\("update\.title", \{ version: `v\$\{version\}` \}\)[\s\S]*?<a href=\{url\}[\s\S]*?t\("update\.now"\)/);
-assert.doesNotMatch(banner, /<button|postponeUpdate|previewMode|isTestnetEnv/);
-assert.match(read("components/omnidrop/omnidrop-app.tsx"), /<div className="sticky top-0 z-40">\s+<UpdateBanner \/>\s+<AppHeader/);
-assert.match(read("components/auth-loading-screen.tsx"), /<main className="min-h-dvh bg-background">\s+<div className="sticky top-0 z-40"><UpdateBanner \/><\/div>\s+<header/);
-ok("the banner with the update stays on top of every screen of an older app, and nothing closes it");
+const card = install.slice(install.indexOf("export function AppUpdate"), install.indexOf("/** /install."));
+assert.deepEqual([...card.matchAll(/t\("([\w.]+)"\)/g)].map((found) => found[1]), ["update.title", "update.failed", "update.busy", "update.now"]);
+assert.equal(card.match(/<(a|button|Button)\b/g).length, 1);
+assert.match(card, /const inside = updatesItself\(\) && update !== "failed";[\s\S]*?href=\{inside \? NATIVE_UPDATE : ANDROID_APPS\[role\]\.url\}/);
+for (const file of ["components/omnidrop/omnidrop-app.tsx", "components/auth-loading-screen.tsx", "components/omnidrop/app-install.tsx"]) assert.doesNotMatch(read(file), /UpdateBanner/, file);
+ok("the notice is one line and one button, with no strip left on any screen; if the app could not, it is the download of always");
+// Never over someone's work: a shift or a delivery, an order nobody answered, a purchase, or the guide of the permissions.
+assert.match(phoneAlerts, /notice === "offer" && !busy && !guide && \(update !== null \|\| !updatesItself\(\)\)/);
+assert.match(riderView, /busy: isOnline \|\| myDeliveries\.length > 0,/);
+assert.match(read("components/omnidrop/merchant-view.tsx"), /busy: newOrders\.length > 0,/);
+assert.match(read("components/omnidrop/customer-view.tsx"), /!handoff\.intent && !crossing && !cartOpen && <AppUpdate \/>/);
+ok("it waits for the end of a shift, of an order to answer and of a purchase");
+// The page names the file; the app takes only ours, of this same app, and Android does the rest.
+const updater = java("AppUpdater");
+assert.ok(native.NATIVE_UPDATE === "omnidrop-update://install" && web.includes('case "omnidrop-update":'));
+assert.ok(phoneAlerts.includes("omnidrop-update://prepare?url=${encodeURIComponent(url)}&sha256=${sha256}"));
+assert.match(web, /"prepare"\.equals\(link\.getHost\(\)\)\)\s+AppUpdater\.prepare\(this, link\.getQueryParameter\("url"\), link\.getQueryParameter\("sha256"\)\);\s+else if \(tapped && "install"\.equals\(link\.getHost\(\)\)\) AppUpdater\.install\(this\);/);
+assert.ok(web.includes("window.omnidropUpdate(r)") && read("components/app-wrapper.tsx").includes("omnidropUpdate: receiveUpdate"));
+const [, releases] = /^(https:\/\/.+\/)v[\d.]+\//.exec(ANDROID_APPS.rider.url);
+assert.ok(updater.replace(/\\\\/g, "").includes(`"${releases.slice(0, -1)}"`));
+assert.match(updater, /boolean ready = ours\(url\) && bring\(app, url, sha256\);/);
+assert.match(updater, /sha256\(file\)\.equals\(sha256\) && found != null && context\.getPackageName\(\)\.equals\(found\.packageName\)\s+&& found\.versionCode > BuildConfig\.VERSION_CODE;/);
+assert.ok(updater.includes("params.setAppPackageName(context.getPackageName());"));
+assert.doesNotMatch(updater, /Log\.|CookieManager|setRequestProperty/);
+for (const permission of ["REQUEST_INSTALL_PACKAGES", "UPDATE_PACKAGES_WITHOUT_USER_ACTION"]) assert.ok(manifest.includes(`android.permission.${permission}"`), permission);
+assert.match(manifest, /AppUpdater\$InstallReceiver"\s+android:exported="false"/);
+ok("the app brings only a newer file of its own from our releases, checks it, and installs it after a tap");
+// From Android 11 the phone closes the app when that permission is given: what was asked is written down, and goes on by itself.
+assert.match(updater, /putLong\(ASKED, System\.currentTimeMillis\(\)\)\.commit\(\);/);
+assert.match(updater, /if \(asked && activity\.getPackageManager\(\)\.canRequestPackageInstalls\(\)\) install\(activity\);\s+else tell\(true\);/);
+assert.ok(web.includes("AppUpdater.resumed(this);") && web.includes("window.omnidropUpdate(r)}catch(e){}})(%s)"));
+assert.match(phoneAlerts, /receiveUpdate = \(ready: boolean \| null\) =>\s+ready === null \? waitForUpdate\(\)/);
+ok("after the permission the update goes on by itself, also if the phone closed the app, and the page shows it");
+assert.match(java("BootReceiver"), /if \(Intent\.ACTION_MY_PACKAGE_REPLACED\.equals\(action\)\) AppUpdater\.installed\(context\);/);
+assert.match(updater, /if \(file\(context\)\.delete\(\)\) OrderAlertController\.get\(context\)\.notice\(R\.string\.update_ready\);/);
+assert.ok(read(`${app}src/main/res/values-es/alerts.xml`).includes(">Ya está lista. Tocá para abrir<"));
+ok("once installed, the new version says it is ready");
 
 console.log(results.join("\n"));
 console.log(`\n${results.length} checks passed`);

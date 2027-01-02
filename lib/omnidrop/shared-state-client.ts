@@ -18,7 +18,8 @@ import { sharedStateDelay } from "@/lib/omnidrop/sync-rules";
  * - Works per top-level section: only sections changed on this device are
  *   sent; sections changed elsewhere are applied here. If both changed, this
  *   device's version is sent (last write wins per section).
- * - Pulls every 8 s; pushes ~0.6 s after a local change.
+ * - Pulls every 8 s; pushes ~0.6 s after a local change, and then pulls at once
+ *   what the server adds to it (the history of the commission).
  * - Any failure (network, database, no session yet, no access) only spaces
  *   the next tries, up to one minute, and a good answer goes back to 8 s: the
  *   local copy works meanwhile. Coming back online tries at once.
@@ -45,9 +46,9 @@ function readEntry(value: unknown): RemoteEntry | null {
   return { value: value.value, updatedAt: value.updatedAt };
 }
 
-// Opening actions are atomic on the server, and own stores and the photos are saved through /api/stores.
-// Never push stale snapshots or client scores.
-const serverSections = new Set(["storePauses", "storeClosures", "storeSchedules", "storeOpeningStates", "storeOpeningMetrics", "ownStores", "photos"]);
+// Opening actions are atomic on the server, own stores and the photos are saved through /api/stores, and
+// the server writes the history of the commission. Never push stale snapshots or client scores.
+const serverSections = new Set(["storePauses", "storeClosures", "storeSchedules", "storeOpeningStates", "storeOpeningMetrics", "ownStores", "photos", "commissionHistory"]);
 
 export async function sendHoursAction(storeId: string, action: HoursAction, preview: boolean) {
   const token = readCloudSyncToken();
@@ -125,6 +126,7 @@ export function useSharedStateSync(
       }
       busy = true;
       let answered = false;
+      let saved = false;
       try {
         const response = await call("GET");
         const data = (await response.json().catch(() => null)) as { state?: Record<string, unknown> } | null;
@@ -165,6 +167,7 @@ export function useSharedStateSync(
         if (Object.keys(updates).length > 0) applyRef.current(updates);
         if (Object.keys(pending).length > 0) {
           const pushed = await call("PATCH", { key, sections: pending });
+          saved = pushed.ok;
           if (pushed.status >= 500 || pushed.status === 401 || pushed.status === 429) return; // resent on the next round
           if (pushed.ok || pushed.status === 403 || pushed.status === 422 || pushed.status === 413) {
             // Sent, or refused for this caller: stop resending the same version.
@@ -177,7 +180,7 @@ export function useSharedStateSync(
       } finally {
         busy = false;
         failures = answered ? 0 : failures + 1;
-        schedule(sharedStateDelay(failures));
+        schedule(saved ? PUSH_DELAY_MS : sharedStateDelay(failures));
       }
     }
 

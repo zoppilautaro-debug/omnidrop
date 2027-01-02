@@ -7,7 +7,7 @@ Vercel la ignora (`.vercelignore`) y el `tsconfig.json` de la raíz la excluye.
 
 ## Versión vigente
 
-Release `v1.5.3`: las tres apps en **v1.5.3** (`versionCode 17`); reemplaza a la v1.5.2.
+Release `v1.5.4`: las tres apps en **v1.5.4** (`versionCode 18`); reemplaza a la v1.5.3.
 `debuggable=false`, firma Release válida (`CN=OmniDrop GPS`). El de Rider está también en
 `dist/omnidrop-pi-rider.apk`. El mismo código compila las tres
 apps con `productFlavors`, firmadas con el mismo certificado:
@@ -20,10 +20,12 @@ apps con `productFlavors`, firmadas con el mismo certificado:
 
 Los nombres son de marca: no se traducen, y paquetes y archivos no cambian.
 
+**v1.5.4:** cada app baja e instala su versión nueva desde un cartel chico con un solo botón (ver "Versión y arranque").
+La alarma es la de la v1.5.3. Falta probar en teléfonos la actualización por dentro, con una versión siguiente.
+
 **v1.5.3:** OmniRider escucha los pedidos por su cuenta desde que empieza el turno, también bloqueado y sin el GPS
-vinculado; el panel avisa si el teléfono no está escuchando (ver "Alarma"), y una app anterior pide actualizarse (ver
-"Versión y arranque"). Necesita la web de este mismo corte, que es la que le pide al teléfono que escuche. Falta repetir
-la prueba con los teléfonos bloqueados.
+vinculado, y el panel avisa si el teléfono no está escuchando (ver "Alarma"). Falta repetir la prueba con los teléfonos
+bloqueados.
 
 **v1.5.2:** la bocina arranca más suave y sube sola, OmniRider tiene su propia bocina de moto, suena también sin el GPS
 vinculado mientras la app está abierta, y los permisos se activan con un asistente paso a paso. En la prueba del
@@ -190,16 +192,25 @@ Hasta ejecutarlo, la app responde `schema_update_required`.
 
 ## Versión y arranque
 
-- La versión se ve en el encabezado de la pantalla de GPS ("OmniRider v1.5.3").
+- La versión se ve en el encabezado de la pantalla de GPS ("OmniRider v1.5.4").
   Subir `versionCode` y `versionName` en `android/app/build.gradle` en cada APK nuevo, y en
   `lib/omnidrop/android-apps.ts` `RELEASE_CODE`, `RELEASE_TAG`, y la versión y el SHA-256 de cada archivo.
-- **Aviso de actualización (v1.5.3):** la app dice su `versionCode` en el agente de usuario (`OmniDropCode/17`). Con uno
-  menor que `RELEASE_CODE`, o sin decirlo (todas hasta la v1.5.2), la web muestra "Nueva actualización disponible" con la
-  descarga directa del APK de esa app, de dos formas (`components/omnidrop/app-install.tsx`): un cartel fijo arriba de
-  todas las pantallas, también antes de ingresar y sin forma de cerrarlo (`UpdateBanner`), y una ventana al entrar
-  (`AppUpdate`). Solo dentro de las apps: un navegador no puede saber qué versión hay instalada. En Rider y
-  Comercio la ventana vuelve a salir al iniciar un turno o abrir el local, y con una app anterior no siguen. Un turno o
-  un local que ya estaban en marcha no se cortan. Android instala encima: mismo paquete y misma firma, con la sesión y los datos.
+- **Aviso de actualización:** la app dice su `versionCode` en el agente de usuario (`OmniDropCode/18`). Con uno
+  menor que `RELEASE_CODE`, o sin decirlo (todas hasta la v1.5.2), la web muestra un cartel chico, "Hay una actualización",
+  con un solo botón (`AppUpdate`, en `components/omnidrop/app-install.tsx`): una vez por apertura, se cierra tocando afuera o
+  con Atrás, y espera si hay un turno, un reparto, un pedido sin responder, el carrito o una compra. Solo dentro de las apps:
+  un navegador no puede saber qué versión hay instalada. Una app anterior a la v1.5.3, que puede no sonar bloqueada, tampoco
+  inicia un turno ni abre el local hasta actualizarse.
+- **Actualización por dentro (desde v1.5.4, `AppUpdater`):** la página pide el archivo con
+  `omnidrop-update://prepare?url=…&sha256=…` y la app contesta con `window.omnidropUpdate(estado)`: `true` (ya está en el
+  teléfono), `null` (Android la está instalando) o `false` (no se pudo). El cartel sale recién con el archivo listo, y
+  "Actualizar" es `omnidrop-update://install`, que solo vale con un toque de la persona. La app acepta únicamente archivos de
+  las releases de este repositorio, con ese SHA-256, su mismo paquete y una versión mayor; Android exige además la misma firma.
+  Instala encima, con la sesión y los datos, cierra la app y avisa "Ya está lista. Tocá para abrir".
+  - La primera vez pide permitir "Instalar apps desconocidas". Desde Android 11 el teléfono cierra la app al darlo: al volver,
+    la actualización sigue sola. Después, Android 12 o posterior no pregunta nada; los anteriores confirman cada vez.
+  - Si el teléfono no lo acepta (algunos Xiaomi), abre su propio instalador con el archivo ya bajado. Si tampoco puede, el
+    botón es la descarga de siempre. Las versiones anteriores a la v1.5.4 siempre descargan desde el navegador.
 - Después de reiniciar el celular o actualizar la app, el servicio arranca solo
   si se confirma un turno o reparto vigente y hay permisos de ubicación.
 - Xiaomi / Redmi / POCO: el asistente agrega un 5.º paso bloqueante,
@@ -248,7 +259,7 @@ Para que funcione:
 
 1. El repositorio debe ser **público**; si es privado, los riders no pueden descargarlo.
 2. GitHub > Releases > "Draft a new release", crear una etiqueta nueva por versión
-   (la vigente es `v1.5.3`); así `latest` apunta siempre a la última.
+   (la vigente es `v1.5.4`); así `latest` apunta siempre a la última.
 3. Adjuntar `omnidrop-cliente.apk`, `omnidrop-comercios.apk` y `omnidrop-pi-rider.apk` con esos
    nombres **exactos**, también los que no cambiaron.
 4. Publicarla (no como pre-release: `latest` ignora borradores y pre-releases).

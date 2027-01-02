@@ -132,11 +132,10 @@ const messages: TranslationMap = {
     "silence": "Waktu terlama tanpa mendengarkan: {time}"
   },
   "update": {
-    "title": "Pembaruan baru tersedia ({version})",
-    "why": "Ini menyempurnakan peringatan saat layar terkunci: ponsel mendengarkannya sendiri, bahkan di saku.",
-    "first": "Perbarui sebelum memulai shift atau membuka toko: dengan versi yang Anda miliki, pesanan baru mungkin tidak berbunyi saat ponsel terkunci.",
-    "how": "Setelah selesai, ketuk Buka pada pemberitahuan browser, lalu Perbarui. Jangan hapus aplikasi: pembaruan dipasang di atasnya dan sesi serta data Anda tetap ada.",
-    "now": "Perbarui sekarang"
+    "title": "Ada pembaruan",
+    "now": "Perbarui",
+    "busy": "Memperbarui…",
+    "failed": "Tidak dapat diperbarui. Coba lagi."
   },
   "handoff": {
     "opening": "Membuka Pi Browser…",
@@ -1320,7 +1319,7 @@ const messages: TranslationMap = {
       "inTheDemo": "dalam demo",
       "realTimeRevenue": "Pendapatan real-time",
       "dynamicCommissionEngine": "Mesin komisi dinamis",
-      "changesAreSavedInThisBrowserAnd": "Perubahan disimpan di browser ini dan menghitung ulang jumlahnya secara instan.",
+      "changesApplyToNewOrdersOfEvery": "Perubahan berlaku untuk pesanan baru di semua toko. Pesanan yang sudah dibuat tetap dengan jumlahnya.",
       "deliveryRateByDistance": "Tarif kurir berdasarkan jarak",
       "exchangeRatePiReferenceUnits": "Kurs Pi (unit referensi)",
       "businessAndDeliveryManagement": "Pengelolaan toko dan kurir",
