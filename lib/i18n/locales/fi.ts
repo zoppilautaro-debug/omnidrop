@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Valmis: {app} soi myös puhelimen ollessa lukittuna",
     "tryIt": "Napauta painiketta kuullaksesi hälytyksen. Se loppuu itsestään tai kun kosketat näyttöä.",
     "test": "Testaa hälytys",
-    "review": "Tarkista puhelimen käyttöoikeudet"
+    "review": "Tarkista puhelimen käyttöoikeudet",
+    "notListening": "Tämä puhelin ei kuuntele tilauksia itse: jos lukitset sen, se ei soi."
   },
   "report": {
     "button": "Ilmoita ääni- tai sovellusongelmasta",
     "issue": "Ääni- tai sovellusongelma",
     "sends": "Viestisi mukana lähetämme puhelimesi mallin, järjestelmän ja sovelluksen versiot sekä tiedon siitä, mitkä käyttöoikeudet ovat päällä. Emme koskaan sijaintiasi tai salasanojasi.",
-    "linked": "Puhelin yhdistetty GPS:ää varten"
+    "linked": "Puhelin yhdistetty GPS:ää varten",
+    "listening": "Kuulee tilaukset myös lukittuna",
+    "silence": "Pisin aika ilman kuuntelua: {time}"
+  },
+  "update": {
+    "title": "Uusi päivitys saatavilla ({version})",
+    "why": "Se parantaa ilmoituksia, kun näyttö on lukittu: puhelin kuuntelee niitä itse, myös taskussa.",
+    "first": "Päivitä ennen vuoron aloittamista tai kaupan avaamista: nykyisellä versiollasi uusi tilaus ei ehkä soi, kun puhelin on lukittu.",
+    "how": "Kun se on valmis, napauta selaimen ilmoituksessa Avaa ja sitten Päivitä. Älä poista sovellusta: uusi asentuu sen päälle, ja istuntosi ja tietosi säilyvät.",
+    "now": "Päivitä nyt"
   },
   "handoff": {
     "opening": "Avataan Pi Browser…",

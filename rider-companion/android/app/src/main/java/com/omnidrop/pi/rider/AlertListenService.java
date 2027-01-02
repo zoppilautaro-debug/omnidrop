@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.webkit.CookieManager;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -28,18 +29,24 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * v1.5.1: OmniStore and OmniDrop keep listening with the phone locked. OmniRider has its own
- * service, tied to the shift and the GPS (RiderTrackingService).
+ * v1.5.1: OmniStore and OmniDrop keep listening with the phone locked.
  *
- * The page turns it on (omnidrop-alerts://set), and the server decides: it runs only while the store
- * is online or the customer has an order on its way, and ends by itself. A closed store is asked
- * about again later, without staying awake. Every question is GET /api/device-alerts with the
+ * v1.5.3: OmniRider too, from the start of the shift. Before, only its GPS service listened (RiderTrackingService), so
+ * without the GPS linked, or with the location only "while in use", a locked phone heard nothing. While that
+ * service asks the server, which it does more often, this one steps aside.
+ *
+ * The page turns it on (omnidrop-alerts://set), and the server decides: it runs only while the rider is on shift,
+ * the store is online or the customer has an order on its way, and ends by itself. A closed store, or the end of a
+ * pause, is asked about again later, without staying awake. Every question is GET /api/device-alerts with the
  * session the page already has; it goes only to the pilot and is never written anywhere.
  */
 public class AlertListenService extends Service {
-    private static final boolean STORE_APP = "merchant".equals(BuildConfig.ROLE);
+    private static final boolean CUSTOMER = "customer".equals(BuildConfig.ROLE);
     private static final String LISTEN = "listen";
     private static final String STORE = "store";
+    /** When the server answered last (elapsedRealtime), and the longest time without an answer since it listens. */
+    private static final String ANSWERED = "answeredAt";
+    private static final String SILENCE = "silence";
     private static final String CHANNEL = "omnidrop_listening";
     private static final int NOTIFICATION_ID = 7005;
     private static final long POLL_MS = 10_000;
@@ -49,7 +56,10 @@ public class AlertListenService extends Service {
     private static final ExecutorService checks = Executors.newSingleThreadExecutor();
     /** The service, once it is in the foreground. */
     private static volatile AlertListenService current;
-    private static volatile boolean refused;
+    /** The server said that there is nothing to listen for now: a pause, a closed store, no order. */
+    private static volatile boolean resting;
+    /** The open page shows whether the phone listens by itself (OmniDropWebActivity). */
+    static volatile Runnable onChange;
 
     /** What the server answered. */
     private static final class Answer {
@@ -69,28 +79,56 @@ public class AlertListenService extends Service {
         check(context, null);
     }
 
-    /** Asking the server right now. */
+    /** Asking the server right now, this service or the GPS one of OmniRider. */
     static boolean running() {
-        return current != null;
+        return current != null || RiderTrackingService.watching;
     }
 
-    /** The phone takes care of ringing. */
-    static boolean listening(Context context) {
-        return prefs(context).getBoolean(LISTEN, false) && !refused && canShow(context);
+    /** The phone hears the alerts by itself, also locked. Null: there is nothing to listen for. */
+    static Boolean listening(Context context) {
+        if (running()) return true;
+        return resting || !prefs(context).getBoolean(LISTEN, false) ? null : false;
+    }
+
+    static void changed() {
+        Runnable page = onChange;
+        if (page != null) page.run();
+    }
+
+    /** On every answer of the server, also to the GPS service. */
+    static void answered(Context context) {
+        SharedPreferences prefs = prefs(context);
+        long now = SystemClock.elapsedRealtime();
+        prefs.edit().putLong(SILENCE, longest(prefs.getLong(SILENCE, 0), prefs.getLong(ANSWERED, 0), now))
+                .putLong(ANSWERED, now).apply();
+    }
+
+    /** It starts again with each shift, or each time the store opens; the time the phone was off does not count. */
+    static long longest(long silence, long answeredAt, long now) {
+        return answeredAt == 0 ? 0 : Math.max(silence, now - answeredAt);
+    }
+
+    /** In seconds, for the report of a problem: whether Android let it listen. */
+    static long silence(Context context) {
+        return prefs(context).getLong(SILENCE, 0) / 1_000;
     }
 
     /** A customer who did not allow notifications would not see what rings nor how to stop it. */
     private static boolean canShow(Context context) {
-        return STORE_APP || NotificationManagerCompat.from(context).areNotificationsEnabled();
+        return !CUSTOMER || NotificationManagerCompat.from(context).areNotificationsEnabled();
     }
 
-    /** Opening or leaving the app, a reboot or the alarm of BootReceiver: one question, and the service starts, waits or ends. */
+    /**
+     * Opening or leaving the app, a reboot, the alarm of BootReceiver or a GPS service that starts or ends: one question, and
+     * this service starts, waits or ends.
+     */
     static void check(Context source, Runnable done) {
         Context context = source.getApplicationContext();
         checks.execute(() -> {
             try {
                 AlertListenService service = current;
-                if (!prefs(context).getBoolean(LISTEN, false)) end(context, -1);
+                if (RiderTrackingService.watching) stop(context);
+                else if (!prefs(context).getBoolean(LISTEN, false)) end(context, -1);
                 else if (!canShow(context)) return;
                 // Already listening: it asks right now.
                 else if (service != null) service.askNow();
@@ -98,10 +136,12 @@ public class AlertListenService extends Service {
                     Answer answer = ask(context, 5_000);
                     if (answer.signedOut) end(context, -1);
                     else if (!answer.known) BootReceiver.checkIn(context, BootReceiver.RETRY_MS);
-                    else if (answer.active) start(context);
-                    else end(context, answer.nextCheckMs);
+                    else if (!answer.active) end(context, answer.nextCheckMs);
+                    // The GPS service may have started meanwhile.
+                    else if (!RiderTrackingService.watching) start(context);
                 }
             } finally {
+                changed();
                 if (done != null) done.run();
             }
         });
@@ -110,17 +150,21 @@ public class AlertListenService extends Service {
     private static void start(Context context) {
         try {
             ContextCompat.startForegroundService(context, new Intent(context, AlertListenService.class));
-            refused = false;
         } catch (RuntimeException notNow) {
             // Android 12+ may refuse it from the background; from an exact alarm it does not.
-            refused = true;
             BootReceiver.checkIn(context, BootReceiver.RETRY_MS);
         }
     }
 
     private static void end(Context context, long nextCheckMs) {
         OrderAlertController.get(context).update(Collections.emptyList());
-        BootReceiver.checkIn(context, nextCheckMs);
+        prefs(context).edit().remove(ANSWERED).apply();
+        // A rider who works in Pi Browser has only the GPS service here: the end of its pause stays set.
+        if (nextCheckMs >= 0 || !RiderTrackingService.waits(context)) BootReceiver.checkIn(context, nextCheckMs);
+        stop(context);
+    }
+
+    private static void stop(Context context) {
         // One that is only starting ends by itself on its first question: Android punishes stopping it before.
         if (current != null) context.stopService(new Intent(context, AlertListenService.class));
     }
@@ -149,6 +193,7 @@ public class AlertListenService extends Service {
                         alert.getString("id"), alert.getString("kind"), alert.getBoolean("loud")));
             }
             answer.known = true;
+            resting = !answer.active;
         } catch (Exception error) {
             // A bad answer, or the phone is updating its WebView: the same as no connection.
         }
@@ -188,20 +233,20 @@ public class AlertListenService extends Service {
         Notification notification = new NotificationCompat.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_tracking)
                 .setContentTitle(getString(R.string.app_name))
-                .setContentText(getString(STORE_APP ? R.string.listening_store : R.string.listening_order))
+                .setContentText(getString(CUSTOMER ? R.string.listening_order
+                        : "rider".equals(BuildConfig.ROLE) ? R.string.listening_shift : R.string.listening_store))
                 .setOngoing(true)
                 .setContentIntent(open)
                 .build();
         try {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         } catch (RuntimeException notNow) {
-            refused = true;
             BootReceiver.checkIn(this, BootReceiver.RETRY_MS);
             stopSelf();
             return START_NOT_STICKY;
         }
-        refused = false;
         current = this;
+        changed();
         askNow();
         return START_STICKY;
     }
@@ -215,6 +260,7 @@ public class AlertListenService extends Service {
     public void onDestroy() {
         destroyed = true;
         current = null;
+        changed();
         handler.removeCallbacksAndMessages(null);
         thread.quitSafely();
         if (wakeLock.isHeld()) wakeLock.release();
@@ -229,6 +275,10 @@ public class AlertListenService extends Service {
     /** Service thread: the processor stays awake between one question and the next. */
     private void poll() {
         handler.removeCallbacks(poll);
+        if (RiderTrackingService.watching) {
+            stop(this);
+            return;
+        }
         if (!prefs(this).getBoolean(LISTEN, false)) {
             end(this, -1);
             return;
@@ -237,8 +287,8 @@ public class AlertListenService extends Service {
         Answer answer = ask(this, 10_000);
         if (destroyed) return;
         if (answer.signedOut) {
-            // A store that stops listening has to know it.
-            if (STORE_APP) OrderAlertController.get(this).notice(R.string.listening_ended);
+            // A store or a rider that stops listening has to know it.
+            if (!CUSTOMER) OrderAlertController.get(this).notice(R.string.listening_ended);
             end(this, -1);
             return;
         }
@@ -247,6 +297,7 @@ public class AlertListenService extends Service {
                 end(this, answer.nextCheckMs);
                 return;
             }
+            answered(this);
             OrderAlertController.get(this).update(answer.alerts);
         }
         BootReceiver.keepAlive(this);

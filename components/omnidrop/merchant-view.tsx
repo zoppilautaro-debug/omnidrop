@@ -105,6 +105,7 @@ import { shrinkPhoto } from "@/lib/omnidrop/photo";
 import { PeriodAnalyticsPanel, buildPeriodAnalytics } from "@/components/omnidrop/control-tower-view";
 import { useOmnidrop } from "@/lib/omnidrop/store";
 import { usePhoneAlarm } from "@/lib/omnidrop/native-alerts";
+import { NotListeningNotice } from "@/components/omnidrop/alert-setup";
 import { playHornAlert, showSystemNotice, useAlertSound, useNewItemAlert } from "@/lib/omnidrop/sound";
 import { isMainnetBlocked } from "@/lib/system-config";
 
@@ -1316,6 +1317,8 @@ export function MerchantView() {
           {operationsStorageError ? t("merchant.storageError") : t("merchant.configError")}
         </p>
       )}
+
+      {!previewMode && <NotListeningNotice />}
 
       {!isActorActive(storeId) && (
         <div

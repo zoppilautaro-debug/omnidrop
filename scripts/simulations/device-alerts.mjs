@@ -1,6 +1,6 @@
-// v1.5.1 check: what OmniStore and OmniDrop hear with the phone locked (GET /api/device-alerts).
-// They listen only while the store is online or the customer has an order on its way, they get only
-// ids and kinds, and never an order of somebody else. In-memory Supabase, no network.
+// v1.5.1 check: what the apps hear with the phone locked (GET /api/device-alerts); v1.5.3: OmniRider too.
+// They listen only while the store is online, the customer has an order on its way or the rider is on shift, they get
+// only ids and kinds, and never an order of somebody else. In-memory Supabase, no network.
 // Run from the project root:
 // node --no-warnings --experimental-strip-types scripts/simulations/device-alerts.mjs
 import { register } from "node:module";
@@ -70,11 +70,11 @@ const settings = (key, value) => {
 
 // ----- who may ask -----
 assert.equal((await ask(null, "app=merchant")).status, 401);
-for (const [username, query] of [["courier", "app=merchant&store=greenleaf"], ["ana", "app=merchant&store=greenleaf"], ["shop", "app=rider"], ["team", "app=merchant"]]) {
+for (const [username, query] of [["courier", "app=merchant&store=greenleaf"], ["ana", "app=merchant&store=greenleaf"], ["shop", "app=rider"], ["ana", "app=rider"], ["team", "app=merchant"]]) {
   const answer = await ask(username, query);
   assert.deepEqual([answer.status, answer.reason], [403, "role_not_linked"], `${username} ${query}`);
 }
-ok("no session -> 401; only a store hears orders, and the team has to say which one it opened");
+ok("no session -> 401; only a store and a rider hear orders, and the team has to say which store it opened");
 
 // ----- OmniStore -----
 let r = await ask("shop", "app=merchant&store=");
@@ -149,6 +149,56 @@ for (const [actor, minutes, expected] of [["merchant", 1, ["OD-4:cancelled cance
   assert.deepEqual(ids(await ask("ana", "app=customer")), expected, `${actor} ${minutes}`);
 }
 ok("cancelled by the store -> it rings; by the customer, or half an hour ago -> it does not");
+
+// ----- OmniRider, with the session of its page: no GPS linked, no location allowed -----
+db.omnidrop_orders.length = 0;
+const account = (username) => db.omnidrop_users.find((row) => row.username === username);
+const shift = (fields = {}) => ({
+  online: true, pausedUntil: null, endsAt: Date.now() + 4 * 3_600_000, riderId: "rider-demo-001", updatedAt: Date.now(), ...fields,
+});
+const offered = order("OD-6", { status: "preparing" });
+order("OD-7", { status: "ready", claimed_by_rider_id: "rider-demo-002" });
+order("OD-8");
+for (const saved of [undefined, null, { ...shift(), online: false }, shift({ updatedAt: Date.now() - 9 * 3_600_000 })]) {
+  account("courier").rider_shift = saved;
+  r = await ask("courier", "app=rider");
+  assert.deepEqual([r.status, r.active, r.next, r.alerts], [200, false, null, []], JSON.stringify(saved));
+}
+ok("rider off shift, or with a shift of yesterday -> it does not listen");
+account("courier").rider_shift = shift();
+r = await ask("courier", "app=rider");
+assert.deepEqual([r.active, r.next, ids(r)], [true, 10_000, ["OD-6 order loud"]]);
+assert.equal(account("courier").rider_device_id, undefined);
+assert.deepEqual([Object.keys(r.body).sort(), Object.keys(r.alerts[0]).sort()], [["active", "alerts", "nextCheckMs", "ok"], ["id", "kind", "loud"]]);
+ok("on shift without its phone linked -> what nobody took rings; not what another rider has nor what the store did not accept");
+// The founder's own test of 02/01/2027: the admin account, working as a rider.
+assert.equal((await ask("team", "app=rider")).active, false);
+account("team").rider_shift = shift({ riderId: "rider-demo-003" });
+assert.deepEqual(ids(await ask("team", "app=rider")), ["OD-6 order loud"]);
+ok("the team on shift as the rider it chose -> the same");
+const until = (ms) => Date.now() + ms;
+for (const [pause, low, high] of [[600_000, 595_000, 600_000], [5_000, 60_000, 60_000]]) {
+  account("courier").rider_shift = shift({ pausedUntil: until(pause) });
+  r = await ask("courier", "app=rider");
+  assert.deepEqual([r.active, r.alerts, r.next >= low && r.next <= high], [false, [], true], String(r.next));
+}
+ok("in a pause -> it rests and looks again when it ends, never before a minute");
+account("courier").rider_shift = shift({ endsAt: until(240_000) });
+assert.deepEqual([(await ask("courier", "app=rider")).active, ids(await ask("courier", "app=rider"))], [true, []]);
+account("courier").rider_shift = shift({ pausePending: true });
+assert.deepEqual(ids(await ask("courier", "app=rider")), []);
+account("courier").rider_shift = shift();
+const held = ["OD-9", "OD-10", "OD-11"].map((id) => order(id, { status: "ready", claimed_by_rider_id: "rider-demo-001" }));
+assert.deepEqual([(await ask("courier", "app=rider")).active, ids(await ask("courier", "app=rider"))], [true, []]);
+held[0].status = "delivered";
+assert.deepEqual(ids(await ask("courier", "app=rider")), ["OD-6 order loud"]);
+offered.claimed_by_rider_id = "rider-demo-002";
+assert.deepEqual(ids(await ask("courier", "app=rider")), []);
+ok("last 5 minutes, a pause on its way or three open orders -> it listens without ringing; taken by another rider -> it stops");
+controls.fail.push({ table: "omnidrop_orders", op: "select" });
+assert.notEqual((await ask("courier", "app=rider")).status, 200);
+controls.fail.length = 0;
+ok("the server cannot read the orders -> an error: the phone keeps what it had and asks again");
 
 console.log(results.join("\n"));
 console.log(`\n${results.length} checks passed`);

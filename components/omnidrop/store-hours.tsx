@@ -6,6 +6,7 @@ import { useOmniNavigation } from "@/contexts/omnidrop-navigation-context";
 import { useMerchantOperations } from "@/contexts/merchant-operations-context";
 import { usePlatformConfig } from "@/contexts/platform-config-context";
 import { useTranslation } from "@/lib/i18n";
+import { updateFirst } from "@/lib/omnidrop/native-alerts";
 import { isPublished } from "@/lib/omnidrop/own-stores";
 import { eligibleWindows, STORE_ZONE, validSchedule, type HoursAction, type Schedule, type Slot } from "@/lib/omnidrop/store-availability";
 import { isMainnetBlocked } from "@/lib/system-config";
@@ -130,7 +131,7 @@ export function StoreHoursPanel({ storeId, owner, preview, onEditHours }: {
       {!a.canAcceptOrders && <p className="text-xs">{t("ui.merchantView.ordersAlreadyAcceptedContinue")}</p>}
       <fieldset disabled={!ready || busy || a.status === "suspended"} className="grid min-w-0 grid-cols-3 gap-2">
         <button type="button" className={control} aria-pressed={a.canAcceptOrders} disabled={a.canAcceptOrders}
-          onClick={() => send({ type: "open" })}>
+          onClick={() => { if (preview || !updateFirst()) void send({ type: "open" }); }}>
           {outside && !a.canAcceptOrders ? t("storeHours.openOneHour") : t("ui.merchantView.open")}
         </button>
         <button type="button" className={control} aria-pressed={paused} disabled={!a.canAcceptOrders && !paused}

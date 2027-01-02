@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Tamam: {app} telefon kilitliyken de çalacak",
     "tryIt": "Alarmı duymak için düğmeye dokunun. Kendiliğinden veya ekrana dokununca durur.",
     "test": "Alarmı dene",
-    "review": "Telefonun izinlerini gözden geçir"
+    "review": "Telefonun izinlerini gözden geçir",
+    "notListening": "Bu telefon siparişleri kendisi dinlemiyor: kilitlerseniz çalmaz."
   },
   "report": {
     "button": "Ses veya uygulama sorunu bildir",
     "issue": "Ses veya uygulama sorunu",
     "sends": "Mesajınızla birlikte telefonunuzun modelini, sistem ve uygulama sürümlerini ve hangi izinlerin açık olduğunu göndeririz. Konumunuzu veya parolalarınızı asla göndermeyiz.",
-    "linked": "Telefon GPS için bağlı"
+    "linked": "Telefon GPS için bağlı",
+    "listening": "Kilitliyken de siparişleri duyar",
+    "silence": "Dinlemeden geçen en uzun süre: {time}"
+  },
+  "update": {
+    "title": "Yeni güncelleme mevcut ({version})",
+    "why": "Ekran kilitliyken uyarıları iyileştirir: telefonunuz cebinizdeyken bile onları kendisi dinler.",
+    "first": "Vardiyaya başlamadan veya mağazayı açmadan önce güncelleyin: elinizdeki sürümle, telefon kilitliyken yeni bir sipariş çalmayabilir.",
+    "how": "Bitince tarayıcının bildiriminde Aç'a, ardından Güncelle'ye dokunun. Uygulamayı kaldırmayın: üzerine yüklenir, oturumunuz ve verileriniz kalır.",
+    "now": "Şimdi güncelle"
   },
   "handoff": {
     "opening": "Pi Browser açılıyor…",

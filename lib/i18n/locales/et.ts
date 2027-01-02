@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Valmis: {app} heliseb ka lukustatud telefoniga",
     "tryIt": "Puudutage nuppu, et alarmi kuulda. See lõpeb ise või ekraani puudutamisel.",
     "test": "Proovi alarmi",
-    "review": "Vaata üle telefoni load"
+    "review": "Vaata üle telefoni load",
+    "notListening": "See telefon ei kuula tellimusi ise: kui selle lukustate, siis see ei helise."
   },
   "report": {
     "button": "Teata heli- või rakendusprobleemist",
     "issue": "Heli- või rakendusprobleem",
     "sends": "Koos teie sõnumiga saadame teie telefoni mudeli, süsteemi ja rakenduse versioonid ning info, millised load on sees. Mitte kunagi teie asukohta ega paroole.",
-    "linked": "Telefon on GPS-i jaoks seotud"
+    "linked": "Telefon on GPS-i jaoks seotud",
+    "listening": "Kuuleb tellimusi ka lukustatuna",
+    "silence": "Pikim aeg ilma kuulamata: {time}"
+  },
+  "update": {
+    "title": "Saadaval on uus värskendus ({version})",
+    "why": "See parandab teavitusi lukustatud ekraaniga: telefon kuulab neid ise, ka taskus olles.",
+    "first": "Värskendage enne vahetuse alustamist või poe avamist: praeguse versiooniga ei pruugi uus tellimus lukustatud telefonis heliseda.",
+    "how": "Kui see on valmis, puudutage brauseri teates „Ava“ ja seejärel „Värskenda“. Ärge desinstallige rakendust: see paigaldatakse peale ning teie seanss ja andmed jäävad alles.",
+    "now": "Värskenda kohe"
   },
   "handoff": {
     "opening": "Pi Browser avaneb…",

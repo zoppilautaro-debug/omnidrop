@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Done: {app} will also ring with your phone locked",
     "tryIt": "Tap the button to hear the alarm. It stops by itself or when you touch the screen.",
     "test": "Test the alarm",
-    "review": "Review the phone's permissions"
+    "review": "Review the phone's permissions",
+    "notListening": "This phone is not listening for orders by itself: if you lock it, it will not ring."
   },
   "report": {
     "button": "Report a sound or app problem",
     "issue": "Sound or app problem",
     "sends": "With your message we send your phone's model, the system and app versions, and which permissions are on. Never your location or your passwords.",
-    "linked": "Phone linked for GPS"
+    "linked": "Phone linked for GPS",
+    "listening": "Hears the orders even while locked",
+    "silence": "Longest time without listening: {time}"
+  },
+  "update": {
+    "title": "New update available ({version})",
+    "why": "It improves the alerts with the screen locked: your phone listens for them by itself, even in your pocket.",
+    "first": "Update before you start your shift or open your store: with the version you have, a new order may not ring while the phone is locked.",
+    "how": "When it finishes, tap Open in your browser's notice and then Update. Do not uninstall the app: it installs over it and keeps your session and your data.",
+    "now": "Update now"
   },
   "handoff": {
     "opening": "Opening Pi Browser…",

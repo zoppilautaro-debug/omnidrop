@@ -23,12 +23,10 @@ public class BootReceiver extends BroadcastReceiver {
         String action = intent == null ? null : intent.getAction();
         if (!Intent.ACTION_BOOT_COMPLETED.equals(action) && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
                 && !ACTION_CHECK.equals(action)) return;
-        if (!"rider".equals(BuildConfig.ROLE)) {
-            AlertListenService.check(context, goAsync()::finish);
-            return;
-        }
-        if (!RiderTrackingService.canStart(context) || !RiderTrackingService.onShift(context)) return;
-        RiderTrackingService.reconcile(context, goAsync()::finish);
+        Runnable done = goAsync()::finish;
+        // OmniRider with its GPS linked: first that service, and the other one only if it does not start.
+        if (RiderTrackingService.waits(context)) RiderTrackingService.reconcile(context, () -> AlertListenService.check(context, done));
+        else AlertListenService.check(context, done);
     }
 
     /** Asks the server again after this time, also with the phone asleep. Below zero: not any more. */

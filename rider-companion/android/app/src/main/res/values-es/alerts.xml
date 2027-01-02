@@ -5,6 +5,7 @@
     <string name="notices_channel">Novedades del pedido</string>
     <string name="listening_channel">Escuchando avisos</string>
     <string name="listening_store">Local en línea · escuchando pedidos</string>
+    <string name="listening_shift">En turno · escuchando pedidos</string>
     <string name="listening_order">Siguiendo tu pedido</string>
     <string name="listening_ended">Abrí la app para seguir recibiendo pedidos</string>
     <string name="alarm_order">¡Pedido nuevo!</string>

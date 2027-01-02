@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Gotovo: {app} će zvoniti i kad je telefon zaključan",
     "tryIt": "Dodirnite gumb da čujete alarm. Prestaje sam ili kad dodirnete zaslon.",
     "test": "Isprobaj alarm",
-    "review": "Provjeri dopuštenja telefona"
+    "review": "Provjeri dopuštenja telefona",
+    "notListening": "Ovaj telefon ne prati narudžbe sam: ako ga zaključate, neće zazvoniti."
   },
   "report": {
     "button": "Prijavi problem sa zvukom ili aplikacijom",
     "issue": "Problem sa zvukom ili aplikacijom",
     "sends": "Uz vašu poruku šaljemo model telefona, verzije sustava i aplikacije te koja su dopuštenja uključena. Nikad vašu lokaciju ni lozinke.",
-    "linked": "Telefon povezan za GPS"
+    "linked": "Telefon povezan za GPS",
+    "listening": "Čuje narudžbe i dok je zaključan",
+    "silence": "Najdulje vrijeme bez slušanja: {time}"
+  },
+  "update": {
+    "title": "Dostupno je novo ažuriranje ({version})",
+    "why": "Poboljšava upozorenja dok je zaslon zaključan: telefon ih sam prati, čak i u džepu.",
+    "first": "Ažurirajte prije početka smjene ili otvaranja trgovine: s verzijom koju imate nova narudžba možda neće zazvoniti dok je telefon zaključan.",
+    "how": "Kad završi, dodirnite Otvori u obavijesti preglednika, a zatim Ažuriraj. Nemojte deinstalirati aplikaciju: instalira se preko nje i čuva vašu sesiju i podatke.",
+    "now": "Ažuriraj sada"
   },
   "handoff": {
     "opening": "Otvaranje Pi Browser…",

@@ -103,7 +103,8 @@ import { formatKm, formatPi } from "@/lib/currency-context";
 import { formatLocale, weekdayInitials, weekdayName } from "@/lib/i18n/languages";
 import { NativeGpsLink } from "@/components/omnidrop/native-entry";
 import { ANDROID_APPS } from "@/lib/omnidrop/android-apps";
-import { useAlertSetup, usePhoneAlarm } from "@/lib/omnidrop/native-alerts";
+import { updateFirst, useAlertSetup, usePhoneAlarm } from "@/lib/omnidrop/native-alerts";
+import { NotListeningNotice } from "@/components/omnidrop/alert-setup";
 import { isNativeApp, needsSystemBrowser } from "@/lib/omnidrop/native-app";
 import { COMPANION_APK_URL, riderApkAction, riderApkLabel } from "@/lib/i18n/rider-apk";
 import { usePiAuth } from "@/contexts/pi-auth-context";
@@ -981,8 +982,14 @@ export function RiderView() {
   const takesOrders =
     isOnline && !hornPaused && !pausePending && shiftEndPhase(activeShiftEndsAt, hornShiftNow) === "open";
   const waiting = takesOrders ? available.map((order) => order.id) : [];
-  // v1.5.1: in OmniRider the phone itself rings; v1.5.2: also without its GPS linked.
-  const phoneRings = usePhoneAlarm({ session: !previewMode, sound: alertSound.enabled, waiting });
+  // v1.5.1: in OmniRider the phone itself rings; v1.5.3: also locked without its GPS linked. It asks the server again with
+  // each change of the shift and once the server has it.
+  const phoneRings = usePhoneAlarm({
+    session: !previewMode,
+    sound: alertSound.enabled,
+    listen: reportsShift && isOnline ? `${pausedUntil ?? 0}:${shiftSync}` : "",
+    waiting,
+  });
   useNewItemAlert(
     waiting,
     alertSound.enabled && !phoneRings && takesOrders,
@@ -1315,6 +1322,8 @@ export function RiderView() {
    * the booked shift card. No source (side menu): whichever way is allowed.
    */
   function beginShift(source?: ShiftStartSource) {
+    // v1.5.3: never to work with an app that may not ring while it is locked.
+    if (!previewMode && updateFirst()) return;
     setClockNow(Date.now());
     // F6.2: a booked shift with 5 min or less left cannot be started.
     const startStatus = getShiftStatus(Date.now());
@@ -1745,7 +1754,7 @@ export function RiderView() {
   };
   const startWithCompanion = async (kind: ShiftStartSource) => {
     // R1: one search at a time; repeated taps are ignored until it ends.
-    if (startingRef.current) return;
+    if (startingRef.current || (!previewMode && updateFirst())) return;
     startingRef.current = true;
     setIsStarting(true);
     try {
@@ -1885,7 +1894,7 @@ export function RiderView() {
   // One guide at a time: first what the alarm needs (AlertSetup).
   const alertSetup = useAlertSetup();
   const onboardingStep = riderOnboardingStep({
-    eligible: needsCompanion && !alertSetup.guide && (alertSetup.later || !alertSetup.incomplete),
+    eligible: needsCompanion && !alertSetup.updating && !alertSetup.guide && (alertSetup.later || !alertSetup.incomplete),
     status: companion,
     dismissed: onboardingLater,
     installConfirmed: installConfirmed || isNativeApp(),
@@ -3067,6 +3076,7 @@ export function RiderView() {
                 {t("ui.riderView.tapTheScreenOnceToTurnOn")}
               </p>
             )}
+            {!previewMode && <NotListeningNotice />}
             {shiftEndNotice && shiftEndNotice !== actionNotice && (
               <p role="status" className="rounded-xl border border-pi-gold-400 bg-pi-gold-100 p-3 text-xs font-semibold text-pi-violet-900">
                 {shiftEndNotice}

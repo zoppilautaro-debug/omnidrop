@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Gotowe: {app} zadzwoni także przy zablokowanym telefonie",
     "tryIt": "Dotknij przycisku, aby usłyszeć alarm. Wyłączy się sam lub po dotknięciu ekranu.",
     "test": "Wypróbuj alarm",
-    "review": "Sprawdź uprawnienia telefonu"
+    "review": "Sprawdź uprawnienia telefonu",
+    "notListening": "Ten telefon sam nie nasłuchuje zamówień: jeśli go zablokujesz, nie zadzwoni."
   },
   "report": {
     "button": "Zgłoś problem z dźwiękiem lub aplikacją",
     "issue": "Problem z dźwiękiem lub aplikacją",
     "sends": "Razem z wiadomością wysyłamy model telefonu, wersje systemu i aplikacji oraz informację, które uprawnienia są włączone. Nigdy Twojej lokalizacji ani haseł.",
-    "linked": "Telefon połączony z GPS"
+    "linked": "Telefon połączony z GPS",
+    "listening": "Słyszy zamówienia także po zablokowaniu",
+    "silence": "Najdłuższy czas bez nasłuchiwania: {time}"
+  },
+  "update": {
+    "title": "Dostępna jest nowa aktualizacja ({version})",
+    "why": "Poprawia alerty przy zablokowanym ekranie: telefon sam ich nasłuchuje, nawet w kieszeni.",
+    "first": "Zaktualizuj przed rozpoczęciem zmiany lub otwarciem sklepu: w wersji, którą masz, nowe zamówienie może nie zadzwonić przy zablokowanym telefonie.",
+    "how": "Po zakończeniu stuknij Otwórz w powiadomieniu przeglądarki, a potem Aktualizuj. Nie odinstalowuj aplikacji: zainstaluje się na niej i zachowa Twoją sesję i dane.",
+    "now": "Zaktualizuj teraz"
   },
   "handoff": {
     "opening": "Otwieranie Pi Browser…",

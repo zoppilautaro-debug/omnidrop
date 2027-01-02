@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Pronto: {app} também vai tocar com o telefone bloqueado",
     "tryIt": "Toque no botão para ouvir o alarme. Ele para sozinho ou quando você toca na tela.",
     "test": "Testar o alarme",
-    "review": "Revisar as permissões do telefone"
+    "review": "Revisar as permissões do telefone",
+    "notListening": "Este telefone não está escutando os pedidos sozinho: se você bloqueá-lo, ele não vai tocar."
   },
   "report": {
     "button": "Informar problema de som ou do app",
     "issue": "Problema de som ou do app",
     "sends": "Com a sua mensagem enviamos o modelo do telefone, as versões do sistema e do app e quais permissões estão ativadas. Nunca sua localização nem suas senhas.",
-    "linked": "Telefone vinculado para o GPS"
+    "linked": "Telefone vinculado para o GPS",
+    "listening": "Escuta os pedidos mesmo bloqueado",
+    "silence": "Maior tempo sem escutar: {time}"
+  },
+  "update": {
+    "title": "Nova atualização disponível ({version})",
+    "why": "Ela melhora os alertas com a tela bloqueada: o telefone escuta sozinho, mesmo no bolso.",
+    "first": "Atualize antes de iniciar o turno ou abrir a loja: com a versão que você tem, um pedido novo pode não tocar com o telefone bloqueado.",
+    "how": "Quando terminar, toque em Abrir no aviso do navegador e depois em Atualizar. Não desinstale o app: ele é instalado por cima e mantém sua sessão e seus dados.",
+    "now": "Atualizar agora"
   },
   "handoff": {
     "opening": "Abrindo o Pi Browser…",

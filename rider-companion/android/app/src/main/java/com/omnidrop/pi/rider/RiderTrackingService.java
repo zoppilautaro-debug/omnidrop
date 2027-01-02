@@ -65,8 +65,8 @@ import org.json.JSONObject;
  * v1.5.1: if Android closes the app in the middle of a shift, the service comes back by itself
  * (START_STICKY, and the alarm of BootReceiver) and asks the server before anything else.
  *
- * v1.5.2: without the credential, or with the location only "while in use", this service does not
- * run: then the open page says what waits and the phone rings the same (OmniDropWebActivity, "ring").
+ * v1.5.3: without the credential, or with the location only "while in use", this service does not
+ * run: then AlertListenService asks for the orders with the session of the page, also locked.
  */
 public class RiderTrackingService extends Service {
 
@@ -141,6 +141,11 @@ public class RiderTrackingService extends Service {
     static boolean onShift(Context context) {
         String shift = context.getSharedPreferences(STATUS_PREFS, MODE_PRIVATE).getString("shift", "");
         return "active".equals(shift) || "paused".equals(shift);
+    }
+
+    /** It can start by itself and has a shift to go back to: after a reboot, or at the end of a pause. */
+    static boolean waits(Context context) {
+        return canStart(context) && onShift(context);
     }
 
     /** A pause ends by itself, maybe with the phone locked: it asks again then, to ring. Without a pause, not any more. */
@@ -289,6 +294,8 @@ public class RiderTrackingService extends Service {
         network.shutdownNow();
         thread.quitSafely();
         status("state", "stopped");
+        // The shift may go on without the GPS: the other service takes over.
+        AlertListenService.check(this, null);
         super.onDestroy();
     }
 
@@ -351,7 +358,10 @@ public class RiderTrackingService extends Service {
         boolean active = shift.optBoolean("active") || data.optJSONArray("assigned").length() > 0;
         status("shift", active ? "active" : (shift != null && !shift.isNull("pausedUntil") ? "paused" : "off"));
         status("error", "");
+        boolean started = active && !watching;
         watching = active;
+        // From here on this service asks: the other one steps aside.
+        if (started) AlertListenService.check(this, null);
         if (!active) {
             destroyed = true;
             handler.removeCallbacksAndMessages(null);
@@ -364,6 +374,7 @@ public class RiderTrackingService extends Service {
             return;
         }
         hasOrder = data.optJSONArray("assigned").length() > 0;
+        AlertListenService.answered(this);
         holdWakeLock();
         BootReceiver.keepAlive(this);
         List<OrderAlertController.Alert> offers = offers(data.optJSONArray("available"));

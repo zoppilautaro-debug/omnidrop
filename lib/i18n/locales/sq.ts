@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Gati: {app} do të bjerë edhe me telefonin e kyçur",
     "tryIt": "Prekni butonin për të dëgjuar alarmin. Ndalet vetë ose kur prekni ekranin.",
     "test": "Provo alarmin",
-    "review": "Kontrollo lejet e telefonit"
+    "review": "Kontrollo lejet e telefonit",
+    "notListening": "Ky telefon nuk po i dëgjon vetë porositë: nëse e kyçni, nuk do të bjerë."
   },
   "report": {
     "button": "Raporto një problem zëri ose aplikacioni",
     "issue": "Problem zëri ose aplikacioni",
     "sends": "Bashkë me mesazhin dërgojmë modelin e telefonit, versionet e sistemit dhe të aplikacionit dhe cilat leje janë aktive. Kurrë vendndodhjen ose fjalëkalimet tuaja.",
-    "linked": "Telefoni i lidhur për GPS"
+    "linked": "Telefoni i lidhur për GPS",
+    "listening": "I dëgjon porositë edhe i kyçur",
+    "silence": "Koha më e gjatë pa dëgjuar: {time}"
+  },
+  "update": {
+    "title": "Ka një përditësim të ri ({version})",
+    "why": "Përmirëson njoftimet me ekranin e kyçur: telefoni i dëgjon vetë, edhe në xhep.",
+    "first": "Përditësoni para se të filloni ndërrimin ose të hapni dyqanin: me versionin që keni, një porosi e re mund të mos bjerë kur telefoni është i kyçur.",
+    "how": "Kur të mbarojë, prekni Hap te njoftimi i shfletuesit dhe pastaj Përditëso. Mos e çinstaloni aplikacionin: instalohet mbi të dhe ruan sesionin dhe të dhënat tuaja.",
+    "now": "Përditëso tani"
   },
   "handoff": {
     "opening": "Po hapet Pi Browser…",

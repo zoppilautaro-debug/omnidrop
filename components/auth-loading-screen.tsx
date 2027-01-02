@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bike, ChevronRight, MapPin, RefreshCw, ShoppingBasket, Store } from "lucide-react";
 import { EvaluatorGuide, GOLD_BUTTON } from "@/components/omnidrop/evaluator-guide";
 import { NativeEntry } from "@/components/omnidrop/native-entry";
+import { UpdateBanner } from "@/components/omnidrop/app-install";
 import { LanguageSelector } from "@/components/omnidrop/language-selector";
 import { FoodPhoto } from "@/components/omnidrop/store-menu";
 import { usePiAuth } from "@/contexts/pi-auth-context";
@@ -146,6 +147,7 @@ export function AuthLoadingScreen() {
 
   return (
     <main className="min-h-dvh bg-background">
+      <div className="sticky top-0 z-40"><UpdateBanner /></div>
       <header className="relative mx-auto max-w-md overflow-hidden rounded-b-[28px] border-b-2 border-pi-gold-400/50 bg-pi-violet-900 text-white shadow-lg">
         <span aria-hidden="true" className="absolute inset-0">
           <FoodPhoto photo={STORE_COVER_PHOTO.risebake} theme={CATEGORY_THEMES.bakery} width={800} height={640} className="size-full" iconClassName="hidden" />

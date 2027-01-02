@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Končano: {app} bo zvonil tudi pri zaklenjenem telefonu",
     "tryIt": "Dotaknite se gumba, da slišite alarm. Ustavi se sam ali ob dotiku zaslona.",
     "test": "Preizkusi alarm",
-    "review": "Preglej dovoljenja telefona"
+    "review": "Preglej dovoljenja telefona",
+    "notListening": "Ta telefon ne posluša naročil sam: če ga zaklenete, ne bo zazvonil."
   },
   "report": {
     "button": "Prijavi težavo z zvokom ali aplikacijo",
     "issue": "Težava z zvokom ali aplikacijo",
     "sends": "S sporočilom pošljemo model telefona, različici sistema in aplikacije ter katera dovoljenja so vklopljena. Nikoli vaše lokacije ali gesel.",
-    "linked": "Telefon povezan za GPS"
+    "linked": "Telefon povezan za GPS",
+    "listening": "Sliši naročila tudi zaklenjen",
+    "silence": "Najdaljši čas brez poslušanja: {time}"
+  },
+  "update": {
+    "title": "Na voljo je nova posodobitev ({version})",
+    "why": "Izboljša opozorila pri zaklenjenem zaslonu: telefon jih posluša sam, tudi v žepu.",
+    "first": "Posodobite, preden začnete izmeno ali odprete trgovino: z različico, ki jo imate, novo naročilo morda ne bo zazvonilo, ko je telefon zaklenjen.",
+    "how": "Ko se konča, v obvestilu brskalnika tapnite Odpri in nato Posodobi. Aplikacije ne odstranite: namesti se čeznjo in ohrani vašo sejo in podatke.",
+    "now": "Posodobi zdaj"
   },
   "handoff": {
     "opening": "Odpiranje Pi Browser…",

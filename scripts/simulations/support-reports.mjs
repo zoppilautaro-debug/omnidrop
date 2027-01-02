@@ -56,8 +56,8 @@ async function call(uid, body, { app = false, path = "", headers = {}, route = s
 }
 const expect = (res, status, reason) => assert.deepEqual([res.status, res.body.reason], [status, reason], JSON.stringify(res.body));
 const phone = {
-  app: "OmniRider 1.5.2 (16)", model: "Xiaomi 23053RN02A", android: "14",
-  checks: { sound: true, linked: false, notifications: true, background: false, gps: true, battery: true, autostart: null, noLimits: null, lockScreen: null },
+  app: "OmniRider 1.5.2 (16)", model: "Xiaomi 23053RN02A", android: "14", silence: 840,
+  checks: { sound: true, listening: true, linked: false, notifications: true, background: false, gps: true, battery: true, autostart: null, noLimits: null, lockScreen: null },
 };
 const report = { action: "report", source: "rider", details: "Sonó corto dos veces", phone };
 const send = (uid, more = {}, options) => call(uid, { ...report, ...more }, options);
@@ -110,7 +110,8 @@ assert.ok(Math.abs(createdAt - Date.now()) < 60_000 && !JSON.stringify(saved).in
 ok("it keeps who really reports and what the phone said of itself: no other name, credential nor place, also if they come");
 
 // The role says which rider or store it is; an account in review has none, and the team says which panel it tries.
-assert.equal((await send("shop", { source: "merchant", actorId: "bella-pizza", phone: { ...phone, app: "OmniStore 1.5.2 (16)", model: "", android: "" }, details: undefined })).status, 201);
+assert.equal((await send("shop", { source: "merchant", actorId: "bella-pizza", phone: { ...phone, app: "OmniStore 1.5.2 (16)", model: "", android: "", silence: "14 min" }, details: undefined })).status, 201);
+assert.equal("silence" in rows()[1].value.phone, false);
 assert.equal((await send("nico", { source: "merchant", actorId: "greenleaf" })).status, 201);
 assert.equal((await send("founder", { source: "rider", actorId: "rider-demo-002" }, { app: true })).status, 201);
 assert.equal((await send("sup", { source: "merchant", actorId: "not valid" })).status, 201);

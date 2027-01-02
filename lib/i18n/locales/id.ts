@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Selesai: {app} juga akan berbunyi saat ponsel terkunci",
     "tryIt": "Ketuk tombol untuk mendengar alarm. Alarm berhenti sendiri atau saat Anda menyentuh layar.",
     "test": "Uji alarm",
-    "review": "Periksa izin ponsel"
+    "review": "Periksa izin ponsel",
+    "notListening": "Ponsel ini tidak mendengarkan pesanan sendiri: jika dikunci, tidak akan berbunyi."
   },
   "report": {
     "button": "Laporkan masalah suara atau aplikasi",
     "issue": "Masalah suara atau aplikasi",
     "sends": "Bersama pesan Anda, kami mengirim model ponsel, versi sistem dan aplikasi, serta izin yang aktif. Tidak pernah lokasi atau kata sandi Anda.",
-    "linked": "Ponsel terhubung untuk GPS"
+    "linked": "Ponsel terhubung untuk GPS",
+    "listening": "Mendengar pesanan meski terkunci",
+    "silence": "Waktu terlama tanpa mendengarkan: {time}"
+  },
+  "update": {
+    "title": "Pembaruan baru tersedia ({version})",
+    "why": "Ini menyempurnakan peringatan saat layar terkunci: ponsel mendengarkannya sendiri, bahkan di saku.",
+    "first": "Perbarui sebelum memulai shift atau membuka toko: dengan versi yang Anda miliki, pesanan baru mungkin tidak berbunyi saat ponsel terkunci.",
+    "how": "Setelah selesai, ketuk Buka pada pemberitahuan browser, lalu Perbarui. Jangan hapus aplikasi: pembaruan dipasang di atasnya dan sesi serta data Anda tetap ada.",
+    "now": "Perbarui sekarang"
   },
   "handoff": {
     "opening": "Membuka Pi Browser…",

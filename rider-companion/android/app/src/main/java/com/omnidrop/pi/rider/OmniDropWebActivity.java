@@ -59,6 +59,9 @@ import org.json.JSONException;
  * v1.5.2: in OmniRider and OmniStore the page never sounds by itself: it says what waits, and when no
  * service is asking the server the phone rings from here with the same alarm.
  *
+ * v1.5.3: the user agent also has the versionCode, so the page can offer a newer version, and the page knows at once
+ * when the phone starts or stops listening by itself.
+ *
  * Leaving this screen never touches RiderTrackingService: a shift goes on.
  */
 public class OmniDropWebActivity extends AppCompatActivity {
@@ -87,6 +90,7 @@ public class OmniDropWebActivity extends AppCompatActivity {
     /** What rings came from the page. */
     private boolean handed;
     private final Runnable restart = this::recreate;
+    private final Runnable listeningChanged = () -> web.post(this::tellAlerts);
     private ValueCallback<Uri[]> fileRequest;
     private GeolocationPermissions.Callback locationRequest;
     private String locationOrigin;
@@ -132,10 +136,11 @@ public class OmniDropWebActivity extends AppCompatActivity {
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setUserAgentString(settings.getUserAgentString() + " OmniDropAndroid/" + BuildConfig.VERSION_NAME
-                + " OmniDropRole/" + BuildConfig.ROLE);
+                + " OmniDropRole/" + BuildConfig.ROLE + " OmniDropCode/" + BuildConfig.VERSION_CODE);
         if (MERCHANT) settings.setMediaPlaybackRequiresUserGesture(false);
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
+        AlertListenService.onChange = listeningChanged;
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -168,8 +173,8 @@ public class OmniDropWebActivity extends AppCompatActivity {
         web.resumeTimers();
         if (!failed && loading.getVisibility() != View.VISIBLE) checkAlive();
         inFront = true;
-        // Like MainActivity: opening the app recovers a shift the server still has active.
-        if (RIDER) RiderTrackingService.reconcile(this, null);
+        // Like MainActivity: opening the app recovers a shift the server still has active. Without the GPS linked, only the alerts.
+        if (RIDER) RiderTrackingService.reconcile(this, () -> AlertListenService.check(this, null));
         else AlertListenService.check(this, null);
         // Back from a setting of the phone: the page learns at once what changed.
         tellAlerts();
@@ -189,12 +194,13 @@ public class OmniDropWebActivity extends AppCompatActivity {
         web.onPause();
         // The session given in Pi Browser (HttpOnly cookie) survives if Android closes the app.
         CookieManager.getInstance().flush();
-        if (!RIDER) AlertListenService.check(this, null);
+        AlertListenService.check(this, null);
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
+        if (AlertListenService.onChange == listeningChanged) AlertListenService.onChange = null;
         // Without the page nobody would say that what rings from here was answered somewhere else.
         ring("");
         ((ViewGroup) web.getParent()).removeView(web);
@@ -266,10 +272,8 @@ public class OmniDropWebActivity extends AppCompatActivity {
                 boolean sound = !"0".equals(link.getQueryParameter("sound"));
                 getSharedPreferences(OrderAlertController.PREFS, MODE_PRIVATE).edit()
                         .putBoolean(OrderAlertController.SOUND, sound).apply();
-                if (!RIDER) {
-                    String store = link.getQueryParameter("store");
-                    AlertListenService.set(this, sound && "1".equals(link.getQueryParameter("listen")), store == null ? "" : store);
-                }
+                String store = link.getQueryParameter("store");
+                AlertListenService.set(this, sound && "1".equals(link.getQueryParameter("listen")), store == null ? "" : store);
                 break;
             case "ring":
                 ring(link.getQueryParameter("ids"));
@@ -291,7 +295,7 @@ public class OmniDropWebActivity extends AppCompatActivity {
 
     /** Everything that waits on the page. A service that asks the server knows it better: then this changes nothing. */
     private void ring(String ids) {
-        if (RIDER ? RiderTrackingService.watching : AlertListenService.running()) return;
+        if (AlertListenService.running()) return;
         List<OrderAlertController.Alert> waiting = new ArrayList<>();
         for (String id : ids == null ? new String[0] : ids.split(",")) {
             if (!id.isEmpty()) waiting.add(new OrderAlertController.Alert(id, "order", true));

@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Selesai: {app} juga akan berbunyi semasa telefon dikunci",
     "tryIt": "Ketik butang untuk mendengar penggera. Ia berhenti sendiri atau apabila anda menyentuh skrin.",
     "test": "Uji penggera",
-    "review": "Semak kebenaran telefon"
+    "review": "Semak kebenaran telefon",
+    "notListening": "Telefon ini tidak mendengar pesanan dengan sendirinya: jika anda menguncinya, ia tidak akan berbunyi."
   },
   "report": {
     "button": "Laporkan masalah bunyi atau aplikasi",
     "issue": "Masalah bunyi atau aplikasi",
     "sends": "Bersama mesej anda, kami menghantar model telefon, versi sistem dan aplikasi serta kebenaran yang dihidupkan. Tidak sekali-kali lokasi atau kata laluan anda.",
-    "linked": "Telefon dipautkan untuk GPS"
+    "linked": "Telefon dipautkan untuk GPS",
+    "listening": "Mendengar pesanan walaupun dikunci",
+    "silence": "Masa paling lama tanpa mendengar: {time}"
+  },
+  "update": {
+    "title": "Kemas kini baharu tersedia ({version})",
+    "why": "Ia menambah baik amaran semasa skrin dikunci: telefon anda mendengarnya sendiri, walaupun di dalam poket.",
+    "first": "Kemas kini sebelum memulakan syif atau membuka kedai: dengan versi yang anda ada, pesanan baharu mungkin tidak berbunyi semasa telefon dikunci.",
+    "how": "Apabila selesai, ketik Buka pada pemberitahuan pelayar, kemudian Kemas kini. Jangan nyahpasang apl: ia dipasang di atasnya dan mengekalkan sesi serta data anda.",
+    "now": "Kemas kini sekarang"
   },
   "handoff": {
     "opening": "Membuka Pi Browser…",

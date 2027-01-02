@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Tapos na: tutunog din ang {app} kahit naka-lock ang telepono",
     "tryIt": "I-tap ang button para marinig ang alarm. Kusa itong titigil o kapag hinawakan mo ang screen.",
     "test": "Subukan ang alarm",
-    "review": "Suriin ang mga pahintulot ng telepono"
+    "review": "Suriin ang mga pahintulot ng telepono",
+    "notListening": "Hindi nakikinig sa mga order ang teleponong ito nang mag-isa: kapag ni-lock mo ito, hindi ito tutunog."
   },
   "report": {
     "button": "Mag-ulat ng problema sa tunog o app",
     "issue": "Problema sa tunog o app",
     "sends": "Kasama ng mensahe mo, ipinapadala namin ang modelo ng telepono mo, ang mga bersyon ng system at ng app, at kung aling mga pahintulot ang naka-on. Hindi kailanman ang lokasyon o mga password mo.",
-    "linked": "Naka-link ang telepono para sa GPS"
+    "linked": "Naka-link ang telepono para sa GPS",
+    "listening": "Naririnig ang mga order kahit naka-lock",
+    "silence": "Pinakamahabang oras na hindi nakikinig: {time}"
+  },
+  "update": {
+    "title": "May bagong update ({version})",
+    "why": "Pinapahusay nito ang mga alerto kapag naka-lock ang screen: ang telepono mo mismo ang nakikinig sa mga ito, kahit nasa bulsa.",
+    "first": "Mag-update bago simulan ang shift o buksan ang tindahan: sa bersyong mayroon ka, maaaring hindi tumunog ang bagong order habang naka-lock ang telepono.",
+    "how": "Kapag tapos na, i-tap ang Buksan sa abiso ng browser at pagkatapos ay I-update. Huwag i-uninstall ang app: mai-install ito sa ibabaw at mananatili ang iyong session at data.",
+    "now": "I-update ngayon"
   },
   "handoff": {
     "opening": "Binubuksan ang Pi Browser…",

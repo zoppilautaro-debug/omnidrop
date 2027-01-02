@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Kész: a(z) {app} zárolt telefonnál is csörögni fog",
     "tryIt": "Koppintson a gombra a riasztás meghallgatásához. Magától vagy a képernyő megérintésére leáll.",
     "test": "Riasztás kipróbálása",
-    "review": "A telefon engedélyeinek ellenőrzése"
+    "review": "A telefon engedélyeinek ellenőrzése",
+    "notListening": "Ez a telefon nem figyeli magától a rendeléseket: ha lezárja, nem fog szólni."
   },
   "report": {
     "button": "Hang- vagy alkalmazáshiba jelentése",
     "issue": "Hang- vagy alkalmazáshiba",
     "sends": "Az üzenetével együtt elküldjük a telefon típusát, a rendszer és az alkalmazás verzióját, és hogy mely engedélyek vannak bekapcsolva. A tartózkodási helyét és a jelszavait soha.",
-    "linked": "Telefon összekapcsolva a GPS-hez"
+    "linked": "Telefon összekapcsolva a GPS-hez",
+    "listening": "Zárolva is hallja a rendeléseket",
+    "silence": "Leghosszabb idő figyelés nélkül: {time}"
+  },
+  "update": {
+    "title": "Új frissítés érhető el ({version})",
+    "why": "Javítja a riasztásokat zárolt képernyőnél: a telefon magától figyeli őket, akár a zsebében is.",
+    "first": "Frissítsen, mielőtt elkezdi a műszakot vagy kinyitja az üzletet: a jelenlegi verzióval zárolt telefonnál előfordulhat, hogy egy új rendelés nem szólal meg.",
+    "how": "Ha kész, koppintson a böngésző értesítésében a Megnyitás, majd a Frissítés gombra. Ne távolítsa el az alkalmazást: fölé települ, és megőrzi a munkamenetét és az adatait.",
+    "now": "Frissítés most"
   },
   "handoff": {
     "opening": "A Pi Browser megnyitása…",

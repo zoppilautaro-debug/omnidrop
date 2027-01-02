@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "C'est prêt : {app} sonnera aussi avec le téléphone verrouillé",
     "tryIt": "Touchez le bouton pour entendre l'alarme. Elle s'arrête seule ou quand vous touchez l'écran.",
     "test": "Tester l'alarme",
-    "review": "Vérifier les autorisations du téléphone"
+    "review": "Vérifier les autorisations du téléphone",
+    "notListening": "Ce téléphone n'écoute pas les commandes tout seul : si vous le verrouillez, il ne sonnera pas."
   },
   "report": {
     "button": "Signaler un problème de son ou d'application",
     "issue": "Problème de son ou d'application",
     "sends": "Avec votre message, nous envoyons le modèle de votre téléphone, les versions du système et de l'application et les autorisations activées. Jamais votre position ni vos mots de passe.",
-    "linked": "Téléphone associé pour le GPS"
+    "linked": "Téléphone associé pour le GPS",
+    "listening": "Entend les commandes même verrouillé",
+    "silence": "Plus longue durée sans écoute : {time}"
+  },
+  "update": {
+    "title": "Nouvelle mise à jour disponible ({version})",
+    "why": "Elle améliore les alertes écran verrouillé : votre téléphone les écoute tout seul, même dans votre poche.",
+    "first": "Mettez à jour avant de commencer votre service ou d'ouvrir votre commerce : avec la version que vous avez, une nouvelle commande peut ne pas sonner téléphone verrouillé.",
+    "how": "Une fois terminé, touchez Ouvrir dans l'avis du navigateur, puis Mettre à jour. Ne désinstallez pas l'app : elle s'installe par-dessus et conserve votre session et vos données.",
+    "now": "Mettre à jour maintenant"
   },
   "handoff": {
     "opening": "Ouverture de Pi Browser…",

@@ -7,7 +7,7 @@ Vercel la ignora (`.vercelignore`) y el `tsconfig.json` de la raíz la excluye.
 
 ## Versión vigente
 
-Release `v1.5.2`: las tres apps en **v1.5.2** (`versionCode 16`); reemplaza a la v1.5.1.
+Release `v1.5.3`: las tres apps en **v1.5.3** (`versionCode 17`); reemplaza a la v1.5.2.
 `debuggable=false`, firma Release válida (`CN=OmniDrop GPS`). El de Rider está también en
 `dist/omnidrop-pi-rider.apk`. El mismo código compila las tres
 apps con `productFlavors`, firmadas con el mismo certificado:
@@ -20,9 +20,14 @@ apps con `productFlavors`, firmadas con el mismo certificado:
 
 Los nombres son de marca: no se traducen, y paquetes y archivos no cambian.
 
+**v1.5.3:** OmniRider escucha los pedidos por su cuenta desde que empieza el turno, también bloqueado y sin el GPS
+vinculado; el panel avisa si el teléfono no está escuchando (ver "Alarma"), y una app anterior pide actualizarse (ver
+"Versión y arranque"). Necesita la web de este mismo corte, que es la que le pide al teléfono que escuche. Falta repetir
+la prueba con los teléfonos bloqueados.
+
 **v1.5.2:** la bocina arranca más suave y sube sola, OmniRider tiene su propia bocina de moto, suena también sin el GPS
-vinculado, y los permisos se activan con un asistente paso a paso (ver "Alarma"). Falta la prueba en los teléfonos.
-Necesita la web de este mismo corte: primero se publica la web y después los APKs.
+vinculado mientras la app está abierta, y los permisos se activan con un asistente paso a paso. En la prueba del
+02/01/2027 sonó con la pantalla encendida y no con el teléfono bloqueado.
 
 **v1.5.1:** la alarma nueva en las tres apps y los permisos al entrar al rol (ver "Alarma"). OmniStore
 y OmniDrop solo escuchan con un servidor que ya tenga `/api/device-alerts`.
@@ -88,12 +93,14 @@ Testnet: Mainnet sigue bloqueado en la web por R6 (`mainnet_blocked`).
 
 | App | Escucha mientras | Suena por |
 |---|---|---|
-| OmniRider | dura el turno (servicio del GPS); en una pausa descansa y vuelve sola cuando termina | un pedido que puede tomar; con 3 repartos abiertos ya no le ofrece más |
+| OmniRider | dura el turno; en una pausa descansa y vuelve sola cuando termina | un pedido que puede tomar; con 3 repartos abiertos ya no le ofrece más |
 | OmniStore | el local está en línea; cerrado, vuelve a preguntar cada 15 minutos como mucho, y en el acto si lo abrís en la app | un pedido nuevo sin responder |
 | OmniDrop | hay un pedido en curso o una compra pagándose en Pi Browser | un mensaje del rider o una cancelación; "en preparación" y "en camino" son avisos comunes |
 
-- `AlertListenService` (OmniStore y OmniDrop) consulta `GET /api/device-alerts` cada 10 segundos con la
-  sesión que ya tiene la página. El servidor decide cuándo termina. Solo viajan códigos de pedido y el tipo de aviso.
+- `AlertListenService` consulta `GET /api/device-alerts` cada 10 segundos con la sesión que ya tiene la página. El
+  servidor decide cuándo termina. Solo viajan códigos de pedido y el tipo de aviso. OmniRider lo usa desde v1.5.3.
+- **OmniRider con el GPS vinculado** escucha con el servicio del GPS, cada 5 segundos, y `AlertListenService` se hace a un
+  lado. Si ese servicio termina en medio del turno, el otro sigue.
 - **Suena lo que está esperando**, no lo que acaba de llegar: un pedido que ya estaba también suena.
   Bocina de 1 a 4 kHz, en bucle, con el volumen de ALARMA al máximo. Se corta al
   tocar la app, abrir el aviso, "Silenciar" o cuando ya no espera nada; después devuelve el volumen anterior.
@@ -102,9 +109,9 @@ Testnet: Mainnet sigue bloqueado en la web por R6 (`mainnet_blocked`).
   las tres en v1.5.1. Los segundos cuentan desde el primer sonido: otro pedido en el medio no vuelve a bajar el volumen.
 - **OmniRider tiene su propio sonido**, una bocina aguda de moto (`app/src/rider/res/raw/omnidrop_alarm.wav`). Las otras
   dos siguen con el de siempre (`app/src/main/res/raw`).
-- **Sin servicio que escuche** (GPS sin vincular, o ubicación "solo con la app en uso"), antes sonaba apenas el aviso corto
-  de la página. Desde v1.5.2 la página le pasa al teléfono lo que espera (`ring?ids=…`) y suena la misma alarma, con la
-  app abierta. Con el teléfono bloqueado hace falta el servicio: GPS vinculado y "Permitir todo el tiempo".
+- **Si el teléfono no está escuchando por su cuenta** (sin internet, o Android no dejó arrancar el servicio), el panel de
+  Rider y de Comercio lo dice a los 20 segundos (v1.5.3). Mientras la app está abierta, la página le pasa al teléfono lo
+  que espera (`ring?ids=…`, v1.5.2) y suena la misma alarma. Bloqueado eso no alcanza: Android duerme a la página.
 - En una llamada solo vibra. "No molestar" la deja pasar, salvo en silencio total.
 - Viene encendida. Se apaga con la campana de Comercio, el sonido del Perfil del Rider o las
   notificaciones del Cliente. Un "apagado" guardado por una versión anterior no cuenta.
@@ -123,14 +130,16 @@ tres y volvió, y es la misma marca de la pantalla de GPS. Se vuelve a abrir des
 **Reportar problema de sonido o app (v1.5.2):** en Ayuda de Rider y de Comercio, y en la vista Mostrador. Manda a
 `/admin` → Tickets lo que la persona escribe, el modelo, la versión de Android y de la app, y el estado de cada permiso,
 que se muestran antes de enviar (`lib/omnidrop/phone-report.ts`, `app/api/support`). Nunca ubicación, claves ni
-sesión. Solo en el piloto.
+sesión. Solo en el piloto. Desde v1.5.3 dice también si el teléfono escucha por su cuenta y el mayor tiempo que pasó sin
+respuesta del servidor: más de un minuto es que se quedó sin internet o que Android durmió a la app.
 
 La página lo pide con enlaces y la app contesta con `window.omnidropAlerts(estado)`
 (`lib/omnidrop/native-alerts.ts`): `omnidrop-alerts://set?sound=1&listen=1&store=…`, `ring?ids=…` (v1.5.2),
 `fix?item=…`, `confirm` y `test`.
 
-**Falta probar en los teléfonos** (Samsung y Xiaomi, bloqueados y fuera del cargador): un pedido a los 2, 30 y 120
-minutos, sin internet y de vuelta, durante una llamada, con "No molestar" y después de reiniciar.
+**Falta probar en los teléfonos** (Samsung y Xiaomi, bloqueados y fuera del cargador; OmniRider, con el GPS vinculado y
+sin vincular): un pedido a los 2, 30 y 120 minutos, sin internet y de vuelta, durante una llamada, con "No molestar" y
+después de reiniciar.
 
 ## Credencial del celular (Bloque 7C)
 
@@ -181,10 +190,16 @@ Hasta ejecutarlo, la app responde `schema_update_required`.
 
 ## Versión y arranque
 
-- La versión se ve en el encabezado de la pantalla de GPS ("OmniRider v1.5.2").
-  Subir `versionCode` y `versionName` en `android/app/build.gradle` en cada APK nuevo,
-  y `target` en `lib/i18n/rider-apk.ts` (versión y SHA-256 del archivo), que decide
-  cuándo el perfil ofrece actualizar.
+- La versión se ve en el encabezado de la pantalla de GPS ("OmniRider v1.5.3").
+  Subir `versionCode` y `versionName` en `android/app/build.gradle` en cada APK nuevo, y en
+  `lib/omnidrop/android-apps.ts` `RELEASE_CODE`, `RELEASE_TAG`, y la versión y el SHA-256 de cada archivo.
+- **Aviso de actualización (v1.5.3):** la app dice su `versionCode` en el agente de usuario (`OmniDropCode/17`). Con uno
+  menor que `RELEASE_CODE`, o sin decirlo (todas hasta la v1.5.2), la web muestra "Nueva actualización disponible" con la
+  descarga directa del APK de esa app, de dos formas (`components/omnidrop/app-install.tsx`): un cartel fijo arriba de
+  todas las pantallas, también antes de ingresar y sin forma de cerrarlo (`UpdateBanner`), y una ventana al entrar
+  (`AppUpdate`). Solo dentro de las apps: un navegador no puede saber qué versión hay instalada. En Rider y
+  Comercio la ventana vuelve a salir al iniciar un turno o abrir el local, y con una app anterior no siguen. Un turno o
+  un local que ya estaban en marcha no se cortan. Android instala encima: mismo paquete y misma firma, con la sesión y los datos.
 - Después de reiniciar el celular o actualizar la app, el servicio arranca solo
   si se confirma un turno o reparto vigente y hay permisos de ubicación.
 - Xiaomi / Redmi / POCO: el asistente agrega un 5.º paso bloqueante,
@@ -233,7 +248,7 @@ Para que funcione:
 
 1. El repositorio debe ser **público**; si es privado, los riders no pueden descargarlo.
 2. GitHub > Releases > "Draft a new release", crear una etiqueta nueva por versión
-   (la vigente es `v1.5.2`); así `latest` apunta siempre a la última.
+   (la vigente es `v1.5.3`); así `latest` apunta siempre a la última.
 3. Adjuntar `omnidrop-cliente.apk`, `omnidrop-comercios.apk` y `omnidrop-pi-rider.apk` con esos
    nombres **exactos**, también los que no cambiaron.
 4. Publicarla (no como pre-release: `latest` ignora borradores y pre-releases).

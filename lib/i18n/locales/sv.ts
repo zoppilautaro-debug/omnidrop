@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Klart: {app} ringer även när telefonen är låst",
     "tryIt": "Tryck på knappen för att höra alarmet. Det slutar av sig självt eller när du rör skärmen.",
     "test": "Testa alarmet",
-    "review": "Se över telefonens behörigheter"
+    "review": "Se över telefonens behörigheter",
+    "notListening": "Den här telefonen lyssnar inte själv efter beställningar: om du låser den ringer den inte."
   },
   "report": {
     "button": "Rapportera ett problem med ljud eller app",
     "issue": "Problem med ljud eller app",
     "sends": "Med ditt meddelande skickar vi telefonens modell, versionerna av systemet och appen och vilka behörigheter som är på. Aldrig din plats eller dina lösenord.",
-    "linked": "Telefon kopplad för GPS"
+    "linked": "Telefon kopplad för GPS",
+    "listening": "Hör beställningarna även när den är låst",
+    "silence": "Längsta tid utan att lyssna: {time}"
+  },
+  "update": {
+    "title": "Ny uppdatering tillgänglig ({version})",
+    "why": "Den förbättrar aviseringarna när skärmen är låst: telefonen lyssnar efter dem själv, även i fickan.",
+    "first": "Uppdatera innan du börjar skiftet eller öppnar butiken: med din version kanske en ny beställning inte ringer när telefonen är låst.",
+    "how": "När den är klar trycker du på Öppna i webbläsarens avisering och sedan på Uppdatera. Avinstallera inte appen: den installeras ovanpå och behåller din session och dina data.",
+    "now": "Uppdatera nu"
   },
   "handoff": {
     "opening": "Öppnar Pi Browser…",

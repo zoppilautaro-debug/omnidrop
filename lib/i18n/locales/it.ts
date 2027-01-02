@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Fatto: {app} suonerà anche con il telefono bloccato",
     "tryIt": "Tocca il pulsante per sentire l'allarme. Si ferma da solo o quando tocchi lo schermo.",
     "test": "Prova l'allarme",
-    "review": "Controlla i permessi del telefono"
+    "review": "Controlla i permessi del telefono",
+    "notListening": "Questo telefono non sta ascoltando gli ordini da solo: se lo blocchi, non suonerà."
   },
   "report": {
     "button": "Segnala un problema di suono o dell'app",
     "issue": "Problema di suono o dell'app",
     "sends": "Con il tuo messaggio inviamo il modello del telefono, le versioni del sistema e dell'app e quali permessi sono attivi. Mai la tua posizione né le tue password.",
-    "linked": "Telefono collegato per il GPS"
+    "linked": "Telefono collegato per il GPS",
+    "listening": "Sente gli ordini anche da bloccato",
+    "silence": "Tempo più lungo senza ascoltare: {time}"
+  },
+  "update": {
+    "title": "Nuovo aggiornamento disponibile ({version})",
+    "why": "Migliora gli avvisi con lo schermo bloccato: il telefono li ascolta da solo, anche in tasca.",
+    "first": "Aggiorna prima di iniziare il turno o aprire il negozio: con la versione che hai, un nuovo ordine può non suonare con il telefono bloccato.",
+    "how": "Al termine, tocca Apri nell'avviso del browser e poi Aggiorna. Non disinstallare l'app: si installa sopra e conserva la tua sessione e i tuoi dati.",
+    "now": "Aggiorna ora"
   },
   "handoff": {
     "opening": "Apertura di Pi Browser…",

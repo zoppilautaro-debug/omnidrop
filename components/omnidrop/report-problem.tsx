@@ -53,16 +53,20 @@ function phoneReport(alerts: PhoneAlerts | null, sound: boolean): PhoneReport {
     android: alerts?.android ?? /Android ([\d.]+)/.exec(device)?.[1] ?? "",
     checks: {
       sound,
-      ...Object.fromEntries([...(["linked", ...SETTINGS] as const).map((item) => [item, alerts?.[item]]), ...xiaomi]),
+      ...Object.fromEntries([...(["listening", "linked", ...SETTINGS] as const).map((item) => [item, alerts?.[item]]), ...xiaomi]),
     },
+    silence: alerts?.silence || undefined,
   };
 }
 
 /** What the phone said, in the words of its own settings. */
 export function PhoneFacts({ phone }: { phone: PhoneReport }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const label = (name: (typeof PHONE_CHECKS)[number]) =>
-    name === "sound" ? "ui.merchantView.alertSound" : name === "linked" ? "report.linked" : settingLabel(name);
+    name === "sound" ? "ui.merchantView.alertSound" : name === "linked" || name === "listening" ? `report.${name}` : settingLabel(name);
+  // A phone that listens asks every few seconds: more than a minute without an answer is no connection, or it was put to sleep.
+  const { silence = 0 } = phone;
+  const time = (value: number, unit: "second" | "minute") => new Intl.NumberFormat(locale, { style: "unit", unit }).format(value);
   return (
     <div className="flex flex-col gap-1 rounded-lg bg-secondary/60 p-2 text-xs [overflow-wrap:anywhere]">
       <p className="font-semibold">
@@ -75,6 +79,14 @@ export function PhoneFacts({ phone }: { phone: PhoneReport }) {
             <span className="min-w-0">{t(label(name))}</span>
           </li>
         ))}
+        {silence > 0 && (
+          <li className={`flex gap-1.5 ${silence > 60 ? "font-semibold text-destructive" : ""}`}>
+            <span className="w-3 shrink-0 text-center">·</span>
+            <span className="min-w-0">
+              {t("report.silence", { time: silence > 60 ? time(Math.round(silence / 60), "minute") : time(silence, "second") })}
+            </span>
+          </li>
+        )}
       </ul>
     </div>
   );

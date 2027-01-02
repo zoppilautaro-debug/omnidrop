@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Hotovo: {app} zazvoní aj so zamknutým telefónom",
     "tryIt": "Ťuknutím na tlačidlo budete počuť alarm. Vypne sa sám alebo dotykom obrazovky.",
     "test": "Vyskúšať alarm",
-    "review": "Skontrolovať povolenia telefónu"
+    "review": "Skontrolovať povolenia telefónu",
+    "notListening": "Tento telefón sám nesleduje objednávky: ak ho zamknete, nezazvoní."
   },
   "report": {
     "button": "Nahlásiť problém so zvukom alebo aplikáciou",
     "issue": "Problém so zvukom alebo aplikáciou",
     "sends": "Spolu so správou odošleme model telefónu, verzie systému a aplikácie a ktoré povolenia sú zapnuté. Nikdy vašu polohu ani heslá.",
-    "linked": "Telefón prepojený pre GPS"
+    "linked": "Telefón prepojený pre GPS",
+    "listening": "Počuje objednávky, aj keď je zamknutý",
+    "silence": "Najdlhší čas bez sledovania: {time}"
+  },
+  "update": {
+    "title": "K dispozícii je nová aktualizácia ({version})",
+    "why": "Zlepšuje upozornenia pri zamknutej obrazovke: telefón ich sleduje sám, aj vo vrecku.",
+    "first": "Aktualizujte skôr, ako začnete zmenu alebo otvoríte obchod: s verziou, ktorú máte, nemusí nová objednávka pri zamknutom telefóne zazvoniť.",
+    "how": "Po dokončení ťuknite v oznámení prehliadača na Otvoriť a potom na Aktualizovať. Aplikáciu neodinštalujte: nainštaluje sa cez ňu a zachová vaše prihlásenie aj údaje.",
+    "now": "Aktualizovať teraz"
   },
   "handoff": {
     "opening": "Otvára sa Pi Browser…",

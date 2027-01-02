@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { PILOT_URL } from "@/lib/system-config";
-import { appRoleOf, type AppRole } from "@/lib/omnidrop/android-apps";
+import { appRoleOf, RELEASE_CODE, type AppRole } from "@/lib/omnidrop/android-apps";
 
 /**
  * OmniDrop for Android (rider-companion, OmniDropWebActivity): the same web app
@@ -69,6 +69,12 @@ export const linksInOneTap = () => nativeRole() !== null && atLeast(nativeVersio
 export const hasNativeAlerts = () => atLeast(nativeVersion(), 1_005_001);
 /** v1.5.2: it also rings for what the page tells it that waits. */
 export const ringsFromPage = () => atLeast(nativeVersion(), 1_005_002);
+/** v1.5.3: OmniRider also hears the orders without its GPS linked, and the three apps say whether they are really listening. */
+export const hearsByItself = () => atLeast(nativeVersion(), 1_005_003);
+/** v1.5.3: the versionCode of this app, as the phone has it. The ones before do not say it, so they are older. */
+const nativeCode = () => Number(/\bOmniDropCode\/(\d+)/.exec(navigator.userAgent)?.[1] ?? 0);
+/** One of the three apps, older than the published one. */
+export const needsUpdate = () => nativeRole() !== null && nativeCode() < RELEASE_CODE;
 /** From Pi Browser to the app that asked, each one with its own scheme (as in its manifest). */
 const APP_SCHEME: Record<AppRole, string> = { customer: "omnidrop", merchant: "omnidrop-store", rider: "omnidrop-rider" };
 export const linkedAddress = (app: AppRole, key: string) => `${APP_SCHEME[app]}://linked?k=${key}`;

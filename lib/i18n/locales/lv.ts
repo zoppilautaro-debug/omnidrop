@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Gatavs: {app} zvanīs arī ar bloķētu tālruni",
     "tryIt": "Pieskarieties pogai, lai dzirdētu signālu. Tas apstājas pats vai pieskaroties ekrānam.",
     "test": "Pārbaudīt signālu",
-    "review": "Pārskatīt tālruņa atļaujas"
+    "review": "Pārskatīt tālruņa atļaujas",
+    "notListening": "Šis tālrunis pats neklausās pasūtījumus: ja to bloķēsiet, tas nezvanīs."
   },
   "report": {
     "button": "Ziņot par skaņas vai lietotnes problēmu",
     "issue": "Skaņas vai lietotnes problēma",
     "sends": "Kopā ar jūsu ziņu mēs nosūtām tālruņa modeli, sistēmas un lietotnes versijas un to, kuras atļaujas ir ieslēgtas. Nekad jūsu atrašanās vietu vai paroles.",
-    "linked": "Tālrunis saistīts ar GPS"
+    "linked": "Tālrunis saistīts ar GPS",
+    "listening": "Dzird pasūtījumus arī bloķēts",
+    "silence": "Ilgākais laiks bez klausīšanās: {time}"
+  },
+  "update": {
+    "title": "Pieejams jauns atjauninājums ({version})",
+    "why": "Tas uzlabo brīdinājumus, kad ekrāns ir bloķēts: tālrunis pats tos klausās, arī kabatā.",
+    "first": "Atjauniniet pirms maiņas sākuma vai veikala atvēršanas: ar jūsu pašreizējo versiju jauns pasūtījums var neatskanēt, kamēr tālrunis ir bloķēts.",
+    "how": "Kad tas beidzies, pārlūka paziņojumā pieskarieties “Atvērt” un pēc tam “Atjaunināt”. Neatinstalējiet lietotni: tā tiek instalēta pa virsu un saglabā jūsu sesiju un datus.",
+    "now": "Atjaunināt tūlīt"
   },
   "handoff": {
     "opening": "Atver Pi Browser…",

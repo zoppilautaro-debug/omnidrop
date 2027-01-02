@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Fertig: {app} klingelt auch bei gesperrtem Telefon",
     "tryIt": "Tippen Sie auf die Taste, um den Alarm zu hören. Er stoppt von selbst oder wenn Sie den Bildschirm berühren.",
     "test": "Alarm testen",
-    "review": "Berechtigungen des Telefons prüfen"
+    "review": "Berechtigungen des Telefons prüfen",
+    "notListening": "Dieses Telefon hört nicht selbst auf Bestellungen: Wenn Sie es sperren, klingelt es nicht."
   },
   "report": {
     "button": "Ton- oder App-Problem melden",
     "issue": "Ton- oder App-Problem",
     "sends": "Mit Ihrer Nachricht senden wir das Modell Ihres Telefons, die Versionen von System und App und welche Berechtigungen aktiviert sind. Niemals Ihren Standort oder Ihre Passwörter.",
-    "linked": "Telefon für GPS verknüpft"
+    "linked": "Telefon für GPS verknüpft",
+    "listening": "Hört die Bestellungen auch im gesperrten Zustand",
+    "silence": "Längste Zeit ohne Abfrage: {time}"
+  },
+  "update": {
+    "title": "Neues Update verfügbar ({version})",
+    "why": "Es verbessert die Hinweise bei gesperrtem Bildschirm: Ihr Telefon hört selbst darauf, auch in der Tasche.",
+    "first": "Aktualisieren Sie, bevor Sie die Schicht beginnen oder das Geschäft öffnen: Mit Ihrer jetzigen Version klingelt eine neue Bestellung bei gesperrtem Telefon möglicherweise nicht.",
+    "how": "Tippen Sie danach in der Meldung des Browsers auf „Öffnen“ und dann auf „Aktualisieren“. Deinstallieren Sie die App nicht: Sie wird darüber installiert und behält Ihre Sitzung und Ihre Daten.",
+    "now": "Jetzt aktualisieren"
   },
   "handoff": {
     "opening": "Pi Browser wird geöffnet…",

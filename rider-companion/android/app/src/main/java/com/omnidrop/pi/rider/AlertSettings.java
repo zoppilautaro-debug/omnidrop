@@ -28,6 +28,8 @@ import org.json.JSONObject;
  *
  * v1.5.2: also the location of OmniRider, for the same step by step guide, and which phone and version
  * it is, for the report of a problem that the person sends to Support.
+ *
+ * v1.5.3: and whether it is really listening, with its longest silence.
  */
 final class AlertSettings {
     private static final String ASKED_PREFS = "omnidrop_rider_asked";
@@ -47,8 +49,9 @@ final class AlertSettings {
                 .put("maker", maker())
                 .put("confirmed", "1".equals(context
                         .getSharedPreferences(RiderTrackingService.TOKEN_PREFS, Context.MODE_PRIVATE).getString(CONFIRMED, "")))
-                // The phone hears the orders by itself, also locked.
-                .put("listening", rider ? RiderTrackingService.canStart(context) : AlertListenService.listening(context))
+                // v1.5.3: what really happens, not what the permissions allow. Nothing to listen for: it is left out.
+                .put("listening", AlertListenService.listening(context))
+                .put("silence", AlertListenService.silence(context))
                 .put("model", Build.MANUFACTURER + " " + Build.MODEL)
                 .put("android", Build.VERSION.RELEASE)
                 .put("app", BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")");

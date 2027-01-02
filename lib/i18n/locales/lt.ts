@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Atlikta: {app} skambės ir užrakintame telefone",
     "tryIt": "Palieskite mygtuką, kad išgirstumėte signalą. Jis išsijungia pats arba palietus ekraną.",
     "test": "Išbandyti signalą",
-    "review": "Peržiūrėti telefono leidimus"
+    "review": "Peržiūrėti telefono leidimus",
+    "notListening": "Šis telefonas pats nesiklauso užsakymų: jei jį užrakinsite, jis neskambės."
   },
   "report": {
     "button": "Pranešti apie garso ar programėlės problemą",
     "issue": "Garso ar programėlės problema",
     "sends": "Kartu su jūsų žinute siunčiame telefono modelį, sistemos ir programėlės versijas bei tai, kurie leidimai įjungti. Niekada jūsų vietovės ar slaptažodžių.",
-    "linked": "Telefonas susietas su GPS"
+    "linked": "Telefonas susietas su GPS",
+    "listening": "Girdi užsakymus net užrakintas",
+    "silence": "Ilgiausias laikas be klausymosi: {time}"
+  },
+  "update": {
+    "title": "Yra naujas atnaujinimas ({version})",
+    "why": "Jis pagerina įspėjimus, kai ekranas užrakintas: telefonas pats jų klausosi, net kišenėje.",
+    "first": "Atnaujinkite prieš pradėdami pamainą ar atidarydami parduotuvę: su turima versija naujas užsakymas gali nesuskambėti, kai telefonas užrakintas.",
+    "how": "Pasibaigus naršyklės pranešime bakstelėkite „Atidaryti“, tada „Atnaujinti“. Nepašalinkite programėlės: ji įdiegiama ant viršaus ir išsaugo jūsų seansą bei duomenis.",
+    "now": "Atnaujinti dabar"
   },
   "handoff": {
     "opening": "Atidaroma Pi Browser…",

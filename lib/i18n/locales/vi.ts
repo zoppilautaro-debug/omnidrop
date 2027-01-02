@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Xong: {app} sẽ reo cả khi điện thoại bị khóa",
     "tryIt": "Chạm vào nút để nghe báo động. Âm thanh tự dừng hoặc khi bạn chạm vào màn hình.",
     "test": "Thử báo động",
-    "review": "Xem lại quyền của điện thoại"
+    "review": "Xem lại quyền của điện thoại",
+    "notListening": "Điện thoại này không tự lắng nghe đơn đặt hàng: nếu bạn khóa máy, nó sẽ không reo."
   },
   "report": {
     "button": "Báo cáo sự cố âm thanh hoặc ứng dụng",
     "issue": "Sự cố âm thanh hoặc ứng dụng",
     "sends": "Cùng với tin nhắn, chúng tôi gửi kiểu điện thoại, phiên bản hệ thống và ứng dụng, và những quyền đang bật. Không bao giờ gửi vị trí hay mật khẩu của bạn.",
-    "linked": "Điện thoại đã liên kết cho GPS"
+    "linked": "Điện thoại đã liên kết cho GPS",
+    "listening": "Nghe được đơn đặt hàng cả khi bị khóa",
+    "silence": "Thời gian dài nhất không lắng nghe: {time}"
+  },
+  "update": {
+    "title": "Có bản cập nhật mới ({version})",
+    "why": "Bản này cải thiện cảnh báo khi màn hình khóa: điện thoại tự lắng nghe, kể cả khi ở trong túi.",
+    "first": "Hãy cập nhật trước khi bắt đầu ca hoặc mở cửa hàng: với phiên bản bạn đang có, đơn đặt hàng mới có thể không reo khi điện thoại bị khóa.",
+    "how": "Khi tải xong, chạm Mở trong thông báo của trình duyệt rồi chạm Cập nhật. Đừng gỡ ứng dụng: bản mới được cài đè lên và giữ nguyên phiên đăng nhập cùng dữ liệu của bạn.",
+    "now": "Cập nhật ngay"
   },
   "handoff": {
     "opening": "Đang mở Pi Browser…",

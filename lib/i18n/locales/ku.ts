@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Qediya: {app} dema têlefon kilîtkirî be jî dê lê bide",
     "tryIt": "Ji bo bihîstina alarmê li bişkokê bixin. Ew bi xwe an dema hûn dest didin ekranê disekine.",
     "test": "Alarmê biceribîne",
-    "review": "Destûrên têlefonê kontrol bike"
+    "review": "Destûrên têlefonê kontrol bike",
+    "notListening": "Ev têlefon bi xwe li fermanan guhdarî nake: heke hûn wê kilît bikin, ew ê lê nede."
   },
   "report": {
     "button": "Pirsgirêka deng an sepanê ragihîne",
     "issue": "Pirsgirêka deng an sepanê",
     "sends": "Bi peyama we re em modela têlefonê, guhertoyên pergalê û sepanê û kîjan destûr vekirî ne dişînin. Qet ne cih û şîfreyên we.",
-    "linked": "Têlefon ji bo GPS girêdayî ye"
+    "linked": "Têlefon ji bo GPS girêdayî ye",
+    "listening": "Dema kilîtkirî be jî fermanan dibihîze",
+    "silence": "Dema herî dirêj bê guhdarîkirin: {time}"
+  },
+  "update": {
+    "title": "Nûvekirineke nû heye ({version})",
+    "why": "Ew hişyariyan dema ekran kilîtkirî ye baştir dike: têlefona we bi xwe li wan guhdarî dike, di berîkê de jî.",
+    "first": "Berî destpêkirina şîftê an vekirina firoşgehê nû bikin: bi guhertoya we ya niha, dema têlefon kilîtkirî ye dibe ku fermana nû lê nede.",
+    "how": "Dema qediya, di agahdariya gerokê de li Veke û paşê li Nû bike bixin. Sepanê jê nebin: ew li ser wê tê sazkirin û danişîn û daneyên we diparêze.",
+    "now": "Niha nû bike"
   },
   "handoff": {
     "opening": "Pi Browser tê vekirin…",

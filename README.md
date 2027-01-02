@@ -98,11 +98,12 @@ There are three apps, one per role. Each one opens the same web app, fixed on it
 - [OmniStore, for merchants](https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-comercios.apk)
 - [OmniRider, for riders](https://github.com/zoppilautaro-debug/omnidrop/releases/latest/download/omnidrop-pi-rider.apk)
 
-How they work with Pi Browser (v1.5.2):
+How they work with Pi Browser (v1.5.3):
 
 - **Pi account:** it is linked in two taps. The app opens Pi Browser, the person confirms there, and the app gets a session of its own. A one-time code, valid for 5 minutes, is the fallback.
 - **Payment:** the customer fills the cart in the app and pays for it in Pi Browser, on a screen that shows only that payment, and then goes back to the app.
 - **Rider GPS:** the rider links the phone from the Rider profile with a temporary credential, separate from the Pi session.
+- **Updates:** an older app offers the new version in a banner that stays on top of every screen, and in a window after the sign-in and before a shift starts or a store opens. It installs over the old one and keeps the session.
 - **Demo:** without a Pi account, each app also opens the free demo.
 - Build instructions: [rider-companion/README.md](rider-companion/README.md)
 

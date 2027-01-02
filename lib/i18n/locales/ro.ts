@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Gata: {app} va suna și cu telefonul blocat",
     "tryIt": "Atingeți butonul ca să auziți alarma. Se oprește singură sau când atingeți ecranul.",
     "test": "Testați alarma",
-    "review": "Verificați permisiunile telefonului"
+    "review": "Verificați permisiunile telefonului",
+    "notListening": "Acest telefon nu ascultă singur comenzile: dacă îl blocați, nu va suna."
   },
   "report": {
     "button": "Raportați o problemă de sunet sau de aplicație",
     "issue": "Problemă de sunet sau de aplicație",
     "sends": "Odată cu mesajul trimitem modelul telefonului, versiunile sistemului și ale aplicației și ce permisiuni sunt activate. Niciodată locația sau parolele dvs.",
-    "linked": "Telefon asociat pentru GPS"
+    "linked": "Telefon asociat pentru GPS",
+    "listening": "Aude comenzile chiar și blocat",
+    "silence": "Cel mai lung timp fără ascultare: {time}"
+  },
+  "update": {
+    "title": "Actualizare nouă disponibilă ({version})",
+    "why": "Îmbunătățește alertele cu ecranul blocat: telefonul le ascultă singur, chiar și în buzunar.",
+    "first": "Actualizați înainte de a începe tura sau de a deschide magazinul: cu versiunea pe care o aveți, o comandă nouă poate să nu sune cu telefonul blocat.",
+    "how": "Când se termină, atingeți Deschide în notificarea browserului, apoi Actualizează. Nu dezinstalați aplicația: se instalează peste ea și păstrează sesiunea și datele dvs.",
+    "now": "Actualizează acum"
   },
   "handoff": {
     "opening": "Se deschide Pi Browser…",

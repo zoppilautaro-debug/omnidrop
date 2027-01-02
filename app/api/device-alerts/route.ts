@@ -1,18 +1,19 @@
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
-import { isRecord, isStaff, reply, resolveActor, supabaseFailure, ID_PATTERN, type AdminClient, type JsonRecord } from "@/app/api/orders/shared";
+import { isRecord, isStaff, reply, resolveActor, supabaseFailure, ID_PATTERN, USERS_TABLE, type Actor, type AdminClient, type JsonRecord } from "@/app/api/orders/shared";
+import { riderOffers } from "@/app/api/rider-device/offers";
 import type { Order } from "@/lib/omnidrop/data";
 import { orderNews, ORDER_NEWS_MS } from "@/lib/omnidrop/order-news";
 import { availabilityFor } from "@/lib/omnidrop/store-availability";
 import { readStoreOperations, unavailableStoreResponse } from "@/lib/omnidrop/store-availability-server";
 
 /**
- * GET /api/device-alerts?app=merchant|customer — what OmniStore and OmniDrop listen for with the
- * phone locked (v1.5.1, AlertListenService). The phone itself calls it, with the session its page
- * already has. Read only, and only ids and kinds: never names, addresses, texts or amounts.
- *   active       there is something to listen for: the store is online, or an order is on its way
+ * GET /api/device-alerts?app=merchant|customer|rider — what the three apps listen for with the
+ * phone locked (v1.5.1, AlertListenService; OmniRider since v1.5.3). The phone itself calls it, with the session
+ * its page already has. Read only, and only ids and kinds: never names, addresses, texts or amounts.
+ *   active       there is something to listen for: the store is online, an order is on its way, or the rider is on shift
  *   nextCheckMs  when to ask again; null: not until the app is opened
  *   alerts       [{ id, kind, loud }]: a loud one rings until someone answers it on the phone
- * OmniRider has its own, with the credential of the phone: /api/rider-device/poll.
+ * An OmniRider with its GPS linked asks with the credential of the phone instead: /api/rider-device/poll.
  */
 
 export const dynamic = "force-dynamic";
@@ -68,6 +69,26 @@ async function forCustomer(client: AdminClient, uid: string, username: string) {
   return reply(200, { ok: true, active, nextCheckMs: active ? LISTENING_MS : null, alerts });
 }
 
+/** The shift of this account, as its own page saved it (/api/rider-device/status), and the orders on offer. */
+async function forRider(client: AdminClient, actor: Extract<Actor, { kind: "pi" }>) {
+  const { data, error, status } = await client.from(USERS_TABLE).select("rider_shift").eq("pi_uid", actor.uid).maybeSingle();
+  if (error) return supabaseFailure(status, error.code);
+  const saved = (data as { rider_shift: unknown } | null)?.rider_shift;
+  // The team works as the rider it chose.
+  const riderId = actor.role === "rider" ? actor.actorId : isRecord(saved) ? saved.riderId : null;
+  if (typeof riderId !== "string") return reply(200, { ok: true, active: false, nextCheckMs: null, alerts: [] });
+  const offers = await riderOffers(client, riderId, saved);
+  if ("response" in offers) return offers.response;
+  const { active, pausedUntil } = offers.shift;
+  return reply(200, {
+    ok: true,
+    active,
+    // A pause ends by itself, with the phone locked too.
+    nextCheckMs: active ? LISTENING_MS : pausedUntil === null ? null : Math.max(60_000, pausedUntil - Date.now()),
+    alerts: active ? offers.available.map(({ id }): Alert => ({ id, kind: "order", loud: true })) : [],
+  });
+}
+
 export async function GET(request: Request) {
   const client = getSupabaseAdminClient();
   if (!client) return reply(503, { ok: false, reason: "supabase_not_configured" });
@@ -77,6 +98,7 @@ export async function GET(request: Request) {
   if (actor.kind !== "pi") return reply(403, { ok: false, reason: "pi_session_required" });
   const params = new URL(request.url).searchParams;
   if (params.get("app") === "customer") return forCustomer(client, actor.uid, actor.username);
+  if (params.get("app") === "rider" && ((actor.role === "rider" && actor.actorId) || actor.role === "admin")) return forRider(client, actor);
   // The team opens a store by its code, so its phone says which one; a merchant only has its own.
   const store = isStaff(actor) ? params.get("store") : actor.role === "merchant" ? actor.actorId : null;
   if (params.get("app") !== "merchant" || !store || !ID_PATTERN.test(store)) return reply(403, { ok: false, reason: "role_not_linked" });

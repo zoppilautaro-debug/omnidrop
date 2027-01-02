@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Klaar: {app} gaat ook af als je telefoon vergrendeld is",
     "tryIt": "Tik op de knop om het alarm te horen. Het stopt vanzelf of als je het scherm aanraakt.",
     "test": "Alarm testen",
-    "review": "Machtigingen van de telefoon bekijken"
+    "review": "Machtigingen van de telefoon bekijken",
+    "notListening": "Deze telefoon luistert niet zelf naar bestellingen: als je hem vergrendelt, gaat hij niet af."
   },
   "report": {
     "button": "Geluids- of app-probleem melden",
     "issue": "Geluids- of app-probleem",
     "sends": "Met je bericht sturen we het model van je telefoon, de versies van het systeem en de app en welke machtigingen aan staan. Nooit je locatie of wachtwoorden.",
-    "linked": "Telefoon gekoppeld voor GPS"
+    "linked": "Telefoon gekoppeld voor GPS",
+    "listening": "Hoort de bestellingen ook als hij vergrendeld is",
+    "silence": "Langste tijd zonder luisteren: {time}"
+  },
+  "update": {
+    "title": "Nieuwe update beschikbaar ({version})",
+    "why": "Die verbetert de meldingen met het scherm vergrendeld: je telefoon luistert er zelf naar, ook in je zak.",
+    "first": "Werk bij voordat je je dienst begint of de winkel opent: met de versie die je hebt, gaat een nieuwe bestelling misschien niet af terwijl de telefoon vergrendeld is.",
+    "how": "Tik als die klaar is op Openen in de melding van je browser en daarna op Bijwerken. Verwijder de app niet: hij wordt eroverheen geïnstalleerd en bewaart je sessie en je gegevens.",
+    "now": "Nu bijwerken"
   },
   "handoff": {
     "opening": "Pi Browser wordt geopend…",

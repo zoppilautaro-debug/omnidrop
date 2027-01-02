@@ -58,7 +58,8 @@ En este informe, «implementado» significa incorporado al código. Las verifica
 | App Android unificada v1.3.0 | Posterior a `7fba6e5` | versionCode 9. Abre la web completa en una pantalla aislada, con Atrás sincronizado y la pantalla de GPS y turno aparte. Mismo paquete y firma. Sin probar en teléfonos. |
 | Vinculación de cuenta en Android v1.3.1 | Posterior a `9d857eb` | versionCode 10. Código de 5 minutos y un solo uso, con verificador en el teléfono y confirmación en Pi Browser. La app recibe una sesión propia para los cuatro roles en Testnet. Test-Pi se sigue pagando en Pi Browser. Sin probar en teléfonos. |
 | Alarma en las tres apps v1.5.1 | Posterior a `14b29f9` | versionCode 15. Por decisión del fundador se quitan el silencio inicial de R11 y la subida gradual de v1.2.2: suena todo lo que espera respuesta, al máximo y en bucle. Comercio y Cliente también escuchan con el teléfono bloqueado. Los permisos se piden al entrar al rol. Reemplazada por la v1.5.2. |
-| Portada, fotos, sesión y v1.5.2 | Posterior a `9bcbb9d` | versionCode 16. Inicio sin "Nuevos en OmniDrop". Fotos del local y de los productos en el servidor (sección 7). La sesión de las apps dura 30 días sin uso y se renueva sola; ya no vence a las 12 horas para el equipo, y a cambio `/api/admin`, `/api/applications`, `/api/health` y la conciliación de Pi no aceptan esas sesiones. Por decisión del fundador la alarma arranca al 25 % durante 5 segundos en OmniRider y al 40 % durante 3 en OmniStore, y después sube al máximo en bucle. Asistente de permisos y reporte de problemas (sección 7). Es la versión oficial en GitHub y la que ofrecen el piloto y Mainnet. Falta la prueba en teléfonos. **Versión vigente.** |
+| Portada, fotos, sesión y v1.5.2 | Posterior a `9bcbb9d` | versionCode 16. Inicio sin "Nuevos en OmniDrop". Fotos del local y de los productos en el servidor (sección 7). La sesión de las apps dura 30 días sin uso y se renueva sola; ya no vence a las 12 horas para el equipo, y a cambio `/api/admin`, `/api/applications`, `/api/health` y la conciliación de Pi no aceptan esas sesiones. Por decisión del fundador la alarma arranca al 25 % durante 5 segundos en OmniRider y al 40 % durante 3 en OmniStore, y después sube al máximo en bucle. Asistente de permisos y reporte de problemas (sección 7). En la prueba del fundador del 2 de enero de 2027 sonó con la pantalla encendida y no con el teléfono bloqueado: sin el GPS vinculado, OmniRider no escuchaba por su cuenta. Reemplazada por la v1.5.3. |
+| Alarma con el teléfono bloqueado y actualizaciones v1.5.3 | Posterior a `261f563` | versionCode 17. Desde que empieza el turno OmniRider escucha por su cuenta con la sesión de su página (`GET /api/device-alerts?app=rider`), aunque el GPS no esté vinculado ni la ubicación permitida; con el GPS vinculado sigue escuchando su servicio de siempre. El panel de Rider y de Comercio avisa si el teléfono no está escuchando, y el reporte a `/admin` lo dice junto con el mayor tiempo sin respuesta. Una app anterior muestra un cartel fijo arriba de todas sus pantallas, también antes de ingresar, y al entrar una ventana, los dos con la descarga directa de su APK; en Rider y Comercio la ventana vuelve a salir antes de iniciar un turno o abrir el local. Pi Browser y los demás navegadores no lo muestran: no pueden saber qué versión hay instalada. Falta repetir la prueba con el teléfono bloqueado. **Versión vigente.** |
 | Mandados | Posterior a `410bdfd` | Número único por mandado. Un mandado rechazado se cancela con aviso, devuelve el saldo de demostración y no frena la lectura de pedidos. |
 | Resiliencia y permisos | Posterior a `1fe8126` | La configuración compartida reintenta siempre (8 s, 16 s, 32 s y luego cada minuto). Horario estándar en los 6 locales piloto. Aviso al cliente tras 5 minutos sin comercio o sin rider. Un rider pausado, suspendido o sin turno no toma pedidos, y cada rol modifica solo su parte del pedido, con control en servidor. |
 | Punto en el mapa | Posterior a `410bdfd` | El cliente confirma el punto exacto con pin, GPS o búsqueda de dirección. El servidor calcula distancia y tarifa con esos puntos, que también usan el mapa del Rider y Google Maps. Sin punto confirmado no se cotiza ni se paga. |
@@ -67,16 +68,16 @@ La línea anterior 7A–7E-1 introdujo sesión Pi y GPS, Android con Capacitor, 
 
 ### APK vigente
 
-Archivo de OmniRider, compilado y revisado el 1 de enero de 2027. Se descarga desde `releases/latest/download/omnidrop-pi-rider.apk`. OmniDrop y OmniStore llevan la misma versión y la misma firma.
+Archivo de OmniRider, compilado y revisado el 2 de enero de 2027. Se descarga desde `releases/download/v1.5.3/omnidrop-pi-rider.apk`. OmniDrop y OmniStore llevan la misma versión y la misma firma.
 
 | Dato | Resultado |
 |---|---|
-| Release | Etiqueta `v1.5.2`. 1.290.198 bytes |
-| Paquete | `com.omnidrop.pi.rider`, OmniRider v1.5.2, versionCode 16 |
+| Release | Etiqueta `v1.5.3`. 1.292.638 bytes |
+| Paquete | `com.omnidrop.pi.rider`, OmniRider v1.5.3, versionCode 17 |
 | Tipo de build | Release, sin modo depuración (`debuggable=false`) |
 | Firma | Válida, esquema v2, certificado `CN=OmniDrop GPS, O=OmniDrop, C=AR` |
 | SHA-256 del certificado | `caffe790d9d894d41c4993cae86c760c0e4c44489db7a0ff312c04071497ecd8` |
-| SHA-256 del archivo | `60a3247a441bed3eeea4ebf41469fce5f79f45f312f7bf3531628c999ea24e77` (`rider-companion/dist/omnidrop-pi-rider.apk`) |
+| SHA-256 del archivo | `8cb3b0ec5f23989189305be08834d427e0961de5170e882b4bf5cd1f2ed41286` (`rider-companion/dist/omnidrop-pi-rider.apk`) |
 | Servidor | `https://omnidrop-git-testnet-taro-36e3.vercel.app`, única dirección de OmniDrop dentro del APK |
 
 Esto acredita el binario. No acredita su comportamiento en un teléfono.
@@ -127,7 +128,7 @@ Esto acredita el binario. No acredita su comportamiento en un teléfono.
 | H06 · Inicio de sync agotado | B reactiva al volver a estar visible o en línea y presenta reintento | Ensayar sesión tardía y desconexión prolongada en Pi Browser. |
 | H07 · Cierre global incompleto | B distingue cierre local y confirmación en otros dispositivos | Probar fallo de revocación remota. |
 | H08 · Turnos | F6.2 y R8 implementados | Pruebas físicas y de continuidad del reparto. |
-| H09 · GPS y alarma | OmniDrop para Android v1.5.2 compilado y revisado (sección 3) | Comportamiento real en segundo plano con los 3 dispositivos. |
+| H09 · GPS y alarma | OmniDrop para Android v1.5.3 compilado y revisado (sección 3) | Comportamiento real en segundo plano con los 3 dispositivos. |
 | H10 · Presentación de Mainnet bloqueado | C mejora el acceso al piloto y el manejo de errores. `d1553b2` separa Demo Local y Piloto Testnet en la bienvenida | Sigue bloqueado el flujo comercial Mainnet. |
 | H11 · Documentación legal, apartado 2.5 | C publicó textos para Testnet | Revisar condiciones para fondos reales y la atención del canal de soporte. |
 | H12 · Controles y recorrido, apartados 2.2 y 2.6 | D mejoró mapa y guía | El cartel se eliminó deliberadamente en `faf2eff`. Adaptar demo y capturas. |
@@ -286,7 +287,7 @@ En `app/api/rider-location/route.ts:144-155`, la lectura del cliente selecciona 
 | P0 | Control de acceso | Validar UID de fundador y permisos de servidor. No depender de `PI_ADMIN_UID`, rutas directas o códigos locales. Ensayar en Testnet, desde `/admin` y con cuentas reales, una aprobación, un rechazo y una revocación. |
 | P0 | Recepción, liquidación y devoluciones | Multisig entrante aprobada, mecanismo de salida autorizado, conciliación U2A/A2U, fondos de terceros y devoluciones ensayadas. |
 | P0 | Protección de datos y continuidad | RLS, permisos RPC y APIs, recuperación probada, registros sin secretos y ámbito de GPS verificado. |
-| P1 | APK y GPS | Binario v1.5.2 revisado (sección 3). Faltan los ensayos físicos de H08 y H09 con los 3 dispositivos. |
+| P1 | APK y GPS | Binario v1.5.3 revisado (sección 3). Faltan los ensayos físicos de H08 y H09 con los 3 dispositivos. |
 | P1 | Listing y condiciones comerciales | KYC, marca, reglas de Pi, puntos promocionales, referencias fiat, enlaces externos, datos mínimos, políticas actualizadas y soporte operativo. |
 | P1 | Calidad y alcance | Pruebas completas, lint independiente, revisión de idiomas y alcance geográfico, material actualizado. |
 

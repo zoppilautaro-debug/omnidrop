@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Fet: {app} també sonarà amb el telèfon bloquejat",
     "tryIt": "Toqueu el botó per sentir l'alarma. S'atura sola o en tocar la pantalla.",
     "test": "Prova l'alarma",
-    "review": "Revisa els permisos del telèfon"
+    "review": "Revisa els permisos del telèfon",
+    "notListening": "Aquest telèfon no escolta les comandes tot sol: si el bloquegeu, no sonarà."
   },
   "report": {
     "button": "Informa d'un problema de so o de l'app",
     "issue": "Problema de so o de l'app",
     "sends": "Amb el vostre missatge enviem el model del telèfon, les versions del sistema i de l'app i quins permisos estan activats. Mai la ubicació ni les contrasenyes.",
-    "linked": "Telèfon vinculat per al GPS"
+    "linked": "Telèfon vinculat per al GPS",
+    "listening": "Escolta les comandes encara que estigui bloquejat",
+    "silence": "Temps més llarg sense escoltar: {time}"
+  },
+  "update": {
+    "title": "Nova actualització disponible ({version})",
+    "why": "Millora les alertes amb la pantalla bloquejada: el telèfon les escolta tot sol, fins i tot a la butxaca.",
+    "first": "Actualitzeu abans de començar el torn o obrir la botiga: amb la versió que teniu, una comanda nova pot no sonar amb el telèfon bloquejat.",
+    "how": "Quan acabi, toqueu Obre a l'avís del navegador i després Actualitza. No desinstal·leu l'app: s'instal·la a sobre i conserva la vostra sessió i les vostres dades.",
+    "now": "Actualitza ara"
   },
   "handoff": {
     "opening": "S'està obrint Pi Browser…",

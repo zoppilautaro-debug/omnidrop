@@ -68,6 +68,7 @@ import {
 import { ACTIVE_CITY, DIAL_CODES, type DialCode } from "@/lib/omnidrop/cities";
 import { PhoneField, formatPhone, isValidPhone } from "@/components/omnidrop/role-onboarding-form";
 import { AlertSetupNotice } from "@/components/omnidrop/alert-setup";
+import { AppUpdate } from "@/components/omnidrop/app-install";
 import { usePhoneAlarm } from "@/lib/omnidrop/native-alerts";
 import { orderNews } from "@/lib/omnidrop/order-news";
 import { askSystemNotices, playDoorbellAlert, showSystemNotice, useNewItemAlert } from "@/lib/omnidrop/sound";
@@ -2564,6 +2565,8 @@ export function CustomerView() {
           onPlaced={() => endHandoff(t("handoff.paid"))}
         />
       )}
+      {/* A newer OmniDrop: never over a purchase. */}
+      {realAccount && handoff.checked && !handoff.intent && !crossing && !cartOpen && <AppUpdate />}
       {crossing && (
         <BrandCover status={t(landing ? "handoff.paid" : handoff.crossing === "leaving" ? "handoff.opening" : handoff.offline ? "ui.appHeader.noConnectionToOmniDrop" : "handoff.checking")}>
           {handoff.crossing === "returning" && (

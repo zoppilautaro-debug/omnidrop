@@ -15,9 +15,10 @@ import {
   testPhoneAlarm,
   useAlertSetup,
   XIAOMI_SETTINGS,
+  useNotListening,
   type AlertSetting,
 } from "@/lib/omnidrop/native-alerts";
-import { nativeRole } from "@/lib/omnidrop/native-app";
+import { hearsByItself, nativeRole } from "@/lib/omnidrop/native-app";
 
 /** What the phone will show: a question to allow, a switch to turn on or an option to choose. */
 const SCREENS: Record<AlertSetting, "allow" | "switch" | "option"> = {
@@ -148,8 +149,8 @@ function SetupDialog({ text, onClose }: { text: string; onClose: () => void }) {
         <div className="flex items-start gap-2 text-pi-violet-700">
           <BellRing className="mt-2.5 size-5 shrink-0" aria-hidden="true" />
           <DialogTitle className="min-w-0 flex-1 self-center leading-snug">
-            {/* Without the GPS linked, OmniRider only rings while it is open: it is asked for right after this. */}
-            {t(step || phone?.linked === false ? "alerts.title" : "alerts.ready", { app })}
+            {/* Up to v1.5.2, an OmniRider without the GPS linked only rings while it is open. */}
+            {t(step || (phone?.linked === false && !hearsByItself()) ? "alerts.title" : "alerts.ready", { app })}
           </DialogTitle>
           <button
             type="button"
@@ -218,11 +219,29 @@ function SetupDialog({ text, onClose }: { text: string; onClose: () => void }) {
 /** OmniRider and OmniStore: as soon as the person is in its panel, never before, and again from its Help. */
 export function AlertSetup() {
   const { t } = useTranslation();
-  const { guide, incomplete, later } = useAlertSetup();
+  const { guide, incomplete, later, updating } = useAlertSetup();
   useEffect(() => {
-    if (incomplete && !later) openAlertGuide();
-  }, [incomplete, later]);
-  return guide ? <SetupDialog text={t("alerts.why")} onClose={closeAlertGuide} /> : null;
+    if (incomplete && !later && !updating) openAlertGuide();
+  }, [incomplete, later, updating]);
+  return guide && !updating ? <SetupDialog text={t("alerts.why")} onClose={closeAlertGuide} /> : null;
+}
+
+/** In the panel of the rider and of the store: what the phone should be doing by itself and is not. */
+export function NotListeningNotice() {
+  const { t } = useTranslation();
+  if (!useNotListening()) return null;
+  return (
+    <button
+      type="button"
+      onClick={openAlertGuide}
+      className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-amber-700 bg-amber-50 px-3 py-2 text-start text-xs font-semibold text-amber-950"
+    >
+      <BellRing className="size-5 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 flex-1" role="alert">
+        {t("alerts.notListening")} <span className="underline">{t("alerts.review")}</span>
+      </span>
+    </button>
+  );
 }
 
 /** OmniDrop: one line where the customer follows an order; it never covers a purchase. `always`: also after "Not now". */

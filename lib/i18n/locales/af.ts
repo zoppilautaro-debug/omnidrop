@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Klaar: {app} sal ook lui as jou foon gesluit is",
     "tryIt": "Tik die knoppie om die alarm te hoor. Dit stop vanself of as jy die skerm raak.",
     "test": "Toets die alarm",
-    "review": "Gaan die foon se toestemmings na"
+    "review": "Gaan die foon se toestemmings na",
+    "notListening": "Hierdie foon luister nie self vir bestellings nie: as jy dit sluit, sal dit nie lui nie."
   },
   "report": {
     "button": "Rapporteer 'n klank- of app-probleem",
     "issue": "Klank- of app-probleem",
     "sends": "Saam met jou boodskap stuur ons jou foon se model, die stelsel- en app-weergawes en watter toestemmings aan is. Nooit jou ligging of wagwoorde nie.",
-    "linked": "Foon gekoppel vir GPS"
+    "linked": "Foon gekoppel vir GPS",
+    "listening": "Hoor die bestellings selfs terwyl dit gesluit is",
+    "silence": "Langste tyd sonder om te luister: {time}"
+  },
+  "update": {
+    "title": "Nuwe opdatering beskikbaar ({version})",
+    "why": "Dit verbeter die waarskuwings met die skerm gesluit: jou foon luister self daarvoor, selfs in jou sak.",
+    "first": "Dateer op voordat jy jou skof begin of die winkel oopmaak: met die weergawe wat jy het, lui 'n nuwe bestelling dalk nie terwyl die foon gesluit is nie.",
+    "how": "Wanneer dit klaar is, tik op Maak oop in jou blaaier se kennisgewing en dan op Dateer op. Moenie die toepassing deïnstalleer nie: dit installeer bo-oor en behou jou sessie en jou data.",
+    "now": "Dateer nou op"
   },
   "handoff": {
     "opening": "Maak Pi Browser oop…",

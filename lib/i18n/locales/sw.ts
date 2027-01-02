@@ -120,13 +120,23 @@ const messages: TranslationMap = {
     "ready": "Tayari: {app} italia pia simu ikiwa imefungwa",
     "tryIt": "Gusa kitufe ili usikie kengele. Huacha yenyewe au unapogusa skrini.",
     "test": "Jaribu kengele",
-    "review": "Kagua ruhusa za simu"
+    "review": "Kagua ruhusa za simu",
+    "notListening": "Simu hii haisikilizi maagizo yenyewe: ukiifunga, haitalia."
   },
   "report": {
     "button": "Ripoti tatizo la sauti au programu",
     "issue": "Tatizo la sauti au programu",
     "sends": "Pamoja na ujumbe wako tunatuma modeli ya simu yako, matoleo ya mfumo na programu, na ruhusa zilizowashwa. Kamwe si mahali ulipo wala manenosiri yako.",
-    "linked": "Simu imeunganishwa kwa GPS"
+    "linked": "Simu imeunganishwa kwa GPS",
+    "listening": "Husikia maagizo hata ikiwa imefungwa",
+    "silence": "Muda mrefu zaidi bila kusikiliza: {time}"
+  },
+  "update": {
+    "title": "Sasisho jipya linapatikana ({version})",
+    "why": "Linaboresha arifa skrini ikiwa imefungwa: simu yako inazisikiliza yenyewe, hata ikiwa mfukoni.",
+    "first": "Sasisha kabla ya kuanza zamu au kufungua duka: kwa toleo ulilonalo, agizo jipya linaweza lisilie simu ikiwa imefungwa.",
+    "how": "Ukikamilika, gusa Fungua kwenye arifa ya kivinjari, kisha Sasisha. Usiondoe programu: inasakinishwa juu yake na kuhifadhi kipindi chako na data yako.",
+    "now": "Sasisha sasa"
   },
   "handoff": {
     "opening": "Inafungua Pi Browser…",
