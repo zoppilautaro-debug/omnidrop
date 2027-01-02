@@ -7,7 +7,7 @@ Vercel la ignora (`.vercelignore`) y el `tsconfig.json` de la raíz la excluye.
 
 ## Versión vigente
 
-Release `v1.5.1`: las tres apps en **v1.5.1** (`versionCode 15`); reemplaza a la v1.5.0.
+Release `v1.5.2`: las tres apps en **v1.5.2** (`versionCode 16`); reemplaza a la v1.5.1.
 `debuggable=false`, firma Release válida (`CN=OmniDrop GPS`). El de Rider está también en
 `dist/omnidrop-pi-rider.apk`. El mismo código compila las tres
 apps con `productFlavors`, firmadas con el mismo certificado:
@@ -20,13 +20,12 @@ apps con `productFlavors`, firmadas con el mismo certificado:
 
 Los nombres son de marca: no se traducen, y paquetes y archivos no cambian.
 
-**v1.5.2 (`versionCode 16`), preparada, sin compilar ni publicar:** la bocina arranca más suave y sube sola, OmniRider
-tiene su propia bocina de moto, suena también sin el GPS vinculado, y los permisos se activan con un asistente paso a
-paso (ver "Alarma"). Necesita que la web de este mismo corte esté publicada antes.
+**v1.5.2:** la bocina arranca más suave y sube sola, OmniRider tiene su propia bocina de moto, suena también sin el GPS
+vinculado, y los permisos se activan con un asistente paso a paso (ver "Alarma"). Falta la prueba en los teléfonos.
+Necesita la web de este mismo corte: primero se publica la web y después los APKs.
 
-**v1.5.1:** la alarma nueva en las tres apps y los permisos al entrar al rol (ver "Alarma"). Falta confirmar la
-prueba en los teléfonos. OmniStore y OmniDrop solo escuchan con un servidor que ya tenga `/api/device-alerts`:
-primero se publica la web y después los APKs.
+**v1.5.1:** la alarma nueva en las tres apps y los permisos al entrar al rol (ver "Alarma"). OmniStore
+y OmniDrop solo escuchan con un servidor que ya tenga `/api/device-alerts`.
 
 **v1.5.0:** la cuenta se vincula en un toque (ver más abajo), ir a Pi Browser ya no cambia lo que la
 persona tenía copiado, y una página que vuelve congelada se abre de nuevo sola. Se actualiza encima
@@ -182,7 +181,7 @@ Hasta ejecutarlo, la app responde `schema_update_required`.
 
 ## Versión y arranque
 
-- La versión se ve en el encabezado de la pantalla de GPS ("OmniRider v1.5.1").
+- La versión se ve en el encabezado de la pantalla de GPS ("OmniRider v1.5.2").
   Subir `versionCode` y `versionName` en `android/app/build.gradle` en cada APK nuevo,
   y `target` en `lib/i18n/rider-apk.ts` (versión y SHA-256 del archivo), que decide
   cuándo el perfil ofrece actualizar.
@@ -234,7 +233,7 @@ Para que funcione:
 
 1. El repositorio debe ser **público**; si es privado, los riders no pueden descargarlo.
 2. GitHub > Releases > "Draft a new release", crear una etiqueta nueva por versión
-   (la vigente es `v1.5.1`); así `latest` apunta siempre a la última.
+   (la vigente es `v1.5.2`); así `latest` apunta siempre a la última.
 3. Adjuntar `omnidrop-cliente.apk`, `omnidrop-comercios.apk` y `omnidrop-pi-rider.apk` con esos
    nombres **exactos**, también los que no cambiaron.
 4. Publicarla (no como pre-release: `latest` ignora borradores y pre-releases).

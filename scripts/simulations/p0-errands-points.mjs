@@ -229,8 +229,8 @@ const { target } = await import(new URL("lib/i18n/rider-apk.ts", ROOT).href);
 // One version for the three apps; a phone with an earlier OmniRider is asked to update.
 assert.deepEqual([...gradle.matchAll(/versionCode (\d+)|versionName "([\d.]+)"/g)].map((found) => found[1] ?? found[2]), ["16", "1.5.2"]);
 const { ANDROID_APPS } = await import(new URL("lib/omnidrop/android-apps.ts", ROOT).href);
-assert.deepEqual([target.code, ...Object.values(ANDROID_APPS).map((entry) => entry.version)], [15, "1.5.1", "1.5.1", "1.5.1"]);
-ok("the Android project is ready to build v1.5.2, and the web offers v1.5.1 of the three apps until its APKs are published");
+assert.deepEqual([target.code, ...Object.values(ANDROID_APPS).map((entry) => entry.version)], [16, "1.5.2", "1.5.2", "1.5.2"]);
+ok("the web offers v1.5.2 of the three apps, the one the Android project builds");
 const apk = readFileSync(new URL("rider-companion/dist/omnidrop-pi-rider.apk", ROOT));
 assert.equal(target.sha256, createHash("sha256").update(apk).digest("hex"));
 ok("the SHA-256 of the approved version is the one of the APK in rider-companion/dist");
