@@ -19,6 +19,7 @@ import {
   UserX,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ReportProblem, useSupportReports } from "@/components/omnidrop/report-problem";
 import { SupportTicketList } from "@/components/omnidrop/support-ticket-list";
 import {
   Sheet,
@@ -67,6 +68,7 @@ export function RiderHelpSheet({
   activeOrder,
   isPaused,
   storeWait,
+  soundOn,
   demoMode,
   onConfirmArrival,
   onSimulateWait,
@@ -82,6 +84,7 @@ export function RiderHelpSheet({
   isPaused: boolean;
   /** Store-delay rule: arrive, wait 4 minutes, then release without penalty. */
   storeWait: { arrived: boolean; remainingLabel: string; canRelease: boolean };
+  soundOn: boolean;
   demoMode: boolean;
   onConfirmArrival: () => void;
   onSimulateWait: () => void;
@@ -110,11 +113,12 @@ export function RiderHelpSheet({
   );
   const [zone, setZone] = useState<RiderZoneId>(RIDER_ZONES[0].id);
 
-  const myTickets = supportTickets
+  const { reports, send: sendReport } = useSupportReports({ enabled: open && !demoMode });
+  const myTickets = [...supportTickets, ...reports]
     .filter(
       (ticket) =>
         ticket.source === "rider" &&
-        (ticket.riderId === riderId || ticket.riderId === undefined),
+        (ticket.riderId === riderId || ticket.riderId === undefined || ticket.phone !== undefined),
     )
     .sort((a, b) => b.createdAt - a.createdAt);
   const pendingCount = myTickets.filter(
@@ -388,6 +392,7 @@ export function RiderHelpSheet({
           </section>
         )}
 
+        <ReportProblem source="rider" actorId={riderId} sound={soundOn} demo={demoMode} send={sendReport} />
         <nav aria-label={t("ui.riderHelpSheet.helpCategories")}>
           <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-card">
             {categories.map(({ id, icon: Icon, title, hint }) => (

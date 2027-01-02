@@ -20,6 +20,10 @@ apps con `productFlavors`, firmadas con el mismo certificado:
 
 Los nombres son de marca: no se traducen, y paquetes y archivos no cambian.
 
+**v1.5.2 (`versionCode 16`), preparada, sin compilar ni publicar:** la bocina arranca más suave y sube sola, OmniRider
+tiene su propia bocina de moto, suena también sin el GPS vinculado, y los permisos se activan con un asistente paso a
+paso (ver "Alarma"). Necesita que la web de este mismo corte esté publicada antes.
+
 **v1.5.1:** la alarma nueva en las tres apps y los permisos al entrar al rol (ver "Alarma"). Falta confirmar la
 prueba en los teléfonos. OmniStore y OmniDrop solo escuchan con un servidor que ya tenga `/api/device-alerts`:
 primero se publica la web y después los APKs.
@@ -69,8 +73,9 @@ Testnet: Mainnet sigue bloqueado en la web por R6 (`mainnet_blocked`).
   abre nada, aunque alguien le mande su propio enlace a otra persona.
 - **Escribir el código** sigue como plan B dentro de la app y es lo que usan las versiones 1.3.1 a 1.4.2.
 - En los dos casos la app recibe una sesión propia en una cookie `HttpOnly`, que el JavaScript de
-  la página no puede leer (`app/api/device-link`). Dura 30 días; 12 horas para admin, moderador y
-  soporte. Se cierra con "Cerrar sesión en todos los dispositivos". Solo funciona en Testnet.
+  la página no puede leer (`app/api/device-link`). Dura 30 días, también para el equipo, y vuelve a empezar
+  sola mientras la app se use (al abrirla, una vez por semana). Se cierra con "Cerrar sesión" en cualquier dispositivo,
+  que las cierra todas, o al suspender la cuenta. Con esta sesión no se abre nada de `/admin`. Solo funciona en Testnet.
 - **Pago (Etapa 2B):** Test-Pi se paga en Pi Browser. Con `feature:checkout_handoff` encendido, la
   app manda el carrito y Pi Browser muestra solo la pantalla de pago (`/?handoff=1` o compra
   pendiente); si está apagado, el carrito no se transfiere. La credencial
@@ -91,8 +96,16 @@ Testnet: Mainnet sigue bloqueado en la web por R6 (`mainnet_blocked`).
 - `AlertListenService` (OmniStore y OmniDrop) consulta `GET /api/device-alerts` cada 10 segundos con la
   sesión que ya tiene la página. El servidor decide cuándo termina. Solo viajan códigos de pedido y el tipo de aviso.
 - **Suena lo que está esperando**, no lo que acaba de llegar: un pedido que ya estaba también suena.
-  Bocina de 1 a 3 kHz, en bucle, con el volumen de ALARMA al máximo desde el primer instante. Se corta al
+  Bocina de 1 a 4 kHz, en bucle, con el volumen de ALARMA al máximo. Se corta al
   tocar la app, abrir el aviso, "Silenciar" o cuando ya no espera nada; después devuelve el volumen anterior.
+- **Arranque (v1.5.2, pedido del fundador):** OmniRider suena al 25 % durante 5 segundos y OmniStore al 40 % durante 3;
+  después suben solas al 100 % y siguen así hasta que alguien responde. OmniDrop suena entera desde el principio, como
+  las tres en v1.5.1. Los segundos cuentan desde el primer sonido: otro pedido en el medio no vuelve a bajar el volumen.
+- **OmniRider tiene su propio sonido**, una bocina aguda de moto (`app/src/rider/res/raw/omnidrop_alarm.wav`). Las otras
+  dos siguen con el de siempre (`app/src/main/res/raw`).
+- **Sin servicio que escuche** (GPS sin vincular, o ubicación "solo con la app en uso"), antes sonaba apenas el aviso corto
+  de la página. Desde v1.5.2 la página le pasa al teléfono lo que espera (`ring?ids=…`) y suena la misma alarma, con la
+  app abierta. Con el teléfono bloqueado hace falta el servicio: GPS vinculado y "Permitir todo el tiempo".
 - En una llamada solo vibra. "No molestar" la deja pasar, salvo en silencio total.
 - Viene encendida. Se apaga con la campana de Comercio, el sonido del Perfil del Rider o las
   notificaciones del Cliente. Un "apagado" guardado por una versión anterior no cuenta.
@@ -100,14 +113,22 @@ Testnet: Mainnet sigue bloqueado en la web por R6 (`mainnet_blocked`).
   dispara si dejó de escuchar. Nada la trae de vuelta después de "Forzar detención": hay que abrirla.
 
 **Permisos, después de entrar al rol y nunca antes.** La app le dice a la página el estado real del teléfono
-(`AlertSettings`: notificaciones, batería, alarmas exactas, pantalla completa y marca). En Rider y Comercio
-un cartel muestra solo lo que falta, abre cada ajuste y vuelve a revisar al regresar; en Cliente es un
-renglón en el pedido en curso y en Notificaciones. Xiaomi, Redmi y POCO no dejan leer "Inicio automático" ni "Sin
-restricciones": la persona los activa y lo confirma. Ese "Ya los activé" es el mismo de la pantalla de GPS.
+(`AlertSettings`: notificaciones, batería, alarmas exactas, pantalla completa y marca; en OmniRider también la ubicación
+"todo el tiempo" y el GPS del teléfono). En Rider y Comercio se abre un **asistente** (`components/omnidrop/alert-setup.tsx`):
+un ajuste por paso, solo los que faltan, con un dibujo de la pantalla que se va a abrir y un dedo donde hay que tocar. Al
+volver comprueba si quedó y pasa solo al siguiente; el último paso prueba la alarma de verdad. En Cliente es un
+renglón en el pedido en curso y en Notificaciones, que abre el mismo asistente. Xiaomi, Redmi y POCO no dejan leer "Inicio
+automático", "Sin restricciones" ni "Mostrar en la pantalla de bloqueo": cuentan como hechos cuando la persona abrió los
+tres y volvió, y es la misma marca de la pantalla de GPS. Se vuelve a abrir desde Ayuda.
+
+**Reportar problema de sonido o app (v1.5.2):** en Ayuda de Rider y de Comercio, y en la vista Mostrador. Manda a
+`/admin` → Tickets lo que la persona escribe, el modelo, la versión de Android y de la app, y el estado de cada permiso,
+que se muestran antes de enviar (`lib/omnidrop/phone-report.ts`, `app/api/support`). Nunca ubicación, claves ni
+sesión. Solo en el piloto.
 
 La página lo pide con enlaces y la app contesta con `window.omnidropAlerts(estado)`
-(`lib/omnidrop/native-alerts.ts`): `omnidrop-alerts://set?sound=1&listen=1&store=…`, `fix?item=…`,
-`confirm` y `test`.
+(`lib/omnidrop/native-alerts.ts`): `omnidrop-alerts://set?sound=1&listen=1&store=…`, `ring?ids=…` (v1.5.2),
+`fix?item=…`, `confirm` y `test`.
 
 **Falta probar en los teléfonos** (Samsung y Xiaomi, bloqueados y fuera del cargador): un pedido a los 2, 30 y 120
 minutos, sin internet y de vuelta, durante una llamada, con "No molestar" y después de reiniciar.

@@ -35,6 +35,7 @@ export function FoodPhoto({
   height,
   className = "",
   iconClassName = "size-8",
+  underText = false,
 }: {
   /** "": none, the gradient and the icon. */
   photo: string;
@@ -45,24 +46,28 @@ export function FoodPhoto({
   height?: number;
   className?: string;
   iconClassName?: string;
+  /** A name is written over it: `src` goes blurred, because a logo has its own words. */
+  underText?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
+  const url = src ?? (photo && getPhotoUrl(photo, width, height));
+  // Of this address: another photo of the same product has to be tried.
+  const [failed, setFailed] = useState("");
   const Icon = theme.Icon;
   return (
     <span className={`relative block overflow-hidden ${theme.gradient} ${className}`} aria-hidden="true">
       <span className={`absolute inset-0 flex items-center justify-center ${theme.ink}`}>
         <Icon className={iconClassName} />
       </span>
-      {!failed && (src || photo) && (
+      {url && failed !== url && (
         // eslint-disable-next-line @next/next/no-img-element -- external CDN photo with fallback
         <img
-          src={src ?? getPhotoUrl(photo, width, height)}
+          src={url}
           alt=""
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className="absolute inset-0 size-full object-cover"
+          onError={() => setFailed(url)}
+          className={`absolute inset-0 size-full object-cover ${underText && src ? "scale-125 blur-md" : ""}`}
         />
       )}
     </span>
@@ -80,7 +85,7 @@ export function StoreMenu({
   const estimate = deliveryPoint && getDeliveryEstimate(store, "bike", deliveryPoint);
   const { cart, setQty } = useOmnidrop();
   const { isActorActive } = usePlatformConfig();
-  const { products: catalogProducts, isProductInStock, isStorePaused, isProductRemoved, getProductImage } =
+  const { products: catalogProducts, isProductInStock, isStorePaused, isProductRemoved, getProductImage, getStorePhoto } =
     useMerchantOperations();
   const { t } = useTranslation();
   // Admin suspension or the store's own saturation pause: no new items.
@@ -100,18 +105,20 @@ export function StoreMenu({
       <header className={`relative overflow-hidden rounded-3xl border shadow-sm ${look.border}`}>
         <FoodPhoto
           photo={getStoreCoverPhoto(store.id, store.icon)}
+          src={getStorePhoto(store.id)}
           theme={look}
           width={800}
           height={360}
           className="h-40 w-full"
           iconClassName="size-12"
+          underText
         />
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-linear-to-t from-pi-violet-900/90 via-pi-violet-900/30 to-transparent"
         />
         <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 p-4">
-          <StoreIcon icon={store.icon} className="size-14 rounded-2xl border-2 border-pi-gold-400 shadow-md" />
+          <StoreIcon icon={store.icon} src={getStorePhoto(store.id)} className="size-14 rounded-2xl border-2 border-pi-gold-400 shadow-md" />
           <div className="min-w-0">
             <h2 id="store-title" className="text-xl font-extrabold text-balance text-white drop-shadow">
               {store.name}

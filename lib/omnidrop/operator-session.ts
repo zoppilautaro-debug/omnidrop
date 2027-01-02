@@ -10,7 +10,8 @@
  * In OmniDrop for Android it is kept on the phone, for as long as the app's own
  * session: Android may drop the page at any moment to free memory, also during a
  * shift, and what belongs to a tab is lost with it. The open screen still asks the
- * server at once, and every 30 s, whether the access goes on.
+ * server at once, and every 30 s, whether the access goes on; each yes starts its
+ * 30 days again, as the session does.
  */
 
 export interface ApprovedOperator {

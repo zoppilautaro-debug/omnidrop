@@ -381,6 +381,14 @@ function OperatorGate({ module, children }: { module: "merchant" | "rider"; chil
     recallOperator(workStorage(), user?.uid, module, Date.now(), isNativeApp() ? APP_ACCESS_MAX_AGE_MS : undefined),
   );
   const [closed, setClosed] = useState(false);
+  const remember = (granted: OperatorAccess) =>
+    rememberOperator(workStorage(), user?.uid, module, {
+      verified: true,
+      role: granted.role,
+      employee: granted.employee === true,
+      lockedStoreId: granted.lockedStoreId,
+      lockedRiderId: granted.lockedRiderId,
+    });
   // Revoked in /admin: the open screen closes too. While the server does not
   // answer nothing changes here: it already refuses that account every order.
   useEffect(() => {
@@ -388,7 +396,12 @@ function OperatorGate({ module, children }: { module: "merchant" | "rider"; chil
     let stopped = false;
     const check = async () => {
       const server = document.visibilityState === "visible" ? await readServerRole() : null;
-      if (stopped || !server || stillApproved(access, server)) return;
+      if (stopped || !server) return;
+      if (stillApproved(access, server)) {
+        // In the apps its 30 days start again, like those of the session.
+        if (isNativeApp()) remember(access);
+        return;
+      }
       forgetOperator(workStorage(), module);
       setClosed(true);
       setAccess(null);
@@ -401,16 +414,11 @@ function OperatorGate({ module, children }: { module: "merchant" | "rider"; chil
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", check);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [access, module]);
   if (!access) {
     const onAccess = (granted: OperatorAccess) => {
-      rememberOperator(workStorage(), user?.uid, module, {
-        verified: true,
-        role: granted.role,
-        employee: granted.employee === true,
-        lockedStoreId: granted.lockedStoreId,
-        lockedRiderId: granted.lockedRiderId,
-      });
+      remember(granted);
       setAccess(granted);
     };
     return (

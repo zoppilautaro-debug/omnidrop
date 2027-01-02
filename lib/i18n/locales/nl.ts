@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Wekkers en herinneringen",
     "fullScreen": "Meldingen op volledig scherm",
     "samsung": "Controleer op Samsung ook dat {app} niet bij “Slapende apps” staat.",
-    "xiaomi": "Xiaomi, Redmi en POCO laten ons deze instellingen niet controleren. Zet ze aan en bevestig daarna.",
+    "xiaomi": "Xiaomi, Redmi en POCO laten ons deze instelling niet controleren. Tik waar de vinger wijst en kom terug: de volgende stap verschijnt vanzelf.",
     "autostart": "Autostart",
     "noLimits": "Batterijbesparing: “Geen beperkingen”",
     "lockScreen": "Tonen op vergrendelscherm",
-    "confirm": "Ik heb ze aangezet"
+    "step": "Stap {current} van {total}",
+    "how": "De knop opent dit scherm op je telefoon. Tik waar de vinger wijst en kom terug: de volgende stap verschijnt vanzelf.",
+    "allow": "Toestaan",
+    "background": "Locatie: “Altijd toestaan”",
+    "stillOff": "Het staat nog uit. Probeer het opnieuw.",
+    "ready": "Klaar: {app} gaat ook af als je telefoon vergrendeld is",
+    "tryIt": "Tik op de knop om het alarm te horen. Het stopt vanzelf of als je het scherm aanraakt.",
+    "test": "Alarm testen",
+    "review": "Machtigingen van de telefoon bekijken"
+  },
+  "report": {
+    "button": "Geluids- of app-probleem melden",
+    "issue": "Geluids- of app-probleem",
+    "sends": "Met je bericht sturen we het model van je telefoon, de versies van het systeem en de app en welke machtigingen aan staan. Nooit je locatie of wachtwoorden.",
+    "linked": "Telefoon gekoppeld voor GPS"
   },
   "handoff": {
     "opening": "Pi Browser wordt geopend…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Voeg uw winkel toe",
       "promoBanner": "Bespaar vandaag nog als u met Pi betaalt!",
       "pharmacyHint": "Geneesmiddelen en persoonlijke verzorging",
-      "errandsHint": "Wij vervoeren wat u nodig heeft",
-      "newStores": "Nieuw op OmniDrop"
+      "errandsHint": "Wij vervoeren wat u nodig heeft"
     },
     "categories": {
       "restaurants": "Restaurants",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Aanbevolen: scherpe foto in hoge resolutie met een professionele presentatie van het product)",
       "preview": "Voorbeeld",
       "uploadProductPhoto": "Productfoto uploaden",
-      "orPasteAnHttpsPhotoLink": "of plak een https-fotolink",
       "removePhoto": "Foto verwijderen",
       "todaySales": "Vandaag verkoop",
       "activeOrders": "Actieve bestellingen",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Als u de naam wijzigt, wordt hij opnieuw beoordeeld.",
     "photo": "Foto van de zaak of de vergunning",
     "photoNote": "Alleen het team dat uw aanvraag beoordeelt, ziet deze.",
+    "publicPhoto": "Foto of logo dat klanten zien",
     "missing": "Niet ingevuld",
-    "published": "Als wij hem goedkeuren, zien klanten naam, categorie, adres, openingstijden en menukaart; nooit uw e-mail, uw telefoon of de foto."
+    "published": "Als wij hem goedkeuren, zien klanten naam, foto of logo, categorie, adres, openingstijden en menukaart; nooit uw e-mail, uw telefoon of de foto voor de controle."
   },
   "location": {
     "live": "Live",

@@ -113,6 +113,7 @@ import { usePiAuth } from "@/contexts/pi-auth-context";
 import { actorName, cancelledNotice, savedNote } from "@/lib/omnidrop/saved-notes";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import type { signupContact } from "@/lib/omnidrop/signup";
+import { PhoneFacts, useSupportReports } from "@/components/omnidrop/report-problem";
 import { ReviewBadge, SignupRows } from "@/components/omnidrop/signup-parts";
 import { StoreDecisions, StoreReview, type ReviewedStore, type StoreDecision } from "@/components/omnidrop/store-review";
 
@@ -3482,12 +3483,15 @@ const INCIDENT_LABELS = {
 function SupportTicketAudit({
   tickets,
   resolveSupportTicket,
+  sendToReports,
   getStoreDetails,
   ready,
   role,
 }: {
   tickets: SupportTicket[];
   resolveSupportTicket: ReturnType<typeof useOmnidrop>["resolveSupportTicket"];
+  /** v1.5.2: the tickets that come with their phone live on the server. */
+  sendToReports: ReturnType<typeof useSupportReports>["send"];
   getStoreDetails: ReturnType<typeof useMerchantOperations>["getStoreDetails"];
   ready: boolean;
   role: AdminPreviewMode;
@@ -3505,6 +3509,9 @@ function SupportTicketAudit({
     setError(result.ok ? null : t("admin.ticketResolveError"));
     return result.ok;
   }
+  /** Where the ticket is: on the server, or in this browser. */
+  const act = async (ticket: SupportTicket, action: "review" | "reply" | "resolve", local: () => { ok: boolean }, text?: string) =>
+    report(ticket.phone ? await sendToReports({ action, id: ticket.id, text }) : local());
 
   const isCritical = (ticket: SupportTicket) =>
     ticket.priority === "urgent" || ticket.appeal === true;
@@ -3608,6 +3615,7 @@ function SupportTicketAudit({
                       {" · "}
                       {t(ticket.category)}
                     </p>
+                    {ticket.user && <p className="text-xs text-muted-foreground"><bdi>@{ticket.user}</bdi></p>}
                     <p className="font-semibold">{t(ticket.issue)}</p>
                     <div className="mt-1 flex flex-wrap gap-1">
                       {ticket.priority === "urgent" && (
@@ -3629,6 +3637,7 @@ function SupportTicketAudit({
                 {ticket.details !== ticket.issue && (
                   <p className="text-sm text-muted-foreground">{savedNote(ticket.details, t)}</p>
                 )}
+                {ticket.phone && <PhoneFacts phone={ticket.phone} />}
                 {(ticket.storeId || ticket.orderId) && (
                   <p className="text-xs text-muted-foreground">
                     {ticket.storeId && getStoreDetails(ticket.storeId)?.name}
@@ -3680,7 +3689,7 @@ function SupportTicketAudit({
                         size="sm"
                         variant="outline"
                         disabled={!ready || status !== "open"}
-                        onClick={() => report(reviewSupportTicket(ticket.id))}
+                        onClick={() => void act(ticket, "review", () => reviewSupportTicket(ticket.id))}
                       >
                         {t("ui.controlTowerView.underReview")}
                       </Button>
@@ -3689,10 +3698,9 @@ function SupportTicketAudit({
                         size="sm"
                         variant="outline"
                         disabled={!ready || !draft.trim()}
-                        onClick={() => {
-                          if (report(replySupportTicket(ticket.id, `operators.roles.${role}`, draft))) {
-                            setDrafts((current) => ({ ...current, [ticket.id]: "" }));
-                          }
+                        onClick={async () => {
+                          const answer = () => replySupportTicket(ticket.id, `operators.roles.${role}`, draft);
+                          if (await act(ticket, "reply", answer, draft)) setDrafts((current) => ({ ...current, [ticket.id]: "" }));
                         }}
                       >
                         <MessageSquare className="size-4" aria-hidden="true" />
@@ -3708,7 +3716,7 @@ function SupportTicketAudit({
                             ? undefined
                             : t("tower.tickets.whoCloses")
                         }
-                        onClick={() => report(resolveSupportTicket(ticket.id))}
+                        onClick={() => void act(ticket, "resolve", () => resolveSupportTicket(ticket.id))}
                       >
                         <Check className="size-4" aria-hidden="true" />
                         {t("ui.controlTowerView.solved")}
@@ -4153,6 +4161,7 @@ function SupportPreview({
   orders,
   supportTickets,
   resolveSupportTicket,
+  sendToReports,
   supportTicketsReady,
   setPromotionApproval,
   promotionsReady,
@@ -4165,6 +4174,7 @@ function SupportPreview({
   orders: ReturnType<typeof useOmnidrop>["orders"];
   supportTickets: SupportTicket[];
   resolveSupportTicket: ReturnType<typeof useOmnidrop>["resolveSupportTicket"];
+  sendToReports: ReturnType<typeof useSupportReports>["send"];
   supportTicketsReady: boolean;
   setPromotionApproval: ReturnType<typeof useMerchantOperations>["setPromotionApproval"];
   promotionsReady: boolean;
@@ -4227,6 +4237,7 @@ function SupportPreview({
       <SupportTicketAudit
         tickets={supportTickets}
         resolveSupportTicket={resolveSupportTicket}
+        sendToReports={sendToReports}
         getStoreDetails={getStoreDetails}
         ready={supportTicketsReady}
         role={role}
@@ -5478,6 +5489,10 @@ export function ControlTowerView({
     getOmniBalance,
     ready: omnidropReady,
   } = useOmnidrop();
+  // v1.5.2: also what riders and merchants reported of the sound or the app, which is on the server.
+  const { reports, send: sendToReports } = useSupportReports({ enabled: !useDemoMode(), inbox: true });
+  const allTickets = [...supportTickets, ...reports];
+  const openReports = reports.filter((ticket) => ticket.resolvedAt === undefined).length;
   // Dashboard alert: emergencies, custody handovers and appeals still open.
   const criticalOpenTickets = supportTickets.filter(
     (ticket) =>
@@ -5644,7 +5659,7 @@ export function ControlTowerView({
   // Audit accordion badges.
   const pendingPlacements = placementRequests.filter((request) => request.approval === "pending").length;
   const pendingPromotions = promotions.filter((promotion) => promotion.approval === "pending").length;
-  const openTickets = supportTickets.filter((ticket) => ticket.resolvedAt === undefined).length;
+  const openTickets = allTickets.filter((ticket) => ticket.resolvedAt === undefined).length;
   /** Commissions, Team (support account setup) and rider slots are for the Owner only. */
   const isOwnerOnlySection = (id: AdminSection) =>
     id === "finance" || id === "team" || id === "shifts";
@@ -5955,6 +5970,20 @@ export function ControlTowerView({
                   🚨 {t("tower.tickets.openUrgent", { count: criticalOpenTickets })}
                 </span>
                 <span className="block text-xs">{t("ui.controlTowerView.emergenciesCustodyReleasesAndPauseOrGroup")}</span>
+              </span>
+              <ArrowLeft className="size-5 shrink-0 rotate-180 rtl:rotate-0" aria-hidden="true" />
+            </button>
+          )}
+
+          {openReports > 0 && (
+            <button
+              type="button"
+              onClick={() => setActiveSection("audit")}
+              className="flex items-center justify-between gap-3 rounded-2xl border-2 border-pi-gold-400 bg-pi-gold-100 p-4 text-start text-pi-violet-900 focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <span>
+                <span className="block text-base font-bold">{t("report.issue")}</span>
+                <span className="block text-xs">{t("ui.controlTowerView.supportTickets")} · {t("admin.ticketOpen")}: {openReports}</span>
               </span>
               <ArrowLeft className="size-5 shrink-0 rotate-180 rtl:rotate-0" aria-hidden="true" />
             </button>
@@ -6500,8 +6529,9 @@ export function ControlTowerView({
             getStoreDetails={getStoreDetails}
             supportUsername={previewAccess?.username ?? adminSupportUsername}
             orders={orders}
-            supportTickets={supportTickets}
+            supportTickets={allTickets}
             resolveSupportTicket={resolveSupportTicket}
+            sendToReports={sendToReports}
             supportTicketsReady={omnidropReady}
             setPromotionApproval={setPromotionApproval}
             promotionsReady={merchantOperationsReady}
@@ -6539,12 +6569,14 @@ export function ControlTowerView({
           </CollapsibleSection>
           <CollapsibleSection
             title={t("ui.controlTowerView.supportTickets")}
-            badge={openTickets > 0 ? `${t("admin.ticketOpen")}: ${openTickets}` : supportTickets.length}
+            badge={openTickets > 0 ? `${t("admin.ticketOpen")}: ${openTickets}` : allTickets.length}
             badgeTone={openTickets > 0 ? "alert" : "neutral"}
+            defaultOpen={openReports > 0}
           >
             <SupportTicketAudit
-              tickets={supportTickets}
+              tickets={allTickets}
               resolveSupportTicket={resolveSupportTicket}
+              sendToReports={sendToReports}
               getStoreDetails={getStoreDetails}
               ready={omnidropReady}
               role={adminPreviewMode}

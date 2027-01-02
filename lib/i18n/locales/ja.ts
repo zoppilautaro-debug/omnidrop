@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "アラームとリマインダー",
     "fullScreen": "全画面通知",
     "samsung": "Samsungでは、{app}が「スリープ中のアプリ」に入っていないかも確認してください。",
-    "xiaomi": "Xiaomi、Redmi、POCOでは、アプリからこれらの設定を確認できません。オンにしたら「オンにしました」を押してください。",
+    "xiaomi": "Xiaomi、Redmi、POCOでは、アプリからこの設定を確認できません。指の示す場所をタップして戻ると、次のステップが自動的に表示されます。",
     "autostart": "自動起動",
     "noLimits": "バッテリーセーバー：「制限なし」",
     "lockScreen": "ロック画面に表示",
-    "confirm": "オンにしました"
+    "step": "ステップ {current}/{total}",
+    "how": "ボタンを押すと、スマートフォンのこの画面が開きます。指の示す場所をタップして戻ると、次のステップが自動的に表示されます。",
+    "allow": "許可",
+    "background": "位置情報：「常に許可」",
+    "stillOff": "まだオンになっていません。もう一度お試しください。",
+    "ready": "完了：{app}はロック中でも鳴ります",
+    "tryIt": "ボタンを押すとアラームが鳴ります。自動的に止まるか、画面に触れると止まります。",
+    "test": "アラームを試す",
+    "review": "スマートフォンの権限を確認"
+  },
+  "report": {
+    "button": "音やアプリの問題を報告",
+    "issue": "音やアプリの問題",
+    "sends": "メッセージと一緒に、スマートフォンの機種、システムとアプリのバージョン、オンになっている権限を送信します。位置情報やパスワードは送信しません。",
+    "linked": "GPS用にスマートフォンを連携済み"
   },
   "handoff": {
     "opening": "Pi Browserを開いています…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "ストアを追加する",
       "promoBanner": "Piでお支払いいただくと今がお得です！",
       "pharmacyHint": "薬とパーソナルケア",
-      "errandsHint": "必要なものは何でも運びます",
-      "newStores": "OmniDropの新着店舗"
+      "errandsHint": "必要なものは何でも運びます"
     },
     "categories": {
       "restaurants": "レストラン",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(推奨: 製品のプロフェッショナルなプレゼンテーションを備えた高解像度で鮮明な写真)",
       "preview": "プレビュー",
       "uploadProductPhoto": "製品写真をアップロードする",
-      "orPasteAnHttpsPhotoLink": "または https 写真リンクを貼り付けます",
       "removePhoto": "写真を削除",
       "todaySales": "今日の売上",
       "activeOrders": "アクティブな注文",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "店名を変えると、再び審査に入ります。",
     "photo": "店舗または営業許可の写真",
     "photoNote": "申請を審査するチームだけが見ます。",
+    "publicPhoto": "お客様に表示される写真またはロゴ",
     "missing": "未入力",
-    "published": "承認されると、店名・カテゴリ・住所・営業時間・メニューがお客様に表示されます。メール、電話番号、写真は表示されません。"
+    "published": "承認されると、店名・写真またはロゴ・カテゴリ・住所・営業時間・メニューがお客様に表示されます。メール、電話番号、審査用の写真は表示されません。"
   },
   "location": {
     "live": "ライブ",

@@ -69,6 +69,11 @@ public class AlertListenService extends Service {
         check(context, null);
     }
 
+    /** Asking the server right now. */
+    static boolean running() {
+        return current != null;
+    }
+
     /** The phone takes care of ringing. */
     static boolean listening(Context context) {
         return prefs(context).getBoolean(LISTEN, false) && !refused && canShow(context);

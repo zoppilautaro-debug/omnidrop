@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Alarms and reminders",
     "fullScreen": "Full-screen notifications",
     "samsung": "On Samsung, also check that {app} is not under \"Sleeping apps\".",
-    "xiaomi": "Xiaomi, Redmi and POCO do not let us check these settings. Turn them on and then confirm.",
+    "xiaomi": "Xiaomi, Redmi and POCO do not let us check this setting. Tap where the finger points and come back: the next step appears by itself.",
     "autostart": "Autostart",
     "noLimits": "Battery saver: \"No restrictions\"",
     "lockScreen": "Show on lock screen",
-    "confirm": "I turned them on"
+    "step": "Step {current} of {total}",
+    "how": "The button opens this screen on your phone. Tap where the finger points and come back: the next step appears by itself.",
+    "allow": "Allow",
+    "background": "Location: \"Allow all the time\"",
+    "stillOff": "It is still off. Try again.",
+    "ready": "Done: {app} will also ring with your phone locked",
+    "tryIt": "Tap the button to hear the alarm. It stops by itself or when you touch the screen.",
+    "test": "Test the alarm",
+    "review": "Review the phone's permissions"
+  },
+  "report": {
+    "button": "Report a sound or app problem",
+    "issue": "Sound or app problem",
+    "sends": "With your message we send your phone's model, the system and app versions, and which permissions are on. Never your location or your passwords.",
+    "linked": "Phone linked for GPS"
   },
   "handoff": {
     "opening": "Opening Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Add your store",
       "promoBanner": "Save today when you pay with Pi!",
       "pharmacyHint": "Medicines and personal care",
-      "errandsHint": "We carry whatever you need",
-      "newStores": "New on OmniDrop"
+      "errandsHint": "We carry whatever you need"
     },
     "categories": {
       "restaurants": "Restaurants",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Recommended: high-resolution, sharp photo with a professional presentation of the product)",
       "preview": "Preview",
       "uploadProductPhoto": "Upload product photo",
-      "orPasteAnHttpsPhotoLink": "or paste an https photo link",
       "removePhoto": "Remove photo",
       "todaySales": "Today Sales",
       "activeOrders": "Active Orders",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "If you change the name, it goes back to review.",
     "photo": "Photo of the store or its license",
     "photoNote": "Only the team that reviews your request sees it.",
+    "publicPhoto": "Photo or logo customers see",
     "missing": "Not provided",
-    "published": "If we approve it, customers see its name, category, address, hours and menu; never your email, your phone or the photo."
+    "published": "If we approve it, customers see its name, photo or logo, category, address, hours and menu; never your email, your phone or the photo you send for the review."
   },
   "location": {
     "live": "Live",

@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Wecker und Erinnerungen",
     "fullScreen": "Benachrichtigungen im Vollbildmodus",
     "samsung": "Prüfen Sie bei Samsung auch, dass {app} nicht unter „Schlafende Apps“ steht.",
-    "xiaomi": "Xiaomi, Redmi und POCO lassen uns diese Einstellungen nicht prüfen. Aktivieren Sie sie und bestätigen Sie danach.",
+    "xiaomi": "Xiaomi, Redmi und POCO lassen uns diese Einstellung nicht prüfen. Tippen Sie dort, wo der Finger hinzeigt, und kehren Sie zurück: Der nächste Schritt erscheint von selbst.",
     "autostart": "Autostart",
     "noLimits": "Akkusparmodus: „Keine Einschränkungen“",
     "lockScreen": "Auf dem Sperrbildschirm anzeigen",
-    "confirm": "Ich habe sie aktiviert"
+    "step": "Schritt {current} von {total}",
+    "how": "Die Taste öffnet diesen Bildschirm auf Ihrem Telefon. Tippen Sie dort, wo der Finger hinzeigt, und kehren Sie zurück: Der nächste Schritt erscheint von selbst.",
+    "allow": "Zulassen",
+    "background": "Standort: „Immer zulassen“",
+    "stillOff": "Noch nicht aktiviert. Versuchen Sie es erneut.",
+    "ready": "Fertig: {app} klingelt auch bei gesperrtem Telefon",
+    "tryIt": "Tippen Sie auf die Taste, um den Alarm zu hören. Er stoppt von selbst oder wenn Sie den Bildschirm berühren.",
+    "test": "Alarm testen",
+    "review": "Berechtigungen des Telefons prüfen"
+  },
+  "report": {
+    "button": "Ton- oder App-Problem melden",
+    "issue": "Ton- oder App-Problem",
+    "sends": "Mit Ihrer Nachricht senden wir das Modell Ihres Telefons, die Versionen von System und App und welche Berechtigungen aktiviert sind. Niemals Ihren Standort oder Ihre Passwörter.",
+    "linked": "Telefon für GPS verknüpft"
   },
   "handoff": {
     "opening": "Pi Browser wird geöffnet…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Fügen Sie Ihren Shop hinzu",
       "promoBanner": "Sparen Sie noch heute, wenn Sie mit Pi bezahlen!",
       "pharmacyHint": "Medikamente und Körperpflege",
-      "errandsHint": "Wir führen alles, was Sie brauchen",
-      "newStores": "Neu bei OmniDrop"
+      "errandsHint": "Wir führen alles, was Sie brauchen"
     },
     "categories": {
       "restaurants": "Restaurants",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Empfohlen: hochauflösendes, scharfes Foto mit professioneller Präsentation des Produkts)",
       "preview": "Vorschau",
       "uploadProductPhoto": "Produktfoto hochladen",
-      "orPasteAnHttpsPhotoLink": "oder fügen Sie einen https-Fotolink ein",
       "removePhoto": "Foto entfernen",
       "todaySales": "Heute Verkauf",
       "activeOrders": "Aktive Bestellungen",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Wenn Sie den Namen ändern, wird es erneut geprüft.",
     "photo": "Foto des Geschäfts oder der Genehmigung",
     "photoNote": "Nur das Team, das Ihren Antrag prüft, sieht es.",
+    "publicPhoto": "Foto oder Logo, das Kunden sehen",
     "missing": "Nicht angegeben",
-    "published": "Wenn wir es genehmigen, sehen Kunden Name, Kategorie, Adresse, Öffnungszeiten und Menü; niemals Ihre E-Mail, Ihr Telefon oder das Foto."
+    "published": "Wenn wir es genehmigen, sehen Kunden Name, Foto oder Logo, Kategorie, Adresse, Öffnungszeiten und Menü; niemals Ihre E-Mail, Ihr Telefon oder das Foto für die Prüfung."
   },
   "location": {
     "live": "Live",

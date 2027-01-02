@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Signalai ir priminimai",
     "fullScreen": "Viso ekrano pranešimai",
     "samsung": "Samsung įrenginyje patikrinkite ir tai, kad {app} nėra tarp „Užmigdytų programų“.",
-    "xiaomi": "Xiaomi, Redmi ir POCO neleidžia mums patikrinti šių nustatymų. Įjunkite juos ir tada patvirtinkite.",
+    "xiaomi": "Xiaomi, Redmi ir POCO neleidžia mums patikrinti šio nustatymo. Palieskite ten, kur rodo pirštas, ir grįžkite: kitas žingsnis atsiras pats.",
     "autostart": "Automatinis paleidimas",
     "noLimits": "Baterijos taupymas: „Be apribojimų“",
     "lockScreen": "Rodyti užrakinimo ekrane",
-    "confirm": "Įjungta"
+    "step": "{current} žingsnis iš {total}",
+    "how": "Mygtukas atidaro šį telefono ekraną. Palieskite ten, kur rodo pirštas, ir grįžkite: kitas žingsnis atsiras pats.",
+    "allow": "Leisti",
+    "background": "Vietovė: „Leisti visą laiką“",
+    "stillOff": "Dar neįjungta. Bandykite dar kartą.",
+    "ready": "Atlikta: {app} skambės ir užrakintame telefone",
+    "tryIt": "Palieskite mygtuką, kad išgirstumėte signalą. Jis išsijungia pats arba palietus ekraną.",
+    "test": "Išbandyti signalą",
+    "review": "Peržiūrėti telefono leidimus"
+  },
+  "report": {
+    "button": "Pranešti apie garso ar programėlės problemą",
+    "issue": "Garso ar programėlės problema",
+    "sends": "Kartu su jūsų žinute siunčiame telefono modelį, sistemos ir programėlės versijas bei tai, kurie leidimai įjungti. Niekada jūsų vietovės ar slaptažodžių.",
+    "linked": "Telefonas susietas su GPS"
   },
   "handoff": {
     "opening": "Atidaroma Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Pridėkite savo parduotuvę",
       "promoBanner": "Sutaupykite šiandien mokėdami Pi!",
       "pharmacyHint": "Vaistai ir asmeninė priežiūra",
-      "errandsHint": "Vežame viską, ko jums reikia",
-      "newStores": "Nauja OmniDrop"
+      "errandsHint": "Vežame viską, ko jums reikia"
     },
     "categories": {
       "restaurants": "Restoranai",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Rekomenduojama: didelės raiškos, ryški nuotrauka su profesionaliu gaminio pristatymu)",
       "preview": "Peržiūra",
       "uploadProductPhoto": "Įkelkite produkto nuotrauką",
-      "orPasteAnHttpsPhotoLink": "arba įklijuokite https nuotraukos nuorodą",
       "removePhoto": "Pašalinti nuotrauką",
       "todaySales": "Šiandien pardavimai",
       "activeOrders": "Aktyvūs užsakymai",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Pakeitus pavadinimą, ji vėl peržiūrima.",
     "photo": "Parduotuvės arba leidimo nuotrauka",
     "photoNote": "Ją mato tik jūsų paraišką peržiūrinti komanda.",
+    "publicPhoto": "Nuotrauka ar logotipas, kurį mato klientai",
     "missing": "Neužpildyta",
-    "published": "Jei patvirtinsime, klientai matys pavadinimą, kategoriją, adresą, darbo laiką ir meniu; niekada jūsų el. pašto, telefono ar nuotraukos."
+    "published": "Jei patvirtinsime, klientai matys pavadinimą, nuotrauką ar logotipą, kategoriją, adresą, darbo laiką ir meniu; niekada jūsų el. pašto, telefono ar patikrai siųstos nuotraukos."
   },
   "location": {
     "live": "Gyvai",

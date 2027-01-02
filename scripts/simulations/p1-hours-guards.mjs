@@ -209,6 +209,9 @@ assert.deepEqual([orderText("Güemes 1234", t), orderText(undefined, t)], ["Güe
 const [store] = STORES;
 assert.equal(storeTagline(store, t), `[customer.storeTaglines.${store.id}]`);
 assert.equal(storeTagline({ ...store, tagline: "Verdura de quinta" }, t), "Verdura de quinta");
+// An own store that only wrote its category reads as the category, once: "Cafetería", not "Cafetería · Cafeteria".
+const cafe = (tagline) => storeTagline({ id: "own-123456789abc", type: "coffee", tagline }, () => "Cafetería");
+assert.deepEqual(["", "Cafeteria", "CAFETERÍA", "Café de especialidad"].map(cafe), ["Cafetería", "Cafetería", "Cafetería", "Café de especialidad"]);
 ok("hidden data and the stores' lines come from the catalog; what a store writes is shown as written");
 
 console.log(results.join("\n"));

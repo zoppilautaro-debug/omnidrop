@@ -1,5 +1,6 @@
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import {
+  APP_SESSION_TTL_SECONDS,
   SESSION_COOKIE,
   SESSION_TTL_SECONDS,
   USERS_TABLE,
@@ -33,6 +34,8 @@ import { isDemoLocalEnv } from "@/lib/system-config";
  *                         the cookie; the app sends it back as a Bearer header.
  * GET                     the active session's user (cookie or Bearer), or 401, and the
  *                         own store it can open (storeId), also before it is approved.
+ *                         v1.5.2: the apps ask on every opening, and once a week their
+ *                         30 days start again: they only end for a phone left unused.
  * DELETE                  closes the session (clears the cookie). R10: with a
  *                         valid session it also closes every session of that
  *                         user on every device (session_valid_after = now).
@@ -50,6 +53,7 @@ export const runtime = "nodejs";
 const PI_API_BASE = (process.env.PI_PLATFORM_API_URL || "https://api.minepi.com").replace(/\/+$/, "");
 const PI_TIMEOUT_MS = 8000;
 const MAX_TOKEN_CHARS = 4096;
+const RENEW_AFTER_SECONDS = 7 * 24 * 60 * 60;
 
 function publicUser(user: PiUserRow) {
   return {
@@ -182,7 +186,14 @@ export async function GET(request: Request) {
   if (user.verification_status === "suspended") return reply(403, { ok: false, reason: "suspended" });
   if (sessionRevoked(claims, user)) return reply(401, { ok: false, reason: "session_revoked" });
   const storeId = isDemoLocalEnv() ? null : await openStoreId(client, user.pi_uid);
-  return reply(200, { ok: true, user: { ...publicUser(user), storeId }, expiresAt: claims.exp * 1000 });
+  const response = reply(200, { ok: true, user: { ...publicUser(user), storeId }, expiresAt: claims.exp * 1000 });
+  const exp = Math.floor(Date.now() / 1000) + APP_SESSION_TTL_SECONDS;
+  if (claims.app && exp - claims.exp > RENEW_AFTER_SECONDS) {
+    // The same signature time: signing out on every device still closes it.
+    const token = signSession({ ...claims, exp });
+    if (token) response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(APP_SESSION_TTL_SECONDS));
+  }
+  return response;
 }
 
 export async function DELETE(request: Request) {

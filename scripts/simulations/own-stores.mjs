@@ -60,6 +60,7 @@ globalThis.fetch = async (url) => {
 const { db, controls } = await import(FAKE);
 const shared = await import(`${ROOT}app/api/orders/shared.ts`);
 const stores = await import(`${ROOT}app/api/stores/route.ts`);
+const photos = await import(`${ROOT}app/api/stores/photo/route.ts`);
 const state = await import(`${ROOT}app/api/shared-state/route.ts`);
 const access = await import(`${ROOT}app/api/operator-access/route.ts`);
 const requests = await import(`${ROOT}app/api/admin/operator-requests/route.ts`);
@@ -112,12 +113,19 @@ const profile = {
   eta: "20-30 min", city: "Test city", email: "private@example.com", contact: "+54 9 223 555-0100",
 };
 const product = (id, more = {}) => ({ id: `custom-${id}`, storeId: "x", name: `Pizza ${id}`, unit: "1 u", price: 2, ...more });
+/** A photo with the first bytes of a real one of its kind: what the server looks at. */
+const FIRST_BYTES = { jpeg: "\xff\xd8\xff\xe0", png: "\x89PNG\r\n\x1a\n", webp: "RIFF\x24\x00\x00\x00WEBPVP8 " };
+const picture = (kind, said = kind, size = 300) => `data:image/${said};base64,${Buffer.concat([Buffer.from(FIRST_BYTES[kind], "latin1"), Buffer.alloc(size, 7)]).toString("base64")}`;
+const send = (uid, id, image, headers) => call(photos, uid, { id, image }, "POST", "/api/stores/photo", headers);
+/** As any browser asks for it: an address, with no session. */
+const view = (id, version) => photos.GET(new Request(`https://omnidrop.example/api/stores/photo?id=${id}&v=${version}`));
 account("founder", "admin");
 account("buyer");
 
 if (ENV === "demo_local") {
   expect(await own("buyer"), 403, "not_in_demo");
   expect(await own("buyer", profile), 403, "not_in_demo");
+  expect(await send("buyer", "gl-1", picture("jpeg")), 403, "not_in_demo");
   ok("the demo has no own stores on the server");
 }
 
@@ -204,6 +212,72 @@ if (ENV === "pi_testnet") {
   assert.equal((await listed("nico")).store.document, true);
   ok("the photo it sends as proof is only for itself and the Propietario, and in no list");
 
+  // ===== The photos the customers see =====
+  const seenBy = async (uid) => (await read(uid)).photos ?? {};
+  for (const wrong of [
+    undefined, "", "https://example.com/a.jpg", "data:image/svg+xml;base64,AAAA", "data:image/gif;base64,R0lGODlhAQABAAAAACw=", picture("png", "jpeg"), picture("jpeg", "webp"),
+    `data:image/jpeg;base64,${Buffer.from("<script>alert(1)</script>").toString("base64")}`, picture("jpeg", "jpeg", 160_000),
+  ]) expect(await send("nico", ID, wrong), 422, "invalid_request");
+  for (const id of [undefined, "", "a b", "../x", "x".repeat(200)]) expect(await send("nico", id, picture("jpeg")), 422, "invalid_request");
+  expect(await send(null, ID, picture("jpeg")), 401, "unauthorized");
+  expect(await send("nico", ID, picture("jpeg"), { "sec-fetch-site": "cross-site" }), 403, "cross_site");
+  for (const [uid, id] of [["buyer", ID], ["shop", ID], ["leo", ID], ["sup", ID], ["buyer", "custom-a"], ["shop", "custom-a"], ["nico", "gl-1"], ["buyer", "gl-1"]]) {
+    expect(await send(uid, id, picture("jpeg")), 403, "role_forbidden");
+  }
+  for (const id of ["custom-zzz", "greenleaf", "own-000000000000"]) expect(await send("nico", id, picture("jpeg")), 404, "not_found");
+  assert.equal(db[TABLE].filter((item) => item.key.startsWith("store_photo:")).length + Object.keys(operations().photos ?? {}).length, 0);
+  ok("only a real photo, light, of a store or product of its own: not a link, a drawing with code, another kind nor another store's");
+
+  aMinute();
+  res = await send("nico", ID, picture("jpeg"));
+  const logo = res.body.version;
+  const dish = (await send("nico", "custom-a", picture("webp"))).body.version;
+  assert.equal((await send("shop", "gl-1", picture("png"))).status, 200);
+  assert.ok(res.status === 200 && logo.length >= 12 && dish.length >= 12 && logo !== dish);
+  assert.deepEqual([operations().photos[ID], operations().photos["custom-a"]], [logo, dish]);
+  assert.ok(!JSON.stringify(operations()).includes("base64"));
+  const shownPhoto = await view(ID, logo);
+  assert.deepEqual([shownPhoto.status, shownPhoto.headers.get("content-type")], [200, "image/jpeg"]);
+  assert.match(shownPhoto.headers.get("cache-control"), /^public, max-age=31536000,.*immutable$/);
+  assert.equal(Buffer.from(await shownPhoto.arrayBuffer()).toString("base64"), picture("jpeg").split(",")[1]);
+  assert.equal((await view("custom-a", dish)).headers.get("content-type"), "image/webp");
+  for (const [id, version] of [[ID, ""], [ID, dish], [ID, "undefined"], ["custom-a", logo], ["custom-zzz", logo], ["a b", logo]]) assert.equal((await view(id, version)).status, 404, `${id} ${version}`);
+  ok("the photos are kept apart from the shared state and open by an address that nobody can guess");
+
+  assert.deepEqual(Object.keys(await seenBy("buyer")), ["gl-1"]);
+  assert.deepEqual(Object.keys(await seenBy("shop")), ["gl-1"]);
+  for (const uid of ["nico", "founder", "mod"]) assert.deepEqual(Object.keys(await seenBy(uid)).sort(), ["custom-a", "gl-1", ID].sort(), uid);
+  assert.equal((await listed("nico")).store.photo, logo);
+  for (const uid of ["nico", "founder"]) expect(await write(uid, { photos: {} }), 422, "unknown_section_photos");
+  await write("nico", { stockStatus: {} });
+  await write("founder", { stockStatus: {} });
+  assert.deepEqual([operations().photos[ID], operations().photos["custom-a"]], [logo, dish]);
+  ok("while it is in review only its merchant and the team know the address of its photos, and no device erases them");
+
+  const newer = (await send("founder", ID, picture("png"))).body.version;
+  assert.deepEqual([(await view(ID, logo)).status, (await view(ID, newer)).status, operations().photos[ID]], [404, 200, newer]);
+  assert.deepEqual((await send("mod", ID, null)).body, { ok: true, version: null });
+  assert.deepEqual([(await view(ID, newer)).status, operations().photos[ID], row(`store_photo:${ID}`), operations().photos["custom-a"]], [404, undefined, undefined, dish]);
+  const again = (await send("nico", ID, picture("webp"))).body.version;
+  // Two by two: the simulated database tells its writes apart by the millisecond.
+  for (const other of [() => write("nico", { stockStatus: { "custom-a": true } }), () => send("shop", "gl-2", picture("jpeg"))]) {
+    aMinute();
+    const [mine, theirs] = await Promise.all([send("nico", "custom-a", picture("jpeg")), other()]);
+    assert.deepEqual([mine.status, theirs.status, operations().photos["custom-a"]], [200, 200, mine.body.version]);
+  }
+  assert.deepEqual([operations().stockStatus["custom-a"], Object.keys(operations().photos).sort()], [true, ["custom-a", "gl-1", "gl-2", ID].sort()]);
+  controls.fail.push({ table: TABLE, op: "upsert" });
+  expect(await send("nico", ID, picture("jpeg")), 503, "photos_unavailable");
+  assert.equal((await view(ID, again)).status, 200);
+  await write("founder", { stockStatus: {} });
+  ok("another photo has another address, one taken off disappears, and two devices at once lose none");
+
+  aMinute();
+  let busy;
+  for (let i = 0; i < 105 && busy?.status !== 429; i += 1) busy = await send("shop", "gl-1", picture("jpeg"));
+  expect(busy, 429, "rate_limited");
+  ok("sending photos has a limit per account");
+
   // ===== The menu =====
   for (const sections of [{ adPricing: {} }, { ownStores: {} }, { customProducts: [], adPricing: {} }]) {
     assert.ok([403, 422].includes((await write("nico", sections)).status), JSON.stringify(sections));
@@ -279,6 +353,11 @@ if (ENV === "pi_testnet") {
   assert.equal((await call(sessions, "nico")).body.user.storeId, ID);
   ok("approved with its own store, never with a sample one: the customers see it, with no private data");
 
+  const catalog = await read("buyer");
+  assert.equal(catalog.photos[ID], again);
+  assert.deepEqual(await Promise.all([ID, "custom-a"].map(async (id) => (await view(id, catalog.photos[id])).status)), [200, 200]);
+  ok("with the approval every customer sees the photo of the store and of its products");
+
   expect(await quote("custom-a"), 422, "store_paused");
   assert.equal((await act("nico", ID, { type: "open" })).status, 200);
   res = await quote("custom-a");
@@ -340,7 +419,7 @@ if (ENV === "pi_testnet") {
   } });
   card = await listed("old");
   assert.deepEqual([card.own, card.status, card.store], [true, "pending", {
-    id: "", status: "pending", name: "Kiosco viejo", type: "other", address: "", tagline: "", eta: "", schedule: null, products: 0, document: false,
+    id: "", status: "pending", name: "Kiosco viejo", type: "other", address: "", tagline: "", eta: "", schedule: null, products: 0, document: false, photo: null,
   }]);
   assert.ok(!JSON.stringify(operations()).includes("Kiosco viejo"));
   assert.equal((await call(sessions, "old")).body.user.storeId, null);
@@ -386,6 +465,8 @@ if (ENV === "pi_testnet") {
   assert.ok(!JSON.stringify(await read("founder")).includes("custom-ghost"));
   assert.equal((await call(sessions, "buyer")).body.user.storeId, null);
   expect(await quote("custom-ghost"), 422, "unknown_product");
+  aMinute();
+  for (const id of ["own-aaaaaaaaaaaa", "custom-ghost"]) expect(await send("founder", id, picture("jpeg")), 404, "not_found");
   await write("founder", { customProducts: [] });
   assert.ok(operations().customProducts.some((item) => item.id === "custom-ghost") && operations().ownStores["own-aaaaaaaaaaaa"]);
   assert.equal((await quote("gl-1")).status, 201);

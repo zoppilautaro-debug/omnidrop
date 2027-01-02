@@ -67,6 +67,8 @@ export const canReturnToApp = (version: string | undefined) => atLeast(version, 
 export const linksInOneTap = () => nativeRole() !== null && atLeast(nativeVersion(), 1_005_000);
 /** v1.5.1: the phone itself rings, also locked (lib/omnidrop/native-alerts.ts). */
 export const hasNativeAlerts = () => atLeast(nativeVersion(), 1_005_001);
+/** v1.5.2: it also rings for what the page tells it that waits. */
+export const ringsFromPage = () => atLeast(nativeVersion(), 1_005_002);
 /** From Pi Browser to the app that asked, each one with its own scheme (as in its manifest). */
 const APP_SCHEME: Record<AppRole, string> = { customer: "omnidrop", merchant: "omnidrop-store", rider: "omnidrop-rider" };
 export const linkedAddress = (app: AppRole, key: string) => `${APP_SCHEME[app]}://linked?k=${key}`;

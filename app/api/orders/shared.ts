@@ -367,6 +367,8 @@ export type Actor =
       username: string;
       role: UserRole;
       actorId: string | null;
+      /** v1.5.2: a session of the Android apps (30 days): it never decides what /admin does. */
+      app?: boolean;
     };
 
 export function isStaff(actor: Actor): boolean {
@@ -378,8 +380,11 @@ export const SESSION_TTL_SECONDS = 12 * 60 * 60;
 /**
  * Etapa 2A: OmniDrop for Android is confirmed once in Pi Browser and stays signed
  * in. The role, suspension and "sign out on every device" are read on each call.
+ * v1.5.2: also the team, and the 30 days start again while the app is used (GET /api/session).
  */
 export const APP_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
+/** What only /admin uses: it opens with a session of Pi Browser (12 h), never with one of the apps. */
+const PANEL_PATHS = ["/api/admin/", "/api/applications", "/api/health/", "/api/pi/reconcile"];
 
 /**
  * HMAC key for session cookies: OMNIDROP_SESSION_SECRET. Only the local demo may
@@ -655,13 +660,8 @@ export async function readPiUser(
 /** R10: when this server copy last found the R10 SQL missing (checked again after 5 min). */
 let sessionColumnMissingAt = 0;
 
-/**
- * R10: the session was signed before "Cerrar sesión en todos los dispositivos".
- * Etapa 2A: in the Android app the staff confirms again in Pi Browser every 12 h,
- * also when the account got its role after linking.
- */
+/** R10: the session was signed before "Cerrar sesión en todos los dispositivos". */
 export function sessionRevoked(claims: SessionClaims, user: PiUserRow): boolean {
-  if (claims.app && STAFF_ROLES.includes(user.role) && Date.now() - (claims.iat ?? 0) > SESSION_TTL_SECONDS * 1000) return true;
   const after = user.session_valid_after ? Date.parse(user.session_valid_after) : NaN;
   return Number.isFinite(after) && (claims.iat ?? 0) <= after;
 }
@@ -728,6 +728,8 @@ export function rateLimitedReply(retryAfterSeconds: number) {
  * - otherwise a valid Pi session is "pi:<uid>": the httpOnly cookie or, when
  *   the browser blocks it, its Bearer copy (Bloque 6A-fix3). The role is read
  *   fresh from omnidrop_users on every request (suspended → 403).
+ *   v1.5.2: in PANEL_PATHS a session of the apps has no role at all: a phone
+ *   that stays signed in for weeks does not open /admin.
  * - nothing valid → 401.
  */
 export async function resolveActor(
@@ -745,14 +747,17 @@ export async function resolveActor(
   if (!user) return { response: reply(401, { ok: false, reason: "unknown_user" }) };
   if (user.verification_status === "suspended") return { response: reply(403, { ok: false, reason: "suspended" }) };
   if (sessionRevoked(claims, user)) return { response: reply(401, { ok: false, reason: "session_revoked" }) };
+  const app = claims.app === true;
+  const { pathname } = new URL(request.url);
   return {
     actor: {
       kind: "pi",
       label: `pi:${user.pi_uid}`,
       uid: user.pi_uid,
       username: user.username,
-      role: user.role,
+      role: app && PANEL_PATHS.some((path) => pathname.startsWith(path)) ? "customer" : user.role,
       actorId: user.actor_id,
+      app,
     },
   };
 }

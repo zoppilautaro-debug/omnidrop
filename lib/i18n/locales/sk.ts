@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Budíky a pripomenutia",
     "fullScreen": "Upozornenia na celú obrazovku",
     "samsung": "Na Samsungu skontrolujte aj, či {app} nie je medzi „Uspanými aplikáciami“.",
-    "xiaomi": "Xiaomi, Redmi a POCO nám nedovoľujú skontrolovať tieto nastavenia. Zapnite ich a potom potvrďte.",
+    "xiaomi": "Xiaomi, Redmi a POCO nám nedovoľujú skontrolovať toto nastavenie. Ťuknite tam, kam ukazuje prst, a vráťte sa: ďalší krok sa zobrazí sám.",
     "autostart": "Automatický štart",
     "noLimits": "Šetrič batérie: „Bez obmedzení“",
     "lockScreen": "Zobrazovať na zamknutej obrazovke",
-    "confirm": "Mám zapnuté"
+    "step": "Krok {current} z {total}",
+    "how": "Tlačidlo otvorí túto obrazovku v telefóne. Ťuknite tam, kam ukazuje prst, a vráťte sa: ďalší krok sa zobrazí sám.",
+    "allow": "Povoliť",
+    "background": "Poloha: „Povoliť vždy“",
+    "stillOff": "Stále nie je zapnuté. Skúste to znova.",
+    "ready": "Hotovo: {app} zazvoní aj so zamknutým telefónom",
+    "tryIt": "Ťuknutím na tlačidlo budete počuť alarm. Vypne sa sám alebo dotykom obrazovky.",
+    "test": "Vyskúšať alarm",
+    "review": "Skontrolovať povolenia telefónu"
+  },
+  "report": {
+    "button": "Nahlásiť problém so zvukom alebo aplikáciou",
+    "issue": "Problém so zvukom alebo aplikáciou",
+    "sends": "Spolu so správou odošleme model telefónu, verzie systému a aplikácie a ktoré povolenia sú zapnuté. Nikdy vašu polohu ani heslá.",
+    "linked": "Telefón prepojený pre GPS"
   },
   "handoff": {
     "opening": "Otvára sa Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Pridajte svoj obchod",
       "promoBanner": "Ušetrite ešte dnes pri platbe pomocou Pi!",
       "pharmacyHint": "Lieky a osobná starostlivosť",
-      "errandsHint": "Nosíme všetko, čo potrebujete",
-      "newStores": "Nové na OmniDrop"
+      "errandsHint": "Nosíme všetko, čo potrebujete"
     },
     "categories": {
       "restaurants": "Reštaurácie",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Odporúčané: ostrá fotografia vo vysokom rozlíšení s profesionálnou prezentáciou produktu)",
       "preview": "Ukážka",
       "uploadProductPhoto": "Nahrajte fotografiu produktu",
-      "orPasteAnHttpsPhotoLink": "alebo vložte https odkaz na fotku",
       "removePhoto": "Odstrániť fotografiu",
       "todaySales": "Dnes Predaj",
       "activeOrders": "Aktívne objednávky",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Ak zmeníte názov, pôjde znova na kontrolu.",
     "photo": "Fotka prevádzky alebo povolenia",
     "photoNote": "Vidí ju len tím, ktorý posudzuje vašu žiadosť.",
+    "publicPhoto": "Fotka alebo logo, ktoré vidia zákazníci",
     "missing": "Nevyplnené",
-    "published": "Ak ho schválime, zákazníci uvidia názov, kategóriu, adresu, otváracie hodiny a menu; nikdy váš e-mail, telefón ani fotku."
+    "published": "Ak ho schválime, zákazníci uvidia názov, fotku alebo logo, kategóriu, adresu, otváracie hodiny a menu; nikdy váš e-mail, telefón ani fotku na kontrolu."
   },
   "location": {
     "live": "Naživo",

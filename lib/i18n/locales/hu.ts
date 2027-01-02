@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Ébresztők és emlékeztetők",
     "fullScreen": "Teljes képernyős értesítések",
     "samsung": "Samsungon ellenőrizze azt is, hogy az {app} nem szerepel-e az „Alvó alkalmazások” között.",
-    "xiaomi": "A Xiaomi, Redmi és POCO nem engedi ellenőrizni ezeket a beállításokat. Kapcsolja be őket, majd erősítse meg.",
+    "xiaomi": "A Xiaomi, Redmi és POCO nem engedi ellenőrizni ezt a beállítást. Koppintson oda, ahová az ujj mutat, majd térjen vissza: a következő lépés magától megjelenik.",
     "autostart": "Autostart",
     "noLimits": "Akkumulátorkímélés: „Nincs korlátozás”",
     "lockScreen": "Megjelenítés a zárolási képernyőn",
-    "confirm": "Bekapcsoltam őket"
+    "step": "{current}. lépés, összesen {total}",
+    "how": "A gomb megnyitja ezt a képernyőt a telefonján. Koppintson oda, ahová az ujj mutat, majd térjen vissza: a következő lépés magától megjelenik.",
+    "allow": "Engedélyezés",
+    "background": "Helyadatok: „Mindig engedélyezve”",
+    "stillOff": "Még nincs bekapcsolva. Próbálja újra.",
+    "ready": "Kész: a(z) {app} zárolt telefonnál is csörögni fog",
+    "tryIt": "Koppintson a gombra a riasztás meghallgatásához. Magától vagy a képernyő megérintésére leáll.",
+    "test": "Riasztás kipróbálása",
+    "review": "A telefon engedélyeinek ellenőrzése"
+  },
+  "report": {
+    "button": "Hang- vagy alkalmazáshiba jelentése",
+    "issue": "Hang- vagy alkalmazáshiba",
+    "sends": "Az üzenetével együtt elküldjük a telefon típusát, a rendszer és az alkalmazás verzióját, és hogy mely engedélyek vannak bekapcsolva. A tartózkodási helyét és a jelszavait soha.",
+    "linked": "Telefon összekapcsolva a GPS-hez"
   },
   "handoff": {
     "opening": "A Pi Browser megnyitása…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Adja hozzá az üzletét",
       "promoBanner": "Takarítson meg még ma, ha Pi-vel fizet!",
       "pharmacyHint": "Gyógyszerek és testápolás",
-      "errandsHint": "Azt visszük, amire szüksége van",
-      "newStores": "Újak az OmniDropon"
+      "errandsHint": "Azt visszük, amire szüksége van"
     },
     "categories": {
       "restaurants": "Éttermek",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Javasolt: nagy felbontású, éles fotó a termék professzionális bemutatásával)",
       "preview": "Előnézet",
       "uploadProductPhoto": "Termékfotó feltöltése",
-      "orPasteAnHttpsPhotoLink": "vagy illesszen be egy https fotó hivatkozást",
       "removePhoto": "Fotó eltávolítása",
       "todaySales": "Ma értékesítés",
       "activeOrders": "Aktív rendelések",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Ha megváltoztatja a nevet, újra ellenőrizzük.",
     "photo": "Fotó az üzletről vagy az engedélyről",
     "photoNote": "Csak a kérelmét elbíráló csapat látja.",
+    "publicPhoto": "Fotó vagy logó, amelyet az ügyfelek látnak",
     "missing": "Nincs megadva",
-    "published": "Ha jóváhagyjuk, az ügyfelek a nevet, a kategóriát, a címet, a nyitvatartást és a menüt látják; az Ön e-mail-címét, telefonszámát és a fotót soha."
+    "published": "Ha jóváhagyjuk, az ügyfelek a nevet, a fotót vagy logót, a kategóriát, a címet, a nyitvatartást és a menüt látják; az Ön e-mail-címét, telefonszámát és az ellenőrzéshez küldött fotót soha."
   },
   "location": {
     "live": "Élő",

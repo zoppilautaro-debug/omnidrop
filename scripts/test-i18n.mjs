@@ -97,16 +97,16 @@ test("compact header texts (CAB-5) in all 51 languages", async () => {
     if (dir === "rtl") assert.match(lookup(map, "customer.profile.preferences"), /[\u0590-\u06ff]/, id);
   }
 });
-test("operator requests, own stores, order audit, older orders and evaluator tour in all 51 languages", async () => {
+test("operator requests, own stores, order audit, older orders, evaluator tour, permissions and reports in all 51 languages", async () => {
   const flat = (tree, prefix) => Object.entries(tree).flatMap(([key, value]) =>
     typeof value === "object" ? flat(value, `${prefix}.${key}`) : [[`${prefix}.${key}`, value]]);
   const texts = async id => {
     const map = (await import(`../lib/i18n/locales/${id}.ts`)).default;
-    return new Map(["operators", "audit", "history", "tour", "ownStore"].flatMap(name => flat(map[name], name)));
+    return new Map(["operators", "audit", "history", "tour", "ownStore", "alerts", "report"].flatMap(name => flat(map[name], name)));
   };
   const holes = text => (text.match(/\{\w+\}/g) ?? []).sort().join();
   const en = await texts("en");
-  assert.equal(en.size, 89);
+  assert.equal(en.size, 115);
   for (const {id, dir} of LANGUAGE_OPTIONS) {
     const own = await texts(id);
     assert.deepEqual([...own.keys()], [...en.keys()], id);
@@ -115,7 +115,8 @@ test("operator requests, own stores, order audit, older orders and evaluator tou
       assert.ok(text.trim(), `${id} ${key}`);
       assert.equal(holes(text), holes(en.get(key)), `${id} ${key} placeholders`);
       if (dir === "rtl") assert.match(text, /[\u0590-\u06ff]/, `${id} ${key}`);
-      if (id !== "en" && text === en.get(key)) english.push(key);
+      // "Autostart" is the same word in eleven of them.
+      if (id !== "en" && key !== "alerts.autostart" && text === en.get(key)) english.push(key);
     }
     // "Date" is also the French word, and the app says "Riders" in Spanish.
     assert.deepEqual(english, { fr: ["operators.date"], es: ["operators.riders"] }[id] ?? [], id);

@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Alarmlar ve hatırlatıcılar",
     "fullScreen": "Tam ekran bildirimler",
     "samsung": "Samsung'da ayrıca {app} uygulamasının “Uyuyan uygulamalar” içinde olmadığını kontrol edin.",
-    "xiaomi": "Xiaomi, Redmi ve POCO bu ayarları kontrol etmemize izin vermiyor. Bunları açın, sonra onaylayın.",
+    "xiaomi": "Xiaomi, Redmi ve POCO bu ayarı kontrol etmemize izin vermiyor. Parmağın gösterdiği yere dokunup geri dönün: sonraki adım kendiliğinden görünür.",
     "autostart": "Otomatik Başlatma",
     "noLimits": "Pil tasarrufu: “Kısıtlama yok”",
     "lockScreen": "Kilit ekranında göster",
-    "confirm": "Açtım"
+    "step": "Adım {current} / {total}",
+    "how": "Düğme, telefonunuzda bu ekranı açar. Parmağın gösterdiği yere dokunup geri dönün: sonraki adım kendiliğinden görünür.",
+    "allow": "İzin ver",
+    "background": "Konum: “Her zaman izin ver”",
+    "stillOff": "Hâlâ kapalı. Tekrar deneyin.",
+    "ready": "Tamam: {app} telefon kilitliyken de çalacak",
+    "tryIt": "Alarmı duymak için düğmeye dokunun. Kendiliğinden veya ekrana dokununca durur.",
+    "test": "Alarmı dene",
+    "review": "Telefonun izinlerini gözden geçir"
+  },
+  "report": {
+    "button": "Ses veya uygulama sorunu bildir",
+    "issue": "Ses veya uygulama sorunu",
+    "sends": "Mesajınızla birlikte telefonunuzun modelini, sistem ve uygulama sürümlerini ve hangi izinlerin açık olduğunu göndeririz. Konumunuzu veya parolalarınızı asla göndermeyiz.",
+    "linked": "Telefon GPS için bağlı"
   },
   "handoff": {
     "opening": "Pi Browser açılıyor…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Mağazanızı ekleyin",
       "promoBanner": "Pi ile ödeme yaparken bugün tasarruf edin!",
       "pharmacyHint": "İlaçlar ve kişisel bakım",
-      "errandsHint": "İhtiyacınız olan her şeyi taşıyoruz",
-      "newStores": "OmniDrop'ta yeni"
+      "errandsHint": "İhtiyacınız olan her şeyi taşıyoruz"
     },
     "categories": {
       "restaurants": "Restoranlar",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Önerilen: ürünün profesyonel sunumuyla birlikte yüksek çözünürlüklü, keskin fotoğraf)",
       "preview": "Önizleme",
       "uploadProductPhoto": "Ürün fotoğrafını yükleyin",
-      "orPasteAnHttpsPhotoLink": "veya bir https fotoğraf bağlantısı yapıştırın",
       "removePhoto": "Fotoğrafı kaldır",
       "todaySales": "Bugünkü Satışlar",
       "activeOrders": "Aktif Siparişler",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Adı değiştirirseniz yeniden incelenir.",
     "photo": "Mağazanın veya ruhsatın fotoğrafı",
     "photoNote": "Yalnızca başvurunuzu inceleyen ekip görür.",
+    "publicPhoto": "Müşterilerin gördüğü fotoğraf veya logo",
     "missing": "Girilmedi",
-    "published": "Onaylarsak müşteriler adını, kategorisini, adresini, saatlerini ve menüsünü görür; e-postanızı, telefonunuzu veya fotoğrafı asla görmez."
+    "published": "Onaylarsak müşteriler adını, fotoğrafını veya logosunu, kategorisini, adresini, saatlerini ve menüsünü görür; e-postanızı, telefonunuzu veya inceleme için gönderilen fotoğrafı asla görmez."
   },
   "location": {
     "live": "Canlı",

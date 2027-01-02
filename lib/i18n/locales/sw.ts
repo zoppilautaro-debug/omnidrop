@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Kengele na vikumbusho",
     "fullScreen": "Arifa za skrini nzima",
     "samsung": "Kwenye Samsung, hakikisha pia {app} haiko chini ya “Programu zilizolala”.",
-    "xiaomi": "Xiaomi, Redmi na POCO hazituruhusu kukagua mipangilio hii. Iwashe kisha thibitisha.",
+    "xiaomi": "Xiaomi, Redmi na POCO hazituruhusu kukagua mpangilio huu. Gusa pale kidole kinapoonyesha kisha urudi: hatua inayofuata itaonekana yenyewe.",
     "autostart": "Kuanza kiotomatiki",
     "noLimits": "Kiokoa betri: “Bila vikwazo”",
     "lockScreen": "Onyesha kwenye skrini iliyofungwa",
-    "confirm": "Nimeviwasha"
+    "step": "Hatua {current} kati ya {total}",
+    "how": "Kitufe hufungua skrini hii kwenye simu yako. Gusa pale kidole kinapoonyesha kisha urudi: hatua inayofuata itaonekana yenyewe.",
+    "allow": "Ruhusu",
+    "background": "Mahali: “Ruhusu kila wakati”",
+    "stillOff": "Bado imezimwa. Jaribu tena.",
+    "ready": "Tayari: {app} italia pia simu ikiwa imefungwa",
+    "tryIt": "Gusa kitufe ili usikie kengele. Huacha yenyewe au unapogusa skrini.",
+    "test": "Jaribu kengele",
+    "review": "Kagua ruhusa za simu"
+  },
+  "report": {
+    "button": "Ripoti tatizo la sauti au programu",
+    "issue": "Tatizo la sauti au programu",
+    "sends": "Pamoja na ujumbe wako tunatuma modeli ya simu yako, matoleo ya mfumo na programu, na ruhusa zilizowashwa. Kamwe si mahali ulipo wala manenosiri yako.",
+    "linked": "Simu imeunganishwa kwa GPS"
   },
   "handoff": {
     "opening": "Inafungua Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Ongeza duka lako",
       "promoBanner": "Okoa leo unapolipa kwa Pi!",
       "pharmacyHint": "Dawa na utunzaji wa kibinafsi",
-      "errandsHint": "Tunabeba chochote unachohitaji",
-      "newStores": "Mpya kwenye OmniDrop"
+      "errandsHint": "Tunabeba chochote unachohitaji"
     },
     "categories": {
       "restaurants": "Mikahawa",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Inapendekezwa: azimio la juu, picha kali iliyo na uwasilishaji wa kitaalamu wa bidhaa)",
       "preview": "Hakiki",
       "uploadProductPhoto": "Pakia picha ya bidhaa",
-      "orPasteAnHttpsPhotoLink": "au ubandike kiungo cha picha cha https",
       "removePhoto": "Ondoa picha",
       "todaySales": "Leo Mauzo",
       "activeOrders": "Maagizo Amilifu",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Ukibadilisha jina, linakaguliwa tena.",
     "photo": "Picha ya duka au leseni yake",
     "photoNote": "Timu inayokagua ombi lako pekee ndiyo huiona.",
+    "publicPhoto": "Picha au nembo ambayo wateja wanaona",
     "missing": "Haijajazwa",
-    "published": "Tukiliidhinisha, wateja wataona jina, aina, anwani, saa na menyu; kamwe si barua pepe yako, simu yako wala picha."
+    "published": "Tukiliidhinisha, wateja wataona jina, picha au nembo, aina, anwani, saa na menyu; kamwe si barua pepe yako, simu yako wala picha ya ukaguzi."
   },
   "location": {
     "live": "Moja kwa moja",

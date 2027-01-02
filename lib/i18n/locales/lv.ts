@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Signāli un atgādinājumi",
     "fullScreen": "Pilnekrāna paziņojumi",
     "samsung": "Samsung ierīcē pārbaudiet arī, vai {app} nav sadaļā “Gulošās lietotnes”.",
-    "xiaomi": "Xiaomi, Redmi un POCO neļauj mums pārbaudīt šos iestatījumus. Ieslēdziet tos un pēc tam apstipriniet.",
+    "xiaomi": "Xiaomi, Redmi un POCO neļauj mums pārbaudīt šo iestatījumu. Pieskarieties tur, kur rāda pirksts, un atgriezieties: nākamais solis parādīsies pats.",
     "autostart": "Automātiskā palaišana",
     "noLimits": "Akumulatora taupīšana: “Bez ierobežojumiem”",
     "lockScreen": "Rādīt bloķēšanas ekrānā",
-    "confirm": "Viss ieslēgts"
+    "step": "{current}. solis no {total}",
+    "how": "Poga atver šo ekrānu jūsu tālrunī. Pieskarieties tur, kur rāda pirksts, un atgriezieties: nākamais solis parādīsies pats.",
+    "allow": "Atļaut",
+    "background": "Atrašanās vieta: “Atļaut visu laiku”",
+    "stillOff": "Vēl nav ieslēgts. Mēģiniet vēlreiz.",
+    "ready": "Gatavs: {app} zvanīs arī ar bloķētu tālruni",
+    "tryIt": "Pieskarieties pogai, lai dzirdētu signālu. Tas apstājas pats vai pieskaroties ekrānam.",
+    "test": "Pārbaudīt signālu",
+    "review": "Pārskatīt tālruņa atļaujas"
+  },
+  "report": {
+    "button": "Ziņot par skaņas vai lietotnes problēmu",
+    "issue": "Skaņas vai lietotnes problēma",
+    "sends": "Kopā ar jūsu ziņu mēs nosūtām tālruņa modeli, sistēmas un lietotnes versijas un to, kuras atļaujas ir ieslēgtas. Nekad jūsu atrašanās vietu vai paroles.",
+    "linked": "Tālrunis saistīts ar GPS"
   },
   "handoff": {
     "opening": "Atver Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Pievienojiet savu veikalu",
       "promoBanner": "Ietaupiet šodien, maksājot ar Pi!",
       "pharmacyHint": "Zāles un personīgā aprūpe",
-      "errandsHint": "Mēs pārvadājam visu, kas jums nepieciešams",
-      "newStores": "Jaunumi OmniDrop"
+      "errandsHint": "Mēs pārvadājam visu, kas jums nepieciešams"
     },
     "categories": {
       "restaurants": "Restorāni",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Ieteicams: augstas izšķirtspējas, asa fotogrāfija ar profesionālu produkta prezentāciju)",
       "preview": "Priekšskatījums",
       "uploadProductPhoto": "Augšupielādējiet produkta fotoattēlu",
-      "orPasteAnHttpsPhotoLink": "vai ielīmējiet https fotoattēla saiti",
       "removePhoto": "Noņemt fotoattēlu",
       "todaySales": "Šodien pārdošana",
       "activeOrders": "Aktīvie pasūtījumi",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Ja mainīsiet nosaukumu, tas atkal tiks izskatīts.",
     "photo": "Veikala vai atļaujas foto",
     "photoNote": "To redz tikai komanda, kas izskata jūsu pieteikumu.",
+    "publicPhoto": "Foto vai logotips, ko redz klienti",
     "missing": "Nav aizpildīts",
-    "published": "Ja mēs to apstiprināsim, klienti redzēs nosaukumu, kategoriju, adresi, darba laiku un ēdienkarti; nekad jūsu e-pastu, tālruni vai foto."
+    "published": "Ja mēs to apstiprināsim, klienti redzēs nosaukumu, foto vai logotipu, kategoriju, adresi, darba laiku un ēdienkarti; nekad jūsu e-pastu, tālruni vai pārbaudei nosūtīto foto."
   },
   "location": {
     "live": "Tiešraide",

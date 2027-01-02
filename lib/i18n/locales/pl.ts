@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Alarmy i przypomnienia",
     "fullScreen": "Powiadomienia na pełnym ekranie",
     "samsung": "Na Samsungu sprawdź też, czy {app} nie jest w „Uśpionych aplikacjach”.",
-    "xiaomi": "Xiaomi, Redmi i POCO nie pozwalają nam sprawdzić tych ustawień. Włącz je, a potem potwierdź.",
+    "xiaomi": "Xiaomi, Redmi i POCO nie pozwalają nam sprawdzić tego ustawienia. Dotknij miejsca, które wskazuje palec, i wróć: następny krok pojawi się sam.",
     "autostart": "Autostart",
     "noLimits": "Oszczędzanie baterii: „Bez ograniczeń”",
     "lockScreen": "Pokazuj na ekranie blokady",
-    "confirm": "Mam już włączone"
+    "step": "Krok {current} z {total}",
+    "how": "Przycisk otwiera ten ekran w telefonie. Dotknij miejsca, które wskazuje palec, i wróć: następny krok pojawi się sam.",
+    "allow": "Zezwól",
+    "background": "Lokalizacja: „Zawsze zezwalaj”",
+    "stillOff": "Nadal wyłączone. Spróbuj ponownie.",
+    "ready": "Gotowe: {app} zadzwoni także przy zablokowanym telefonie",
+    "tryIt": "Dotknij przycisku, aby usłyszeć alarm. Wyłączy się sam lub po dotknięciu ekranu.",
+    "test": "Wypróbuj alarm",
+    "review": "Sprawdź uprawnienia telefonu"
+  },
+  "report": {
+    "button": "Zgłoś problem z dźwiękiem lub aplikacją",
+    "issue": "Problem z dźwiękiem lub aplikacją",
+    "sends": "Razem z wiadomością wysyłamy model telefonu, wersje systemu i aplikacji oraz informację, które uprawnienia są włączone. Nigdy Twojej lokalizacji ani haseł.",
+    "linked": "Telefon połączony z GPS"
   },
   "handoff": {
     "opening": "Otwieranie Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Dodaj swój sklep",
       "promoBanner": "Oszczędź już dziś, płacąc Pi!",
       "pharmacyHint": "Leki i higiena osobista",
-      "errandsHint": "Przewieziemy wszystko, czego potrzebujesz",
-      "newStores": "Nowe w OmniDrop"
+      "errandsHint": "Przewieziemy wszystko, czego potrzebujesz"
     },
     "categories": {
       "restaurants": "Restauracje",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Zalecane: ostre zdjęcie w wysokiej rozdzielczości z profesjonalną prezentacją produktu)",
       "preview": "Podgląd",
       "uploadProductPhoto": "Prześlij zdjęcie produktu",
-      "orPasteAnHttpsPhotoLink": "lub wklej link do zdjęcia https",
       "removePhoto": "Usuń zdjęcie",
       "todaySales": "Dzisiaj sprzedaż",
       "activeOrders": "Aktywne zamówienia",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Jeśli zmienisz nazwę, znów trafi do weryfikacji.",
     "photo": "Zdjęcie lokalu lub zezwolenia",
     "photoNote": "Widzi je tylko zespół, który rozpatruje Twoje zgłoszenie.",
+    "publicPhoto": "Zdjęcie lub logo widoczne dla klientów",
     "missing": "Nie podano",
-    "published": "Jeśli go zatwierdzimy, klienci zobaczą nazwę, kategorię, adres, godziny i menu; nigdy Twojego e-maila, telefonu ani zdjęcia."
+    "published": "Jeśli go zatwierdzimy, klienci zobaczą nazwę, zdjęcie lub logo, kategorię, adres, godziny i menu; nigdy Twojego e-maila, telefonu ani zdjęcia wysłanego do weryfikacji."
   },
   "location": {
     "live": "Na żywo",

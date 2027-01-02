@@ -54,7 +54,7 @@ function orderTitle(order: Order, storeName: string | undefined, t: (key: string
 
 /** Top of the customer's order cards, edge to edge in their p-4: the photo of its store (an errand has none), its name, number and state. */
 export function OrderCover({ order, showStatus = true }: { order: Order; showStatus?: boolean }) {
-  const { getStoreDetails } = useMerchantOperations();
+  const { getStoreDetails, getStorePhoto } = useMerchantOperations();
   const { t } = useTranslation();
   const store = order.isCourier ? undefined : getStoreDetails(order.storeId);
   return (
@@ -63,11 +63,13 @@ export function OrderCover({ order, showStatus = true }: { order: Order; showSta
         <span className="absolute inset-0">
           <FoodPhoto
             photo={getStoreCoverPhoto(store.id, store.icon)}
+            src={getStorePhoto(store.id)}
             theme={getStoreTheme(store.icon)}
             width={720}
             height={260}
             className="size-full"
             iconClassName="hidden"
+            underText
           />
           <span className="absolute inset-0 bg-linear-to-t from-pi-violet-900/95 via-pi-violet-900/55 to-pi-violet-900/25" />
         </span>
@@ -76,7 +78,7 @@ export function OrderCover({ order, showStatus = true }: { order: Order; showSta
         <div className="flex min-h-6 justify-end">{showStatus && <StatusBadge status={order.status} accent="pi" />}</div>
         <div className="flex items-center gap-2.5">
           {store ? (
-            <StoreIcon icon={store.icon} className="size-11 border-2 border-white" />
+            <StoreIcon icon={store.icon} src={getStorePhoto(store.id)} className="size-11 border-2 border-white" />
           ) : (
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border-2 border-pi-gold-400 bg-white/10 text-pi-gold-400">
               <Bike className="size-6" aria-hidden="true" />

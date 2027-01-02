@@ -72,7 +72,7 @@ const row = (code) => db.omnidrop_shared_state.find((item) => item.key === `devi
 const cookieOf = (answer) => /omnidrop_session=([^;]+)/.exec(answer.cookie)[1];
 const me = async (token) => {
   const res = await sessionRoute.GET(new Request("https://omnidrop.example/api/session", { headers: { cookie: `omnidrop_session=${token}` } }));
-  return { status: res.status, body: await res.json() };
+  return { status: res.status, body: await res.json(), cookie: res.headers.get("set-cookie") };
 };
 /** Runs fn with the clock moved on. */
 async function later(ms, fn) {
@@ -310,22 +310,70 @@ const yes = (code, uid = "eva", via = "link") => call({ action: "approve", code,
   const chained = await call({ action: "approve", code: q.code }, { headers: { cookie: `omnidrop_session=${token}` } });
   assert.deepEqual([chained.status, chained.body.reason], [403, "pi_browser_required"]);
   ok("a session of the app cannot link another phone");
-  await later(13 * 3600_000, async () => {
-    assert.equal((await me(token)).status, 200);
-    for (const role of ["admin", "moderator", "support"]) {
-      user.role = role;
-      assert.equal((await me(token)).status, 401);
-      const denied = await shared.resolveActor(new Request("https://omnidrop.example/x", { headers: { cookie: `omnidrop_session=${token}` } }), (await import(FAKE)).getSupabaseAdminClient());
-      assert.equal(denied.response.status, 401);
-    }
-    user.role = "customer";
+  const DAY = 24 * 3600_000;
+  const client = (await import(FAKE)).getSupabaseAdminClient();
+  const fromApp = (path, method = "GET", body) => new Request(`https://omnidrop.example${path}`, {
+    method, headers: { cookie: `omnidrop_session=${token}`, "content-type": "application/json" }, body: body && JSON.stringify(body),
   });
-  ok("customers stay signed in; the staff confirms again every 12 hours");
-  await later(31 * 24 * 3600_000, async () => assert.equal((await me(token)).status, 401));
-  ok("the session ends after 30 days");
+  await later(13 * 3600_000, async () => {
+    for (const role of ["customer", "admin", "moderator", "support"]) {
+      user.role = role;
+      assert.equal((await me(token)).status, 200);
+      const { actor } = await shared.resolveActor(fromApp("/api/orders"), client);
+      assert.deepEqual([actor.role, actor.app], [role, true]);
+    }
+  });
+  ok("v1.5.2: customers, stores, riders and the team stay signed in");
+
+  // The team works in the apps, and what only /admin does stays in Pi Browser.
+  user.role = "admin";
+  process.env.PI_API_KEY = "only-for-this-local-check";
+  const routes = {};
+  for (const [name, path] of [["requests", "admin/operator-requests"], ["health", "health/supabase"], ["reconcile", "pi/reconcile"], ["state", "shared-state"]]) {
+    routes[name] = await import(`${ROOT}app/api/${path}/route.ts`);
+  }
+  const closed = {
+    requests: await routes.requests.GET(fromApp("/api/admin/operator-requests")),
+    health: await routes.health.GET(fromApp("/api/health/supabase")),
+    reconcile: await routes.reconcile.POST(fromApp("/api/pi/reconcile", "POST", { scope: "all" })),
+    state: await routes.state.PATCH(fromApp("/api/shared-state", "PATCH", { key: "platform_config", sections: { platformCommissionPercent: 1 } })),
+  };
+  for (const [name, answer] of Object.entries(closed)) assert.deepEqual([name, answer.status, (await answer.json()).reason], [name, 403, "role_forbidden"]);
+  const { actor: applications } = await shared.resolveActor(fromApp("/api/applications?review=1"), client);
+  assert.equal(applications.role, "customer");
+  assert.equal((await routes.reconcile.POST(fromApp("/api/pi/reconcile", "POST", {}))).status, 200);
+  const browser = new Request("https://omnidrop.example/api/admin/operator-requests", pi("dani"));
+  assert.equal((await routes.requests.GET(browser)).status, 200);
+  ok("the sign-ups, the payments of everybody, the diagnosis and the configuration only open from Pi Browser");
+
+  const ad = (approval) => ({ id: "pl-1", storeId: "greenleaf", days: 7, paymentPreference: "omni", createdAt: 1, approval, reviewedAt: null, featuredUntil: null });
+  const write = (request) => routes.state.PATCH(request).then(async (answer) => [answer.status, (await answer.json()).merchant_operations.value]);
+  const sections = { promotions: [{ id: "promo-1", storeId: "greenleaf", title: "Promo", kind: "free_delivery", createdAt: 1, approval: "approved" }], placementRequests: [ad("approved")], adPricing: { hero: { pricePi7d: 1 } }, adPricingVersion: 2 };
+  let [status, value] = await write(fromApp("/api/shared-state", "PATCH", { key: "merchant_operations", sections }));
+  assert.deepEqual([status, value.promotions[0].approval, value.placementRequests[0].approval, "adPricing" in value], [200, "pending", "pending", false]);
+  const review = { ...pi("dani"), method: "PATCH", body: JSON.stringify({ key: "merchant_operations", sections }) };
+  [status, value] = await write(new Request("https://omnidrop.example/api/shared-state", review));
+  assert.deepEqual([status, value.promotions[0].approval, value.placementRequests[0].approval, value.adPricing.hero.pricePi7d], [200, "approved", "approved", 1]);
+  [status, value] = await write(fromApp("/api/shared-state", "PATCH", { key: "merchant_operations", sections: { promotions: [{ ...sections.promotions[0], title: "Otra", approval: "rejected" }] } }));
+  assert.deepEqual([status, value.promotions[0].title, value.promotions[0].approval], [200, "Otra", "approved"]);
+  ok("from an app the team changes a store as its merchant does: promotions, ads and their prices are decided in /admin");
+  user.role = "customer";
+
+  await later(3 * DAY, async () => assert.equal((await me(token)).cookie, null));
+  const renewed = await later(8 * DAY, () => me(token));
+  assert.match(renewed.cookie, /omnidrop_session=[^;]+;.*Max-Age=2592000/i);
+  const next = cookieOf(renewed);
+  await later(31 * DAY, async () => {
+    assert.equal((await me(token)).status, 401);
+    assert.equal((await me(next)).status, 200);
+  });
+  await later(39 * DAY, async () => assert.equal((await me(next)).status, 401));
+  const inBrowser = await sessionRoute.GET(new Request("https://omnidrop.example/api/session", pi("dani")));
+  assert.deepEqual([inBrowser.status, inBrowser.headers.get("set-cookie")], [200, null]);
+  ok("using the app starts its 30 days again, once a week; only a phone left unused for 30 days links again");
   user.session_valid_after = new Date(Date.now() + 1000).toISOString();
-  assert.equal((await me(token)).status, 401);
-  ok("signing out on every device closes the app too");
+  for (const value of [token, next]) assert.equal((await me(value)).status, 401);
+  ok("signing out on every device closes the app too, also with its days renewed");
 }
 
 // ===== The GPS credential stays apart =====

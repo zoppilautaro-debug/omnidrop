@@ -9,12 +9,14 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
 import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.location.LocationManagerCompat;
 import java.util.Locale;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -23,6 +25,9 @@ import org.json.JSONObject;
  * v1.5.1: what the phone must allow for the alarm to be heard with the screen locked, read from the
  * system, and the way to each setting. The web asks for it once the person is in its role
  * (OmniDropWebActivity), and OmniRider also on its GPS screen (LocationSettingsPlugin).
+ *
+ * v1.5.2: also the location of OmniRider, for the same step by step guide, and which phone and version
+ * it is, for the report of a problem that the person sends to Support.
  */
 final class AlertSettings {
     private static final String ASKED_PREFS = "omnidrop_rider_asked";
@@ -31,9 +36,10 @@ final class AlertSettings {
 
     private AlertSettings() {}
 
-    /** For the page (lib/omnidrop/native-alerts.ts). */
+    /** For the page (lib/omnidrop/native-alerts.ts): plain values, never a credential nor whose phone it is. */
     static JSONObject state(Context context) throws JSONException {
-        return new JSONObject()
+        boolean rider = "rider".equals(BuildConfig.ROLE);
+        JSONObject state = new JSONObject()
                 .put("notifications", alarmOn(context))
                 .put("battery", batteryOn(context))
                 .put("exactAlarm", exactAlarmOn(context))
@@ -41,9 +47,19 @@ final class AlertSettings {
                 .put("maker", maker())
                 .put("confirmed", "1".equals(context
                         .getSharedPreferences(RiderTrackingService.TOKEN_PREFS, Context.MODE_PRIVATE).getString(CONFIRMED, "")))
-                // The phone rings by itself: the page does not need to sound too.
-                .put("listening", "rider".equals(BuildConfig.ROLE)
-                        ? RiderTrackingService.canStart(context) : AlertListenService.listening(context));
+                // The phone hears the orders by itself, also locked.
+                .put("listening", rider ? RiderTrackingService.canStart(context) : AlertListenService.listening(context))
+                .put("model", Build.MANUFACTURER + " " + Build.MODEL)
+                .put("android", Build.VERSION.RELEASE)
+                .put("app", BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")");
+        return rider ? state.put("background", RiderTrackingService.alwaysLocated(context))
+                .put("gps", gpsOn(context)).put("linked", RiderTrackingService.linked(context)) : state;
+    }
+
+    /** The location switch of the phone. */
+    static boolean gpsOn(Context context) {
+        LocationManager manager = context.getSystemService(LocationManager.class);
+        return manager != null && LocationManagerCompat.isLocationEnabled(manager);
     }
 
     static void confirm(Context context) {
@@ -119,6 +135,18 @@ final class AlertSettings {
                 ok = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
                         && launch(activity, new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, app));
                 break;
+            // Only OmniRider.
+            case "gps":
+                ok = launch(activity, new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+                break;
+            case "location":
+                ok = askLocation(activity);
+                break;
+            case "background":
+                // Android 11+ opens the location permission page ("Permitir todo el tiempo").
+                ok = RiderTrackingService.hasFineLocation(activity) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                        ? askOnce(activity, "background", Manifest.permission.ACCESS_BACKGROUND_LOCATION) : askLocation(activity);
+                break;
             // Xiaomi / Redmi / POCO (MIUI, HyperOS): screens of their own.
             case "autostart":
                 ok = launch(activity, new Intent().setComponent(new ComponentName("com.miui.securitycenter",
@@ -153,6 +181,11 @@ final class AlertSettings {
         asked.edit().putBoolean(key, true).apply();
         ActivityCompat.requestPermissions(activity, permissions, 7000);
         return true;
+    }
+
+    private static boolean askLocation(Activity activity) {
+        return askOnce(activity, "location",
+                Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION);
     }
 
     static boolean launch(Context context, Intent intent) {

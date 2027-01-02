@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Alarmi i podsjetnici",
     "fullScreen": "Obavijesti preko cijelog zaslona",
     "samsung": "Na Samsungu provjerite i da {app} nije u „Uspavanim aplikacijama“.",
-    "xiaomi": "Xiaomi, Redmi i POCO ne dopuštaju nam provjeru ovih postavki. Uključite ih pa potvrdite.",
+    "xiaomi": "Xiaomi, Redmi i POCO ne dopuštaju nam provjeru ove postavke. Dodirnite gdje prst pokazuje i vratite se: sljedeći korak pojavljuje se sam.",
     "autostart": "Autostart",
     "noLimits": "Štednja baterije: „Bez ograničenja“",
     "lockScreen": "Prikaži na zaključanom zaslonu",
-    "confirm": "Sve je uključeno"
+    "step": "Korak {current} od {total}",
+    "how": "Gumb otvara ovaj zaslon na vašem telefonu. Dodirnite gdje prst pokazuje i vratite se: sljedeći korak pojavljuje se sam.",
+    "allow": "Dopusti",
+    "background": "Lokacija: „Dopusti cijelo vrijeme“",
+    "stillOff": "Još nije uključeno. Pokušajte ponovno.",
+    "ready": "Gotovo: {app} će zvoniti i kad je telefon zaključan",
+    "tryIt": "Dodirnite gumb da čujete alarm. Prestaje sam ili kad dodirnete zaslon.",
+    "test": "Isprobaj alarm",
+    "review": "Provjeri dopuštenja telefona"
+  },
+  "report": {
+    "button": "Prijavi problem sa zvukom ili aplikacijom",
+    "issue": "Problem sa zvukom ili aplikacijom",
+    "sends": "Uz vašu poruku šaljemo model telefona, verzije sustava i aplikacije te koja su dopuštenja uključena. Nikad vašu lokaciju ni lozinke.",
+    "linked": "Telefon povezan za GPS"
   },
   "handoff": {
     "opening": "Otvaranje Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Dodajte svoju trgovinu",
       "promoBanner": "Uštedite danas uz plaćanje pomoću Pi!",
       "pharmacyHint": "Lijekovi i osobna njega",
-      "errandsHint": "Nosimo sve što vam treba",
-      "newStores": "Novo na OmniDropu"
+      "errandsHint": "Nosimo sve što vam treba"
     },
     "categories": {
       "restaurants": "Restorani",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Preporučeno: oštra fotografija visoke rezolucije uz profesionalnu prezentaciju proizvoda)",
       "preview": "Pregled",
       "uploadProductPhoto": "Prenesite fotografiju proizvoda",
-      "orPasteAnHttpsPhotoLink": "ili zalijepite https vezu za fotografiju",
       "removePhoto": "Ukloni fotografiju",
       "todaySales": "Današnja prodaja",
       "activeOrders": "Aktivne narudžbe",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Ako promijenite naziv, ponovno ide na pregled.",
     "photo": "Fotografija lokala ili dozvole",
     "photoNote": "Vidi je samo tim koji pregledava vaš zahtjev.",
+    "publicPhoto": "Fotografija ili logotip koji vide kupci",
     "missing": "Nije uneseno",
-    "published": "Ako je odobrimo, kupci vide naziv, kategoriju, adresu, radno vrijeme i jelovnik; nikad vašu e-poštu, telefon ni fotografiju."
+    "published": "Ako je odobrimo, kupci vide naziv, fotografiju ili logotip, kategoriju, adresu, radno vrijeme i jelovnik; nikad vašu e-poštu, telefon ni fotografiju poslanu na provjeru."
   },
   "location": {
     "live": "Uživo",

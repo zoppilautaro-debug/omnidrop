@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "알람 및 리마인더",
     "fullScreen": "전체 화면 알림",
     "samsung": "Samsung에서는 “절전 상태의 앱”에 {app} 앱이 들어 있지 않은지도 확인하세요.",
-    "xiaomi": "Xiaomi, Redmi, POCO에서는 앱이 이 설정을 확인할 수 없습니다. 켠 다음 “모두 켰습니다”를 눌러 주세요.",
+    "xiaomi": "Xiaomi, Redmi, POCO에서는 앱이 이 설정을 확인할 수 없습니다. 손가락이 가리키는 곳을 누르고 돌아오면 다음 단계가 자동으로 나타납니다.",
     "autostart": "자동 시작",
     "noLimits": "배터리 절약: “제한 없음”",
     "lockScreen": "잠금 화면에 표시",
-    "confirm": "모두 켰습니다"
+    "step": "{total}단계 중 {current}단계",
+    "how": "버튼을 누르면 휴대전화의 이 화면이 열립니다. 손가락이 가리키는 곳을 누르고 돌아오면 다음 단계가 자동으로 나타납니다.",
+    "allow": "허용",
+    "background": "위치: “항상 허용”",
+    "stillOff": "아직 켜지지 않았습니다. 다시 시도해 주세요.",
+    "ready": "완료: 휴대전화가 잠겨 있어도 {app} 알람이 울립니다",
+    "tryIt": "버튼을 눌러 알람을 들어 보세요. 저절로 멈추거나 화면을 터치하면 멈춥니다.",
+    "test": "알람 테스트",
+    "review": "휴대전화 권한 확인"
+  },
+  "report": {
+    "button": "소리 또는 앱 문제 신고",
+    "issue": "소리 또는 앱 문제",
+    "sends": "메시지와 함께 휴대전화 모델, 시스템 및 앱 버전, 켜져 있는 권한을 보냅니다. 위치나 비밀번호는 절대 보내지 않습니다.",
+    "linked": "GPS용으로 휴대전화 연결됨"
   },
   "handoff": {
     "opening": "Pi Browser 여는 중…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "내 매장 등록하기",
       "promoBanner": "오늘 Pi로 결제하고 아끼세요!",
       "pharmacyHint": "의약품과 생활 건강용품",
-      "errandsHint": "필요한 것을 대신 전달해요",
-      "newStores": "OmniDrop 신규 매장"
+      "errandsHint": "필요한 것을 대신 전달해요"
     },
     "categories": {
       "restaurants": "음식점",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(권장사항: 제품을 전문적으로 소개하는 고해상도의 선명한 사진)",
       "preview": "미리보기",
       "uploadProductPhoto": "제품 사진 업로드",
-      "orPasteAnHttpsPhotoLink": "또는 https 사진 링크를 붙여넣으세요.",
       "removePhoto": "사진 삭제",
       "todaySales": "오늘의 매출",
       "activeOrders": "활성 주문",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "이름을 바꾸면 다시 검토됩니다.",
     "photo": "매장 또는 영업 허가증 사진",
     "photoNote": "신청을 검토하는 팀만 볼 수 있습니다.",
+    "publicPhoto": "고객에게 보이는 사진 또는 로고",
     "missing": "미입력",
-    "published": "승인되면 고객은 이름, 카테고리, 주소, 영업시간, 메뉴를 봅니다. 이메일, 전화번호, 사진은 절대 보이지 않습니다."
+    "published": "승인되면 고객은 이름, 사진 또는 로고, 카테고리, 주소, 영업시간, 메뉴를 봅니다. 이메일, 전화번호, 심사용 사진은 절대 보이지 않습니다."
   },
   "location": {
     "live": "실시간",

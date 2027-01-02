@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Báo thức và lời nhắc",
     "fullScreen": "Thông báo toàn màn hình",
     "samsung": "Trên Samsung, hãy kiểm tra thêm {app} không nằm trong “Ứng dụng ngủ”.",
-    "xiaomi": "Xiaomi, Redmi và POCO không cho chúng tôi kiểm tra các cài đặt này. Hãy bật chúng rồi xác nhận.",
+    "xiaomi": "Xiaomi, Redmi và POCO không cho chúng tôi kiểm tra cài đặt này. Chạm vào chỗ ngón tay chỉ rồi quay lại: bước tiếp theo sẽ tự hiện ra.",
     "autostart": "Tự động khởi chạy",
     "noLimits": "Tiết kiệm pin: “Không hạn chế”",
     "lockScreen": "Hiển thị trên màn hình khóa",
-    "confirm": "Tôi đã bật"
+    "step": "Bước {current}/{total}",
+    "how": "Nút này mở màn hình này trên điện thoại của bạn. Chạm vào chỗ ngón tay chỉ rồi quay lại: bước tiếp theo sẽ tự hiện ra.",
+    "allow": "Cho phép",
+    "background": "Vị trí: “Cho phép mọi lúc”",
+    "stillOff": "Vẫn chưa bật. Hãy thử lại.",
+    "ready": "Xong: {app} sẽ reo cả khi điện thoại bị khóa",
+    "tryIt": "Chạm vào nút để nghe báo động. Âm thanh tự dừng hoặc khi bạn chạm vào màn hình.",
+    "test": "Thử báo động",
+    "review": "Xem lại quyền của điện thoại"
+  },
+  "report": {
+    "button": "Báo cáo sự cố âm thanh hoặc ứng dụng",
+    "issue": "Sự cố âm thanh hoặc ứng dụng",
+    "sends": "Cùng với tin nhắn, chúng tôi gửi kiểu điện thoại, phiên bản hệ thống và ứng dụng, và những quyền đang bật. Không bao giờ gửi vị trí hay mật khẩu của bạn.",
+    "linked": "Điện thoại đã liên kết cho GPS"
   },
   "handoff": {
     "opening": "Đang mở Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Thêm cửa hàng của bạn",
       "promoBanner": "Hãy tiết kiệm ngay hôm nay khi bạn thanh toán bằng Pi!",
       "pharmacyHint": "Thuốc và chăm sóc cá nhân",
-      "errandsHint": "Chúng tôi mang theo bất cứ thứ gì bạn cần",
-      "newStores": "Mới trên OmniDrop"
+      "errandsHint": "Chúng tôi mang theo bất cứ thứ gì bạn cần"
     },
     "categories": {
       "restaurants": "Nhà hàng",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Khuyến nghị: ảnh có độ phân giải cao, sắc nét, trình bày sản phẩm chuyên nghiệp)",
       "preview": "Xem trước",
       "uploadProductPhoto": "Tải ảnh sản phẩm lên",
-      "orPasteAnHttpsPhotoLink": "hoặc dán liên kết ảnh https",
       "removePhoto": "Xóa ảnh",
       "todaySales": "Bán hàng hôm nay",
       "activeOrders": "Lệnh đang hoạt động",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Nếu đổi tên, cửa hàng sẽ được xem xét lại.",
     "photo": "Ảnh cửa hàng hoặc giấy phép",
     "photoNote": "Chỉ nhóm xét đơn của bạn mới thấy ảnh này.",
+    "publicPhoto": "Ảnh hoặc logo mà khách hàng thấy",
     "missing": "Chưa điền",
-    "published": "Nếu được duyệt, khách hàng thấy tên, loại, địa chỉ, giờ mở cửa và thực đơn; không bao giờ thấy email, điện thoại của bạn hay ảnh này."
+    "published": "Nếu được duyệt, khách hàng thấy tên, ảnh hoặc logo, loại, địa chỉ, giờ mở cửa và thực đơn; không bao giờ thấy email, điện thoại của bạn hay ảnh gửi để xét duyệt."
   },
   "location": {
     "live": "Trực tiếp",

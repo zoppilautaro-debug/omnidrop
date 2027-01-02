@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Äratused ja meeldetuletused",
     "fullScreen": "Täisekraanil teavitused",
     "samsung": "Samsungis kontrollige ka, et {app} poleks jaotises „Magavad rakendused“.",
-    "xiaomi": "Xiaomi, Redmi ja POCO ei luba meil neid seadeid kontrollida. Lülitage need sisse ja kinnitage siis.",
+    "xiaomi": "Xiaomi, Redmi ja POCO ei luba meil seda seadet kontrollida. Puudutage kohta, kuhu sõrm osutab, ja tulge tagasi: järgmine samm ilmub ise.",
     "autostart": "Automaatkäivitus",
     "noLimits": "Akusäästja: „Piiranguteta“",
     "lockScreen": "Kuva lukustuskuval",
-    "confirm": "Olen need sisse lülitanud"
+    "step": "Samm {current}/{total}",
+    "how": "Nupp avab selle ekraani teie telefonis. Puudutage kohta, kuhu sõrm osutab, ja tulge tagasi: järgmine samm ilmub ise.",
+    "allow": "Luba",
+    "background": "Asukoht: „Luba kogu aeg“",
+    "stillOff": "See pole veel sisse lülitatud. Proovige uuesti.",
+    "ready": "Valmis: {app} heliseb ka lukustatud telefoniga",
+    "tryIt": "Puudutage nuppu, et alarmi kuulda. See lõpeb ise või ekraani puudutamisel.",
+    "test": "Proovi alarmi",
+    "review": "Vaata üle telefoni load"
+  },
+  "report": {
+    "button": "Teata heli- või rakendusprobleemist",
+    "issue": "Heli- või rakendusprobleem",
+    "sends": "Koos teie sõnumiga saadame teie telefoni mudeli, süsteemi ja rakenduse versioonid ning info, millised load on sees. Mitte kunagi teie asukohta ega paroole.",
+    "linked": "Telefon on GPS-i jaoks seotud"
   },
   "handoff": {
     "opening": "Pi Browser avaneb…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Lisage oma pood",
       "promoBanner": "Säästke juba täna, kui maksate Pi-ga!",
       "pharmacyHint": "Ravimid ja isiklik hooldus",
-      "errandsHint": "Me kanname kõike, mida vajate",
-      "newStores": "Uued OmniDropis"
+      "errandsHint": "Me kanname kõike, mida vajate"
     },
     "categories": {
       "restaurants": "Restoranid",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Soovitatav: kõrge eraldusvõimega terav foto toote professionaalse esitlusega)",
       "preview": "Eelvaade",
       "uploadProductPhoto": "Laadige üles tootefoto",
-      "orPasteAnHttpsPhotoLink": "või kleepige https foto link",
       "removePhoto": "Eemalda foto",
       "todaySales": "Täna müük",
       "activeOrders": "Aktiivsed tellimused",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Kui muudate nime, läheb see uuesti ülevaatusele.",
     "photo": "Foto poest või tegevusloast",
     "photoNote": "Seda näeb ainult teie taotlust läbivaatav meeskond.",
+    "publicPhoto": "Foto või logo, mida kliendid näevad",
     "missing": "Sisestamata",
-    "published": "Kui selle kinnitame, näevad kliendid nime, kategooriat, aadressi, lahtiolekuaegu ja menüüd; mitte kunagi teie e-posti, telefoni ega fotot."
+    "published": "Kui selle kinnitame, näevad kliendid nime, fotot või logo, kategooriat, aadressi, lahtiolekuaegu ja menüüd; mitte kunagi teie e-posti, telefoni ega kontrolliks saadetud fotot."
   },
   "location": {
     "live": "Reaalajas",

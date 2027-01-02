@@ -19,12 +19,14 @@ import { isMainnetBlocked } from "@/lib/system-config";
  * - "merchant_operations", section `ownStores`: what the customers may see of each store,
  *   its status, whose it is and where it signed up. No device writes it (/api/shared-state
  *   refuses the section) and nobody reads the last two.
+ * - the same row, section `photos`: the version of each photo of a store or a product that the customers see
+ *   (/api/stores/photo). It follows the same two rules.
  * - the sign-up of the merchant: the person, email, phone and what the team answered.
  * - "store_document:<uid>": the photo it sends as proof, for the Propietario only.
  */
 
 const TABLE = "omnidrop_shared_state";
-const SHARED_KEY = "merchant_operations";
+export const SHARED_KEY = "merchant_operations";
 const DOCUMENT_PREFIX = "store_document:";
 /** What the sign-ups may fill of the shared row, whose limit is 400,000 (/api/shared-state). */
 export const OWN_STORES_MAX_CHARS = 300_000;
@@ -79,7 +81,7 @@ export function readableStores(actor: Actor, operations: JsonRecord): Record<str
  * other. `change` gets what is saved and gives the new value, or null to leave it as it is.
  * False when it could not be read or written.
  */
-async function changeRow(
+export async function changeRow(
   client: AdminClient,
   label: string,
   key: string,
@@ -197,6 +199,7 @@ export async function readStoresForReview(client: AdminClient) {
   const stores = savedStores(operations);
   const removed = new Set(list(operations.removedProductIds));
   const schedules = isRecord(operations.storeSchedules) ? operations.storeSchedules : {};
+  const photos = isRecord(operations.photos) ? operations.photos : {};
   const withDocument = new Set((documents.data ?? []).map((row) => row.key));
   return (record: JsonRecord) => {
     const id = text(record.actorId) ?? "";
@@ -209,6 +212,7 @@ export async function readStoresForReview(client: AdminClient) {
         (product) => isRecord(product) && product.storeId === id && !removed.has(product.id),
       ).length,
       document: withDocument.has(documentKey(String(record.uid))),
+      photo: text(photos[id]),
     };
   };
 }

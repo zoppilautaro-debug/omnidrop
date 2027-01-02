@@ -1,16 +1,10 @@
 package com.omnidrop.pi.rider;
 
-import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
-import android.location.LocationManager;
-import android.os.Build;
 import android.provider.Settings;
 import androidx.core.app.NotificationManagerCompat;
-import androidx.core.content.ContextCompat;
-import androidx.core.location.LocationManagerCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -23,7 +17,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * one-tap shortcuts for each, and control of the native RiderTrackingService.
  * APK v1.2: also checks the new-order alarm channel (not muted, not lowered).
  * APK v1.2.1: "Probar alarma" (testAlarm).
- * v1.5.1: what the alarm needs is shared with the web of the three apps (AlertSettings).
+ * v1.5.1: what the alarm needs is shared with the web of the three apps (AlertSettings); v1.5.2: and the location.
  */
 @CapacitorPlugin(name = "LocationSettings")
 public class LocationSettingsPlugin extends Plugin {
@@ -49,7 +43,7 @@ public class LocationSettingsPlugin extends Plugin {
     @PluginMethod
     public void status(PluginCall call) {
         JSObject result = new JSObject();
-        result.put("enabled", gpsOn());
+        result.put("enabled", AlertSettings.gpsOn(getContext()));
         call.resolve(result);
     }
 
@@ -67,9 +61,9 @@ public class LocationSettingsPlugin extends Plugin {
     public void checks(PluginCall call) {
         Context context = getContext();
         JSObject result = new JSObject();
-        result.put("gps", gpsOn());
+        result.put("gps", AlertSettings.gpsOn(context));
         result.put("location", RiderTrackingService.hasFineLocation(context));
-        result.put("background", granted(backgroundPermission()));
+        result.put("background", RiderTrackingService.alwaysLocated(context));
         result.put("battery", AlertSettings.batteryOn(context));
         result.put("notifications", NotificationManagerCompat.from(context).areNotificationsEnabled());
         result.put("alarm", AlertSettings.alarmOn(context));
@@ -78,28 +72,10 @@ public class LocationSettingsPlugin extends Plugin {
         call.resolve(result);
     }
 
-    /** Bloque 7D: fix one item: gps | location | background, or one of AlertSettings. */
+    /** Bloque 7D: fix one item (AlertSettings). */
     @PluginMethod
     public void fix(PluginCall call) {
-        String item = call.getString("item", "");
-        boolean ok = false;
-        switch (item) {
-            case "gps":
-                ok = AlertSettings.launch(getContext(), new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
-                break;
-            case "location":
-                ok = askLocation();
-                break;
-            case "background":
-                // Android 11+ opens the location permission page ("Permitir todo el tiempo").
-                ok = RiderTrackingService.hasFineLocation(getContext())
-                        ? AlertSettings.askOnce(getActivity(), "background", backgroundPermission()) : askLocation();
-                break;
-            default:
-                break;
-        }
-        // The rest, and the app's settings page when its own one does not open.
-        if (ok || AlertSettings.fix(getActivity(), item)) call.resolve();
+        if (AlertSettings.fix(getActivity(), call.getString("item", ""))) call.resolve();
         else call.reject("settings_unavailable");
     }
 
@@ -150,27 +126,5 @@ public class LocationSettingsPlugin extends Plugin {
         JSObject result = new JSObject();
         for (String key : prefs.getAll().keySet()) result.put(key, prefs.getString(key, ""));
         call.resolve(result);
-    }
-
-    // ---------------------------------------------------------------- utils
-
-    private boolean gpsOn() {
-        LocationManager manager = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
-        return manager != null && LocationManagerCompat.isLocationEnabled(manager);
-    }
-
-    private static String backgroundPermission() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                ? Manifest.permission.ACCESS_BACKGROUND_LOCATION
-                : Manifest.permission.ACCESS_FINE_LOCATION;
-    }
-
-    private boolean granted(String permission) {
-        return ContextCompat.checkSelfPermission(getContext(), permission) == PackageManager.PERMISSION_GRANTED;
-    }
-
-    private boolean askLocation() {
-        return AlertSettings.askOnce(getActivity(), "location",
-                Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION);
     }
 }

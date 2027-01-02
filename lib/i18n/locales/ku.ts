@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Alarm û bîranîn",
     "fullScreen": "Agahdariyên ekrana tijî",
     "samsung": "Li ser Samsung, her wiha kontrol bikin ku {app} di “Sepanên razayî” de nebe.",
-    "xiaomi": "Xiaomi, Redmi û POCO nahêlin em van mîhengan kontrol bikin. Wan çalak bikin û paşê piştrast bikin.",
+    "xiaomi": "Xiaomi, Redmi û POCO nahêlin em vê mîhengê kontrol bikin. Li cihê ku tilî nîşan dide bixin û vegerin: gava din bi xwe xuya dibe.",
     "autostart": "Destpêka otomatîk",
     "noLimits": "Tasarufa bataryayê: “Bê sînor”",
     "lockScreen": "Li ser ekrana qefilandinê nîşan bide",
-    "confirm": "Min çalak kirin"
+    "step": "Gav {current} ji {total}",
+    "how": "Bişkok vê ekranê li têlefona we vedike. Li cihê ku tilî nîşan dide bixin û vegerin: gava din bi xwe xuya dibe.",
+    "allow": "Destûr bide",
+    "background": "Cih: “Hemû wext destûr bide”",
+    "stillOff": "Hîn jî vemirî ye. Dîsa biceribînin.",
+    "ready": "Qediya: {app} dema têlefon kilîtkirî be jî dê lê bide",
+    "tryIt": "Ji bo bihîstina alarmê li bişkokê bixin. Ew bi xwe an dema hûn dest didin ekranê disekine.",
+    "test": "Alarmê biceribîne",
+    "review": "Destûrên têlefonê kontrol bike"
+  },
+  "report": {
+    "button": "Pirsgirêka deng an sepanê ragihîne",
+    "issue": "Pirsgirêka deng an sepanê",
+    "sends": "Bi peyama we re em modela têlefonê, guhertoyên pergalê û sepanê û kîjan destûr vekirî ne dişînin. Qet ne cih û şîfreyên we.",
+    "linked": "Têlefon ji bo GPS girêdayî ye"
   },
   "handoff": {
     "opening": "Pi Browser tê vekirin…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Dikana xwe zêde bikin",
       "promoBanner": "Dema ku hûn bi Pi-ê didin îro hilînin!",
       "pharmacyHint": "Derman û lênêrîna kesane",
-      "errandsHint": "Em her tiştê ku hûn hewce ne hildigirin",
-      "newStores": "Nû li OmniDrop"
+      "errandsHint": "Em her tiştê ku hûn hewce ne hildigirin"
     },
     "categories": {
       "restaurants": "Restaurants",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Pêşniyar: Wêneyek bi rezîliya bilind, bi pêşandanek profesyonel a hilberê)",
       "preview": "Pêşdîtin",
       "uploadProductPhoto": "Wêneyê hilberê barkirin",
-      "orPasteAnHttpsPhotoLink": "an girêdanek wêneya https bişopînin",
       "removePhoto": "Wêne jêbirin",
       "todaySales": "Îro Sales",
       "activeOrders": "Orders Active",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Ger hûn navî biguherînin, dîsa tê nirxandin.",
     "photo": "Wêneya dikanê an destûrnameyê",
     "photoNote": "Tenê tîma ku serlêdana we dinirxîne wê dibîne.",
+    "publicPhoto": "Wêne an logoya ku mişterî dibînin",
     "missing": "Nehatiye dagirtin",
-    "published": "Ger em pejirînin, mişterî nav, kategorî, navnîşan, demjimêr û menuyê dibînin; qet ne e-name, telefona we an wêneyê."
+    "published": "Ger em pejirînin, mişterî nav, wêne an logo, kategorî, navnîşan, demjimêr û menuyê dibînin; qet ne e-name, telefona we an wêneya ji bo kontrolê."
   },
   "location": {
     "live": "Zindî",

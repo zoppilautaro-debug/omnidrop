@@ -64,6 +64,9 @@ import org.json.JSONObject;
  *
  * v1.5.1: if Android closes the app in the middle of a shift, the service comes back by itself
  * (START_STICKY, and the alarm of BootReceiver) and asks the server before anything else.
+ *
+ * v1.5.2: without the credential, or with the location only "while in use", this service does not
+ * run: then the open page says what waits and the phone rings the same (OmniDropWebActivity, "ring").
  */
 public class RiderTrackingService extends Service {
 
@@ -78,6 +81,8 @@ public class RiderTrackingService extends Service {
     private static final String POLL_PATH = "/api/rider-device/poll?versionCode=" + BuildConfig.VERSION_CODE
             + "&versionName=" + android.net.Uri.encode(BuildConfig.VERSION_NAME);
     private static final java.util.concurrent.atomic.AtomicInteger probes = new java.util.concurrent.atomic.AtomicInteger();
+    /** On shift and asking the server: what waits rings from here. */
+    static volatile boolean watching;
 
     private static boolean needsTracking(JSONObject data) throws Exception {
         return data.getJSONObject("shift").getBoolean("active") || data.getJSONArray("assigned").length() > 0;
@@ -195,13 +200,22 @@ public class RiderTrackingService extends Service {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
-    /** R2: credential saved and location allowed all the time (needed for a start from the background). */
-    static boolean canStart(Context context) {
-        String token = context.getSharedPreferences(TOKEN_PREFS, MODE_PRIVATE).getString(TOKEN_KEY, "");
-        boolean background = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+    /** Location allowed all the time (needed for a start from the background). */
+    static boolean alwaysLocated(Context context) {
+        return hasFineLocation(context) && (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
                 || ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-                        == PackageManager.PERMISSION_GRANTED;
-        return token != null && !token.isEmpty() && hasFineLocation(context) && background;
+                        == PackageManager.PERMISSION_GRANTED);
+    }
+
+    /** The credential of the GPS is saved on this phone. */
+    static boolean linked(Context context) {
+        String token = context.getSharedPreferences(TOKEN_PREFS, MODE_PRIVATE).getString(TOKEN_KEY, "");
+        return token != null && !token.isEmpty();
+    }
+
+    /** R2: credential saved and location allowed all the time. */
+    static boolean canStart(Context context) {
+        return linked(context) && alwaysLocated(context);
     }
 
     @Override
@@ -266,6 +280,7 @@ public class RiderTrackingService extends Service {
     @Override
     public void onDestroy() {
         destroyed = true;
+        watching = false;
         handler.removeCallbacksAndMessages(null);
         stopLocation();
         alerts.update(Collections.emptyList());
@@ -336,6 +351,7 @@ public class RiderTrackingService extends Service {
         boolean active = shift.optBoolean("active") || data.optJSONArray("assigned").length() > 0;
         status("shift", active ? "active" : (shift != null && !shift.isNull("pausedUntil") ? "paused" : "off"));
         status("error", "");
+        watching = active;
         if (!active) {
             destroyed = true;
             handler.removeCallbacksAndMessages(null);

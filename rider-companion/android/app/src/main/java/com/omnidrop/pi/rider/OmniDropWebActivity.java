@@ -32,6 +32,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import java.util.ArrayList;
+import java.util.List;
 import org.json.JSONException;
 
 /**
@@ -53,6 +55,9 @@ import org.json.JSONException;
  *
  * v1.5.1: once the person is in its role, the page says what it wants to hear and asks for the
  * settings that are missing (omnidrop-alerts://); this screen tells it the real state of the phone.
+ *
+ * v1.5.2: in OmniRider and OmniStore the page never sounds by itself: it says what waits, and when no
+ * service is asking the server the phone rings from here with the same alarm.
  *
  * Leaving this screen never touches RiderTrackingService: a shift goes on.
  */
@@ -79,6 +84,8 @@ public class OmniDropWebActivity extends AppCompatActivity {
     private View loading;
     private View offline;
     private boolean failed;
+    /** What rings came from the page. */
+    private boolean handed;
     private final Runnable restart = this::recreate;
     private ValueCallback<Uri[]> fileRequest;
     private GeolocationPermissions.Callback locationRequest;
@@ -188,6 +195,8 @@ public class OmniDropWebActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        // Without the page nobody would say that what rings from here was answered somewhere else.
+        ring("");
         ((ViewGroup) web.getParent()).removeView(web);
         web.destroy();
         super.onDestroy();
@@ -248,10 +257,12 @@ public class OmniDropWebActivity extends AppCompatActivity {
         OrderAlertController.get(this).silence(false);
     }
 
-    /** omnidrop-alerts://set?sound=1&listen=1&store=x | fix?item=x | confirm | test (lib/omnidrop/native-alerts.ts). */
+    /** omnidrop-alerts://set?sound=1&listen=1&store=x | ring?ids=a,b | fix?item=x | confirm | test (lib/omnidrop/native-alerts.ts). */
     private void onAlerts(Uri link) {
         switch (String.valueOf(link.getHost())) {
             case "set":
+                // Just signed in: the session is on the phone also if it is turned off right now.
+                CookieManager.getInstance().flush();
                 boolean sound = !"0".equals(link.getQueryParameter("sound"));
                 getSharedPreferences(OrderAlertController.PREFS, MODE_PRIVATE).edit()
                         .putBoolean(OrderAlertController.SOUND, sound).apply();
@@ -260,6 +271,9 @@ public class OmniDropWebActivity extends AppCompatActivity {
                     AlertListenService.set(this, sound && "1".equals(link.getQueryParameter("listen")), store == null ? "" : store);
                 }
                 break;
+            case "ring":
+                ring(link.getQueryParameter("ids"));
+                return;
             case "fix":
                 AlertSettings.fix(this, String.valueOf(link.getQueryParameter("item")));
                 break;
@@ -273,6 +287,17 @@ public class OmniDropWebActivity extends AppCompatActivity {
                 return;
         }
         tellAlerts();
+    }
+
+    /** Everything that waits on the page. A service that asks the server knows it better: then this changes nothing. */
+    private void ring(String ids) {
+        if (RIDER ? RiderTrackingService.watching : AlertListenService.running()) return;
+        List<OrderAlertController.Alert> waiting = new ArrayList<>();
+        for (String id : ids == null ? new String[0] : ids.split(",")) {
+            if (!id.isEmpty()) waiting.add(new OrderAlertController.Alert(id, "order", true));
+        }
+        if (!waiting.isEmpty() || handed) OrderAlertController.get(this).update(waiting);
+        handed = !waiting.isEmpty();
     }
 
     private void tellAlerts() {

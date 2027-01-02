@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Alarms en herinneringe",
     "fullScreen": "Volskerm-kennisgewings",
     "samsung": "Op Samsung, kontroleer ook dat {app} nie onder “Slaapprogramme” is nie.",
-    "xiaomi": "Xiaomi, Redmi en POCO laat ons nie toe om hierdie instellings na te gaan nie. Skakel hulle aan en bevestig dan.",
+    "xiaomi": "Xiaomi, Redmi en POCO laat ons nie toe om hierdie instelling na te gaan nie. Raak waar die vinger wys en kom terug: die volgende stap verskyn vanself.",
     "autostart": "Autostart",
     "noLimits": "Batterybesparing: “Geen beperkings”",
     "lockScreen": "Wys op die sluitskerm",
-    "confirm": "Ek het dit aangeskakel"
+    "step": "Stap {current} van {total}",
+    "how": "Die knoppie maak hierdie skerm op jou foon oop. Raak waar die vinger wys en kom terug: die volgende stap verskyn vanself.",
+    "allow": "Laat toe",
+    "background": "Ligging: “Laat die hele tyd toe”",
+    "stillOff": "Dit is nog af. Probeer weer.",
+    "ready": "Klaar: {app} sal ook lui as jou foon gesluit is",
+    "tryIt": "Tik die knoppie om die alarm te hoor. Dit stop vanself of as jy die skerm raak.",
+    "test": "Toets die alarm",
+    "review": "Gaan die foon se toestemmings na"
+  },
+  "report": {
+    "button": "Rapporteer 'n klank- of app-probleem",
+    "issue": "Klank- of app-probleem",
+    "sends": "Saam met jou boodskap stuur ons jou foon se model, die stelsel- en app-weergawes en watter toestemmings aan is. Nooit jou ligging of wagwoorde nie.",
+    "linked": "Foon gekoppel vir GPS"
   },
   "handoff": {
     "opening": "Maak Pi Browser oop…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Voeg jou winkel by",
       "promoBanner": "Bespaar vandag wanneer jy met Pi betaal!",
       "pharmacyHint": "Medisyne en persoonlike sorg",
-      "errandsHint": "Ons dra alles wat jy nodig het",
-      "newStores": "Nuut op OmniDrop"
+      "errandsHint": "Ons dra alles wat jy nodig het"
     },
     "categories": {
       "restaurants": "Restaurante",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Aanbeveel: hoë-resolusie, skerp foto met 'n professionele aanbieding van die produk)",
       "preview": "Voorskou",
       "uploadProductPhoto": "Laai produkfoto op",
-      "orPasteAnHttpsPhotoLink": "of plak 'n https-fotoskakel",
       "removePhoto": "Verwyder foto",
       "todaySales": "Vandag Verkope",
       "activeOrders": "Aktiewe bestellings",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "As jy die naam verander, word dit weer nagegaan.",
     "photo": "Foto van die winkel of sy lisensie",
     "photoNote": "Net die span wat jou aansoek nagaan, sien dit.",
+    "publicPhoto": "Foto of logo wat kliënte sien",
     "missing": "Nie ingevul nie",
-    "published": "As ons dit goedkeur, sien kliënte die naam, kategorie, adres, ure en spyskaart; nooit jou e-pos, jou telefoon of die foto nie."
+    "published": "As ons dit goedkeur, sien kliënte die naam, foto of logo, kategorie, adres, ure en spyskaart; nooit jou e-pos, jou telefoon of die foto vir die hersiening nie."
   },
   "location": {
     "live": "Regstreeks",

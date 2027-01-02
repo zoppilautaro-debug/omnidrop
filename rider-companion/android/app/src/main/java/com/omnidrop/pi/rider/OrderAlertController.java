@@ -14,6 +14,7 @@ import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import androidx.core.app.NotificationCompat;
@@ -31,11 +32,12 @@ import java.util.Set;
  * was already there when the shift starts rings too, and so does one left ringing if Android closed
  * the app.
  *
- * A horn between 1 and 3 kHz, in a loop, on the phone's ALARM volume, which goes up to its maximum
- * while it rings: full from the first moment. It stops when the person answers (opens the notice,
- * "Silence", swipes it away or touches the app) or when nothing is left waiting. During a call it
- * only vibrates, and rings when the call ends. "Do not disturb" lets alarms through, unless the
- * person chose total silence.
+ * A horn between 1 and 4 kHz, in a loop, on the phone's ALARM volume, which goes up to its maximum
+ * while it rings. v1.5.2: it starts softer and goes up to full by itself, in OmniRider (a motorcycle
+ * horn, src/rider/res/raw) after 5 seconds at 25 % and in OmniStore after 3 at 40 %; OmniDrop rings in
+ * full from the first moment. It stops when the person answers (opens the notice, "Silence", swipes it
+ * away or touches the app) or when nothing is left waiting. During a call it only vibrates, and rings
+ * when the call ends. "Do not disturb" lets alarms through, unless the person chose total silence.
  *
  * The lock screen shows no customer data: the server only sends ids and kinds. Runs on the main thread.
  */
@@ -69,7 +71,8 @@ final class OrderAlertController {
     private static final String ACTION_SILENCE = "com.omnidrop.pi.rider.SILENCE_ALARM";
     private static final int ALERT_ID = 7002;
     private static final int NOTICE_ID = 7004;
-    private static final long TEST_MS = 6_000;
+    /** A test goes on for this long once it is at full volume. */
+    private static final long TEST_MS = 5_000;
     private static final long[] VIBRATION = {0, 900, 150, 900, 150, 900, 400};
 
     private static OrderAlertController instance;
@@ -79,10 +82,13 @@ final class OrderAlertController {
     private final SharedPreferences prefs;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable testEnd = this::endTest;
+    private final Runnable rise = this::rise;
     private final Set<String> alerting = new HashSet<>();
     private String text = "";
     private MediaPlayer player;
     private AudioFocusRequest focus;
+    /** When the sound started, 0 in silence: another order meanwhile, or a horn made again, does not start softer. */
+    private long since;
 
     static synchronized OrderAlertController get(Context context) {
         if (instance == null) instance = new OrderAlertController(context.getApplicationContext());
@@ -147,7 +153,7 @@ final class OrderAlertController {
         main.post(() -> {
             if (sounding) return;
             startSound();
-            main.postDelayed(testEnd, TEST_MS);
+            main.postDelayed(testEnd, softMs(BuildConfig.ROLE) + TEST_MS);
         });
     }
 
@@ -159,6 +165,17 @@ final class OrderAlertController {
     /** A normal notice, without the alarm. */
     void notice(int message) {
         notify(NOTICE_ID, builder(NOTICES, context.getString(message)));
+    }
+
+    /** v1.5.2: how long it sounds softer before the full volume. */
+    static long softMs(String role) {
+        return "rider".equals(role) ? 5_000 : "merchant".equals(role) ? 3_000 : 0;
+    }
+
+    /** The part of the phone's maximum the horn sounds at, after ringing for this long. */
+    static float volume(String role, long ringingMs) {
+        if (ringingMs >= softMs(role)) return 1f;
+        return "rider".equals(role) ? 0.25f : 0.40f;
     }
 
     /** What nobody answered yet. `heard` forgets what the server no longer sends, so it never grows without end. */
@@ -325,18 +342,33 @@ final class OrderAlertController {
                 return true;
             });
             horn.prepare();
-            horn.start();
             player = horn;
+            if (since == 0) since = SystemClock.elapsedRealtime();
+            rise();
+            horn.start();
         } catch (Exception error) {
             horn.release();
+            player = null;
         }
+    }
+
+    /** The volume that belongs to this moment. While it is the softer one, the full one comes by itself. */
+    private void rise() {
+        main.removeCallbacks(rise);
+        if (player == null) return;
+        long ringing = SystemClock.elapsedRealtime() - since;
+        float volume = volume(BuildConfig.ROLE, ringing);
+        player.setVolume(volume, volume);
+        if (volume < 1) main.postDelayed(rise, softMs(BuildConfig.ROLE) - ringing);
     }
 
     /** Stops sound and vibration, and gives the phone its volume back. The notice is not touched. */
     private void quiet() {
         main.removeCallbacks(testEnd);
+        main.removeCallbacks(rise);
         if (!sounding) return;
         sounding = false;
+        since = 0;
         if (player != null) player.release();
         player = null;
         Vibrator vibrator = context.getSystemService(Vibrator.class);

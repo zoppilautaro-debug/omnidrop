@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Alarm dan pengingat",
     "fullScreen": "Notifikasi layar penuh",
     "samsung": "Di Samsung, periksa juga agar {app} tidak berada di “Aplikasi tidur”.",
-    "xiaomi": "Xiaomi, Redmi, dan POCO tidak mengizinkan kami memeriksa pengaturan ini. Aktifkan lalu konfirmasi.",
+    "xiaomi": "Xiaomi, Redmi, dan POCO tidak mengizinkan kami memeriksa pengaturan ini. Ketuk tempat yang ditunjuk jari lalu kembali: langkah berikutnya muncul sendiri.",
     "autostart": "Mulai otomatis",
     "noLimits": "Penghemat baterai: “Tanpa batasan”",
     "lockScreen": "Tampilkan di layar kunci",
-    "confirm": "Sudah saya aktifkan"
+    "step": "Langkah {current} dari {total}",
+    "how": "Tombol ini membuka layar ini di ponsel Anda. Ketuk tempat yang ditunjuk jari lalu kembali: langkah berikutnya muncul sendiri.",
+    "allow": "Izinkan",
+    "background": "Lokasi: “Izinkan sepanjang waktu”",
+    "stillOff": "Masih belum aktif. Coba lagi.",
+    "ready": "Selesai: {app} juga akan berbunyi saat ponsel terkunci",
+    "tryIt": "Ketuk tombol untuk mendengar alarm. Alarm berhenti sendiri atau saat Anda menyentuh layar.",
+    "test": "Uji alarm",
+    "review": "Periksa izin ponsel"
+  },
+  "report": {
+    "button": "Laporkan masalah suara atau aplikasi",
+    "issue": "Masalah suara atau aplikasi",
+    "sends": "Bersama pesan Anda, kami mengirim model ponsel, versi sistem dan aplikasi, serta izin yang aktif. Tidak pernah lokasi atau kata sandi Anda.",
+    "linked": "Ponsel terhubung untuk GPS"
   },
   "handoff": {
     "opening": "Membuka Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Tambahkan toko Anda",
       "promoBanner": "Hemat hari ini jika Anda membayar dengan Pi!",
       "pharmacyHint": "Obat-obatan dan perawatan pribadi",
-      "errandsHint": "Kami membawa apa pun yang Anda butuhkan",
-      "newStores": "Baru di OmniDrop"
+      "errandsHint": "Kami membawa apa pun yang Anda butuhkan"
     },
     "categories": {
       "restaurants": "Restoran",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Direkomendasikan: foto tajam beresolusi tinggi dengan presentasi produk profesional)",
       "preview": "Pratinjau",
       "uploadProductPhoto": "Unggah foto produk",
-      "orPasteAnHttpsPhotoLink": "atau tempel tautan foto https",
       "removePhoto": "Hapus foto",
       "todaySales": "Penjualan Hari Ini",
       "activeOrders": "Pesanan Aktif",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Jika nama diubah, toko ditinjau lagi.",
     "photo": "Foto toko atau izin usahanya",
     "photoNote": "Hanya tim yang meninjau pengajuan Anda yang melihatnya.",
+    "publicPhoto": "Foto atau logo yang dilihat pelanggan",
     "missing": "Belum diisi",
-    "published": "Jika disetujui, pelanggan melihat nama, kategori, alamat, jam buka, dan menunya; tidak pernah email, telepon Anda, atau fotonya."
+    "published": "Jika disetujui, pelanggan melihat nama, foto atau logo, kategori, alamat, jam buka, dan menunya; tidak pernah email, telepon Anda, atau foto untuk peninjauan."
   },
   "location": {
     "live": "Langsung",

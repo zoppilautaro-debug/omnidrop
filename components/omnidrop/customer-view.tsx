@@ -310,9 +310,6 @@ function getStoreCategoryLabels(store: Store, t: (key: string) => string): strin
   return store.type ? [t(`storeTypes.${store.type}`), ...labels] : labels;
 }
 
-/** How many own stores Home shows at most. */
-const NEW_STORES = 4;
-
 function matchesSearch(
   store: Store,
   query: string,
@@ -377,7 +374,6 @@ export function CustomerView() {
   const { config, ready: configReady, isActorActive } = usePlatformConfig();
   const {
     stores,
-    ownStores,
     products,
     promotions,
     getStoreDetails,
@@ -386,6 +382,7 @@ export function CustomerView() {
     getLivePlacementStoreIds,
     getLivePlacements,
     getProductImage,
+    getStorePhoto,
   } = useMerchantOperations();
   // NAV-3: what is open comes from the navigation stack, so Android Back, the
   // back button and × all close the same thing. Home is the root (not listed).
@@ -1318,6 +1315,7 @@ export function CustomerView() {
                 <span className="absolute inset-0">
                   <FoodPhoto
                     photo={getStoreCoverPhoto(store.id, store.icon)}
+                    src={getStorePhoto(store.id)}
                     theme={look}
                     width={700}
                     height={320}
@@ -1369,7 +1367,7 @@ export function CustomerView() {
                 className="flex w-full items-start gap-3 px-3 pb-3 pt-3 text-left focus-visible:outline-2 focus-visible:outline-pi-violet-700"
               >
                 {/* Below the cover (no negative margin), so the photo never clips it. */}
-                <StoreIcon icon={store.icon} className="size-14 rounded-2xl border-2 border-white shadow-sm" />
+                <StoreIcon icon={store.icon} src={getStorePhoto(store.id)} className="size-14 rounded-2xl border-2 border-white shadow-sm" />
                 <span className="flex min-w-0 flex-1 flex-col pt-0.5">
                   <span className="break-words text-base font-bold leading-tight text-pi-violet-900">{store.name}</span>
                   <span className="break-words text-sm text-muted-foreground">{storeTagline(store, t)}</span>
@@ -1413,41 +1411,6 @@ export function CustomerView() {
     );
   }
 
-  /** The newest own stores of the merchants: they are in the categories too, among the rest. */
-  function renderNewStores() {
-    const since = (store: Store) => ownStores[store.id]?.since ?? 0;
-    const newest = activeStores.filter((store) => store.type).sort((a, b) => since(b) - since(a)).slice(0, NEW_STORES);
-    if (newest.length === 0) return null;
-    return (
-      <section aria-labelledby="customer-new-stores" className="flex flex-col gap-2">
-        <h2 id="customer-new-stores" className="text-lg font-extrabold leading-tight text-pi-violet-900">
-          {t("customer.home.newStores")}
-        </h2>
-        <ul className="flex flex-col gap-2">
-          {newest.map((store) => (
-            <li key={store.id}>
-              <button
-                type="button"
-                onClick={() => openStore(store)}
-                className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-3 text-start shadow-sm focus-visible:outline-2 focus-visible:outline-pi-violet-700"
-              >
-                <StoreIcon icon={store.icon} className="size-11 rounded-xl" />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-bold leading-tight text-pi-violet-900 [overflow-wrap:anywhere]"><bdi>{store.name}</bdi></span>
-                  <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">
-                    {t(`storeTypes.${store.type}`)}{store.tagline && <> · <bdi>{store.tagline}</bdi></>}
-                  </span>
-                  <StoreStatus storeId={store.id} />
-                </span>
-                <ChevronRight className="size-5 shrink-0 text-muted-foreground rtl:-scale-x-100" aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-    );
-  }
-
   /** "Sección Promociones y Zona" placements live now, shown on top of Promociones. */
   function renderFeaturedPromoStores() {
     const featured = getLivePlacements("promos").flatMap((placement) => {
@@ -1469,7 +1432,7 @@ export function CustomerView() {
                 onClick={() => openStore(store)}
                 className="flex w-full items-center gap-3 rounded-2xl border border-pi-gold-400/70 bg-pi-gold-100 p-3 text-left disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-pi-violet-700"
               >
-                <StoreIcon icon={store.icon} className="size-11 rounded-xl" />
+                <StoreIcon icon={store.icon} src={getStorePhoto(store.id)} className="size-11 rounded-xl" />
                 <span className="min-w-0 flex-1">
                   <span className="block break-words font-bold leading-tight text-pi-violet-900">
                     {store.offer?.targetProductName ?? store.name}
@@ -1518,7 +1481,7 @@ export function CustomerView() {
               className="overflow-hidden rounded-2xl border border-pi-gold-400/60 bg-card shadow-sm"
             >
               <div className="flex items-start gap-3 p-4">
-                <StoreIcon icon={store.icon} accent="pi" className="size-12 shrink-0" />
+                <StoreIcon icon={store.icon} src={getStorePhoto(store.id)} accent="pi" className="size-12 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs text-muted-foreground">{store.name}</p>
                   <h3 className="font-semibold">{t(promotion.title)}</h3>
@@ -2367,8 +2330,6 @@ export function CustomerView() {
               </div>
             </section>}
             </div>
-
-            {renderNewStores()}
 
             {/* Food categories with an even height: all five tiles share the
                 same row height (Helados is a thin panorama, not a giant

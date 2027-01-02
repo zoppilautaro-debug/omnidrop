@@ -1,4 +1,5 @@
 import { getStore, type Order, type Store } from "@/lib/omnidrop/data";
+import { sameName } from "@/lib/omnidrop/own-stores";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
@@ -43,9 +44,12 @@ export function orderText(value: string | undefined, t: Translate): string {
   return value?.startsWith("rider.hidden.") ? t(value) : value ?? "";
 }
 
-/** The store's line: translated while it is the original one, as written by the store afterwards. */
+/** The store's line: translated while it is the original one, as written by the store afterwards. An own store that only wrote its category, with or without the accent, reads as the category. */
 export function storeTagline(store: Pick<Store, "id" | "tagline" | "type">, t: Translate): string {
-  if (store.type) return store.tagline || t(`storeTypes.${store.type}`);
+  if (store.type) {
+    const type = t(`storeTypes.${store.type}`);
+    return !store.tagline || sameName(store.tagline, type) ? type : store.tagline;
+  }
   return store.tagline === getStore(store.id)?.tagline ? t(`customer.storeTaglines.${store.id}`) : store.tagline;
 }
 

@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Alarme dhe kujtesa",
     "fullScreen": "Njoftime në ekran të plotë",
     "samsung": "Në Samsung, kontrolloni gjithashtu që {app} të mos jetë te “Aplikacionet në gjumë”.",
-    "xiaomi": "Xiaomi, Redmi dhe POCO nuk na lejojnë t'i kontrollojmë këto cilësime. Aktivizojini dhe pastaj konfirmoni.",
+    "xiaomi": "Xiaomi, Redmi dhe POCO nuk na lejojnë ta kontrollojmë këtë cilësim. Prekni aty ku tregon gishti dhe kthehuni: hapi tjetër shfaqet vetë.",
     "autostart": "Nisje automatike",
     "noLimits": "Kursimi i baterisë: “Pa kufizime”",
     "lockScreen": "Shfaq në ekranin e kyçjes",
-    "confirm": "I aktivizova"
+    "step": "Hapi {current} nga {total}",
+    "how": "Butoni hap këtë ekran në telefonin tuaj. Prekni aty ku tregon gishti dhe kthehuni: hapi tjetër shfaqet vetë.",
+    "allow": "Lejo",
+    "background": "Vendndodhja: “Lejo gjithë kohën”",
+    "stillOff": "Ende nuk është aktivizuar. Provoni përsëri.",
+    "ready": "Gati: {app} do të bjerë edhe me telefonin e kyçur",
+    "tryIt": "Prekni butonin për të dëgjuar alarmin. Ndalet vetë ose kur prekni ekranin.",
+    "test": "Provo alarmin",
+    "review": "Kontrollo lejet e telefonit"
+  },
+  "report": {
+    "button": "Raporto një problem zëri ose aplikacioni",
+    "issue": "Problem zëri ose aplikacioni",
+    "sends": "Bashkë me mesazhin dërgojmë modelin e telefonit, versionet e sistemit dhe të aplikacionit dhe cilat leje janë aktive. Kurrë vendndodhjen ose fjalëkalimet tuaja.",
+    "linked": "Telefoni i lidhur për GPS"
   },
   "handoff": {
     "opening": "Po hapet Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Shtoni dyqanin tuaj",
       "promoBanner": "Kurseni sot kur paguani me Pi!",
       "pharmacyHint": "Ilaçet dhe kujdesi personal",
-      "errandsHint": "Ne mbajmë gjithçka që ju nevojitet",
-      "newStores": "Të reja në OmniDrop"
+      "errandsHint": "Ne mbajmë gjithçka që ju nevojitet"
     },
     "categories": {
       "restaurants": "Restorante",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Rekomandohet: foto me rezolucion të lartë, të mprehtë me një prezantim profesional të produktit)",
       "preview": "Parapamje",
       "uploadProductPhoto": "Ngarkoni foton e produktit",
-      "orPasteAnHttpsPhotoLink": "ose ngjitni një lidhje me foton https",
       "removePhoto": "Hiq foton",
       "todaySales": "Sot Shitjet",
       "activeOrders": "Porositë aktive",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Nëse ndryshoni emrin, kthehet në shqyrtim.",
     "photo": "Foto e dyqanit ose e lejes",
     "photoNote": "E sheh vetëm ekipi që shqyrton kërkesën tuaj.",
+    "publicPhoto": "Fotoja ose logoja që shohin klientët",
     "missing": "Pa plotësuar",
-    "published": "Nëse e miratojmë, klientët shohin emrin, kategorinë, adresën, orarin dhe menunë; kurrë emailin, telefonin tuaj apo foton."
+    "published": "Nëse e miratojmë, klientët shohin emrin, foton ose logon, kategorinë, adresën, orarin dhe menunë; kurrë emailin, telefonin tuaj apo foton për shqyrtimin."
   },
   "location": {
     "live": "Drejtpërdrejt",

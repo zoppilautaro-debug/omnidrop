@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
-import { isOpenStatus, isPublished, STORE_LIMITS, type OwnStore } from "@/lib/omnidrop/own-stores";
+import { isOpenStatus, isPublished, photoUrl, STORE_LIMITS, type OwnStore } from "@/lib/omnidrop/own-stores";
 import { callApi } from "@/lib/omnidrop/session-client";
 import type { Schedule } from "@/lib/omnidrop/store-availability";
 import { SIGNUP_INPUT } from "./signup-parts";
@@ -15,6 +15,8 @@ export interface ReviewedStore extends OwnStore {
   products: number;
   /** It sent a photo, which is only read when the Propietario asks for it. */
   document: boolean;
+  /** Version of the photo or logo that the customers see (/api/stores/photo). */
+  photo: string | null;
 }
 
 export type StoreDecision = "approve" | "reject" | "draft";
@@ -37,6 +39,7 @@ function weekLines({ weekly }: Schedule, locale: string): string[] {
 export function StoreReview({ uid, store }: { uid: string; store: ReviewedStore }) {
   const { locale, t } = useTranslation();
   const [photo, setPhoto] = useState<{ image: string | null } | "loading" | null>(null);
+  const [removal, setRemoval] = useState<"busy" | "failed" | "done" | null>(null);
   const { name, type, address, coordinates, tagline, eta, schedule, products, document, note } = store;
   const point = coordinates && `${coordinates.latitude}/${coordinates.longitude}`;
   const rows: [string, ReactNode][] = [
@@ -59,6 +62,24 @@ export function StoreReview({ uid, store }: { uid: string; store: ReviewedStore 
       ? weekLines(schedule, locale).map((line) => <bdi key={line} className="block">{line}</bdi>)
       : t("storeHours.manual"))],
     [t("merchant.menuTitle"), products > 0 && t("customer.browse.items", { count: products })],
+    [t("ownStore.publicPhoto"), store.photo && removal !== "done" && (
+      <span className="flex items-center gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element -- already small, from /api/stores/photo */}
+        <img src={photoUrl(store.id, store.photo)} alt="" className="size-20 shrink-0 rounded-xl border border-border object-cover" />
+        <button
+          type="button"
+          disabled={removal === "busy"}
+          onClick={() => {
+            setRemoval("busy");
+            callApi("/api/stores/photo", { id: store.id, image: null })
+              .then(({ data }) => setRemoval(data.ok ? "done" : "failed"), () => setRemoval("failed"));
+          }}
+          className="min-h-11 font-semibold text-destructive underline"
+        >
+          {t(removal === "failed" ? "common.notConfirmed" : "ui.merchantView.removePhoto")}
+        </button>
+      </span>
+    )],
     [t("ownStore.photo"), document && (
       <button
         type="button"

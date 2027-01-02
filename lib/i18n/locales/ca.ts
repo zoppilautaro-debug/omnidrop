@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Alarmes i recordatoris",
     "fullScreen": "Avisos a pantalla completa",
     "samsung": "A Samsung, comproveu també que {app} no estigui a «Aplicacions en repòs».",
-    "xiaomi": "Xiaomi, Redmi i POCO no ens deixen comprovar aquests ajustos. Activeu-los i després confirmeu.",
+    "xiaomi": "Xiaomi, Redmi i POCO no ens deixen comprovar aquest ajust. Toqueu on assenyala el dit i torneu: el pas següent apareix sol.",
     "autostart": "Inici automàtic",
     "noLimits": "Estalvi de bateria: «Sense restriccions»",
     "lockScreen": "Mostra a la pantalla de bloqueig",
-    "confirm": "Ja els he activat"
+    "step": "Pas {current} de {total}",
+    "how": "El botó obre aquesta pantalla del vostre telèfon. Toqueu on assenyala el dit i torneu: el pas següent apareix sol.",
+    "allow": "Permet",
+    "background": "Ubicació: «Permetre tot el temps»",
+    "stillOff": "Encara no està activat. Torneu-ho a provar.",
+    "ready": "Fet: {app} també sonarà amb el telèfon bloquejat",
+    "tryIt": "Toqueu el botó per sentir l'alarma. S'atura sola o en tocar la pantalla.",
+    "test": "Prova l'alarma",
+    "review": "Revisa els permisos del telèfon"
+  },
+  "report": {
+    "button": "Informa d'un problema de so o de l'app",
+    "issue": "Problema de so o de l'app",
+    "sends": "Amb el vostre missatge enviem el model del telèfon, les versions del sistema i de l'app i quins permisos estan activats. Mai la ubicació ni les contrasenyes.",
+    "linked": "Telèfon vinculat per al GPS"
   },
   "handoff": {
     "opening": "S'està obrint Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Afegeix la teva botiga",
       "promoBanner": "Estalvieu avui quan pagueu amb Pi!",
       "pharmacyHint": "Medicaments i cura personal",
-      "errandsHint": "Portem el que necessitis",
-      "newStores": "Nous a OmniDrop"
+      "errandsHint": "Portem el que necessitis"
     },
     "categories": {
       "restaurants": "Restaurants",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Recomanat: fotografia nítida d'alta resolució amb una presentació professional del producte)",
       "preview": "Vista prèvia",
       "uploadProductPhoto": "Carregueu la foto del producte",
-      "orPasteAnHttpsPhotoLink": "o enganxeu un enllaç de foto https",
       "removePhoto": "Elimina la foto",
       "todaySales": "Vendes d'avui",
       "activeOrders": "Comandes actives",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Si en canvieu el nom, torna a revisió.",
     "photo": "Foto del local o de la llicència",
     "photoNote": "Només la veu l'equip que revisa la vostra sol·licitud.",
+    "publicPhoto": "Foto o logotip que veuen els clients",
     "missing": "Sense dades",
-    "published": "Si l'aprovem, els clients en veuen el nom, la categoria, l'adreça, l'horari i el menú; mai el vostre correu, el telèfon ni la foto."
+    "published": "Si l'aprovem, els clients en veuen el nom, la foto o el logotip, la categoria, l'adreça, l'horari i el menú; mai el vostre correu, el telèfon ni la foto per a la revisió."
   },
   "location": {
     "live": "En directe",

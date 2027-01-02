@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Hälytykset ja muistutukset",
     "fullScreen": "Koko näytön ilmoitukset",
     "samsung": "Tarkista Samsungilla myös, ettei {app} ole kohdassa ”Nukkuvat sovellukset”.",
-    "xiaomi": "Xiaomi, Redmi ja POCO eivät anna meidän tarkistaa näitä asetuksia. Ota ne käyttöön ja vahvista sitten.",
+    "xiaomi": "Xiaomi, Redmi ja POCO eivät anna meidän tarkistaa tätä asetusta. Napauta kohtaa, jota sormi osoittaa, ja palaa takaisin: seuraava vaihe tulee näkyviin itsestään.",
     "autostart": "Automaattinen käynnistys",
     "noLimits": "Virransäästö: ”Ei rajoituksia”",
     "lockScreen": "Näytä lukitusnäytöllä",
-    "confirm": "Olen ottanut ne käyttöön"
+    "step": "Vaihe {current}/{total}",
+    "how": "Painike avaa tämän näytön puhelimessasi. Napauta kohtaa, jota sormi osoittaa, ja palaa takaisin: seuraava vaihe tulee näkyviin itsestään.",
+    "allow": "Salli",
+    "background": "Sijainti: ”Salli koko ajan”",
+    "stillOff": "Se ei ole vielä käytössä. Yritä uudelleen.",
+    "ready": "Valmis: {app} soi myös puhelimen ollessa lukittuna",
+    "tryIt": "Napauta painiketta kuullaksesi hälytyksen. Se loppuu itsestään tai kun kosketat näyttöä.",
+    "test": "Testaa hälytys",
+    "review": "Tarkista puhelimen käyttöoikeudet"
+  },
+  "report": {
+    "button": "Ilmoita ääni- tai sovellusongelmasta",
+    "issue": "Ääni- tai sovellusongelma",
+    "sends": "Viestisi mukana lähetämme puhelimesi mallin, järjestelmän ja sovelluksen versiot sekä tiedon siitä, mitkä käyttöoikeudet ovat päällä. Emme koskaan sijaintiasi tai salasanojasi.",
+    "linked": "Puhelin yhdistetty GPS:ää varten"
   },
   "handoff": {
     "opening": "Avataan Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Lisää kauppasi",
       "promoBanner": "Säästä tänään, kun maksat Pi:llä!",
       "pharmacyHint": "Lääkkeet ja henkilökohtainen hoito",
-      "errandsHint": "Kuljetamme mitä tarvitset",
-      "newStores": "Uutta OmniDropissa"
+      "errandsHint": "Kuljetamme mitä tarvitset"
     },
     "categories": {
       "restaurants": "Ravintolat",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Suositus: korkearesoluutioinen, terävä valokuva ammattimaisella esittelyllä tuotteesta)",
       "preview": "Esikatselu",
       "uploadProductPhoto": "Lataa tuotekuva",
-      "orPasteAnHttpsPhotoLink": "tai liitä https-kuvalinkki",
       "removePhoto": "Poista valokuva",
       "todaySales": "Tänään myynti",
       "activeOrders": "Aktiiviset tilaukset",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Jos vaihdat nimen, se tarkistetaan uudelleen.",
     "photo": "Kuva kaupasta tai luvasta",
     "photoNote": "Sen näkee vain hakemuksesi käsittelevä tiimi.",
+    "publicPhoto": "Kuva tai logo, jonka asiakkaat näkevät",
     "missing": "Ei täytetty",
-    "published": "Jos hyväksymme sen, asiakkaat näkevät nimen, luokan, osoitteen, aukioloajat ja menun; eivät koskaan sähköpostiasi, puhelintasi tai kuvaa."
+    "published": "Jos hyväksymme sen, asiakkaat näkevät nimen, kuvan tai logon, luokan, osoitteen, aukioloajat ja menun; eivät koskaan sähköpostiasi, puhelintasi tai tarkistusta varten lähetettyä kuvaa."
   },
   "location": {
     "live": "Reaaliaikainen",

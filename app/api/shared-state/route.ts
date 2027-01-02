@@ -17,8 +17,8 @@ import { isDemoLocalEnv } from "@/lib/system-config";
  *
  * platform_config: commission, rider fee tiers, treasury, Pi rate, admin
  * suspensions. merchant_operations: catalog additions, stock, pauses and
- * closures, promotions, placements, ad prices (product photos stay on each
- * device).
+ * closures, promotions, placements, ad prices, and the version of each photo
+ * (the photos themselves are in /api/stores/photo, which writes it).
  *
  * Callers: demo sync key (while demo sync is on) or a verified Pi session.
  * Writing platform_config: admin or demo_sync.
@@ -26,6 +26,8 @@ import { isDemoLocalEnv } from "@/lib/system-config";
  * demo_sync, or a merchant (only its operating sections, not the ad price list).
  * R5: a merchant only changes its own store (the rest is kept as stored) and
  * never the review of a promotion or placement (only admin and moderator).
+ * v1.5.2: from an Android app the team works as a store does: the configuration, the
+ * ad prices and the reviews are decided in /admin.
  * R5: reading is filtered by role (see forReader).
  * Own stores (lib/omnidrop/own-stores-server.ts): the section `ownStores` is only read
  * here. While it waits for its approval, the account that signed one up changes its menu,
@@ -123,9 +125,9 @@ function sectionsError(key: SharedKey, sections: JsonRecord): string | null {
 
 /** The team changes every store; a merchant, only `storeId`, the one it operates. */
 function mayWrite(actor: Actor, key: SharedKey, sections: JsonRecord, storeId: string | null): boolean {
-  if (actor.kind === "demo_sync" || actor.role === "admin") return true;
-  if (key === "platform_config") return false;
-  if (actor.role === "moderator") return true;
+  if (actor.kind === "demo_sync") return true;
+  if (key === "platform_config") return actor.role === "admin" && !actor.app;
+  if (actor.role === "admin" || actor.role === "moderator") return true;
   return storeId !== null && Object.keys(sections).every((name) => MERCHANT_ROLE_SECTIONS.has(name));
 }
 
@@ -218,12 +220,17 @@ function storeSize(value: JsonRecord, storeId: string): number {
  * What the team sends, without touching the own stores: their merchants write them, and a
  * device of the team that has not read them yet would erase them. Of their promotions and
  * placements it only takes the review, and the offer an approved placement brings along.
+ * With decides off (an Android app), no review nor ad price changes.
  */
-function teamSections(stored: JsonRecord, sections: JsonRecord): JsonRecord {
+function teamSections(stored: JsonRecord, sections: JsonRecord, decides: boolean): JsonRecord {
   const ownProducts = new Set(list(stored.customProducts).filter(inOwnStore).map((product) => (product as JsonRecord).id));
   const pick = (value: unknown, own: boolean) =>
     Object.entries(dict(value)).filter(([id]) => (isOwnStoreId(id) || ownProducts.has(id)) === own);
   const out: JsonRecord = { ...sections };
+  if (!decides) {
+    delete out.adPricing;
+    delete out.adPricingVersion;
+  }
   for (const [name, value] of Object.entries(sections)) {
     if (name === "customProducts") {
       out[name] = [...list(value).filter((item) => !inOwnStore(item)), ...list(stored[name]).filter(inOwnStore)];
@@ -235,9 +242,9 @@ function teamSections(stored: JsonRecord, sections: JsonRecord): JsonRecord {
     } else if (["stockStatus", "storeDetails", "storePauses", "storeClosures"].includes(name)) {
       out[name] = Object.fromEntries([...pick(value, false), ...pick(stored[name], true)]);
     } else if (name === "promotions" || name === "placementRequests") {
-      const sent = new Map(list(value).filter(isRecord).map((item) => [item.id, item]));
+      const sent = new Map(list(value).filter(isRecord).map((item) => [item.id, decides ? item : reviewed(name, item, stored)]));
       const before = list(stored[name]).filter(isRecord);
-      const fields = name === "promotions" ? ["approval"] : [...PLACEMENT_REVIEW, "offer"];
+      const fields = !decides ? [] : name === "promotions" ? ["approval"] : [...PLACEMENT_REVIEW, "offer"];
       const kept = new Set(before.filter(inOwnStore).map((item) => item.id));
       out[name] = [
         ...[...sent.values()].filter((item) =>
@@ -250,6 +257,28 @@ function teamSections(stored: JsonRecord, sections: JsonRecord): JsonRecord {
     }
   }
   return out;
+}
+
+/** A promotion or an ad request as it was sent, with the review that is stored: a new one waits for its own. */
+function reviewed(name: string, sent: JsonRecord, stored: JsonRecord): JsonRecord {
+  const before = list(stored[name]).filter(isRecord).find((old) => old.id === sent.id && old.storeId === sent.storeId);
+  if (name === "promotions") {
+    const approval = before ? before.approval : DEMO_PROMOTION_IDS.has(String(sent.id)) ? "approved" : "pending";
+    return { ...sent, approval };
+  }
+  const result: JsonRecord = { ...sent };
+  for (const field of PLACEMENT_REVIEW) delete result[field];
+  if (isRecord(result.offer)) {
+    const offer: JsonRecord = { ...result.offer };
+    delete offer.promotionId;
+    if (before && isRecord(before.offer) && before.offer.promotionId !== undefined) {
+      offer.promotionId = before.offer.promotionId;
+    }
+    result.offer = offer;
+  }
+  if (!before) return { ...result, approval: "pending", reviewedAt: null, featuredUntil: null };
+  for (const field of PLACEMENT_REVIEW) if (before[field] !== undefined) result[field] = before[field];
+  return result;
 }
 
 /**
@@ -280,29 +309,6 @@ function ownStoreSections(storeId: string, stored: JsonRecord, sections: JsonRec
     ...[...storedProducts, ...sentProducts].map((product): [string, unknown] => [String(product.id), product.storeId]),
   ]);
   const isOwnProduct = (id: unknown) => typeof id === "string" && productStore.get(id) === storeId;
-  const reviewed = (name: string, item: unknown): JsonRecord => {
-    const sent = item as JsonRecord;
-    const before = list(stored[name]).find((old) => isRecord(old) && old.id === sent.id && own(old)) as
-      | JsonRecord
-      | undefined;
-    if (name === "promotions") {
-      const approval = before ? before.approval : DEMO_PROMOTION_IDS.has(String(sent.id)) ? "approved" : "pending";
-      return { ...sent, approval };
-    }
-    const result: JsonRecord = { ...sent };
-    for (const field of PLACEMENT_REVIEW) delete result[field];
-    if (isRecord(result.offer)) {
-      const offer: JsonRecord = { ...result.offer };
-      delete offer.promotionId;
-      if (before && isRecord(before.offer) && before.offer.promotionId !== undefined) {
-        offer.promotionId = before.offer.promotionId;
-      }
-      result.offer = offer;
-    }
-    if (!before) return { ...result, approval: "pending", reviewedAt: null, featuredUntil: null };
-    for (const field of PLACEMENT_REVIEW) if (before[field] !== undefined) result[field] = before[field];
-    return result;
-  };
 
   const out: JsonRecord = {};
   for (const [name, value] of Object.entries(sections)) {
@@ -332,7 +338,7 @@ function ownStoreSections(storeId: string, stored: JsonRecord, sections: JsonRec
         ...list(value)
           .flatMap((raw) => {
             const item = !own(raw) ? null : name === "promotions" ? readPromotion(raw, storeId) : readPlacement(raw, storeId);
-            return item && !taken.has(item.id) ? [reviewed(name, item)] : [];
+            return item && !taken.has(item.id) ? [reviewed(name, item, stored)] : [];
           })
           .slice(0, limited ? STORE_LIMITS.promotions : SAMPLE_STORE_ITEMS),
       ];
@@ -477,7 +483,7 @@ export async function PATCH(request: Request) {
       if (!changed) return reply(422, { ok: false, reason: "invalid_hours" });
       written = changed;
     } else if (key === "platform_config") written = sections;
-    else if (team) written = teamSections(row?.value ?? {}, sections);
+    else if (team) written = teamSections(row?.value ?? {}, sections, actor.kind === "demo_sync" || !actor.app);
     else written = ownStoreSections(storeId as string, row?.value ?? {}, sections);
     const value = { ...(row?.value ?? {}), ...written };
     const max = !team && isOwnStoreId(storeId) ? OWN_STORES_MAX_CHARS : MAX_VALUE_CHARS;

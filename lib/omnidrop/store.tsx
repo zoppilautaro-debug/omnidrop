@@ -66,6 +66,7 @@ import { affordableBonusPi, freeDeliveryMinimumPi, paymentMemo } from "@/lib/omn
 import { isMainnetBlocked, isTestnetEnv, usesOwnPiLogin } from "@/lib/system-config";
 import { sessionAuthHeaders } from "@/lib/omnidrop/session-client";
 import { isNativeApp } from "@/lib/omnidrop/native-app";
+import type { PhoneReport } from "@/lib/omnidrop/phone-report";
 import { isWaitingErrand, pushOutcome } from "@/lib/omnidrop/sync-rules";
 import { startPiPayment, type PiPaymentStage } from "@/lib/omnidrop/pi-payment-client";
 
@@ -259,6 +260,9 @@ export interface SupportTicket {
   reviewStartedAt?: number;
   /** Answers from Support, Moderator or Owner, oldest first. */
   replies?: SupportTicketReply[];
+  /** v1.5.2, only what is on the server (/api/support): who reported a problem of the sound or the app, and its phone. */
+  user?: string;
+  phone?: PhoneReport;
 }
 
 export interface SupportTicketReply {

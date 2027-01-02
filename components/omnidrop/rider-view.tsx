@@ -978,15 +978,14 @@ export function RiderView() {
   // Alerta: only on shift and not paused (as the phone app).
   const hornShiftNow = getShiftStatus(clockNow).shiftNow;
   const hornPaused = pausedUntil !== null && clockNow < pausedUntil;
-  // v1.5.1: with OmniRider linked, the phone itself rings.
-  const phoneRings = usePhoneAlarm({ session: !previewMode, sound: alertSound.enabled });
+  const takesOrders =
+    isOnline && !hornPaused && !pausePending && shiftEndPhase(activeShiftEndsAt, hornShiftNow) === "open";
+  const waiting = takesOrders ? available.map((order) => order.id) : [];
+  // v1.5.1: in OmniRider the phone itself rings; v1.5.2: also without its GPS linked.
+  const phoneRings = usePhoneAlarm({ session: !previewMode, sound: alertSound.enabled, waiting });
   useNewItemAlert(
-    available.map((o) => o.id),
-    alertSound.enabled &&
-      !phoneRings &&
-      isOnline &&
-      !hornPaused && !pausePending &&
-      shiftEndPhase(activeShiftEndsAt, hornShiftNow) === "open",
+    waiting,
+    alertSound.enabled && !phoneRings && takesOrders,
     (ids) => {
       playHornAlert();
       void showSystemNotice(t("merchant.sections.new"), ids.join(", "));
@@ -1886,7 +1885,7 @@ export function RiderView() {
   // One guide at a time: first what the alarm needs (AlertSetup).
   const alertSetup = useAlertSetup();
   const onboardingStep = riderOnboardingStep({
-    eligible: needsCompanion && (alertSetup.later || !alertSetup.incomplete),
+    eligible: needsCompanion && !alertSetup.guide && (alertSetup.later || !alertSetup.incomplete),
     status: companion,
     dismissed: onboardingLater,
     installConfirmed: installConfirmed || isNativeApp(),
@@ -3628,6 +3627,7 @@ export function RiderView() {
           ).padStart(2, "0")}`,
           canRelease: canReassignForStoreDelay,
         }}
+        soundOn={alertSound.enabled}
         demoMode={previewMode}
         onConfirmArrival={confirmArrivalAtStore}
         onSimulateWait={simulateFourMinuteWait}

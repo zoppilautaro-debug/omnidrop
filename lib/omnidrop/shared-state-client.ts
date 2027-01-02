@@ -45,9 +45,9 @@ function readEntry(value: unknown): RemoteEntry | null {
   return { value: value.value, updatedAt: value.updatedAt };
 }
 
-// Opening actions are atomic on the server, and own stores are saved through /api/stores.
+// Opening actions are atomic on the server, and own stores and the photos are saved through /api/stores.
 // Never push stale snapshots or client scores.
-const serverSections = new Set(["storePauses", "storeClosures", "storeSchedules", "storeOpeningStates", "storeOpeningMetrics", "ownStores"]);
+const serverSections = new Set(["storePauses", "storeClosures", "storeSchedules", "storeOpeningStates", "storeOpeningMetrics", "ownStores", "photos"]);
 
 export async function sendHoursAction(storeId: string, action: HoursAction, preview: boolean) {
   const token = readCloudSyncToken();

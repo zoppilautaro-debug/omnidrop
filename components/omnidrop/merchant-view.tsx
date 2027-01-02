@@ -7,6 +7,7 @@ import {
   BadgeCheck,
   Bell,
   BellOff,
+  Camera,
   Check,
   ChefHat,
   ChevronDown,
@@ -48,6 +49,7 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DeliveryEstimateNotice } from "@/components/omnidrop/order-card";
+import { ReportProblem, useSupportReports } from "@/components/omnidrop/report-problem";
 import { SupportTicketList } from "@/components/omnidrop/support-ticket-list";
 import { OrderSettlement } from "@/components/omnidrop/order-settlement";
 import { Price } from "@/components/omnidrop/price";
@@ -64,6 +66,7 @@ import {
   getPlacementTotal,
   placementWeekOptions,
   useMerchantOperations,
+  usePhotoUpload,
   type AdSlotId,
   type MerchantPromotionKind,
   type PlacementDays,
@@ -107,8 +110,8 @@ import { isMainnetBlocked } from "@/lib/system-config";
 
 type MerchantTab = "orders" | "menu" | "promos" | "dashboard" | "store";
 
-/** The photos of the products stay in this browser: small, so a whole menu fits. */
-const PRODUCT_PHOTO_SIDE = 400;
+/** Small: every customer downloads the photos of the whole menu. */
+const PRODUCT_PHOTO_SIDE = 480;
 const PRODUCT_PHOTO_MAX_CHARS = 80_000;
 
 const MERCHANT_TABS: {
@@ -641,6 +644,7 @@ export function MerchantView() {
     restoreProduct,
     isProductRemoved,
     getProductImage,
+    savePhoto,
     setProductInStock,
     addPromotion,
     updateStoreDetails,
@@ -732,6 +736,8 @@ export function MerchantView() {
   // Product photo for "Agregar producto": resized data URL or an https link.
   const [productImage, setProductImage] = useState("");
   const [productImageError, setProductImageError] = useState<string | null>(null);
+  const [sendingPhotoId, setSendingPhotoId] = useState<string | null>(null);
+  usePhotoUpload(storeId, !previewMode);
   // Two-step removal and an undo for the last removed product.
   const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null);
   const [lastRemovedId, setLastRemovedId] = useState<string | null>(null);
@@ -792,9 +798,10 @@ export function MerchantView() {
       .sort((a, b) => b.createdAt - a.createdAt),
     [orders, storeId],
   );
-  // "Mis reclamos": tickets this store sent to Support.
-  const merchantTickets = supportTickets.filter(
-    (ticket) => ticket.source === "merchant" && ticket.storeId === storeId,
+  // "Mis reclamos": tickets this store sent to Support, and the problems of the app its account reported.
+  const { reports, send: sendReport } = useSupportReports({ enabled: !previewMode && (page === "help" || counter) });
+  const merchantTickets = [...supportTickets, ...reports].filter(
+    (ticket) => ticket.source === "merchant" && (ticket.storeId === storeId || ticket.phone !== undefined),
   );
   const newOrders = inStoreOrders.filter((order) => order.status === "new");
   // Bloque 6D: horn when there is a new order nobody heard yet (any visible store, so
@@ -806,6 +813,7 @@ export function MerchantView() {
     sound: alertSound.enabled,
     listen: codeAccess && !codeStoreId ? "" : availability(storeId, isActorActive(storeId)).status,
     store: storeId,
+    waiting: newOrders.map((order) => order.id),
   });
   useNewItemAlert(
     orders.filter((order) => order.status === "new").map((order) => order.id),
@@ -990,18 +998,28 @@ export function MerchantView() {
     }
   }
 
-  async function loadProductImage(file: File | undefined) {
+  /** The photo of a product, small and square, or null. */
+  async function readProductImage(file: File | undefined) {
     setProductImageError(null);
-    if (!file) return;
+    if (!file) return null;
     if (!file.type.startsWith("image/")) {
       setProductImageError(t("ui.merchantView.chooseAnImageFile"));
-      return;
+      return null;
     }
     try {
-      setProductImage(await shrinkPhoto(file, PRODUCT_PHOTO_SIDE, PRODUCT_PHOTO_MAX_CHARS));
+      return await shrinkPhoto(file, PRODUCT_PHOTO_SIDE, PRODUCT_PHOTO_MAX_CHARS, true);
     } catch {
       setProductImageError(t("ui.merchantView.theImageCouldNotBeRead"));
+      return null;
     }
+  }
+
+  async function changeProductPhoto(productId: string, file: File | undefined) {
+    const image = await readProductImage(file);
+    if (!image) return;
+    setSendingPhotoId(productId);
+    if (!(await savePhoto(productId, image))) setProductImageError(t("common.notConfirmed"));
+    setSendingPhotoId(null);
   }
 
   function submitPromotion(event: FormEvent<HTMLFormElement>) {
@@ -1416,19 +1434,11 @@ export function MerchantView() {
                     type="file"
                     accept="image/*"
                     aria-label={t("ui.merchantView.uploadProductPhoto")}
-                    onChange={(event) => void loadProductImage(event.target.files?.[0])}
-                    className="w-full text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-pi-violet-700 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
-                  />
-                  <input
-                    type="url"
-                    inputMode="url"
-                    placeholder={t("ui.merchantView.orPasteAnHttpsPhotoLink")}
-                    value={productImage.startsWith("data:") ? "" : productImage}
-                    onChange={(event) => {
-                      setProductImageError(null);
-                      setProductImage(event.target.value.trim());
+                    onChange={async (event) => {
+                      const image = await readProductImage(event.target.files?.[0]);
+                      if (image) setProductImage(image);
                     }}
-                    className="w-full rounded-lg border border-border bg-background px-2 py-1.5 text-xs"
+                    className="w-full text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-pi-violet-700 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
                   />
                   {productImage && (
                     <button
@@ -1533,6 +1543,7 @@ export function MerchantView() {
       {page === "help" && (
         <section className="flex flex-col gap-4">
           <SectionHeader title={t("ui.merchantView.helpForYourStore")} />
+          <ReportProblem source="merchant" actorId={storeId} sound={alertSound.enabled} demo={previewMode} send={sendReport} />
           <section
             aria-label={t("ui.merchantView.helpForYourStore")}
             className="flex flex-col gap-3 rounded-2xl border border-pi-violet-700/30 bg-card p-4"
@@ -1691,6 +1702,14 @@ export function MerchantView() {
                 </div>
               );
             })}
+            {/* Who is at the counter hears the alarm, and has no Help page. */}
+            <ReportProblem source="merchant" actorId={storeId} sound={alertSound.enabled} demo={previewMode} send={sendReport} />
+            {reports.length > 0 && (
+              <>
+                <h4 className="text-sm font-semibold">{t("ui.merchantView.myRequests")} ({reports.length})</h4>
+                <SupportTicketList tickets={reports} />
+              </>
+            )}
           </div>
         ) : (
           <div className="flex flex-col gap-5">
@@ -1711,6 +1730,7 @@ export function MerchantView() {
             <Plus className="size-4" aria-hidden="true" />
             {t("merchant.addProduct")}
           </Button>
+          {productImageError && <p role="alert" className="text-sm text-destructive">{productImageError}</p>}
           {menuProducts.length === 0 ? (
             <Empty className="rounded-2xl border border-dashed border-border">
               <EmptyHeader>
@@ -1725,15 +1745,33 @@ export function MerchantView() {
                 const name = orderProductName(product, t);
                 return (
                   <li key={product.id} className="flex gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm">
-                    <FoodPhoto
-                      photo={getProductPhoto(product.id, storeId, activeStore.icon)}
-                      src={getProductImage(product.id)}
-                      theme={getStoreTheme(activeStore.icon)}
-                      width={200}
-                      height={200}
-                      className={`size-20 shrink-0 rounded-2xl ${inStock ? "" : "opacity-50 grayscale"}`}
-                      iconClassName="size-7"
-                    />
+                    <label className="relative size-20 shrink-0 cursor-pointer rounded-2xl has-disabled:opacity-50 has-focus-visible:outline-2">
+                      <FoodPhoto
+                        photo={getProductPhoto(product.id, storeId, activeStore.icon)}
+                        src={getProductImage(product.id)}
+                        theme={getStoreTheme(activeStore.icon)}
+                        width={200}
+                        height={200}
+                        className={`size-20 rounded-2xl ${inStock ? "" : "opacity-50 grayscale"}`}
+                        iconClassName="size-7"
+                      />
+                      <span className="absolute bottom-1 end-1 flex size-7 items-center justify-center rounded-full bg-white/95 text-pi-violet-700 shadow-sm">
+                        <Camera className="size-4" aria-hidden="true" />
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        aria-label={`${t("ui.merchantView.uploadProductPhoto")}: ${name}`}
+                        disabled={!operationsReady || sendingPhotoId === product.id}
+                        className="sr-only"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          // The same file again must also count.
+                          event.target.value = "";
+                          void changeProductPhoto(product.id, file);
+                        }}
+                      />
+                    </label>
                     <div className="min-w-0 flex-1">
                       <p className="font-bold leading-snug text-pi-violet-900 [overflow-wrap:anywhere]">{name}</p>
                       <p className="text-xs text-muted-foreground">

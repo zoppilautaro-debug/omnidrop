@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -21,10 +22,11 @@ import {
   type Store,
 } from "@/lib/omnidrop/data";
 import { PLACEMENT_OFFER_PROMOTION_PREFIX } from "@/lib/omnidrop/pricing";
-import { isOwnStoreId, isPublished, isStoreId, readOwnStore, STORE_LIMITS, toStore, type OwnStore } from "@/lib/omnidrop/own-stores";
+import { isOwnStoreId, isPublished, isStoreId, photoUrl, readOwnStore, STORE_LIMITS, toStore, type OwnStore } from "@/lib/omnidrop/own-stores";
 import { availabilityFor, changeHours, validSchedule, withStandardHours, type Hours, type Availability, type HoursAction } from "@/lib/omnidrop/store-availability";
 import { usePiAuth } from "@/contexts/pi-auth-context";
 import { isMainnetBlocked } from "@/lib/system-config";
+import { callApi } from "@/lib/omnidrop/session-client";
 import { sendHoursAction, useSharedStateSync, type SharedSections } from "@/lib/omnidrop/shared-state-client";
 
 const STORAGE_KEY = "merchant_operations";
@@ -238,8 +240,10 @@ interface MerchantOperationsState extends Hours {
   customProducts: Product[];
   /** Products taken off the menu (kept so past orders still show their names). */
   removedProductIds: string[];
-  /** Photos uploaded by the merchant, by product id. */
+  /** Photos that are only in this device, by product id: of the demo, or still to go up (usePhotoUpload). */
   productImages: Record<string, string>;
+  /** Version of the photo each store and product has on the server. Only the server writes them. */
+  photos: Record<string, string>;
   stockStatus: Record<string, boolean>;
   promotions: MerchantPromotion[];
   storeDetails: Record<string, StoreDetails>;
@@ -278,6 +282,10 @@ interface MerchantOperationsContextValue {
   isProductRemoved: (productId: string) => boolean;
   /** Merchant photo of a product, if one was uploaded. */
   getProductImage: (productId: string) => string | undefined;
+  /** Photo or logo of an own store, if its merchant uploaded one. */
+  getStorePhoto: (storeId: string) => string | undefined;
+  /** Puts the photo of a store or a product where every customer sees it (null takes it off). False: it could not. */
+  savePhoto: (id: string, image: string | null) => Promise<boolean>;
   setProductInStock: (productId: string, inStock: boolean) => void;
   addPromotion: (
     input: Omit<MerchantPromotion, "id" | "createdAt" | "approval">,
@@ -344,6 +352,7 @@ const EMPTY_STATE: MerchantOperationsState = {
   customProducts: [],
   removedProductIds: [],
   productImages: {},
+  photos: {},
   stockStatus: {},
   promotions: [],
   storeDetails: {},
@@ -598,10 +607,17 @@ function parseState(serialized: string): MerchantOperationsState {
   const removedProductIds = Array.isArray(parsed.removedProductIds)
     ? parsed.removedProductIds.filter((id): id is string => typeof id === "string").slice(0, 500)
     : [];
+  const photos: Record<string, string> = {};
+  if (isRecord(parsed.photos)) {
+    for (const [id, version] of Object.entries(parsed.photos)) {
+      if (typeof version === "string" && /^[\w-]{1,40}$/.test(version)) photos[id] = version;
+    }
+  }
+  // With its photo on the server, a product does not need the copy of this device.
   const productImages: Record<string, string> = {};
   if (isRecord(parsed.productImages)) {
     for (const [productId, image] of Object.entries(parsed.productImages)) {
-      if (validProductImage(image)) productImages[productId] = image;
+      if (validProductImage(image) && !photos[productId]) productImages[productId] = image;
     }
   }
 
@@ -619,6 +635,7 @@ function parseState(serialized: string): MerchantOperationsState {
     customProducts,
     removedProductIds,
     productImages,
+    photos,
     stockStatus,
     promotions,
     storeDetails,
@@ -670,6 +687,7 @@ function withoutOwnStores(state: MerchantOperationsState): MerchantOperationsSta
   return {
     ...state,
     ownStores: {},
+    photos: {},
     customProducts: state.customProducts.filter(sample),
     promotions: state.promotions.filter(sample),
     placementRequests: state.placementRequests.filter(sample),
@@ -737,7 +755,7 @@ export function MerchantOperationsProvider({
 
   // Bloque 4C: catalog additions, stock, pauses, closures, promotions,
   // placements and ad prices are shared through /api/shared-state when the
-  // demo sync key or a Pi session is active (photos stay on each device).
+  // demo sync key or a Pi session is active (the photos go through /api/stores/photo).
   // A demo reset here is shared too, so every device starts clean.
   const applyRemoteOperations = useCallback((updates: SharedSections) => {
     setState((current) => {
@@ -804,10 +822,26 @@ export function MerchantOperationsProvider({
     }));
   }, []);
 
-  const getProductImage = useCallback(
-    (productId: string) => state.productImages[productId],
-    [state.productImages],
+  const getStorePhoto = useCallback(
+    (id: string) => (state.photos[id] ? photoUrl(id, state.photos[id]) : undefined),
+    [state.photos],
   );
+  const getProductImage = useCallback(
+    (productId: string) => getStorePhoto(productId) ?? state.productImages[productId],
+    [getStorePhoto, state.productImages],
+  );
+
+  const savePhoto = useCallback(async (id: string, image: string | null) => {
+    const data = previewMode ? null : await callApi("/api/stores/photo", { id, image }).then((answer) => answer.data, () => null);
+    if (!previewMode && !data?.ok) return false;
+    setState((current) => {
+      const { [id]: _copy, ...productImages } = current.productImages;
+      const { [id]: _version, ...photos } = current.photos;
+      if (previewMode) return { ...current, productImages: image ? { ...productImages, [id]: image } : productImages };
+      return { ...current, productImages, photos: data.version ? { ...photos, [id]: data.version } : photos };
+    });
+    return true;
+  }, [previewMode]);
 
   const addProduct = useCallback(
     (input: Omit<Product, "id">, image?: string) => {
@@ -1322,6 +1356,8 @@ export function MerchantOperationsProvider({
       restoreProduct,
       isProductRemoved,
       getProductImage,
+      getStorePhoto,
+      savePhoto,
       setProductInStock,
       addPromotion,
       setPromotionApproval,
@@ -1371,6 +1407,8 @@ export function MerchantOperationsProvider({
       restoreProduct,
       isProductRemoved,
       getProductImage,
+      getStorePhoto,
+      savePhoto,
       products,
       ready,
       setPromotionApproval,
@@ -1397,4 +1435,32 @@ export function useMerchantOperations() {
     );
   }
   return context;
+}
+
+const UPLOAD_TRIES = 5;
+
+/**
+ * v1.5.2: the photos of the products that are only in this device go up by themselves, one at a time, while the panel of
+ * their store is open. A new product reaches the server a moment after it is added: what fails is tried again.
+ */
+export function usePhotoUpload(storeId: string, enabled: boolean): void {
+  const { products, getProductImage, isProductRemoved, savePhoto } = useMerchantOperations();
+  const tries = useRef<Record<string, number>>({});
+  const [, setTurn] = useState(0);
+  const local = (id: string) => {
+    const image = getProductImage(id);
+    return image?.startsWith("data:") && !isProductRemoved(id) && (tries.current[id] ?? 0) < UPLOAD_TRIES ? image : undefined;
+  };
+  const id = enabled ? products.find((product) => product.storeId === storeId && local(product.id))?.id : undefined;
+  const image = id && local(id);
+  const tried = id ? tries.current[id] ?? 0 : 0;
+  useEffect(() => {
+    if (!id || !image) return;
+    const timer = window.setTimeout(async () => {
+      tries.current[id] = tried + 1;
+      await savePhoto(id, image);
+      setTurn((turn) => turn + 1);
+    }, tried > 0 ? 8_000 : 1_500);
+    return () => window.clearTimeout(timer);
+  }, [id, image, tried, savePhoto]);
 }

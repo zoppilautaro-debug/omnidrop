@@ -108,13 +108,13 @@ How they work with Pi Browser (v1.5.1):
 
 ## Security
 
-- **Identity:** the Pi access token is verified with the Pi Platform API. The server then issues its own signed session. An Android app gets one only after an explicit confirmation in Pi Browser: it lasts 30 days (12 hours for platform staff) and is closed by signing out on every device.
+- **Identity:** the Pi access token is verified with the Pi Platform API. The server then issues its own signed session. An Android app gets one only after an explicit confirmation in Pi Browser: it ends after 30 days without using the app, or at once by signing out on every device. The admin panel never opens with it: it needs a Pi Browser session, which lasts 12 hours.
 - **Roles:** the server reads the role and its status from the database on every request. Hiding a button is never the only control.
 - **Prices:** amounts, distances and delivery fees are calculated on the server. Values sent by the device are ignored.
 - **Orders:** each role can change only its own part of an order. During a delivery, customers, stores and riders cannot change the address, the phone or another person's events.
 - **Riders:** a paused, suspended or off-shift rider cannot take orders. No shift lasts more than 8 hours.
 - **Privacy:** a rider sees an approximate area until taking the order. The customer sees the rider's position only after pickup.
-- **Stores:** a new store stays hidden until the owner of OmniDrop approves it. The email, the phone and the photo of its merchant never reach the customers.
+- **Stores:** a new store stays hidden until the owner of OmniDrop approves it. The email, the phone and the proof photo of its merchant never reach the customers.
 - **Custody:** pickup and delivery codes are limited to five attempts and checked on the server.
 - **Secrets:** keys live only in the environment variables of the server. Operator passwords are stored as scrypt hashes.
 

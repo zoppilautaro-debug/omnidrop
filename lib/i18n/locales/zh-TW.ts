@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "鬧鐘和提醒事項",
     "fullScreen": "全螢幕通知",
     "samsung": "在Samsung裝置上，也請檢查{app}是否在「休眠應用程式」中。",
-    "xiaomi": "Xiaomi、Redmi和POCO不允許我們檢查這些設定。請先開啟，然後確認。",
+    "xiaomi": "Xiaomi、Redmi和POCO不允許我們檢查此設定。點選手指所指的位置後返回，下一步會自動出現。",
     "autostart": "自動啟動",
     "noLimits": "省電模式：「無限制」",
     "lockScreen": "在鎖定畫面上顯示",
-    "confirm": "我已開啟"
+    "step": "第 {current} 步，共 {total} 步",
+    "how": "按鈕會在您的手機上開啟此畫面。點選手指所指的位置後返回，下一步會自動出現。",
+    "allow": "允許",
+    "background": "位置：「始終允許」",
+    "stillOff": "尚未開啟。請再試一次。",
+    "ready": "完成：手機鎖定時{app}也會響鈴",
+    "tryIt": "點選按鈕即可聽到鬧鈴。鬧鈴會自動停止，或在您觸碰螢幕時停止。",
+    "test": "測試鬧鈴",
+    "review": "檢查手機權限"
+  },
+  "report": {
+    "button": "回報聲音或應用程式問題",
+    "issue": "聲音或應用程式問題",
+    "sends": "我們會隨您的訊息一併傳送手機型號、系統與應用程式版本，以及已開啟的權限。絕不傳送您的位置或密碼。",
+    "linked": "手機已連結GPS"
   },
   "handoff": {
     "opening": "正在開啟 Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "添加您的商店",
       "promoBanner": "今天使用Pi付款即可享有優惠！",
       "pharmacyHint": "藥物和個人護理",
-      "errandsHint": "我們為您提供您所需的一切",
-      "newStores": "OmniDrop 新店"
+      "errandsHint": "我們為您提供您所需的一切"
     },
     "categories": {
       "restaurants": "餐廳",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "（推荐：高分辨率、清晰的照片以及产品的专业介绍）",
       "preview": "預覽",
       "uploadProductPhoto": "上傳商品照片",
-      "orPasteAnHttpsPhotoLink": "或貼上 https 照片鏈接",
       "removePhoto": "刪除照片",
       "todaySales": "今日銷售",
       "activeOrders": "活躍訂單",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "變更店名後將重新審核。",
     "photo": "店面或營業許可照片",
     "photoNote": "只有審核您申請的團隊能看到。",
+    "publicPhoto": "客戶看到的照片或標誌",
     "missing": "未填寫",
-    "published": "核准後，客戶會看到店名、類別、地址、營業時間和菜單；絕不會看到您的電子郵件、電話或照片。"
+    "published": "核准後，客戶會看到店名、照片或標誌、類別、地址、營業時間和菜單；絕不會看到您的電子郵件、電話或審核用的照片。"
   },
   "location": {
     "live": "即時",

@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Alarmer og påmindelser",
     "fullScreen": "Notifikationer i fuld skærm",
     "samsung": "På Samsung skal du også tjekke, at {app} ikke er under »Slumrende apps«.",
-    "xiaomi": "Xiaomi, Redmi og POCO lader os ikke tjekke disse indstillinger. Slå dem til, og bekræft derefter.",
+    "xiaomi": "Xiaomi, Redmi og POCO lader os ikke tjekke denne indstilling. Tryk der, hvor fingeren peger, og kom tilbage: næste trin vises af sig selv.",
     "autostart": "Autostart",
     "noLimits": "Batterisparer: »Ingen begrænsninger«",
     "lockScreen": "Vis på låseskærmen",
-    "confirm": "Jeg har slået dem til"
+    "step": "Trin {current} af {total}",
+    "how": "Knappen åbner denne skærm på din telefon. Tryk der, hvor fingeren peger, og kom tilbage: næste trin vises af sig selv.",
+    "allow": "Tillad",
+    "background": "Placering: »Tillad hele tiden«",
+    "stillOff": "Det er stadig slået fra. Prøv igen.",
+    "ready": "Færdig: {app} ringer også, når telefonen er låst",
+    "tryIt": "Tryk på knappen for at høre alarmen. Den stopper af sig selv, eller når du rører skærmen.",
+    "test": "Test alarmen",
+    "review": "Gennemgå telefonens tilladelser"
+  },
+  "report": {
+    "button": "Rapportér et problem med lyd eller app",
+    "issue": "Problem med lyd eller app",
+    "sends": "Sammen med din besked sender vi telefonens model, versionerne af systemet og appen, og hvilke tilladelser der er slået til. Aldrig din placering eller dine adgangskoder.",
+    "linked": "Telefon forbundet til GPS"
   },
   "handoff": {
     "opening": "Åbner Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Tilføj din butik",
       "promoBanner": "Spar i dag, når du betaler med Pi!",
       "pharmacyHint": "Medicin og personlig pleje",
-      "errandsHint": "Vi fører alt, hvad du har brug for",
-      "newStores": "Nye på OmniDrop"
+      "errandsHint": "Vi fører alt, hvad du har brug for"
     },
     "categories": {
       "restaurants": "Restauranter",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Anbefalet: skarpt foto i høj opløsning med en professionel præsentation af produktet)",
       "preview": "Forhåndsvisning",
       "uploadProductPhoto": "Upload produktbillede",
-      "orPasteAnHttpsPhotoLink": "eller indsæt et https-fotolink",
       "removePhoto": "Fjern foto",
       "todaySales": "Salg i dag",
       "activeOrders": "Aktive ordrer",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Hvis du ændrer navnet, bliver den gennemgået igen.",
     "photo": "Foto af butikken eller tilladelsen",
     "photoNote": "Kun teamet, der behandler din ansøgning, ser det.",
+    "publicPhoto": "Foto eller logo, som kunderne ser",
     "missing": "Ikke udfyldt",
-    "published": "Hvis vi godkender den, ser kunderne navn, kategori, adresse, åbningstider og menu; aldrig din e-mail, din telefon eller fotoet."
+    "published": "Hvis vi godkender den, ser kunderne navn, foto eller logo, kategori, adresse, åbningstider og menu; aldrig din e-mail, din telefon eller fotoet til gennemgangen."
   },
   "location": {
     "live": "Live",

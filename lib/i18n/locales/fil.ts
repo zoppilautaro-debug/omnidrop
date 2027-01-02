@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Mga alarm at paalala",
     "fullScreen": "Mga full-screen na notification",
     "samsung": "Sa Samsung, tingnan din na wala ang {app} sa “Sleeping apps”.",
-    "xiaomi": "Hindi kami pinapayagan ng Xiaomi, Redmi at POCO na suriin ang mga setting na ito. I-on ang mga ito at saka kumpirmahin.",
+    "xiaomi": "Hindi kami pinapayagan ng Xiaomi, Redmi at POCO na suriin ang setting na ito. I-tap kung saan nakaturo ang daliri at bumalik: kusang lalabas ang susunod na hakbang.",
     "autostart": "Autostart",
     "noLimits": "Battery saver: “Walang mga paghihigpit”",
     "lockScreen": "Ipakita sa lock screen",
-    "confirm": "Na-on ko na"
+    "step": "Hakbang {current} ng {total}",
+    "how": "Binubuksan ng button ang screen na ito sa telepono mo. I-tap kung saan nakaturo ang daliri at bumalik: kusang lalabas ang susunod na hakbang.",
+    "allow": "Payagan",
+    "background": "Lokasyon: “Pahintulutan sa lahat ng oras”",
+    "stillOff": "Naka-off pa rin ito. Subukan ulit.",
+    "ready": "Tapos na: tutunog din ang {app} kahit naka-lock ang telepono",
+    "tryIt": "I-tap ang button para marinig ang alarm. Kusa itong titigil o kapag hinawakan mo ang screen.",
+    "test": "Subukan ang alarm",
+    "review": "Suriin ang mga pahintulot ng telepono"
+  },
+  "report": {
+    "button": "Mag-ulat ng problema sa tunog o app",
+    "issue": "Problema sa tunog o app",
+    "sends": "Kasama ng mensahe mo, ipinapadala namin ang modelo ng telepono mo, ang mga bersyon ng system at ng app, at kung aling mga pahintulot ang naka-on. Hindi kailanman ang lokasyon o mga password mo.",
+    "linked": "Naka-link ang telepono para sa GPS"
   },
   "handoff": {
     "opening": "Binubuksan ang Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Idagdag ang iyong tindahan",
       "promoBanner": "Makatipid ngayon kapag nagbayad ka gamit ang Pi!",
       "pharmacyHint": "Mga gamot at personal na pangangalaga",
-      "errandsHint": "Dala namin ang anumang kailangan mo",
-      "newStores": "Bago sa OmniDrop"
+      "errandsHint": "Dala namin ang anumang kailangan mo"
     },
     "categories": {
       "restaurants": "Mga restawran",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Inirerekomenda: mataas na resolution, matalas na larawan na may propesyonal na presentasyon ng produkto)",
       "preview": "Silipin",
       "uploadProductPhoto": "Mag-upload ng larawan ng produkto",
-      "orPasteAnHttpsPhotoLink": "o mag-paste ng link ng larawan sa https",
       "removePhoto": "Alisin ang larawan",
       "todaySales": "Sales ngayon",
       "activeOrders": "Mga Aktibong Order",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Kapag binago mo ang pangalan, susuriin itong muli.",
     "photo": "Larawan ng tindahan o permit",
     "photoNote": "Ang team lang na sumusuri sa aplikasyon mo ang nakakakita nito.",
+    "publicPhoto": "Larawan o logo na nakikita ng mga customer",
     "missing": "Hindi pa nailagay",
-    "published": "Kapag inaprubahan namin, makikita ng mga customer ang pangalan, kategorya, address, oras at menu; hindi kailanman ang email, telepono mo o ang larawan."
+    "published": "Kapag inaprubahan namin, makikita ng mga customer ang pangalan, larawan o logo, kategorya, address, oras at menu; hindi kailanman ang email, telepono mo o ang larawang ipinadala para sa pagsusuri."
   },
   "location": {
     "live": "Live",

@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Alarme și mementouri",
     "fullScreen": "Notificări pe ecran complet",
     "samsung": "Pe Samsung, verificați și ca {app} să nu fie în „Aplicații adormite”.",
-    "xiaomi": "Xiaomi, Redmi și POCO nu ne lasă să verificăm aceste setări. Activați-le și apoi confirmați.",
+    "xiaomi": "Xiaomi, Redmi și POCO nu ne lasă să verificăm această setare. Atingeți unde arată degetul și reveniți: pasul următor apare singur.",
     "autostart": "Pornire automată",
     "noLimits": "Economisire baterie: „Fără restricții”",
     "lockScreen": "Afișare pe ecranul de blocare",
-    "confirm": "Le-am activat"
+    "step": "Pasul {current} din {total}",
+    "how": "Butonul deschide acest ecran pe telefonul dvs. Atingeți unde arată degetul și reveniți: pasul următor apare singur.",
+    "allow": "Permite",
+    "background": "Locație: „Permite tot timpul”",
+    "stillOff": "Încă nu este activat. Încercați din nou.",
+    "ready": "Gata: {app} va suna și cu telefonul blocat",
+    "tryIt": "Atingeți butonul ca să auziți alarma. Se oprește singură sau când atingeți ecranul.",
+    "test": "Testați alarma",
+    "review": "Verificați permisiunile telefonului"
+  },
+  "report": {
+    "button": "Raportați o problemă de sunet sau de aplicație",
+    "issue": "Problemă de sunet sau de aplicație",
+    "sends": "Odată cu mesajul trimitem modelul telefonului, versiunile sistemului și ale aplicației și ce permisiuni sunt activate. Niciodată locația sau parolele dvs.",
+    "linked": "Telefon asociat pentru GPS"
   },
   "handoff": {
     "opening": "Se deschide Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Adăugați magazinul dvs",
       "promoBanner": "Economisiți astăzi când plătiți cu Pi!",
       "pharmacyHint": "Medicamente și îngrijire personală",
-      "errandsHint": "Purtam tot ce ai nevoie",
-      "newStores": "Noutăți pe OmniDrop"
+      "errandsHint": "Purtam tot ce ai nevoie"
     },
     "categories": {
       "restaurants": "Restaurante",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Recomandat: fotografie de înaltă rezoluție, clară, cu o prezentare profesională a produsului)",
       "preview": "Previzualizare",
       "uploadProductPhoto": "Încărcați fotografia produsului",
-      "orPasteAnHttpsPhotoLink": "sau inserați un link foto https",
       "removePhoto": "Eliminați fotografia",
       "todaySales": "Vânzări de azi",
       "activeOrders": "Comenzi active",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Dacă schimbați numele, revine la verificare.",
     "photo": "Fotografia localului sau a autorizației",
     "photoNote": "O vede doar echipa care analizează cererea dvs.",
+    "publicPhoto": "Fotografia sau sigla pe care o văd clienții",
     "missing": "Necompletat",
-    "published": "Dacă îl aprobăm, clienții văd numele, categoria, adresa, programul și meniul; niciodată e-mailul, telefonul dvs. sau fotografia."
+    "published": "Dacă îl aprobăm, clienții văd numele, fotografia sau sigla, categoria, adresa, programul și meniul; niciodată e-mailul, telefonul dvs. sau fotografia trimisă pentru verificare."
   },
   "location": {
     "live": "Live",

@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Alarmes e lembretes",
     "fullScreen": "Notificações em tela cheia",
     "samsung": "Na Samsung, confira também se {app} não está em “Apps em suspensão”.",
-    "xiaomi": "Xiaomi, Redmi e POCO não nos deixam verificar estes ajustes. Ative-os e depois confirme.",
+    "xiaomi": "Xiaomi, Redmi e POCO não nos deixam verificar este ajuste. Toque onde o dedo indica e volte: o próximo passo aparece sozinho.",
     "autostart": "Início automático",
     "noLimits": "Economia de bateria: “Sem restrições”",
     "lockScreen": "Mostrar na tela de bloqueio",
-    "confirm": "Já ativei"
+    "step": "Passo {current} de {total}",
+    "how": "O botão abre esta tela do seu telefone. Toque onde o dedo indica e volte: o próximo passo aparece sozinho.",
+    "allow": "Permitir",
+    "background": "Localização: “Permitir o tempo todo”",
+    "stillOff": "Ainda não está ativado. Tente novamente.",
+    "ready": "Pronto: {app} também vai tocar com o telefone bloqueado",
+    "tryIt": "Toque no botão para ouvir o alarme. Ele para sozinho ou quando você toca na tela.",
+    "test": "Testar o alarme",
+    "review": "Revisar as permissões do telefone"
+  },
+  "report": {
+    "button": "Informar problema de som ou do app",
+    "issue": "Problema de som ou do app",
+    "sends": "Com a sua mensagem enviamos o modelo do telefone, as versões do sistema e do app e quais permissões estão ativadas. Nunca sua localização nem suas senhas.",
+    "linked": "Telefone vinculado para o GPS"
   },
   "handoff": {
     "opening": "Abrindo o Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Adicione sua loja",
       "promoBanner": "Economize hoje ao pagar com Pi!",
       "pharmacyHint": "Medicamentos e cuidados pessoais",
-      "errandsHint": "Levamos o que você precisar",
-      "newStores": "Novidades no OmniDrop"
+      "errandsHint": "Levamos o que você precisar"
     },
     "categories": {
       "restaurants": "Restaurantes",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Recomendado: foto nítida e de alta resolução com apresentação profissional do produto)",
       "preview": "Visualização",
       "uploadProductPhoto": "Carregar foto do produto",
-      "orPasteAnHttpsPhotoLink": "ou cole um link de foto https",
       "removePhoto": "Remover foto",
       "todaySales": "Vendas de hoje",
       "activeOrders": "Pedidos Ativos",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Se você mudar o nome, ela volta para revisão.",
     "photo": "Foto da loja ou do alvará",
     "photoNote": "Só a equipe que analisa sua solicitação a vê.",
+    "publicPhoto": "Foto ou logo que os clientes veem",
     "missing": "Não informado",
-    "published": "Se a aprovarmos, os clientes veem nome, categoria, endereço, horários e cardápio; nunca seu e-mail, seu telefone nem a foto."
+    "published": "Se a aprovarmos, os clientes veem nome, foto ou logo, categoria, endereço, horários e cardápio; nunca seu e-mail, seu telefone nem a foto enviada para a análise."
   },
   "location": {
     "live": "Ao vivo",

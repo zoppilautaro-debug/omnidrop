@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Budíky a připomenutí",
     "fullScreen": "Oznámení na celou obrazovku",
     "samsung": "U Samsungu zkontrolujte také, že {app} není mezi „Uspanými aplikacemi“.",
-    "xiaomi": "Xiaomi, Redmi a POCO nám nedovolují tato nastavení zkontrolovat. Zapněte je a poté potvrďte.",
+    "xiaomi": "Xiaomi, Redmi a POCO nám nedovolují toto nastavení zkontrolovat. Klepněte tam, kam ukazuje prst, a vraťte se: další krok se zobrazí sám.",
     "autostart": "Autostart",
     "noLimits": "Úspora baterie: „Bez omezení“",
     "lockScreen": "Zobrazovat na zamčené obrazovce",
-    "confirm": "Mám zapnuto"
+    "step": "Krok {current} z {total}",
+    "how": "Tlačítko otevře tuto obrazovku v telefonu. Klepněte tam, kam ukazuje prst, a vraťte se: další krok se zobrazí sám.",
+    "allow": "Povolit",
+    "background": "Poloha: „Povolit vždy“",
+    "stillOff": "Stále není zapnuto. Zkuste to znovu.",
+    "ready": "Hotovo: {app} zazvoní i se zamčeným telefonem",
+    "tryIt": "Klepnutím na tlačítko uslyšíte alarm. Vypne se sám nebo dotykem obrazovky.",
+    "test": "Vyzkoušet alarm",
+    "review": "Zkontrolovat oprávnění telefonu"
+  },
+  "report": {
+    "button": "Nahlásit problém se zvukem nebo aplikací",
+    "issue": "Problém se zvukem nebo aplikací",
+    "sends": "Spolu se zprávou odešleme model telefonu, verze systému a aplikace a která oprávnění jsou zapnutá. Nikdy vaši polohu ani hesla.",
+    "linked": "Telefon propojený pro GPS"
   },
   "handoff": {
     "opening": "Otevírá se Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Přidejte svůj obchod",
       "promoBanner": "Ušetřete ještě dnes, když platíte pomocí Pi!",
       "pharmacyHint": "Léky a osobní péče",
-      "errandsHint": "Nosíme vše, co potřebujete",
-      "newStores": "Nové na OmniDrop"
+      "errandsHint": "Nosíme vše, co potřebujete"
     },
     "categories": {
       "restaurants": "Restaurace",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Doporučeno: ostrá fotografie ve vysokém rozlišení s profesionální prezentací produktu)",
       "preview": "Náhled",
       "uploadProductPhoto": "Nahrajte fotografii produktu",
-      "orPasteAnHttpsPhotoLink": "nebo vložte https odkaz na fotku",
       "removePhoto": "Odebrat fotku",
       "todaySales": "Dnes Prodeje",
       "activeOrders": "Aktivní objednávky",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Když změníte název, půjde znovu ke kontrole.",
     "photo": "Fotka provozovny nebo povolení",
     "photoNote": "Vidí ji jen tým, který posuzuje vaši žádost.",
+    "publicPhoto": "Fotka nebo logo, které vidí zákazníci",
     "missing": "Nevyplněno",
-    "published": "Když ho schválíme, zákazníci uvidí název, kategorii, adresu, otevírací dobu a menu; nikdy váš e-mail, telefon ani fotku."
+    "published": "Když ho schválíme, zákazníci uvidí název, fotku nebo logo, kategorii, adresu, otevírací dobu a menu; nikdy váš e-mail, telefon ani fotku pro kontrolu."
   },
   "location": {
     "live": "Živě",

@@ -44,7 +44,7 @@ export interface OwnStore {
   coordinates?: Coordinates;
   tagline: string;
   eta: string;
-  /** When it was approved for the first time: the newest ones go first on Home. */
+  /** When it was approved for the first time. */
   since?: number;
   /** Why it was given back or rejected. */
   note?: string;
@@ -54,6 +54,9 @@ export interface OwnStore {
 export const isOwnStoreId = (id: unknown): id is string => typeof id === "string" && /^own-[a-z0-9]{8,32}$/.test(id);
 /** A sample store or an own one, also when it is not loaded (yet, or any more) on this device. */
 export const isStoreId = (id: string) => isOwnStoreId(id) || STORES.some((store) => store.id === id);
+
+/** Where everybody sees the photo of a store or a product: its version comes in the section `photos`. */
+export const photoUrl = (id: string, version: string) => `/api/stores/photo?id=${id}&v=${version}`;
 
 /** One line of text without control characters, or null when it does not fit. */
 export function cleanText(value: unknown, min: number, max: number): string | null {

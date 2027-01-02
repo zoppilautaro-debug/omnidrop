@@ -108,11 +108,25 @@ const messages: TranslationMap = {
     "exactAlarm": "Alarm och påminnelser",
     "fullScreen": "Aviseringar i helskärm",
     "samsung": "På Samsung bör du också kontrollera att {app} inte finns under ”Sovande appar”.",
-    "xiaomi": "Xiaomi, Redmi och POCO låter oss inte kontrollera de här inställningarna. Slå på dem och bekräfta sedan.",
+    "xiaomi": "Xiaomi, Redmi och POCO låter oss inte kontrollera den här inställningen. Tryck där fingret pekar och kom tillbaka: nästa steg visas av sig självt.",
     "autostart": "Autostart",
     "noLimits": "Batterisparläge: ”Inga begränsningar”",
     "lockScreen": "Visa på låsskärmen",
-    "confirm": "Jag har slagit på dem"
+    "step": "Steg {current} av {total}",
+    "how": "Knappen öppnar den här skärmen på din telefon. Tryck där fingret pekar och kom tillbaka: nästa steg visas av sig självt.",
+    "allow": "Tillåt",
+    "background": "Plats: ”Tillåt hela tiden”",
+    "stillOff": "Det är fortfarande av. Försök igen.",
+    "ready": "Klart: {app} ringer även när telefonen är låst",
+    "tryIt": "Tryck på knappen för att höra alarmet. Det slutar av sig självt eller när du rör skärmen.",
+    "test": "Testa alarmet",
+    "review": "Se över telefonens behörigheter"
+  },
+  "report": {
+    "button": "Rapportera ett problem med ljud eller app",
+    "issue": "Problem med ljud eller app",
+    "sends": "Med ditt meddelande skickar vi telefonens modell, versionerna av systemet och appen och vilka behörigheter som är på. Aldrig din plats eller dina lösenord.",
+    "linked": "Telefon kopplad för GPS"
   },
   "handoff": {
     "opening": "Öppnar Pi Browser…",
@@ -149,8 +163,7 @@ const messages: TranslationMap = {
       "joinMerchant": "Lägg till din butik",
       "promoBanner": "Spara idag när du betalar med Pi!",
       "pharmacyHint": "Mediciner och personlig omvårdnad",
-      "errandsHint": "Vi bär allt du behöver",
-      "newStores": "Nytt på OmniDrop"
+      "errandsHint": "Vi bär allt du behöver"
     },
     "categories": {
       "restaurants": "Restauranger",
@@ -1411,7 +1424,6 @@ const messages: TranslationMap = {
       "recommendedHighResolutionSharpPhotoWithA": "(Rekommenderas: högupplöst, skarpt foto med en professionell presentation av produkten)",
       "preview": "Förhandsgranska",
       "uploadProductPhoto": "Ladda upp produktfoto",
-      "orPasteAnHttpsPhotoLink": "eller klistra in en https-fotolänk",
       "removePhoto": "Ta bort foto",
       "todaySales": "Idag försäljning",
       "activeOrders": "Aktiva beställningar",
@@ -2570,8 +2582,9 @@ const messages: TranslationMap = {
     "rename": "Om du ändrar namnet granskas den igen.",
     "photo": "Foto på lokalen eller tillståndet",
     "photoNote": "Bara teamet som granskar din ansökan ser det.",
+    "publicPhoto": "Foto eller logotyp som kunderna ser",
     "missing": "Inte ifyllt",
-    "published": "Om vi godkänner den ser kunderna namn, kategori, adress, öppettider och meny; aldrig din e-post, din telefon eller fotot."
+    "published": "Om vi godkänner den ser kunderna namn, foto eller logotyp, kategori, adress, öppettider och meny; aldrig din e-post, din telefon eller fotot för granskningen."
   },
   "location": {
     "live": "Live",
